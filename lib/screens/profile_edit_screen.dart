@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_constants.dart';
+import '../widgets/section_card.dart';
+
 /// 회원 이름, 성별, 출생 연도를 변경하는 프로필 변경 화면입니다.
 class ProfileEditScreen extends StatefulWidget {
   /// 프로필 변경 화면을 만듭니다.
@@ -26,9 +29,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F2EA),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F2EA),
+        backgroundColor: AppColors.background,
         elevation: 0,
         title: const Text(
           '프로필 변경',
@@ -40,7 +43,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
           children: [
-            _ProfileEditSection(
+            SectionCard(
               title: '프로필 이미지',
               subtitle: '선택 입력',
               child: _ProfileImageEditor(
@@ -50,7 +53,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            _ProfileEditSection(
+            SectionCard(
               title: '회원 이름',
               child: TextFormField(
                 controller: _nameController,
@@ -67,7 +70,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            _ProfileEditSection(
+            SectionCard(
               title: '회원 성별',
               subtitle: '선택 입력',
               child: Wrap(
@@ -87,7 +90,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            _ProfileEditSection(
+            SectionCard(
               title: '출생 연도',
               subtitle: '선택 입력',
               child: _BirthYearDropdown(
@@ -111,7 +114,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             FilledButton(
               onPressed: _saveProfile,
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF211F1B),
+                backgroundColor: AppColors.ink,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 15),
                 shape: RoundedRectangleBorder(
@@ -180,12 +183,10 @@ class _ProfileImageEditor extends StatelessWidget {
       children: [
         CircleAvatar(
           radius: 34,
-          backgroundColor: hasCustomImage
-              ? const Color(0xFFE3522F)
-              : const Color(0xFFE3DCD1),
+          backgroundColor: hasCustomImage ? AppColors.accent : AppColors.border,
           child: Icon(
             hasCustomImage ? Icons.face_rounded : Icons.person_rounded,
-            color: hasCustomImage ? Colors.white : const Color(0xFF70675D),
+            color: hasCustomImage ? Colors.white : AppColors.muted,
             size: 40,
           ),
         ),
@@ -257,8 +258,8 @@ class _BirthYearDropdown extends StatelessWidget {
                         : '$selectedBirthYear년',
                     style: TextStyle(
                       color: selectedBirthYear == null
-                          ? const Color(0xFF70675D)
-                          : const Color(0xFF211F1B),
+                          ? AppColors.muted
+                          : AppColors.ink,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
@@ -278,7 +279,7 @@ class _BirthYearDropdown extends StatelessWidget {
           DecoratedBox(
             decoration: BoxDecoration(
               color: Colors.white,
-              border: Border.all(color: const Color(0xFFE3DCD1)),
+              border: Border.all(color: AppColors.border),
               borderRadius: BorderRadius.circular(8),
             ),
             child: ConstrainedBox(
@@ -288,7 +289,7 @@ class _BirthYearDropdown extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 itemCount: birthYears.length + 1,
                 separatorBuilder: (_, _) =>
-                    const Divider(height: 1, color: Color(0xFFEDE6DB)),
+                    const Divider(height: 1, color: AppColors.divider),
                 itemBuilder: (context, index) {
                   if (index == 0) {
                     return ListTile(
@@ -336,61 +337,6 @@ class _BirthYearDropdown extends StatelessWidget {
   }
 }
 
-class _ProfileEditSection extends StatelessWidget {
-  const _ProfileEditSection({
-    required this.title,
-    required this.child,
-    this.subtitle,
-  });
-
-  final String title;
-  final String? subtitle;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE3DCD1)),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(width: 8),
-                  Text(
-                    subtitle!,
-                    style: const TextStyle(
-                      color: Color(0xFF70675D),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 12),
-            child,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _GenderChip extends StatelessWidget {
   const _GenderChip({
     required this.label,
@@ -409,13 +355,11 @@ class _GenderChip extends StatelessWidget {
       selected: isSelected,
       onSelected: (_) => onSelected(),
       showCheckmark: false,
-      selectedColor: const Color(0xFF211F1B),
-      backgroundColor: const Color(0xFFF7F2EA),
-      side: BorderSide(
-        color: isSelected ? const Color(0xFF211F1B) : const Color(0xFFE3DCD1),
-      ),
+      selectedColor: AppColors.ink,
+      backgroundColor: AppColors.background,
+      side: BorderSide(color: isSelected ? AppColors.ink : AppColors.border),
       labelStyle: TextStyle(
-        color: isSelected ? Colors.white : const Color(0xFF70675D),
+        color: isSelected ? Colors.white : AppColors.muted,
         fontWeight: FontWeight.w900,
       ),
     );

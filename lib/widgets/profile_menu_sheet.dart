@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_constants.dart';
 import '../models/user_profile.dart';
 
 /// 로그인 사용자의 프로필 정보와 메뉴 항목을 표시하는 하단 메뉴입니다.
@@ -43,12 +44,12 @@ class ProfileMenuSheet extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 28,
-                    backgroundColor: const Color(0xFFE3DCD1),
+                    backgroundColor: AppColors.border,
                     backgroundImage: _profileImage(),
                     child: userProfile.profileImageUrl == null
                         ? const Icon(
                             Icons.person_rounded,
-                            color: Color(0xFF70675D),
+                            color: AppColors.muted,
                             size: 34,
                           )
                         : null,
@@ -119,13 +120,10 @@ class _ProfileMenuItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: const Color(0xFF211F1B)),
+      leading: Icon(icon, color: AppColors.ink),
       title: Text(
         label,
-        style: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w800,
-        ),
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
       ),
       onTap: onPressed,
     );

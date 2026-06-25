@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_constants.dart';
+
 /// 로그인이 필요한 기능을 눌렀을 때 표시하는 로그인 안내 모달입니다.
 class LoginPromptSheet extends StatelessWidget {
   /// 구글 로그인 버튼 동작을 받는 로그인 안내 모달을 만듭니다.
@@ -26,7 +28,7 @@ class LoginPromptSheet extends StatelessWidget {
             const Text(
               '기능을 사용하려면 로그인해 주세요.',
               style: TextStyle(
-                color: Color(0xFF70675D),
+                color: AppColors.muted,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
@@ -35,8 +37,8 @@ class LoginPromptSheet extends StatelessWidget {
             OutlinedButton(
               onPressed: onGoogleLoginPressed,
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF211F1B),
-                side: const BorderSide(color: Color(0xFFE3DCD1)),
+                foregroundColor: AppColors.ink,
+                side: const BorderSide(color: AppColors.border),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),

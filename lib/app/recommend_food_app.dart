@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_constants.dart';
 import '../repositories/food_repository.dart';
 import '../repositories/mock_food_repository.dart';
 import '../repositories/mock_settings_repository.dart';
@@ -23,18 +24,16 @@ class RecommendFoodApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFFE3522F);
-
     return MaterialApp(
-      title: '오늘 뭐 먹지',
+      title: AppStrings.title,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: seed,
+          seedColor: AppColors.accent,
           brightness: Brightness.light,
         ),
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF7F2EA),
+        scaffoldBackgroundColor: AppColors.background,
         fontFamilyFallback: const [
           'Apple SD Gothic Neo',
           'Noto Sans CJK KR',

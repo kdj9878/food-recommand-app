@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_constants.dart';
 import '../models/food_item.dart';
 import '../models/user_profile.dart';
 import '../widgets/login_prompt_sheet.dart';
@@ -168,7 +169,7 @@ class _FoodLikeButton extends StatelessWidget {
         ),
         child: Icon(
           isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-          color: isLiked ? const Color(0xFFE3522F) : Colors.white,
+          color: isLiked ? AppColors.accent : Colors.white,
           size: 31,
         ),
       ),
@@ -241,9 +242,7 @@ class _FoodDetailTabButton extends StatelessWidget {
                 label,
                 maxLines: 1,
                 style: TextStyle(
-                  color: isSelected
-                      ? const Color(0xFF211F1B)
-                      : const Color(0xFF70675D),
+                  color: isSelected ? AppColors.ink : AppColors.muted,
                   fontSize: 14,
                   fontWeight: FontWeight.w900,
                 ),

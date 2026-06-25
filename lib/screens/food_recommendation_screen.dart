@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_constants.dart';
 import '../models/food_item.dart';
 import '../models/user_profile.dart';
+import '../navigation/slide_page_route.dart';
 import '../repositories/food_repository.dart';
 import '../repositories/settings_repository.dart';
-import '../widgets/auth_action_button.dart';
 import '../widgets/food_hero_card.dart';
 import '../widgets/profile_menu_sheet.dart';
+import '../widgets/recommendation_header.dart';
 import 'food_detail_screen.dart';
 import 'settings_screen.dart';
 
@@ -97,21 +99,10 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   /// 프로필 메뉴를 닫고 설정 화면으로 이동합니다.
   void _openSettingsScreen() {
     Navigator.of(context).pop();
-    Navigator.of(context).push(_createSettingsRoute());
-  }
-
-  Route<void> _createSettingsRoute() {
-    return PageRouteBuilder<void>(
-      pageBuilder: (_, _, _) =>
-          SettingsScreen(settingsRepository: widget.settingsRepository),
-      transitionsBuilder: (_, animation, _, child) {
-        final offsetAnimation =
-            Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero).animate(
-              CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-            );
-
-        return SlideTransition(position: offsetAnimation, child: child);
-      },
+    Navigator.of(context).push(
+      createSlidePageRoute<void>(
+        SettingsScreen(settingsRepository: widget.settingsRepository),
+      ),
     );
   }
 
@@ -124,37 +115,10 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '추천 음식',
-                          style: TextStyle(
-                            color: Color(0xFFA83A22),
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          '오늘 뭐 먹지',
-                          style: TextStyle(
-                            fontSize: 30,
-                            height: 1.08,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  AuthActionButton(
-                    userProfile: _userProfile,
-                    onLoginPressed: _handleLoginPressed,
-                    onProfilePressed: _openProfileMenu,
-                  ),
-                ],
+              RecommendationHeader(
+                userProfile: _userProfile,
+                onLoginPressed: _handleLoginPressed,
+                onProfilePressed: _openProfileMenu,
               ),
               const SizedBox(height: 18),
               Expanded(
@@ -194,8 +158,8 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
                     margin: const EdgeInsets.symmetric(horizontal: 4),
                     decoration: BoxDecoration(
                       color: index == _currentIndex
-                          ? const Color(0xFFE3522F)
-                          : const Color(0xFFD6CBBE),
+                          ? AppColors.accent
+                          : AppColors.indicatorInactive,
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),

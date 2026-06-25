@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_constants.dart';
+
 /// 번호가 붙은 레시피 조리 단계를 표시하는 행 위젯입니다.
 class RecipeStepTile extends StatelessWidget {
   /// 단계 번호 [number]와 조리 설명 [text]를 가진 타일을 만듭니다.
@@ -18,7 +20,7 @@ class RecipeStepTile extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: const Color(0xFFE3DCD1)),
+        border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -26,7 +28,7 @@ class RecipeStepTile extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 14,
-            backgroundColor: const Color(0xFFE3522F),
+            backgroundColor: AppColors.accent,
             child: Text(
               '$number',
               style: const TextStyle(

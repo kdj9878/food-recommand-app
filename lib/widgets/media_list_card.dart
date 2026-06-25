@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_constants.dart';
 import 'network_image_view.dart';
 
 /// 썸네일과 게시물 메타데이터를 같은 레이아웃으로 표시하는 목록 카드입니다.
@@ -42,7 +43,7 @@ class MediaListCard extends StatelessWidget {
     return Material(
       color: Colors.white,
       shape: RoundedRectangleBorder(
-        side: const BorderSide(color: Color(0xFFE3DCD1)),
+        side: const BorderSide(color: AppColors.border),
         borderRadius: BorderRadius.circular(8),
       ),
       child: InkWell(
@@ -82,7 +83,7 @@ class MediaListCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Color(0xFF70675D),
+                          color: AppColors.muted,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
@@ -91,7 +92,7 @@ class MediaListCard extends StatelessWidget {
                       Text(
                         '추천 $likes · 조회수 $views',
                         style: const TextStyle(
-                          color: Color(0xFF70675D),
+                          color: AppColors.muted,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),

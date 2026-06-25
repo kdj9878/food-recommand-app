@@ -26,10 +26,7 @@ class RecipeTab extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         for (var index = 0; index < food.recipeSteps.length; index++)
-          RecipeStepTile(
-            number: index + 1,
-            text: food.recipeSteps[index],
-          ),
+          RecipeStepTile(number: index + 1, text: food.recipeSteps[index]),
       ],
     );
   }

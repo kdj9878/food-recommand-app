@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_constants.dart';
 import '../models/sort_option.dart';
 
 /// 목록의 정렬 기준을 선택하는 가로 선택 컨트롤입니다.
@@ -34,15 +35,13 @@ class SortOptionSelector extends StatelessWidget {
             selected: isSelected,
             onSelected: (_) => onChanged(option),
             showCheckmark: false,
-            selectedColor: const Color(0xFF211F1B),
+            selectedColor: AppColors.ink,
             backgroundColor: Colors.white,
             side: BorderSide(
-              color: isSelected
-                  ? const Color(0xFF211F1B)
-                  : const Color(0xFFE3DCD1),
+              color: isSelected ? AppColors.ink : AppColors.border,
             ),
             labelStyle: TextStyle(
-              color: isSelected ? Colors.white : const Color(0xFF70675D),
+              color: isSelected ? Colors.white : AppColors.muted,
               fontSize: 13,
               fontWeight: FontWeight.w900,
             ),

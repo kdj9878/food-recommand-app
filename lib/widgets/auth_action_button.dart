@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_constants.dart';
 import '../models/user_profile.dart';
 
 /// 로그인 상태에 따라 로그인 버튼 또는 사용자 프로필 이미지를 표시하는 위젯입니다.
@@ -53,13 +54,10 @@ class AuthActionButton extends StatelessWidget {
       ),
       icon: CircleAvatar(
         radius: 22,
-        backgroundColor: const Color(0xFFE3DCD1),
+        backgroundColor: AppColors.border,
         backgroundImage: _profileImage(),
         child: userProfile.profileImageUrl == null
-            ? const Icon(
-                Icons.person_rounded,
-                color: Color(0xFF70675D),
-              )
+            ? const Icon(Icons.person_rounded, color: AppColors.muted)
             : null,
       ),
     );

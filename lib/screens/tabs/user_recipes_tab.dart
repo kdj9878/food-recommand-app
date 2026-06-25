@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/app_constants.dart';
 import '../../models/sort_option.dart';
 import '../../models/user_recipe.dart';
 import '../../widgets/media_list_card.dart';
@@ -105,7 +106,7 @@ class _UserRecipesTabState extends State<UserRecipesTab> {
                 bottom: 18,
                 child: FloatingActionButton.extended(
                   onPressed: _handlePostRecipePressed,
-                  backgroundColor: const Color(0xFF211F1B),
+                  backgroundColor: AppColors.ink,
                   foregroundColor: Colors.white,
                   icon: const Icon(Icons.edit_rounded),
                   label: const Text(

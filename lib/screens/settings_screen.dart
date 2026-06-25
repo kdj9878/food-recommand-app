@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_constants.dart';
 import '../models/recommendation_preferences.dart';
+import '../navigation/slide_page_route.dart';
 import '../repositories/settings_repository.dart';
+import '../widgets/section_card.dart';
 import 'profile_edit_screen.dart';
 
 /// 사용자의 추천 선호도와 계정 메뉴를 표시하는 설정 화면입니다.
@@ -30,16 +33,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F2EA),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F2EA),
+        backgroundColor: AppColors.background,
         elevation: 0,
         title: const Text('설정', style: TextStyle(fontWeight: FontWeight.w900)),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
         children: [
-          _SettingsSection(
+          SectionCard(
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.person_rounded),
@@ -52,7 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          _SettingsSection(
+          SectionCard(
             title: '추천받을 음식의 나라',
             child: _OptionWrap(
               options: _preferences.countries,
@@ -61,7 +64,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          _SettingsSection(
+          SectionCard(
             title: '추천받을 음식의 카테고리',
             child: _OptionWrap(
               options: _preferences.categories,
@@ -71,17 +74,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          _SettingsSection(
+          SectionCard(
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(
                 Icons.no_accounts_rounded,
-                color: Color(0xFFE3522F),
+                color: AppColors.accent,
               ),
               title: const Text(
                 '회원 탈퇴',
                 style: TextStyle(
-                  color: Color(0xFFE3522F),
+                  color: AppColors.accent,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -103,64 +106,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _openProfileEditScreen() {
-    Navigator.of(context).push(_createProfileEditRoute());
-  }
-
-  Route<void> _createProfileEditRoute() {
-    return PageRouteBuilder<void>(
-      pageBuilder: (_, _, _) => const ProfileEditScreen(),
-      transitionsBuilder: (_, animation, _, child) {
-        final offsetAnimation =
-            Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero).animate(
-              CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-            );
-
-        return SlideTransition(position: offsetAnimation, child: child);
-      },
-    );
+    Navigator.of(
+      context,
+    ).push(createSlidePageRoute<void>(const ProfileEditScreen()));
   }
 
   void _showPreparingMessage() {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('아직 준비 중입니다.')));
-  }
-}
-
-class _SettingsSection extends StatelessWidget {
-  const _SettingsSection({required this.child, this.title});
-
-  final String? title;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE3DCD1)),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (title != null) ...[
-              Text(
-                title!,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-            child,
-          ],
-        ),
-      ),
-    );
   }
 }
 
@@ -187,17 +141,17 @@ class _OptionWrap extends StatelessWidget {
             selected: selectedOptions.contains(option),
             onSelected: (_) => onSelected(option),
             showCheckmark: false,
-            selectedColor: const Color(0xFF211F1B),
-            backgroundColor: const Color(0xFFF7F2EA),
+            selectedColor: AppColors.ink,
+            backgroundColor: AppColors.background,
             side: BorderSide(
               color: selectedOptions.contains(option)
-                  ? const Color(0xFF211F1B)
-                  : const Color(0xFFE3DCD1),
+                  ? AppColors.ink
+                  : AppColors.border,
             ),
             labelStyle: TextStyle(
               color: selectedOptions.contains(option)
                   ? Colors.white
-                  : const Color(0xFF70675D),
+                  : AppColors.muted,
               fontWeight: FontWeight.w800,
             ),
           ),

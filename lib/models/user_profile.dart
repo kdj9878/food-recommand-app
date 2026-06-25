@@ -9,15 +9,13 @@ class UserProfile {
 
   /// 로그인하지 않은 사용자 상태를 만듭니다.
   const UserProfile.guest()
-      : isLoggedIn = false,
-        name = '회원',
-        profileImageUrl = null;
+    : isLoggedIn = false,
+      name = '회원',
+      profileImageUrl = null;
 
   /// 로그인한 사용자 상태를 만듭니다.
-  const UserProfile.signedIn({
-    this.name = '회원',
-    this.profileImageUrl,
-  }) : isLoggedIn = true;
+  const UserProfile.signedIn({this.name = '회원', this.profileImageUrl})
+    : isLoggedIn = true;
 
   /// 로그인 여부입니다.
   final bool isLoggedIn;
