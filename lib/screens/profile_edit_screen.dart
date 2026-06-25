@@ -15,7 +15,6 @@ class ProfileEditScreen extends StatefulWidget {
 class _ProfileEditScreenState extends State<ProfileEditScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController(text: '회원 이름');
-  bool _hasCustomProfileImage = false;
   String? _selectedGender;
   int? _selectedBirthYear;
   bool _isBirthYearDropdownOpen = false;
@@ -43,16 +42,6 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
           children: [
-            SectionCard(
-              title: '프로필 이미지',
-              subtitle: '선택 입력',
-              child: _ProfileImageEditor(
-                hasCustomImage: _hasCustomProfileImage,
-                onChangePressed: _changeProfileImage,
-                onClearPressed: _clearProfileImage,
-              ),
-            ),
-            const SizedBox(height: 14),
             SectionCard(
               title: '회원 이름',
               child: TextFormField(
@@ -138,18 +127,6 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     });
   }
 
-  void _changeProfileImage() {
-    setState(() {
-      _hasCustomProfileImage = true;
-    });
-  }
-
-  void _clearProfileImage() {
-    setState(() {
-      _hasCustomProfileImage = false;
-    });
-  }
-
   List<int> get _birthYears {
     final currentYear = DateTime.now().year;
     return List.generate(101, (index) => currentYear - index);
@@ -163,58 +140,6 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('프로필 변경 내용은 저장 준비 중입니다.')));
-  }
-}
-
-class _ProfileImageEditor extends StatelessWidget {
-  const _ProfileImageEditor({
-    required this.hasCustomImage,
-    required this.onChangePressed,
-    required this.onClearPressed,
-  });
-
-  final bool hasCustomImage;
-  final VoidCallback onChangePressed;
-  final VoidCallback onClearPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        CircleAvatar(
-          radius: 34,
-          backgroundColor: hasCustomImage ? AppColors.accent : AppColors.border,
-          child: Icon(
-            hasCustomImage ? Icons.face_rounded : Icons.person_rounded,
-            color: hasCustomImage ? Colors.white : AppColors.muted,
-            size: 40,
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilledButton.tonal(
-                onPressed: onChangePressed,
-                child: const Text(
-                  '이미지 변경',
-                  style: TextStyle(fontWeight: FontWeight.w900),
-                ),
-              ),
-              OutlinedButton(
-                onPressed: hasCustomImage ? onClearPressed : null,
-                child: const Text(
-                  '기본 이미지로 변경',
-                  style: TextStyle(fontWeight: FontWeight.w900),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
   }
 }
 

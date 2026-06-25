@@ -45,14 +45,11 @@ class ProfileMenuSheet extends StatelessWidget {
                   CircleAvatar(
                     radius: 28,
                     backgroundColor: AppColors.border,
-                    backgroundImage: _profileImage(),
-                    child: userProfile.profileImageUrl == null
-                        ? const Icon(
-                            Icons.person_rounded,
-                            color: AppColors.muted,
-                            size: 34,
-                          )
-                        : null,
+                    child: const Icon(
+                      Icons.person_rounded,
+                      color: AppColors.muted,
+                      size: 34,
+                    ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -94,14 +91,6 @@ class ProfileMenuSheet extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  ImageProvider<Object>? _profileImage() {
-    final imageUrl = userProfile.profileImageUrl;
-    if (imageUrl == null || imageUrl.isEmpty) {
-      return null;
-    }
-    return NetworkImage(imageUrl);
   }
 }
 

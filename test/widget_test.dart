@@ -118,9 +118,7 @@ void main() {
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
   });
 
-  testWidgets('shows default profile image when signed in user has no image', (
-    tester,
-  ) async {
+  testWidgets('shows default profile icon when signed in', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -137,9 +135,7 @@ void main() {
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
   });
 
-  testWidgets('shows profile menu when profile image is tapped', (
-    tester,
-  ) async {
+  testWidgets('shows profile menu when profile icon is tapped', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
 
     await tester.tap(find.text('로그인'));
@@ -186,39 +182,16 @@ void main() {
     await tester.tap(find.text('프로필 변경'));
     await tester.pumpAndSettle();
 
-    expect(find.text('프로필 이미지'), findsOneWidget);
-    expect(find.text('이미지 변경'), findsOneWidget);
-    expect(find.text('기본 이미지로 변경'), findsOneWidget);
+    expect(find.text('프로필 이미지'), findsNothing);
+    expect(find.text('이미지 변경'), findsNothing);
+    expect(find.text('기본 이미지로 변경'), findsNothing);
     expect(find.text('회원 이름'), findsWidgets);
     expect(find.text('회원 성별'), findsOneWidget);
     expect(find.text('남'), findsOneWidget);
     expect(find.text('여'), findsOneWidget);
     expect(find.text('출생 연도'), findsOneWidget);
     expect(find.text('출생 연도를 선택해 주세요'), findsOneWidget);
-    expect(find.text('선택 입력'), findsNWidgets(3));
-  });
-
-  testWidgets('can temporarily change profile image from profile edit screen', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const RecommendFoodApp());
-
-    await tester.tap(find.text('로그인'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('프로필 메뉴'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('설정'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('프로필 변경'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('이미지 변경'));
-    await tester.pumpAndSettle();
-
-    final clearButton = tester.widget<OutlinedButton>(
-      find.widgetWithText(OutlinedButton, '기본 이미지로 변경'),
-    );
-
-    expect(clearButton.onPressed, isNotNull);
+    expect(find.text('선택 입력'), findsNWidgets(2));
   });
 
   testWidgets('shows birth year options directly under the profile field', (
