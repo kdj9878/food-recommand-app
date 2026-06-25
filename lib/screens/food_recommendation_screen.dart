@@ -37,28 +37,94 @@ class FoodRecommendationScreen extends StatefulWidget {
 }
 
 class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
+  static const _maxRecommendationCount = 10;
+  static const _resetLoadingDuration = Duration(milliseconds: 350);
+
   int _currentIndex = 0;
+  bool _isResettingRecommendations = false;
   late UserProfile _userProfile;
-  late final List<FoodItem> _foods;
+  late List<FoodItem> _foods;
 
   FoodItem get _food => _foods[_currentIndex];
+  bool get _isLastFood => _currentIndex == _foods.length - 1;
+  String get _swipeHint => _isLastFood ? '왼쪽으로 스와이프 해서 리스트를 초기화' : '왼쪽으로 스와이프';
 
   @override
   void initState() {
     super.initState();
     _userProfile = widget.userProfile;
-    _foods = widget.foodRepository.getRecommendedFoods();
+    _foods = _loadRecommendedFoods();
   }
 
-  /// 현재 추천 음식을 다음 음식으로 변경하며, 마지막 항목 다음에는 첫 항목으로 돌아갑니다.
-  void _showNextFood() {
+  /// 저장소에서 추천 음식 목록을 받아오며 화면에는 최대 10개까지만 사용합니다.
+  List<FoodItem> _loadRecommendedFoods() {
+    return widget.foodRepository
+        .getRecommendedFoods()
+        .take(_maxRecommendationCount)
+        .toList();
+  }
+
+  /// 추천 목록을 다시 불러오는 동안 로딩 상태를 표시한 뒤 첫 번째 음식으로 돌아갑니다.
+  Future<void> _resetRecommendations() async {
+    if (_isResettingRecommendations) {
+      return;
+    }
+
     setState(() {
-      _currentIndex = (_currentIndex + 1) % _foods.length;
+      _isResettingRecommendations = true;
+    });
+
+    await Future<void>.delayed(_resetLoadingDuration);
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _foods = _loadRecommendedFoods();
+      _currentIndex = 0;
+      _isResettingRecommendations = false;
+    });
+  }
+
+  /// 왼쪽 스와이프 시 다음 음식으로 이동하고, 마지막 음식이면 추천 목록을 초기화합니다.
+  void _showNextFood() {
+    if (_isResettingRecommendations) {
+      return;
+    }
+
+    if (_currentIndex == _foods.length - 1) {
+      _resetRecommendations();
+      return;
+    }
+
+    setState(() {
+      _currentIndex += 1;
+    });
+  }
+
+  /// 오른쪽 스와이프 시 이전 음식으로 이동하고, 첫 음식이면 추천 목록을 초기화합니다.
+  void _showPreviousFood() {
+    if (_isResettingRecommendations) {
+      return;
+    }
+
+    if (_currentIndex == 0) {
+      _resetRecommendations();
+      return;
+    }
+
+    setState(() {
+      _currentIndex -= 1;
     });
   }
 
   /// 현재 표시 중인 음식의 상세 화면을 엽니다.
   void _openDetail() {
+    if (_isResettingRecommendations) {
+      return;
+    }
+
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) =>
@@ -126,8 +192,10 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
                   onTap: _openDetail,
                   onHorizontalDragEnd: (details) {
                     final velocity = details.primaryVelocity ?? 0;
-                    if (velocity.abs() > 120) {
+                    if (velocity < -120) {
                       _showNextFood();
+                    } else if (velocity > 120) {
+                      _showPreviousFood();
                     }
                   },
                   child: AnimatedSwitcher(
@@ -142,7 +210,15 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
                         child: SlideTransition(position: offset, child: child),
                       );
                     },
-                    child: FoodHeroCard(key: ValueKey(_food.name), food: _food),
+                    child: _isResettingRecommendations
+                        ? const _RecommendationResetLoadingCard(
+                            key: ValueKey('recommendationResetLoading'),
+                          )
+                        : FoodHeroCard(
+                            key: ValueKey(_food.name),
+                            food: _food,
+                            swipeHint: _swipeHint,
+                          ),
                   ),
                 ),
               ),
@@ -167,6 +243,38 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RecommendationResetLoadingCard extends StatelessWidget {
+  const _RecommendationResetLoadingCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator.adaptive(),
+            SizedBox(height: 16),
+            Text(
+              '추천 리스트를 다시 불러오는 중',
+              style: TextStyle(
+                color: AppColors.ink,
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ],
         ),
       ),
     );

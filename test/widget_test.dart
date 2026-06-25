@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:recommend_food_app/app/recommend_food_app.dart';
+import 'package:recommend_food_app/models/food_item.dart';
 import 'package:recommend_food_app/models/user_profile.dart';
+import 'package:recommend_food_app/repositories/food_repository.dart';
+import 'package:recommend_food_app/repositories/mock_settings_repository.dart';
 import 'package:recommend_food_app/widgets/auth_action_button.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
 
@@ -12,7 +15,7 @@ void main() {
 
     expect(find.text('오늘 뭐 먹지'), findsOneWidget);
     expect(find.text('김치찌개'), findsOneWidget);
-    expect(find.text('좌우로 스와이프'), findsOneWidget);
+    expect(find.text('왼쪽으로 스와이프'), findsOneWidget);
 
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
@@ -191,7 +194,7 @@ void main() {
     expect(find.text('${DateTime.now().year}년'), findsOneWidget);
   });
 
-  testWidgets('swiping either direction changes the recommendation', (
+  testWidgets('left swipe moves next and right swipe moves previous', (
     tester,
   ) async {
     await tester.pumpWidget(const RecommendFoodApp());
@@ -204,6 +207,79 @@ void main() {
     await tester.fling(find.byType(FoodHeroCard), const Offset(320, 0), 1200);
     await tester.pumpAndSettle();
 
-    expect(find.text('연어덮밥'), findsOneWidget);
+    expect(find.text('김치찌개'), findsOneWidget);
   });
+
+  testWidgets('recommendations are limited to 10 and reset at both edges', (
+    tester,
+  ) async {
+    final foodRepository = _CountingFoodRepository();
+
+    await tester.pumpWidget(
+      RecommendFoodApp(
+        foodRepository: foodRepository,
+        settingsRepository: const MockSettingsRepository(),
+      ),
+    );
+
+    expect(foodRepository.callCount, 1);
+    expect(find.text('테스트 음식 1'), findsOneWidget);
+    expect(find.text('왼쪽으로 스와이프'), findsOneWidget);
+
+    await tester.fling(find.byType(FoodHeroCard), const Offset(320, 0), 1200);
+    await tester.pump();
+
+    expect(find.text('추천 리스트를 다시 불러오는 중'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+
+    expect(foodRepository.callCount, 2);
+    expect(find.text('테스트 음식 1'), findsOneWidget);
+
+    for (var index = 0; index < 9; index++) {
+      await tester.fling(
+        find.byType(FoodHeroCard),
+        const Offset(-320, 0),
+        1200,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('테스트 음식 10'), findsOneWidget);
+    expect(find.text('테스트 음식 11'), findsNothing);
+    expect(find.text('왼쪽으로 스와이프 해서 리스트를 초기화'), findsOneWidget);
+
+    await tester.fling(find.byType(FoodHeroCard), const Offset(-320, 0), 1200);
+    await tester.pump();
+
+    expect(find.text('추천 리스트를 다시 불러오는 중'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+
+    expect(foodRepository.callCount, 3);
+    expect(find.text('테스트 음식 1'), findsOneWidget);
+    expect(find.text('왼쪽으로 스와이프'), findsOneWidget);
+  });
+}
+
+class _CountingFoodRepository implements FoodRepository {
+  int callCount = 0;
+
+  @override
+  List<FoodItem> getRecommendedFoods() {
+    callCount += 1;
+    return List.generate(12, (index) {
+      final number = index + 1;
+      return FoodItem(
+        name: '테스트 음식 $number',
+        category: '테스트 카테고리',
+        shortDescription: '테스트 설명 $number',
+        description: '테스트 상세 설명 $number',
+        imageUrl: 'https://example.com/food-$number.jpg',
+        tags: const ['테스트'],
+        videos: const [],
+        recipeSteps: const ['테스트 조리 과정'],
+      );
+    });
+  }
 }
