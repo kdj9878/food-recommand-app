@@ -8,7 +8,6 @@ import '../widgets/network_image_view.dart';
 import 'tabs/food_info_tab.dart';
 import 'tabs/mukbang_videos_tab.dart';
 import 'tabs/recipe_tab.dart';
-import 'tabs/user_recipes_tab.dart';
 
 /// 선택한 음식의 이미지, 탭, 탭별 콘텐츠를 보여주는 상세 화면입니다.
 class FoodDetailScreen extends StatefulWidget {
@@ -37,7 +36,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -106,7 +105,6 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
                       children: [
                         FoodInfoTab(food: food),
                         MukbangVideosTab(videos: food.videos),
-                        UserRecipesTab(recipes: food.userRecipes),
                         RecipeTab(food: food),
                       ],
                     ),
@@ -180,7 +178,7 @@ class _FoodLikeButton extends StatelessWidget {
 class _FoodDetailTabBar extends StatelessWidget {
   const _FoodDetailTabBar({required this.controller});
 
-  static const _tabs = ['설명', '먹방 영상', '사용자 레시피', 'AI 레시피'];
+  static const _tabs = ['설명', '먹방 영상', 'AI 레시피'];
 
   final TabController controller;
 

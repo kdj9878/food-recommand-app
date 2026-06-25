@@ -1,6 +1,5 @@
 import '../models/food_item.dart';
 import '../models/mukbang_video.dart';
-import '../models/user_recipe.dart';
 
 /// 백엔드 연동 전까지 화면 검증에 사용하는 목 음식 데이터입니다.
 const mockFoods = [
@@ -58,48 +57,6 @@ const mockFoods = [
         views: '14만',
         thumbnailUrl: 'https://img.youtube.com/vi/kV7jH4G7T3w/hqdefault.jpg',
         videoUrl: 'https://www.youtube.com/watch?v=kV7jH4G7T3w',
-      ),
-    ],
-    userRecipes: [
-      UserRecipe(
-        title: '10분 완성 자취생 김치찌개',
-        userName: '집밥러버',
-        postedAgo: '3일 전',
-        likes: '824',
-        views: '1.9만',
-        thumbnailUrl: 'https://img.youtube.com/vi/eIo2BaE6LxI/hqdefault.jpg',
-      ),
-      UserRecipe(
-        title: '참치 넣고 깊게 끓인 김치찌개 레시피',
-        userName: '든든한한끼',
-        postedAgo: '1주 전',
-        likes: '513',
-        views: '9천',
-        thumbnailUrl: 'https://img.youtube.com/vi/kV7jH4G7T3w/hqdefault.jpg',
-      ),
-      UserRecipe(
-        title: '스팸 넣은 김치찌개 황금 레시피',
-        userName: '캔햄장인',
-        postedAgo: '2주 전',
-        likes: '421',
-        views: '8천',
-        thumbnailUrl: 'https://img.youtube.com/vi/t9D6K1Q2Y7A/hqdefault.jpg',
-      ),
-      UserRecipe(
-        title: '묵은지로 깊게 끓이는 김치찌개',
-        userName: '묵은지보관소',
-        postedAgo: '3주 전',
-        likes: '697',
-        views: '1.2만',
-        thumbnailUrl: 'https://img.youtube.com/vi/eIo2BaE6LxI/hqdefault.jpg',
-      ),
-      UserRecipe(
-        title: '김치찌개 남은 국물 볶음밥까지',
-        userName: '끝까지맛있게',
-        postedAgo: '1개월 전',
-        likes: '289',
-        views: '5천',
-        thumbnailUrl: 'https://img.youtube.com/vi/kV7jH4G7T3w/hqdefault.jpg',
       ),
     ],
     recipeSteps: [
@@ -165,48 +122,6 @@ const mockFoods = [
         videoUrl: 'https://www.youtube.com/watch?v=kj6XxO4F4SE',
       ),
     ],
-    userRecipes: [
-      UserRecipe(
-        title: '집에서 만드는 얼얼한 마라탕',
-        userName: '매운맛연구원',
-        postedAgo: '어제',
-        likes: '1.2천',
-        views: '3.4만',
-        thumbnailUrl: 'https://img.youtube.com/vi/7fVnP7iVQ1M/hqdefault.jpg',
-      ),
-      UserRecipe(
-        title: '마라탕 재료 추천과 황금 비율',
-        userName: '분모자추가',
-        postedAgo: '5일 전',
-        likes: '736',
-        views: '1.6만',
-        thumbnailUrl: 'https://img.youtube.com/vi/kj6XxO4F4SE/hqdefault.jpg',
-      ),
-      UserRecipe(
-        title: '마라탕 소스 없이 만드는 간단 국물',
-        userName: '소스절약러',
-        postedAgo: '1주 전',
-        likes: '542',
-        views: '1.1만',
-        thumbnailUrl: 'https://img.youtube.com/vi/5XoU9RMPWqQ/hqdefault.jpg',
-      ),
-      UserRecipe(
-        title: '채소 듬뿍 담은 가벼운 마라탕',
-        userName: '야채먼저',
-        postedAgo: '2주 전',
-        likes: '318',
-        views: '6천',
-        thumbnailUrl: 'https://img.youtube.com/vi/7fVnP7iVQ1M/hqdefault.jpg',
-      ),
-      UserRecipe(
-        title: '남은 마라탕으로 마라볶음면 만들기',
-        userName: '리메이크식탁',
-        postedAgo: '1개월 전',
-        likes: '899',
-        views: '2.2만',
-        thumbnailUrl: 'https://img.youtube.com/vi/kj6XxO4F4SE/hqdefault.jpg',
-      ),
-    ],
     recipeSteps: [
       '사골 육수에 마라 소스와 고추기름을 풀어 기본 국물을 만듭니다.',
       '버섯, 숙주, 청경채처럼 익는 시간이 긴 재료부터 넣고 끓입니다.',
@@ -268,48 +183,6 @@ const mockFoods = [
         views: '19만',
         thumbnailUrl: 'https://img.youtube.com/vi/Vf7U9k9kHFU/hqdefault.jpg',
         videoUrl: 'https://www.youtube.com/watch?v=Vf7U9k9kHFU',
-      ),
-    ],
-    userRecipes: [
-      UserRecipe(
-        title: '연어덮밥 소스 실패 없는 비율',
-        userName: '초밥초보',
-        postedAgo: '2일 전',
-        likes: '942',
-        views: '2.1만',
-        thumbnailUrl: 'https://img.youtube.com/vi/YbJOTdZBX1g/hqdefault.jpg',
-      ),
-      UserRecipe(
-        title: '양파 듬뿍 사케동 도시락',
-        userName: '혼밥기록',
-        postedAgo: '2주 전',
-        likes: '388',
-        views: '7천',
-        thumbnailUrl: 'https://img.youtube.com/vi/Vf7U9k9kHFU/hqdefault.jpg',
-      ),
-      UserRecipe(
-        title: '아보카도 올린 연어덮밥',
-        userName: '그린식탁',
-        postedAgo: '3주 전',
-        likes: '512',
-        views: '1만',
-        thumbnailUrl: 'https://img.youtube.com/vi/K4TOrB7at0Y/hqdefault.jpg',
-      ),
-      UserRecipe(
-        title: '매콤 마요 연어덮밥 만들기',
-        userName: '소스메이커',
-        postedAgo: '1개월 전',
-        likes: '674',
-        views: '1.4만',
-        thumbnailUrl: 'https://img.youtube.com/vi/YbJOTdZBX1g/hqdefault.jpg',
-      ),
-      UserRecipe(
-        title: '초간단 냉동 연어덮밥',
-        userName: '냉동실요리',
-        postedAgo: '2개월 전',
-        likes: '233',
-        views: '4천',
-        thumbnailUrl: 'https://img.youtube.com/vi/Vf7U9k9kHFU/hqdefault.jpg',
       ),
     ],
     recipeSteps: [

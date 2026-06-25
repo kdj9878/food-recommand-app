@@ -19,7 +19,7 @@ void main() {
 
     expect(find.text('설명'), findsOneWidget);
     expect(find.text('먹방 영상'), findsOneWidget);
-    expect(find.text('사용자 레시피'), findsOneWidget);
+    expect(find.text('사용자 레시피'), findsNothing);
     expect(find.text('AI 레시피'), findsOneWidget);
 
     await tester.tap(find.text('AI 레시피'));
@@ -42,23 +42,7 @@ void main() {
     expect(find.text('Google로 로그인'), findsOneWidget);
   });
 
-  testWidgets('shows user recipes tab with recipe cards', (tester) async {
-    await tester.pumpWidget(const RecommendFoodApp());
-
-    await tester.tap(find.byType(FoodHeroCard));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('사용자 레시피'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('10분 완성 자취생 김치찌개'), findsOneWidget);
-    expect(find.text('집밥러버 · 3일 전'), findsOneWidget);
-    expect(find.text('추천 824 · 조회수 1.9만'), findsOneWidget);
-    expect(find.text('레시피 게시'), findsOneWidget);
-  });
-
-  testWidgets('shows backend sort options on video and user recipe tabs', (
-    tester,
-  ) async {
+  testWidgets('shows backend sort options on video tab', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
 
     await tester.tap(find.byType(FoodHeroCard));
@@ -74,13 +58,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('돼지고기 듬뿍 김치찌개 먹방'), findsOneWidget);
-
-    await tester.tap(find.text('사용자 레시피'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('최신순'), findsOneWidget);
-    expect(find.text('추천순'), findsOneWidget);
-    expect(find.text('조회수순'), findsOneWidget);
   });
 
   testWidgets('loads more mukbang videos when scrolled to the bottom', (
