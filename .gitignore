@@ -12,6 +12,9 @@
 .swiftpm/
 migrate_working_dir/
 
+# idea
+.vscode/
+
 # IntelliJ related
 *.iml
 *.ipr
@@ -32,6 +35,12 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+
+# Java/Gradle backend
+**/.env
+**/.gradle/
+**/target/
+**/build/
 
 # Symbolication related
 app.*.symbols

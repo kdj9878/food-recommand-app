@@ -150,6 +150,108 @@ void main() {
     expect(find.text('회원 탈퇴'), findsOneWidget);
   });
 
+  testWidgets('opens liked foods screen and removes liked foods', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const RecommendFoodApp());
+
+    await tester.tap(find.text('로그인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('프로필 메뉴'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('좋아요 한 음식'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('전체 삭제'), findsOneWidget);
+    expect(find.byKey(const ValueKey('likedFoodList')), findsOneWidget);
+    expect(find.text('김치찌개'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('연어덮밥'), findsOneWidget);
+
+    await tester.drag(
+      find.byKey(const ValueKey('likedFood-김치찌개')),
+      const Offset(-500, 0),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('김치찌개'), findsNothing);
+    expect(find.text('마라탕'), findsOneWidget);
+
+    await tester.drag(
+      find.byKey(const ValueKey('likedFoodList')),
+      const Offset(0, -500),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('돈카츠'), findsOneWidget);
+
+    await tester.tap(find.text('전체 삭제'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('정말로 삭제하시겠습니까?'), findsOneWidget);
+
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('좋아요 한 음식이 없습니다.'), findsNothing);
+
+    await tester.tap(find.text('전체 삭제'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '전체 삭제'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('좋아요 한 음식이 없습니다.'), findsOneWidget);
+  });
+
+  testWidgets('opens bug report screen from profile menu', (tester) async {
+    await tester.pumpWidget(const RecommendFoodApp());
+
+    await tester.tap(find.text('로그인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('프로필 메뉴'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('버그 리포트'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('버그 리포트'), findsOneWidget);
+    expect(find.text('기종'), findsOneWidget);
+    expect(find.text('이슈 발생 일시'), findsOneWidget);
+    expect(find.text('이슈 내용'), findsOneWidget);
+    expect(find.text('재현 방법'), findsOneWidget);
+
+    final deviceField = find.byKey(const ValueKey('bugReportDeviceField'));
+    final occurredAtField = find.byKey(
+      const ValueKey('bugReportOccurredAtField'),
+    );
+    final issueField = find.byKey(const ValueKey('bugReportIssueField'));
+    final reproductionField = find.byKey(
+      const ValueKey('bugReportReproductionField'),
+    );
+
+    await tester.enterText(deviceField, 'iPhone 16e');
+    await tester.enterText(occurredAtField, '2026-06-25 14:30');
+    await tester.ensureVisible(issueField);
+    await tester.enterText(issueField, '추천 카드가 멈춥니다.');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    await tester.enterText(reproductionField, '음식 카드를 여러 번 스와이프합니다.');
+    await tester.ensureVisible(find.text('제출'));
+    await tester.tap(find.text('제출'));
+    await tester.pump();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('소중한 제보 감사합니다. 🙇'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(find.text('오늘 뭐 먹지'), findsOneWidget);
+  });
+
   testWidgets('opens profile edit screen from settings', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
 
