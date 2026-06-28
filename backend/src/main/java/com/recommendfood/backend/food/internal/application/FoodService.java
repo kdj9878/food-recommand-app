@@ -85,7 +85,6 @@ public class FoodService implements FoodCatalog {
     @Transactional(readOnly = true)
     public List<MukbangVideoSummary> getMukbangVideos(long foodId, String sort, int page, int size) {
         PageRequest pageRequest = PageRequest.of(page, size, MukbangVideoSort.from(sort).toSort());
-
         return mukbangVideoRepository.findByFood_Id(foodId, pageRequest).stream()
                 .map(foodSummaryMapper::toMukbangVideoSummary)
                 .toList();
@@ -142,7 +141,7 @@ public class FoodService implements FoodCatalog {
         private Sort toSort() {
             return switch (this) {
                 case LATEST -> Sort.by(Sort.Order.desc("uploadedAt"));
-                case LIKES -> Sort.by(Sort.Order.desc("likes").nullsLast());
+                case LIKES -> Sort.by(Sort.Order.desc("likes"));
                 case VIEWS -> Sort.by(Sort.Order.desc("views"));
             };
         }
