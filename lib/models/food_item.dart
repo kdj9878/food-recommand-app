@@ -4,6 +4,7 @@ import 'mukbang_video.dart';
 class FoodItem {
   /// 음식 표시 문구, 이미지, 영상, 레시피 단계를 가진 음식 항목을 만듭니다.
   const FoodItem({
+    required this.id,
     required this.name,
     required this.category,
     required this.shortDescription,
@@ -13,6 +14,8 @@ class FoodItem {
     required this.videos,
     required this.recipeSteps,
   });
+
+  final String id;
 
   /// 화면에 표시할 음식 이름입니다.
   final String name;

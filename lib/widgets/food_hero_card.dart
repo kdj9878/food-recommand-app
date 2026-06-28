@@ -21,7 +21,11 @@ class FoodHeroCard extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          NetworkImageView(url: food.imageUrl, semanticLabel: food.name),
+          NetworkImageView(
+            url: food.imageUrl,
+            semanticLabel: food.name,
+            fit: BoxFit.fitWidth,
+          ),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
@@ -43,9 +45,11 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   static const _resetLoadingDuration = Duration(milliseconds: 350);
 
   int _currentIndex = 0;
+  bool _isLoadingRecommendations = false;
   bool _isResettingRecommendations = false;
+  String? _recommendationLoadError;
   late UserProfile _userProfile;
-  late List<FoodItem> _foods;
+  List<FoodItem> _foods = const [];
 
   FoodItem get _food => _foods[_currentIndex];
   bool get _isLastFood => _currentIndex == _foods.length - 1;
@@ -55,15 +59,54 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   void initState() {
     super.initState();
     _userProfile = widget.userProfile;
-    _foods = _loadRecommendedFoods();
+    _loadRecommendedFoods();
   }
 
   /// 저장소에서 추천 음식 목록을 받아오며 화면에는 최대 10개까지만 사용합니다.
-  List<FoodItem> _loadRecommendedFoods() {
-    return widget.foodRepository
-        .getRecommendedFoods()
-        .take(_maxRecommendationCount)
-        .toList();
+  void _loadRecommendedFoods() {
+    final result = widget.foodRepository.getRecommendedFoods();
+    if (result is Future<List<FoodItem>>) {
+      setState(() {
+        _isLoadingRecommendations = true;
+        _recommendationLoadError = null;
+      });
+      unawaited(_applyRecommendedFoods(result));
+      return;
+    }
+
+    setState(() {
+      _setRecommendedFoods(result);
+      _isLoadingRecommendations = false;
+    });
+  }
+
+  Future<void> _applyRecommendedFoods(
+    Future<List<FoodItem>> foodsFuture,
+  ) async {
+    try {
+      final foods = await foodsFuture;
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _setRecommendedFoods(foods);
+        _isLoadingRecommendations = false;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _recommendationLoadError = error.toString();
+        _isLoadingRecommendations = false;
+      });
+    }
+  }
+
+  void _setRecommendedFoods(List<FoodItem> foods) {
+    _foods = foods.take(_maxRecommendationCount).toList();
+    _currentIndex = 0;
+    _recommendationLoadError = null;
   }
 
   /// 추천 목록을 다시 불러오는 동안 로딩 상태를 표시한 뒤 첫 번째 음식으로 돌아갑니다.
@@ -82,9 +125,11 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       return;
     }
 
+    _loadRecommendedFoods();
+    if (!mounted) {
+      return;
+    }
     setState(() {
-      _foods = _loadRecommendedFoods();
-      _currentIndex = 0;
       _isResettingRecommendations = false;
     });
   }
@@ -92,6 +137,10 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   /// 왼쪽 스와이프 시 다음 음식으로 이동하고, 마지막 음식이면 추천 목록을 초기화합니다.
   void _showNextFood() {
     if (_isResettingRecommendations) {
+      return;
+    }
+    if (_foods.isEmpty) {
+      _loadRecommendedFoods();
       return;
     }
 
@@ -110,6 +159,10 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     if (_isResettingRecommendations) {
       return;
     }
+    if (_foods.isEmpty) {
+      _loadRecommendedFoods();
+      return;
+    }
 
     if (_currentIndex == 0) {
       _resetRecommendations();
@@ -123,14 +176,17 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
 
   /// 현재 표시 중인 음식의 상세 화면을 엽니다.
   void _openDetail() {
-    if (_isResettingRecommendations) {
+    if (_isResettingRecommendations || _foods.isEmpty) {
       return;
     }
 
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            FoodDetailScreen(food: _food, userProfile: _userProfile),
+        builder: (_) => FoodDetailScreen(
+          food: _food,
+          userProfile: _userProfile,
+          foodRepository: widget.foodRepository,
+        ),
       ),
     );
   }
@@ -194,6 +250,42 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final recommendationContent = _foods.isEmpty
+        ? const SizedBox.shrink()
+        : GestureDetector(
+            onTap: _openDetail,
+            onHorizontalDragEnd: (details) {
+              final velocity = details.primaryVelocity ?? 0;
+              if (velocity < -120) {
+                _showNextFood();
+              } else if (velocity > 120) {
+                _showPreviousFood();
+              }
+            },
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              transitionBuilder: (child, animation) {
+                final offset = Tween<Offset>(
+                  begin: const Offset(0.18, 0),
+                  end: Offset.zero,
+                ).animate(animation);
+                return FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(position: offset, child: child),
+                );
+              },
+              child: _isResettingRecommendations
+                  ? const _RecommendationResetLoadingCard(
+                      key: ValueKey('recommendationResetLoading'),
+                    )
+                  : FoodHeroCard(
+                      key: ValueKey(_food.name),
+                      food: _food,
+                      swipeHint: _swipeHint,
+                    ),
+            ),
+          );
+
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -208,38 +300,12 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
               ),
               const SizedBox(height: 18),
               Expanded(
-                child: GestureDetector(
-                  onTap: _openDetail,
-                  onHorizontalDragEnd: (details) {
-                    final velocity = details.primaryVelocity ?? 0;
-                    if (velocity < -120) {
-                      _showNextFood();
-                    } else if (velocity > 120) {
-                      _showPreviousFood();
-                    }
-                  },
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 260),
-                    transitionBuilder: (child, animation) {
-                      final offset = Tween<Offset>(
-                        begin: const Offset(0.18, 0),
-                        end: Offset.zero,
-                      ).animate(animation);
-                      return FadeTransition(
-                        opacity: animation,
-                        child: SlideTransition(position: offset, child: child),
-                      );
-                    },
-                    child: _isResettingRecommendations
-                        ? const _RecommendationResetLoadingCard(
-                            key: ValueKey('recommendationResetLoading'),
-                          )
-                        : FoodHeroCard(
-                            key: ValueKey(_food.name),
-                            food: _food,
-                            swipeHint: _swipeHint,
-                          ),
-                  ),
+                child: _RecommendationBody(
+                  isLoading: _isLoadingRecommendations,
+                  errorMessage: _recommendationLoadError,
+                  hasFoods: _foods.isNotEmpty,
+                  onRetry: _loadRecommendedFoods,
+                  child: recommendationContent,
                 ),
               ),
               const SizedBox(height: 16),
@@ -261,6 +327,92 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
                   ),
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RecommendationBody extends StatelessWidget {
+  const _RecommendationBody({
+    required this.isLoading,
+    required this.errorMessage,
+    required this.hasFoods,
+    required this.onRetry,
+    required this.child,
+  });
+
+  final bool isLoading;
+  final String? errorMessage;
+  final bool hasFoods;
+  final VoidCallback onRetry;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLoading && !hasFoods) {
+      return const _RecommendationResetLoadingCard();
+    }
+    if (errorMessage != null && !hasFoods) {
+      return _RecommendationErrorCard(message: errorMessage!, onRetry: onRetry);
+    }
+    if (!hasFoods) {
+      return _RecommendationErrorCard(
+        message: '추천 음식 정보가 없습니다.',
+        onRetry: onRetry,
+      );
+    }
+    return child;
+  }
+}
+
+class _RecommendationErrorCard extends StatelessWidget {
+  const _RecommendationErrorCard({
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                '추천 음식을 불러올 수 없습니다',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 13,
+                  height: 1.4,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 18),
+              FilledButton(onPressed: onRetry, child: const Text('다시 시도')),
             ],
           ),
         ),

@@ -6,6 +6,7 @@ class NetworkImageView extends StatelessWidget {
   const NetworkImageView({
     required this.url,
     required this.semanticLabel,
+    this.fit = BoxFit.cover,
     super.key,
   });
 
@@ -15,33 +16,33 @@ class NetworkImageView extends StatelessWidget {
   /// 이미지 내용을 설명하는 접근성 라벨입니다.
   final String semanticLabel;
 
+  /// 이미지를 주어진 영역에 맞추는 방식입니다.
+  final BoxFit fit;
+
   @override
   Widget build(BuildContext context) {
-    return Image.network(
-      url,
-      fit: BoxFit.cover,
-      semanticLabel: semanticLabel,
-      loadingBuilder: (context, child, progress) {
-        if (progress == null) {
-          return child;
-        }
-        return const ColoredBox(
-          color: Color(0xFFDED2C2),
-          child: Center(child: CircularProgressIndicator.adaptive()),
-        );
-      },
-      errorBuilder: (context, error, stackTrace) {
-        return ColoredBox(
-          color: const Color(0xFFDED2C2),
-          child: Center(
+    return ColoredBox(
+      color: const Color(0xFFDED2C2),
+      child: Image.network(
+        url,
+        fit: fit,
+        semanticLabel: semanticLabel,
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) {
+            return child;
+          }
+          return const Center(child: CircularProgressIndicator.adaptive());
+        },
+        errorBuilder: (context, error, stackTrace) {
+          return Center(
             child: Icon(
               Icons.restaurant_rounded,
               size: 42,
               color: Theme.of(context).colorScheme.primary,
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

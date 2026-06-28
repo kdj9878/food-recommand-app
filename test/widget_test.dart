@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:recommend_food_app/app/recommend_food_app.dart';
 import 'package:recommend_food_app/models/food_item.dart';
+import 'package:recommend_food_app/models/mukbang_video.dart';
+import 'package:recommend_food_app/models/sort_option.dart';
 import 'package:recommend_food_app/models/user_profile.dart';
 import 'package:recommend_food_app/repositories/food_repository.dart';
 import 'package:recommend_food_app/repositories/mock_settings_repository.dart';
@@ -60,7 +62,7 @@ void main() {
     await tester.tap(find.text('추천순'));
     await tester.pumpAndSettle();
 
-    expect(find.text('돼지고기 듬뿍 김치찌개 먹방'), findsOneWidget);
+    expect(find.text('두부 한 모 김치찌개와 계란말이 먹방'), findsOneWidget);
   });
 
   testWidgets('loads more mukbang videos when scrolled to the bottom', (
@@ -373,6 +375,7 @@ class _CountingFoodRepository implements FoodRepository {
     return List.generate(12, (index) {
       final number = index + 1;
       return FoodItem(
+        id: '$number',
         name: '테스트 음식 $number',
         category: '테스트 카테고리',
         shortDescription: '테스트 설명 $number',
@@ -384,4 +387,12 @@ class _CountingFoodRepository implements FoodRepository {
       );
     });
   }
+
+  @override
+  List<MukbangVideo> getMukbangVideos(
+    FoodItem food, {
+    SortOption sortOption = SortOption.latest,
+    int page = 0,
+    int size = 10,
+  }) => food.videos;
 }

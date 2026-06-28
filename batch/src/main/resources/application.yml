@@ -1,0 +1,33 @@
+spring:
+  config:
+    import:
+      - optional:file:batch/.env[.properties]
+      - optional:file:.env[.properties]
+  application:
+    name: recommend-food-batch
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  batch:
+    job:
+      enabled: false
+
+mukbang:
+  collection:
+    enabled: false
+    cron: "0 0 3,15 * * *"
+    seed-file: ../food-catalog-seed.json
+    youtube-api-key: ${YOUTUBE_API_KEY:}
+    query-template: "{food} 먹방"
+    videos-per-food: 50
+    food-limit-per-category: 5
+    quota-limit-units: 4000

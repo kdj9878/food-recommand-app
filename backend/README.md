@@ -4,11 +4,23 @@ Spring Modulith 기반 모듈러 모놀리스 백엔드입니다.
 
 ## 실행
 
+`.env` 파일을 먼저 준비합니다. `application.yml`의 `spring.config.import`가 루트 실행 시 `backend/.env`, `backend` 디렉터리 실행 시 `.env`를 읽습니다. 같은 이름의 실제 환경변수가 있으면 환경변수가 우선합니다.
+
 ```bash
-JAVA_HOME=/opt/homebrew/Cellar/openjdk@21/21.0.8/libexec/openjdk.jdk/Contents/Home GRADLE_USER_HOME=.gradle gradle bootRun
+cd backend
+./gradlew bootRun
 ```
 
 기본 포트는 `8080`입니다.
+
+디버깅 모드로 실행할 때는 다음 명령을 사용합니다.
+
+```bash
+cd backend
+./gradlew bootRun --debug-jvm
+```
+
+디버거는 기본적으로 `localhost:5005`에 attach하면 됩니다.
 
 ## 데이터베이스
 
@@ -34,12 +46,15 @@ DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-`.env`는 Git 추적에서 제외됩니다. 앞으로 민감한 접속 정보나 토큰은 이 파일에 추가합니다.
+`.env`는 Git 추적에서 제외됩니다. 앞으로 민감한 접속 정보나 토큰은 이 파일에 추가합니다. `.env`나 환경변수에 DB 접속 정보가 없으면 애플리케이션은 시작하지 않습니다.
+
+IDE에서 직접 실행할 때는 `src/main/resources/application.yml`이 실행 클래스패스에 복사되어 있어야 합니다. Gradle `bootRun`은 이 과정을 자동으로 수행합니다.
 
 ## 테스트
 
 ```bash
-JAVA_HOME=/opt/homebrew/Cellar/openjdk@21/21.0.8/libexec/openjdk.jdk/Contents/Home GRADLE_USER_HOME=.gradle gradle test
+cd backend
+./gradlew test
 ```
 
 `ModulithStructureTest`에서 Spring Modulith 모듈 경계를 검증합니다.
@@ -63,6 +78,6 @@ JAVA_HOME=/opt/homebrew/Cellar/openjdk@21/21.0.8/libexec/openjdk.jdk/Contents/Ho
 - `PATCH /api/me/profile`
 - `GET /api/settings/recommendation-options`
 
-현재 저장소는 인메모리 목 데이터를 사용합니다. 추후 DB와 인증을 붙일 때 각 모듈의 `internal` 패키지 안에서 구현을 교체하고, 다른 모듈에는 공개 API만 노출하는 구조를 유지합니다.
+현재 `food`, `likes`는 JPA repository 기반으로 동작합니다. 공통 음식/먹방 영상 엔티티는 루트의 `common-domain` 모듈에서 공유합니다.
 
-`spring.jpa.hibernate.ddl-auto=create-drop` 설정으로 앱 시작 시 JPA 엔티티 기반 테이블이 생성되고, 앱 종료 시 삭제됩니다. 현재 API 응답은 아직 인메모리 목 데이터를 사용하지만, 각 모듈의 `internal` 패키지에 테이블 생성을 위한 엔티티가 준비되어 있습니다.
+`spring.jpa.hibernate.ddl-auto=update` 설정으로 개발 중 엔티티 기반 테이블 변경을 반영합니다.

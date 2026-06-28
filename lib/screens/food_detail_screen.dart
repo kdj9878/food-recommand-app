@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
 import '../models/food_item.dart';
+import '../models/mukbang_video.dart';
+import '../models/sort_option.dart';
 import '../models/user_profile.dart';
+import '../repositories/food_repository.dart';
 import '../widgets/login_prompt_sheet.dart';
 import '../widgets/network_image_view.dart';
 import 'tabs/food_info_tab.dart';
@@ -15,6 +20,7 @@ class FoodDetailScreen extends StatefulWidget {
   const FoodDetailScreen({
     required this.food,
     required this.userProfile,
+    required this.foodRepository,
     super.key,
   });
 
@@ -24,23 +30,38 @@ class FoodDetailScreen extends StatefulWidget {
   /// 좋아요 기능 사용 여부를 판단할 사용자 상태입니다.
   final UserProfile userProfile;
 
+  /// 먹방 영상 목록을 지연 조회할 저장소입니다.
+  final FoodRepository foodRepository;
+
   @override
   State<FoodDetailScreen> createState() => _FoodDetailScreenState();
 }
 
 class _FoodDetailScreenState extends State<FoodDetailScreen>
     with SingleTickerProviderStateMixin {
+  static const _mukbangVideoPageSize = 10;
+
   late final TabController _tabController;
   bool _isLiked = false;
+  List<MukbangVideo> _mukbangVideos = const [];
+  SortOption _mukbangVideoSortOption = SortOption.latest;
+  int _mukbangVideoPage = 0;
+  bool _hasLoadedMukbangVideos = false;
+  bool _hasMoreMukbangVideos = true;
+  bool _isLoadingMukbangVideos = false;
+  bool _isLoadingMoreMukbangVideos = false;
+  String? _mukbangVideosError;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 3, vsync: this)
+      ..addListener(_handleTabChanged);
   }
 
   @override
   void dispose() {
+    _tabController.removeListener(_handleTabChanged);
     _tabController.dispose();
     super.dispose();
   }
@@ -104,7 +125,17 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
                       controller: _tabController,
                       children: [
                         FoodInfoTab(food: food),
-                        MukbangVideosTab(videos: food.videos),
+                        MukbangVideosTab(
+                          videos: _mukbangVideos,
+                          selectedSortOption: _mukbangVideoSortOption,
+                          isLoading: _isLoadingMukbangVideos,
+                          isLoadingMore: _isLoadingMoreMukbangVideos,
+                          hasMore: _hasMoreMukbangVideos,
+                          errorMessage: _mukbangVideosError,
+                          onSortChanged: _changeMukbangVideoSortOption,
+                          onLoadMore: _loadMoreMukbangVideos,
+                          onRetry: _retryMukbangVideos,
+                        ),
                         RecipeTab(food: food),
                       ],
                     ),
@@ -116,6 +147,123 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
         ],
       ),
     );
+  }
+
+  void _handleTabChanged() {
+    if (_tabController.index == 1) {
+      _loadMukbangVideos();
+    }
+  }
+
+  void _loadMukbangVideos() {
+    if (_hasLoadedMukbangVideos || _isLoadingMukbangVideos) {
+      return;
+    }
+
+    _loadMukbangVideosPage(reset: true);
+  }
+
+  void _loadMoreMukbangVideos() {
+    if (!_hasLoadedMukbangVideos ||
+        !_hasMoreMukbangVideos ||
+        _isLoadingMukbangVideos ||
+        _isLoadingMoreMukbangVideos) {
+      return;
+    }
+
+    _loadMukbangVideosPage(reset: false);
+  }
+
+  void _loadMukbangVideosPage({required bool reset}) {
+    final page = reset ? 0 : _mukbangVideoPage;
+    final result = widget.foodRepository.getMukbangVideos(
+      widget.food,
+      sortOption: _mukbangVideoSortOption,
+      page: page,
+      size: _mukbangVideoPageSize,
+    );
+    if (result is Future<List<MukbangVideo>>) {
+      setState(() {
+        if (reset) {
+          _isLoadingMukbangVideos = true;
+        } else {
+          _isLoadingMoreMukbangVideos = true;
+        }
+        _mukbangVideosError = null;
+      });
+      unawaited(_applyMukbangVideos(result, reset: reset, page: page));
+      return;
+    }
+
+    _setMukbangVideos(result, reset: reset, page: page);
+  }
+
+  Future<void> _applyMukbangVideos(
+    Future<List<MukbangVideo>> videosFuture, {
+    required bool reset,
+    required int page,
+  }) async {
+    try {
+      final videos = await videosFuture;
+      if (!mounted) {
+        return;
+      }
+      _setMukbangVideos(videos, reset: reset, page: page);
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isLoadingMukbangVideos = false;
+        _isLoadingMoreMukbangVideos = false;
+        _mukbangVideosError = error.toString();
+      });
+    }
+  }
+
+  void _setMukbangVideos(
+    List<MukbangVideo> videos, {
+    required bool reset,
+    required int page,
+  }) {
+    setState(() {
+      _mukbangVideos = reset ? videos : [..._mukbangVideos, ...videos];
+      _mukbangVideoPage = page + 1;
+      _hasLoadedMukbangVideos = true;
+      _hasMoreMukbangVideos = videos.length == _mukbangVideoPageSize;
+      _isLoadingMukbangVideos = false;
+      _isLoadingMoreMukbangVideos = false;
+      _mukbangVideosError = null;
+    });
+  }
+
+  void _retryMukbangVideos() {
+    setState(() {
+      _hasLoadedMukbangVideos = false;
+      _hasMoreMukbangVideos = true;
+      _mukbangVideoPage = 0;
+      _mukbangVideosError = null;
+    });
+    _loadMukbangVideos();
+  }
+
+  void _changeMukbangVideoSortOption(SortOption sortOption) {
+    if (_mukbangVideoSortOption == sortOption) {
+      return;
+    }
+
+    setState(() {
+      _mukbangVideoSortOption = sortOption;
+      _mukbangVideos = const [];
+      _mukbangVideoPage = 0;
+      _hasLoadedMukbangVideos = false;
+      _hasMoreMukbangVideos = true;
+      _mukbangVideosError = null;
+    });
+
+    if (_tabController.index == 1) {
+      _loadMukbangVideos();
+    }
   }
 
   /// 좋아요 버튼 클릭을 처리합니다.

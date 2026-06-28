@@ -4,6 +4,7 @@ import '../models/mukbang_video.dart';
 /// 백엔드 연동 전까지 화면 검증에 사용하는 목 음식 데이터입니다.
 const mockFoods = [
   FoodItem(
+    id: '1',
     name: '김치찌개',
     category: '얼큰한 한식',
     shortDescription: '잘 익은 김치와 돼지고기가 깊게 우러난 든든한 한 끼',
@@ -67,6 +68,7 @@ const mockFoods = [
     ],
   ),
   FoodItem(
+    id: '2',
     name: '마라탕',
     category: '중독적인 매운맛',
     shortDescription: '취향대로 고른 재료를 얼얼한 국물에 끓여 먹는 메뉴',
@@ -130,6 +132,7 @@ const mockFoods = [
     ],
   ),
   FoodItem(
+    id: '3',
     name: '연어덮밥',
     category: '깔끔한 일식',
     shortDescription: '부드러운 연어와 간장 소스가 밥 위에서 잘 어울리는 한 그릇',
@@ -193,6 +196,7 @@ const mockFoods = [
     ],
   ),
   FoodItem(
+    id: '4',
     name: '제육볶음',
     category: '매콤한 한식',
     shortDescription: '고추장 양념에 돼지고기를 볶아낸 든든한 밥반찬',
@@ -219,6 +223,7 @@ const mockFoods = [
     ],
   ),
   FoodItem(
+    id: '5',
     name: '돈카츠',
     category: '바삭한 일식',
     shortDescription: '두툼한 돼지고기를 바삭하게 튀긴 인기 메뉴',
@@ -245,6 +250,7 @@ const mockFoods = [
     ],
   ),
   FoodItem(
+    id: '6',
     name: '쌀국수',
     category: '따뜻한 동남아식',
     shortDescription: '진한 육수와 향채가 어울리는 가벼운 면 요리',
@@ -271,6 +277,7 @@ const mockFoods = [
     ],
   ),
   FoodItem(
+    id: '7',
     name: '토마토 파스타',
     category: '산뜻한 양식',
     shortDescription: '토마토 소스의 산미가 살아 있는 기본 파스타',
@@ -297,6 +304,7 @@ const mockFoods = [
     ],
   ),
   FoodItem(
+    id: '8',
     name: '비빔밥',
     category: '균형 잡힌 한식',
     shortDescription: '여러 나물과 고추장을 비벼 먹는 한 그릇 메뉴',
@@ -323,6 +331,7 @@ const mockFoods = [
     ],
   ),
   FoodItem(
+    id: '9',
     name: '떡볶이',
     category: '분식 대표 메뉴',
     shortDescription: '쫄깃한 떡과 매콤달콤한 양념이 어울리는 간식',
@@ -349,6 +358,7 @@ const mockFoods = [
     ],
   ),
   FoodItem(
+    id: '10',
     name: '초밥',
     category: '신선한 일식',
     shortDescription: '초밥 밥과 생선이 깔끔하게 어울리는 메뉴',

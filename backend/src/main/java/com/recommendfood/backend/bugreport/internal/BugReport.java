@@ -2,7 +2,6 @@ package com.recommendfood.backend.bugreport.internal;
 
 import java.time.LocalDateTime;
 
-import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
 import jakarta.persistence.Column;
@@ -60,7 +59,6 @@ public class BugReport {
      * 수신 시간
      */
     @CreationTimestamp
-    @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(name = "received_at", nullable = false, updatable = false)
     private LocalDateTime receivedAt;
 }

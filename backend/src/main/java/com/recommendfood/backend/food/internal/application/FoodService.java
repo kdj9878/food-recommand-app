@@ -1,0 +1,150 @@
+package com.recommendfood.backend.food.internal.application;
+
+import java.util.List;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.recommendfood.backend.food.FoodCatalog;
+import com.recommendfood.backend.food.FoodRecommendationSummary;
+import com.recommendfood.backend.food.FoodSummary;
+import com.recommendfood.backend.food.MukbangVideoSummary;
+import com.recommendfood.backend.food.internal.repository.FoodRepository;
+import com.recommendfood.backend.food.internal.repository.MukbangVideoRepository;
+
+import lombok.RequiredArgsConstructor;
+
+/**
+ * 음식 데이터를 처리하는 서비스 클래스.
+ * <p>
+ * FoodCatalog 인터페이스를 구현하며, 음식 추천 및 특정 ID 리스트에 해당하는 음식을 조회하는 기능을 제공한다.
+ */
+@Service
+@RequiredArgsConstructor
+public class FoodService implements FoodCatalog {
+
+    private final FoodRepository foodRepository;
+    private final MukbangVideoRepository mukbangVideoRepository;
+    private final FoodSummaryMapper foodSummaryMapper;
+
+    /**
+     * 요청된 개수만큼 랜덤한 음식 추천 목록을 반환한다.
+     * 추천 목록은 음식의 카테고리, 이름, 간단한 설명을 포함한다.
+     *
+     * @param limit 반환할 추천 음식의 최대 개수. 최소값은 1이며, 이 값이 0 이하인 경우 처리되지 않는다.
+     *              최대값은 호출자 측에서 제약을 설정할 수 있다.
+     * @return 요청된 개수만큼의 추천 음식 목록.
+     *         반환된 각 음식 정보는 {@code FoodRecommendationSummary} 객체로 제공된다.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<FoodRecommendationSummary> getRecommendedFoods(int limit) {
+        return foodRepository.findRandomFoods(PageRequest.of(0, limit)).stream()
+                .map(foodSummaryMapper::toRecommendationSummary)
+                .toList();
+    }
+
+    /**
+     * 주어진 ID 목록에 해당하는 음식 정보를 조회하는 메서드.
+     *
+     * <p>
+     * 전달된 음식 ID 리스트를 기반으로 데이터베이스에서 해당하는 음식 정보를 검색하고,
+     * 각 음식 정보를 요약 형식의 {@code FoodSummary} 객체로 변환하여 반환한다.
+     * ID 리스트가 비어 있는 경우 빈 리스트를 반환한다.
+     * </p>
+     *
+     * @param ids 조회할 음식의 고유 ID 리스트. 비어 있는 경우 빈 결과를 반환한다.
+     * @return 조회된 음식 정보를 담은 {@code FoodSummary} 객체 리스트.
+     *         해당 ID에 일치하는 음식 데이터가 없을 경우 빈 리스트를 반환한다.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<FoodSummary> findFoodsByIds(List<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+
+        return foodRepository.findAllByIdIn(ids).stream()
+                .map(foodSummaryMapper::toSummary)
+                .toList();
+    }
+
+    /**
+     * 특정 음식 ID에 해당하는 먹방 비디오 목록을 조회하는 메서드.
+     * <p>
+     * 주어진 음식 ID를 기준으로 관련된 먹방 비디오를 찾아 반환한다.
+     * 반환된 목록의 각 항목은 제목, 제작자, 업로드 경과 시간, 좋아요 수, 조회 수, 썸네일 URL, 비디오 URL 등의 정보를 포함한다.
+     * </p>
+     *
+     * @param foodId 조회할 음식의 고유 ID. 해당 ID를 기반으로 먹방 비디오 목록을 검색한다.
+     * @return {@code MukbangVideoSummary} 객체 리스트로 구성된 먹방 비디오 목록.
+     *         관련된 비디오를 찾지 못한 경우 빈 리스트를 반환한다.
+     */
+    @Transactional(readOnly = true)
+    public List<MukbangVideoSummary> getMukbangVideos(long foodId, String sort, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size, MukbangVideoSort.from(sort).toSort());
+
+        return mukbangVideoRepository.findByFood_Id(foodId, pageRequest).stream()
+                .map(foodSummaryMapper::toMukbangVideoSummary)
+                .toList();
+    }
+
+    /**
+     * 먹방 비디오의 정렬 기준을 정의하는 열거형.
+     * <p>
+     * 이 열거형은 먹방 비디오를 정렬할 때 사용 가능한 기준을 정의한다.
+     * 각 기준은 먹방 비디오의 업로드 시점, 좋아요 수, 조회 수 등에 따라 다르게 정렬될 수 있다.
+     * </p>
+     */
+    private enum MukbangVideoSort {
+        LATEST,
+        LIKES,
+        VIEWS;
+
+        /**
+         * 문자열 값을 기반으로 {@code MukbangVideoSort} 열거형 값을 반환하는 메서드.
+         * <p>
+         * 주어진 문자열 값을 대문자로 변환한 후 해당하는 열거형 값으로 변환한다.
+         * 만약 값이 {@code null}, 공백 문자열, 또는 유효하지 않은 값인 경우 기본값으로 {@code LATEST}를 반환한다.
+         * </p>
+         *
+         * @param value 정렬 기준을 나타내는 문자열 값. 유효한 값은 "LATEST", "LIKES", "VIEWS"로 구성된다.
+         *              대소문자 구분 없이 처리된다.
+         * @return 주어진 값에 해당하는 {@code MukbangVideoSort} 열거형 값.
+         *         유효하지 않은 값의 경우 기본값 {@code LATEST}를 반환한다.
+         */
+        private static MukbangVideoSort from(String value) {
+            if (value == null || value.isBlank()) {
+                return LATEST;
+            }
+
+            try {
+                return MukbangVideoSort.valueOf(value.toUpperCase());
+            } catch (IllegalArgumentException ignored) {
+                return LATEST;
+            }
+        }
+
+        /**
+         * 열거형 값에 따라 정렬 기준을 생성하여 반환하는 메서드.
+         * <p>
+         * {@code MukbangVideoSort} 열거형 값에 따라 정렬 객체를 생성한다.
+         * 정렬 기준은 업로드 시점, 좋아요 수, 조회 수에 따라 다르게 설정된다.
+         * </p>
+         *
+         * @return {@code Sort} 객체로 변환된 정렬 기준.
+         *         {@code LATEST}는 업로드 시점 내림차순으로 정렬되며,
+         *         {@code LIKES}는 좋아요 수 내림차순으로 정렬하되 null 값은 마지막에 배치,
+         *         {@code VIEWS}는 조회 수 내림차순으로 정렬된다.
+         */
+        private Sort toSort() {
+            return switch (this) {
+                case LATEST -> Sort.by(Sort.Order.desc("uploadedAt"));
+                case LIKES -> Sort.by(Sort.Order.desc("likes").nullsLast());
+                case VIEWS -> Sort.by(Sort.Order.desc("views"));
+            };
+        }
+    }
+}

@@ -1,0 +1,16 @@
+package com.recommendfood.backend.food;
+
+import java.util.List;
+
+public record FoodResponse(
+        long id,
+        String name,
+        String category,
+        String shortDescription,
+        String description,
+        String imageUrl,
+        List<String> tags,
+        List<MukbangVideoResponse> videos,
+        List<String> recipeSteps
+) {
+}
