@@ -26,14 +26,14 @@ cd backend
 
 MySQL을 사용합니다.
 
-- 데이터베이스 이름: `food-recommand-service`
-- 기본 URL: `jdbc:mysql://localhost:3306/food-recommand-service`
+- 데이터베이스 이름: `food-recommend-service`
+- 기본 URL: `jdbc:mysql://localhost:3306/food-recommend-service`
 - 접속 정보 파일: `.env`
 
 로컬 MySQL에 데이터베이스를 먼저 생성해 주세요.
 
 ```sql
-CREATE DATABASE `food-recommand-service`
+CREATE DATABASE `food-recommend-service`
   DEFAULT CHARACTER SET utf8mb4
   DEFAULT COLLATE utf8mb4_unicode_ci;
 ```
@@ -41,7 +41,7 @@ CREATE DATABASE `food-recommand-service`
 `.env` 예시:
 
 ```properties
-DB_URL=jdbc:mysql://localhost:3306/food-recommand-service?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+DB_URL=jdbc:mysql://localhost:3306/food-recommend-service?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
 DB_USERNAME=root
 DB_PASSWORD=
 ```
