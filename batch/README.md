@@ -31,6 +31,7 @@ IDE에서 직접 실행할 때는 `src/main/resources/application.yml`이 실행
 기본 스케줄은 하루 2회입니다.
 
 ```yaml
+mukbang.collection.run-on-startup: false
 mukbang.collection.cron: "0 0 3,15 * * *"
 ```
 
@@ -43,7 +44,14 @@ cd batch
 ./gradlew bootRun
 ```
 
-기본값은 스케줄만 등록하고, `mukbang.collection.enabled=false`이면 Job을 실행하지 않습니다.
+기본값은 애플리케이션 기동 직후 Job을 실행하지 않고, `mukbang.collection.cron` 스케줄에 따라 실행합니다. `mukbang.collection.enabled=false`이면 Job을 실행하지 않습니다.
+
+당장 1회 실행하고 싶을 때만 `run-on-startup`을 실행 시점에 덮어씁니다.
+
+```bash
+cd batch
+./gradlew bootRun --args='--mukbang.collection.run-on-startup=true'
+```
 
 ## JAR 백그라운드 실행
 
@@ -54,14 +62,30 @@ cd /Users/dongjun/recommand-food-app/batch
 ./gradlew bootJar
 ```
 
-빌드 결과 JAR를 백그라운드에서 실행합니다. 작업 디렉터리를 `batch`로 두어야 `application.yml`의 `../seed/food-category-seed.json` 경로가 정상 해석됩니다.
+빌드 결과 JAR를 백그라운드에서 실행합니다. 작업 디렉터리를 `batch`로 두어야 `application.yml`의 `../seed/food-category-seed.json`와 `../logs/batch/recommend-food-batch.log` 경로가 정상 해석됩니다.
 
 ```bash
 cd /Users/dongjun/recommand-food-app/batch
-nohup java -jar build/libs/recommend-food-batch-0.0.1-SNAPSHOT.jar > batch.log 2>&1 &
+mkdir -p ../logs/batch
+nohup java -jar build/libs/recommend-food-batch-0.0.1-SNAPSHOT.jar > /dev/null 2>&1 &
 ```
 
-현재 설정은 `spring.batch.job.enabled=false`이므로 JAR 실행 직후 Job을 바로 실행하지 않고, `mukbang.collection.cron`에 정의된 스케줄에 따라 실행합니다.
+애플리케이션 로그는 Logback rolling policy로 관리합니다.
+
+```yaml
+logging.file.name: ../logs/batch/recommend-food-batch.log
+logging.logback.rollingpolicy.max-file-size: 10MB
+logging.logback.rollingpolicy.max-history: 30
+logging.logback.rollingpolicy.total-size-cap: 1GB
+```
+
+로그를 확인합니다.
+
+```bash
+tail -f /Users/dongjun/recommand-food-app/logs/batch/recommend-food-batch.log
+```
+
+현재 설정은 `spring.batch.job.enabled=false`입니다. Spring Boot 기본 Job runner는 빈 JobParameters로 실행되어 이미 완료된 JobInstance를 다시 실행하지 않을 수 있으므로 사용하지 않습니다. 기동 직후 1회 실행이 필요한 경우에만 `mukbang.collection.run-on-startup=true`를 실행 옵션으로 넘깁니다.
 
 ## 테스트
 

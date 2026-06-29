@@ -27,6 +27,14 @@ spring:
       enabled: false
 
 logging:
+  file:
+    name: ../logs/batch/recommend-food-batch.log
+  logback:
+    rollingpolicy:
+      file-name-pattern: ../logs/batch/recommend-food-batch.%d{yyyy-MM-dd}.%i.log
+      max-file-size: 10MB
+      max-history: 30
+      total-size-cap: 1GB
   level:
     root: INFO
     # DDL 생성/수정 로그 출력
@@ -37,6 +45,7 @@ logging:
 mukbang:
   collection:
     enabled: true
+    run-on-startup: false
     cron: "0 0 3,15 * * *"
     seed-file: ../seed/food-category-seed.json
     youtube-api-base-url: https://www.googleapis.com/youtube/v3
