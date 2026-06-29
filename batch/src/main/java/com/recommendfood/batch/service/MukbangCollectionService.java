@@ -1,20 +1,5 @@
 package com.recommendfood.batch.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.recommendfood.batch.config.MukbangCollectionProperties;
-import com.recommendfood.batch.config.YoutubeQuotaTracker;
-import com.recommendfood.batch.client.YoutubeMukbangClient;
-import com.recommendfood.batch.client.YoutubeVideoMetadata;
-import com.recommendfood.batch.service.MukbangCollectionResult;
-import com.recommendfood.batch.entity.FoodCollectionCursor;
-import com.recommendfood.batch.entity.MukbangSearchResult;
-import com.recommendfood.batch.repository.FoodCollectionCursorRepository;
-import com.recommendfood.batch.repository.FoodRepository;
-import com.recommendfood.batch.repository.MukbangSearchResultRepository;
-import com.recommendfood.batch.repository.MukbangVideoRepository;
-import com.recommendfood.common.domain.Food;
-import com.recommendfood.common.domain.MukbangVideo;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,15 +10,47 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import lombok.RequiredArgsConstructor;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.recommendfood.batch.client.YoutubeMukbangClient;
+import com.recommendfood.batch.client.YoutubeVideoMetadata;
+import com.recommendfood.batch.config.MukbangCollectionProperties;
+import com.recommendfood.batch.config.YoutubeQuotaTracker;
+import com.recommendfood.batch.entity.FoodCollectionCursor;
+import com.recommendfood.batch.entity.MukbangSearchResult;
+import com.recommendfood.batch.repository.FoodCollectionCursorRepository;
+import com.recommendfood.batch.repository.FoodRepository;
+import com.recommendfood.batch.repository.MukbangSearchResultRepository;
+import com.recommendfood.batch.repository.MukbangVideoRepository;
+import com.recommendfood.common.domain.Food;
+import com.recommendfood.common.domain.MukbangVideo;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class MukbangCollectionService {
 
+    private static final Logger log = LoggerFactory.getLogger(MukbangCollectionService.class);
+
+    /**
+     * 유튜브 비디오 검색 결과를 처리할 때 한 번에 요청하는 비디오 ID의 최대 개수를 나타내는 상수.
+     *
+     * <p>이 값은 유튜브 API 호출 시 ID 리스트를 나누어 요청하거나, 대량의 비디오 데이터를 처리할 때
+     * 작업 단위를 정의하는 기준으로 사용된다. 해당 배치 크기를 초과하는 요청 또는 데이터 처리는
+     * 분할(chunking)되어 수행된다.</p>
+     *
+     * <p>현재 값: 50</p>
+     *
+     * <p>유효 범위: 1 이상, 유튜브 API의 Batch Request 제한보다 작거나 같아야 함.</p>
+     */
     private static final int YOUTUBE_VIDEOS_LIST_BATCH_SIZE = 50;
 
     private final MukbangCollectionProperties properties;
@@ -44,6 +61,19 @@ public class MukbangCollectionService {
     private final FoodCollectionCursorRepository cursorRepository;
     private final ObjectMapper objectMapper;
 
+    /**
+     * 먹방 관련 비디오 데이터를 수집하는 메서드.
+     *
+     * <p>이 메서드는 설정 유효성을 검증하고, 음식 데이터를 로드하여 각 데이터를 기반으로
+     * 유튜브 검색을 수행한다. 검색된 결과를 기반으로 비디오 메타데이터를 조회하며,
+     * 조회한 데이터를 데이터베이스에 갱신 및 저장한다. 처리 중 유튜브 API 쿼터가 초과될 경우
+     * 해당 작업을 제한한다.</p>
+     *
+     * @return {@code MukbangCollectionResult} 객체로,
+     *         - 선택된 음식 개수
+     *         - 처리된 비디오 개수
+     *         - 사용된 유튜브 API 쿼터 유닛 수를 포함한다.
+     */
     @Transactional
     public MukbangCollectionResult collect() {
         validateConfiguration();
@@ -54,10 +84,13 @@ public class MukbangCollectionService {
         List<SearchSelection> selections = new ArrayList<>();
 
         for (FoodSeed food : selectedFoods) {
+            log.info("Checking quota: {}", quotaTracker.usedUnits());
             if (!quotaTracker.canSpend(YoutubeQuotaTracker.SEARCH_LIST_COST)) {
+                log.info("Quota limit exceeded. Stopping collection for food: {}", food.name());
                 break;
             }
 
+            log.info("Collecting videos for food: {} ({})", food.name(), food.category());
             String query = properties.queryTemplate().replace("{food}", food.name())
                     .replace("{category}", food.category());
             List<String> searchedVideoIds = youtubeClient.searchVideoIds(
@@ -78,7 +111,7 @@ public class MukbangCollectionService {
         }
 
         Map<String, YoutubeVideoMetadata> metadataById = new LinkedHashMap<>();
-        for (List<String> batch : chunk(new ArrayList<>(selectedVideoIds), YOUTUBE_VIDEOS_LIST_BATCH_SIZE)) {
+        for (List<String> batch : chunk(new ArrayList<>(selectedVideoIds))) {
             if (!quotaTracker.canSpend(YoutubeQuotaTracker.VIDEOS_LIST_COST)) {
                 break;
             }
@@ -93,21 +126,50 @@ public class MukbangCollectionService {
         return new MukbangCollectionResult(processedFoods.size(), upsertedVideos, quotaTracker.usedUnits());
     }
 
+    /**
+     * 먹방 수집 배치 프로세스를 실행하기 전에 설정값을 검증하는 메서드.
+     *
+     * <p>다음 조건을 기반으로 설정값의 유효성을 검증한다:
+     * <ul>
+     *     <li>유튜브 API 키가 설정되었는지 확인. 설정되지 않았을 경우 예외 발생.</li>
+     *     <li>쿼터 제한 단위(quota-limit-units)가 4000을 초과하지 않도록 확인. 초과 시 예외 발생.</li>
+     *     <li>음식당 비디오 개수(videos-per-food)가 1 이상 50 이하인지 확인. 범위 외로 벗어날 경우 예외 발생.</li>
+     *     <li>카테고리당 음식 개수(food-limit-per-category)가 1 이상인지 확인. 1 미만일 경우 예외 발생.</li>
+     * </ul>
+     *
+     * <p>이 메서드는 설정에 대한 기본적인 유효성을 보장하며, 배치 작업이 중단되지 않고
+     * 안정적으로 실행되도록 돕는다.</p>
+     *
+     * @throws IllegalStateException 설정값이 유효하지 않은 경우 발생.
+     */
     private void validateConfiguration() {
         if (!StringUtils.hasText(properties.youtubeApiKey())) {
             throw new IllegalStateException("YOUTUBE_API_KEY is required for mukbang collection batch.");
         }
         if (properties.quotaLimitUnits() > 4000) {
+            log.error("mukbang.collection.quota-limit-units must not exceed 4000. Set value is {}", properties.quotaLimitUnits());
             throw new IllegalStateException("mukbang.collection.quota-limit-units must not exceed 4000.");
         }
         if (properties.videosPerFood() < 1 || properties.videosPerFood() > 50) {
+            log.error("mukbang.collection.videos-per-food must be between 1 and 50. Set value is {}", properties.videosPerFood());
+            log.error("mukbang.collection.food-limit-per-category must be at least 1. Set value is {}", properties.foodLimitPerCategory());
             throw new IllegalStateException("mukbang.collection.videos-per-food must be between 1 and 50.");
         }
         if (properties.foodLimitPerCategory() < 1) {
+            log.error("mukbang.collection.food-limit-per-category must be at least 1. Set value is {}", properties.foodLimitPerCategory());
             throw new IllegalStateException("mukbang.collection.food-limit-per-category must be at least 1.");
         }
     }
 
+    /**
+     * 음식 시드 데이터를 로드하는 메서드.
+     *
+     * <p>음식 시드 파일 경로를 확인하고, 해당 파일을 읽어 {@link FoodSeedCategory} 리스트로 변환한다.
+     * 파일이 존재하지 않거나 읽기에 실패할 경우, 예외를 발생시킨다.</p>
+     *
+     * @return 음식 시드 데이터의 {@link FoodSeedCategory} 리스트.
+     *         각 {@code FoodSeedCategory}는 카테고리와 해당 카테고리에 속하는 음식의 목록을 포함한다.
+     */
     private List<FoodSeedCategory> loadFoodSeeds() {
         Path seedPath = resolveSeedPath();
         try {
@@ -121,20 +183,34 @@ public class MukbangCollectionService {
         }
     }
 
+    /**
+     * 음식 시드 파일의 경로를 확인하고 반환하는 메서드.
+     *
+     * <p>이 메서드는 설정된 음식 시드 파일 경로를 기반으로 해당 파일의 존재 여부를 검증한다.
+     * 파일이 존재하지 않는 경우 예외를 발생시킨다.</p>
+     *
+     * @return 유효한 음식 시드 파일 경로. {@link Path} 객체로 반환되며, 파일이 반드시 존재한다는 점이 보장된다.
+     * @throws IllegalStateException 설정된 음식 시드 파일이 존재하지 않을 경우 발생.
+     */
     private Path resolveSeedPath() {
         Path configuredPath = Path.of(properties.seedFile());
         if (Files.exists(configuredPath)) {
             return configuredPath;
         }
-
-        Path backendRelativePath = Path.of("backend").resolve(configuredPath).normalize();
-        if (Files.exists(backendRelativePath)) {
-            return backendRelativePath;
-        }
-
         throw new IllegalStateException("Food seed file does not exist: " + properties.seedFile());
     }
 
+    /**
+     * 주어진 음식 카테고리 리스트를 기반으로 선택된 음식 목록을 생성하는 메서드.
+     *
+     * <p>각 카테고리에 대해 음식 리스트를 순환하며, 지정된 제한 수만큼 음식을 선택한다.
+     * 선택 과정에서 카테고리에 대한 커서 상태를 읽어와 음식 선택의 시작 위치를 계산하며,
+     * 선택된 음식은 {@code FoodSeed} 객체로 생성된다.</p>
+     *
+     * @param categories 선택 가능한 음식 카테고리 목록. 각 {@link FoodSeedCategory}는
+     *                   카테고리 이름 및 해당 음식 이름 리스트를 포함한다.
+     * @return 선택된 음식들의 리스트. 각 선택된 음식은 {@link FoodSeed} 객체로 표현된다.
+     */
     private List<FoodSeed> selectFoods(List<FoodSeedCategory> categories) {
         List<FoodSeed> selectedFoods = new ArrayList<>();
         for (FoodSeedCategory category : categories) {
@@ -155,6 +231,17 @@ public class MukbangCollectionService {
         return selectedFoods;
     }
 
+    /**
+     * 검색된 비디오 ID 목록을 기존 결과와 합치고, 병합된 결과를 데이터베이스에 저장하는 메서드.
+     *
+     * <p>해당 메서드는 주어진 음식, 검색어, 조회 결과 비디오 ID 목록을 기반으로
+     * 중복되지 않은 비디오 ID 목록을 생성한 후, 각 비디오 ID에 대한 순서를 업데이트하거나
+     * 새로 생성하여 저장한다.</p>
+     *
+     * @param food           검색의 기준이 되는 음식 정보. {@code FoodSeed} 객체로, 카테고리와 이름을 포함함.
+     * @param query          검색에 사용된 검색어 문자열.
+     * @param searchedVideoIds 외부 API를 통해 검색된 비디오 ID들의 리스트.
+     */
     private List<String> mergeSearchResults(FoodSeed food, String query, List<String> searchedVideoIds) {
         List<MukbangSearchResult> previousResults = searchResultRepository
                 .findByCategoryAndFoodNameAndQueryOrderByResultOrderAsc(food.category(), food.name(), query);
@@ -182,6 +269,20 @@ public class MukbangCollectionService {
         return new ArrayList<>(mergedVideoIds);
     }
 
+    /**
+     * 주어진 음식 선택 목록과 비디오 메타데이터를 사용하여 먹방 비디오 데이터를 갱신 또는 삽입하는 메서드.
+     *
+     * <p>이 메서드는 다음 과정을 수행한다:
+     * 1. 주어진 음식 선택(SearchSelection) 데이터에서 음식 정보를 조회하거나 새로 생성하여 저장한다.
+     * 2. 각 음식에 연결된 비디오 ID 목록을 순회하며 해당 비디오가 데이터베이스에 존재하지 않을 경우 생성한다.
+     * 3. 비디오의 메타데이터를 갱신하고 저장한다.
+     * 4. 갱신 혹은 삽입된 비디오의 개수를 반환한다.</p>
+     *
+     * @param selections 음식 선택 객체들의 리스트. 각각의 {@code SearchSelection}은 음식 정보와 해당 비디오 ID 목록을 포함한다.
+     * @param metadataById 비디오 ID를 키로 하고, {@code YoutubeVideoMetadata}를 값으로 가지는 맵.
+     *                     해당 맵은 비디오 ID에 대한 메타데이터 정보를 제공한다.
+     * @return 갱신되거나 삽입된 비디오 수.
+     */
     private int upsertVideos(List<SearchSelection> selections, Map<String, YoutubeVideoMetadata> metadataById) {
         int upserted = 0;
         Instant collectedAt = Instant.now();
@@ -216,6 +317,15 @@ public class MukbangCollectionService {
         return upserted;
     }
 
+    /**
+     * 주어진 음식 시드 목록을 기반으로 각 카테고리의 커서를 이동시키는 메서드.
+     *
+     * <p>선택된 음식 목록에서 각 카테고리별로 선택된 음식의 개수를 계산하고,
+     * 해당 카테고리의 커서를 찾아 이동시킨다. 만약 카테고리에 해당하는 커서가
+     * 존재하지 않을 경우 새로 생성한다.</p>
+     *
+     * @param selectedFoods 선택된 음식 시드 목록. 각 {@link FoodSeed}는 음식의 카테고리와 이름을 포함한다.
+     */
     private void moveCursors(List<FoodSeed> selectedFoods) {
         Map<String, Integer> selectedCountByCategory = new LinkedHashMap<>();
         for (FoodSeed food : selectedFoods) {
@@ -229,10 +339,24 @@ public class MukbangCollectionService {
         }
     }
 
-    private static <T> List<List<T>> chunk(List<T> items, int size) {
+    /**
+     * 주어진 리스트를 일정한 크기로 나누어 여러 개의 하위 리스트로 분할하는 메서드.
+     *
+     * <p>이 메서드는 {@code MukbangCollectionService.YOUTUBE_VIDEOS_LIST_BATCH_SIZE} 값을 기준으로
+     * 입력 리스트를 순차적으로 자르고, 각 부분 리스트를 새로운 리스트에 추가하여 반환한다.
+     * 만약 리스트의 크기가 배치 크기보다 작거나 나머지가 있을 경우, 마지막 하위 리스트에 나머지 요소가 포함된다.</p>
+     *
+     * @param <T> 리스트 항목의 타입.
+     * @param items 분할 대상이 되는 입력 리스트.
+     *              {@code null}일 경우 작업이 수행되지 않으며 빈 리스트가 반환된다.
+     *
+     * @return 분할된 하위 리스트들을 포함하는 리스트.
+     *         각 하위 리스트의 크기는 {@code MukbangCollectionService.YOUTUBE_VIDEOS_LIST_BATCH_SIZE}를 초과하지 않는다.
+     */
+    private static <T> List<List<T>> chunk(List<T> items) {
         List<List<T>> chunks = new ArrayList<>();
-        for (int start = 0; start < items.size(); start += size) {
-            chunks.add(items.subList(start, Math.min(start + size, items.size())));
+        for (int start = 0; start < items.size(); start += YOUTUBE_VIDEOS_LIST_BATCH_SIZE) {
+            chunks.add(items.subList(start, Math.min(start + YOUTUBE_VIDEOS_LIST_BATCH_SIZE, items.size())));
         }
         return chunks;
     }

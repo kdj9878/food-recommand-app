@@ -1,3 +1,6 @@
+server:
+  port: 8081
+
 spring:
   config:
     import:
@@ -18,14 +21,26 @@ spring:
       hibernate:
         format_sql: true
   batch:
+    jdbc:
+      initialize-schema: always
     job:
       enabled: false
 
+logging:
+  level:
+    root: INFO
+    # DDL 생성/수정 로그 출력
+    org.hibernate.SQL: DEBUG
+    # 바인딩 파라미터 출력
+    org.hibernate.type.descriptor.sql: TRACE
+
 mukbang:
   collection:
-    enabled: false
+    enabled: true
     cron: "0 0 3,15 * * *"
-    seed-file: ../food-catalog-seed.json
+    seed-file: ../seed/food-category-seed.json
+    youtube-api-base-url: https://www.googleapis.com/youtube/v3
+    youtube-watch-url: https://www.youtube.com/watch?v=
     youtube-api-key: ${YOUTUBE_API_KEY:}
     query-template: "{food} 먹방"
     videos-per-food: 50

@@ -36,12 +36,50 @@ mukbang.collection.cron: "0 0 3,15 * * *"
 
 ## 실행
 
+개발 중에는 Gradle `bootRun`으로 실행합니다.
+
 ```bash
 cd batch
 ./gradlew bootRun
 ```
 
 기본값은 스케줄만 등록하고, `mukbang.collection.enabled=false`이면 Job을 실행하지 않습니다.
+
+## JAR 백그라운드 실행
+
+JAR를 빌드합니다.
+
+```bash
+cd /Users/dongjun/recommand-food-app/batch
+./gradlew bootJar
+```
+
+빌드 결과 JAR를 백그라운드에서 실행합니다. 작업 디렉터리를 `batch`로 두어야 `application.yml`의 `../seed/food-category-seed.json` 경로가 정상 해석됩니다.
+
+```bash
+cd /Users/dongjun/recommand-food-app/batch
+nohup java -jar build/libs/recommend-food-batch-0.0.1-SNAPSHOT.jar > batch.log 2>&1 &
+```
+
+프로세스를 확인합니다.
+
+```bash
+ps -ef | grep recommend-food-batch
+```
+
+로그를 확인합니다.
+
+```bash
+tail -f /Users/dongjun/recommand-food-app/batch/batch.log
+```
+
+프로세스를 종료합니다.
+
+```bash
+kill <PID>
+```
+
+현재 설정은 `spring.batch.job.enabled=false`이므로 JAR 실행 직후 Job을 바로 실행하지 않고, `mukbang.collection.cron`에 정의된 스케줄에 따라 실행합니다.
 
 ## 테스트
 
