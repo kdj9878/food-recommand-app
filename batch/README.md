@@ -61,24 +61,6 @@ cd /Users/dongjun/recommand-food-app/batch
 nohup java -jar build/libs/recommend-food-batch-0.0.1-SNAPSHOT.jar > batch.log 2>&1 &
 ```
 
-프로세스를 확인합니다.
-
-```bash
-ps -ef | grep recommend-food-batch
-```
-
-로그를 확인합니다.
-
-```bash
-tail -f /Users/dongjun/recommand-food-app/batch/batch.log
-```
-
-프로세스를 종료합니다.
-
-```bash
-kill <PID>
-```
-
 현재 설정은 `spring.batch.job.enabled=false`이므로 JAR 실행 직후 Job을 바로 실행하지 않고, `mukbang.collection.cron`에 정의된 스케줄에 따라 실행합니다.
 
 ## 테스트
