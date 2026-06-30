@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'app_constants.dart';
+import '../models/user_profile.dart';
+import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
+import '../repositories/mock_auth_repository.dart';
 import '../repositories/mock_food_repository.dart';
 import '../repositories/mock_settings_repository.dart';
 import '../repositories/settings_repository.dart';
@@ -13,6 +16,8 @@ class RecommendFoodApp extends StatelessWidget {
   const RecommendFoodApp({
     this.foodRepository = const MockFoodRepository(),
     this.settingsRepository = const MockSettingsRepository(),
+    this.authRepository = const MockAuthRepository(),
+    this.userProfile = const UserProfile.guest(),
     super.key,
   });
 
@@ -21,6 +26,12 @@ class RecommendFoodApp extends StatelessWidget {
 
   /// 설정 화면 옵션을 제공할 저장소입니다.
   final SettingsRepository settingsRepository;
+
+  /// 인증 기능을 제공할 저장소입니다.
+  final AuthRepository authRepository;
+
+  /// 첫 화면에 전달할 사용자 로그인 상태입니다.
+  final UserProfile userProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +54,8 @@ class RecommendFoodApp extends StatelessWidget {
       home: FoodRecommendationScreen(
         foodRepository: foodRepository,
         settingsRepository: settingsRepository,
+        authRepository: authRepository,
+        userProfile: userProfile,
       ),
     );
   }

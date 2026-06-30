@@ -3,12 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
+import '../models/auth_provider.dart';
 import '../models/food_item.dart';
 import '../models/user_profile.dart';
-import '../navigation/slide_page_route.dart';
+import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../repositories/settings_repository.dart';
+import '../navigation/slide_page_route.dart';
+import '../services/auth_flow.dart';
 import '../widgets/food_hero_card.dart';
+import '../widgets/login_prompt_sheet.dart';
 import '../widgets/profile_menu_sheet.dart';
 import '../widgets/recommendation_header.dart';
 import 'bug_report_screen.dart';
@@ -22,6 +26,7 @@ class FoodRecommendationScreen extends StatefulWidget {
   const FoodRecommendationScreen({
     required this.foodRepository,
     required this.settingsRepository,
+    required this.authRepository,
     this.userProfile = const UserProfile.guest(),
     super.key,
   });
@@ -31,6 +36,9 @@ class FoodRecommendationScreen extends StatefulWidget {
 
   /// 설정 화면 옵션을 제공하는 저장소입니다.
   final SettingsRepository settingsRepository;
+
+  /// 인증 기능을 제공하는 저장소입니다.
+  final AuthRepository authRepository;
 
   /// 상단 인증 영역에 표시할 사용자 상태입니다.
   final UserProfile userProfile;
@@ -186,15 +194,35 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
           food: _food,
           userProfile: _userProfile,
           foodRepository: widget.foodRepository,
+          authRepository: widget.authRepository,
         ),
       ),
     );
   }
 
-  /// 로그인 화면 연결 전까지 사용하는 임시 로그인 전환 동작입니다.
+  /// SSO 로그인 안내 모달을 엽니다.
   void _handleLoginPressed() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        return LoginPromptSheet(onProviderPressed: _handleAuthProviderPressed);
+      },
+    );
+  }
+
+  /// SSO 로그인 결과에 따라 기존 회원은 로그인 처리하고 신규 회원은 회원가입 화면을 엽니다.
+  Future<void> _handleAuthProviderPressed(AuthProvider provider) async {
+    Navigator.of(context).pop();
+
+    final profile = await AuthFlow(
+      authRepository: widget.authRepository,
+    ).signInWithProvider(context, provider);
+    if (!mounted || profile == null) {
+      return;
+    }
     setState(() {
-      _userProfile = const UserProfile.signedIn(name: '회원 이름');
+      _userProfile = profile;
     });
   }
 
@@ -211,6 +239,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
           onBugReportPressed: _openBugReportScreen,
           onLogoutPressed: () {
             Navigator.of(context).pop();
+            unawaited(widget.authRepository.signOut());
             setState(() {
               _userProfile = const UserProfile.guest();
             });
@@ -239,13 +268,31 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   }
 
   /// 프로필 메뉴를 닫고 설정 화면으로 이동합니다.
-  void _openSettingsScreen() {
+  Future<void> _openSettingsScreen() async {
     Navigator.of(context).pop();
-    Navigator.of(context).push(
-      createSlidePageRoute<void>(
-        SettingsScreen(settingsRepository: widget.settingsRepository),
+    final result = await Navigator.of(context).push<Object?>(
+      createSlidePageRoute<Object?>(
+        SettingsScreen(
+          settingsRepository: widget.settingsRepository,
+          authRepository: widget.authRepository,
+          userProfile: _userProfile,
+        ),
       ),
     );
+    if (!mounted) {
+      return;
+    }
+    if (result == true) {
+      setState(() {
+        _userProfile = const UserProfile.guest();
+      });
+      return;
+    }
+    if (result is UserProfile) {
+      setState(() {
+        _userProfile = result;
+      });
+    }
   }
 
   @override

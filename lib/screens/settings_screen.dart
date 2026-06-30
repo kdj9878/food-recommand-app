@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
 import '../models/recommendation_preferences.dart';
+import '../models/user_profile.dart';
 import '../navigation/slide_page_route.dart';
+import '../repositories/auth_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../widgets/section_card.dart';
 import 'profile_edit_screen.dart';
@@ -10,10 +12,21 @@ import 'profile_edit_screen.dart';
 /// 사용자의 추천 선호도와 계정 메뉴를 표시하는 설정 화면입니다.
 class SettingsScreen extends StatefulWidget {
   /// 설정 화면을 만듭니다.
-  const SettingsScreen({required this.settingsRepository, super.key});
+  const SettingsScreen({
+    required this.settingsRepository,
+    required this.authRepository,
+    required this.userProfile,
+    super.key,
+  });
 
   /// 설정 화면 옵션을 제공하는 저장소입니다.
   final SettingsRepository settingsRepository;
+
+  /// 인증 기능을 제공하는 저장소입니다.
+  final AuthRepository authRepository;
+
+  /// 현재 사용자 프로필입니다.
+  final UserProfile userProfile;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -23,6 +36,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final Set<String> _selectedCountries = {'한식'};
   final Set<String> _selectedCategories = {'국물'};
   late final RecommendationPreferences _preferences;
+  bool _isDeletingAccount = false;
 
   @override
   void initState() {
@@ -89,7 +103,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: _showPreparingMessage,
+              onTap: _isDeletingAccount ? null : _confirmDeleteAccount,
             ),
           ),
         ],
@@ -105,16 +119,78 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
-  void _openProfileEditScreen() {
-    Navigator.of(
-      context,
-    ).push(createSlidePageRoute<void>(const ProfileEditScreen()));
+  Future<void> _openProfileEditScreen() async {
+    final profile = await Navigator.of(context).push<UserProfile>(
+      createSlidePageRoute<UserProfile>(
+        ProfileEditScreen(
+          userProfile: widget.userProfile,
+          authRepository: widget.authRepository,
+        ),
+      ),
+    );
+    if (!mounted || profile == null) {
+      return;
+    }
+    Navigator.of(context).pop<UserProfile>(profile);
   }
 
-  void _showPreparingMessage() {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('아직 준비 중입니다.')));
+  Future<void> _confirmDeleteAccount() async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('회원 탈퇴'),
+          content: const Text('탈퇴하면 계정과 관련 데이터가 삭제됩니다. 계속하시겠습니까?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('취소'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.accent,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('탈퇴'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldDelete != true) {
+      return;
+    }
+
+    await _deleteAccount();
+  }
+
+  Future<void> _deleteAccount() async {
+    setState(() {
+      _isDeletingAccount = true;
+    });
+
+    try {
+      await widget.authRepository.deleteAccount();
+      if (!mounted) {
+        return;
+      }
+      Navigator.of(context).pop(true);
+    } on AuthException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isDeletingAccount = false;
+        });
+      }
+    }
   }
 }
 

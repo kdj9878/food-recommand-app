@@ -2,12 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:recommend_food_app/app/recommend_food_app.dart';
+import 'package:recommend_food_app/models/auth_provider.dart';
+import 'package:recommend_food_app/models/auth_session.dart';
 import 'package:recommend_food_app/models/food_item.dart';
 import 'package:recommend_food_app/models/mukbang_video.dart';
+import 'package:recommend_food_app/models/sign_up_profile.dart';
 import 'package:recommend_food_app/models/sort_option.dart';
+import 'package:recommend_food_app/models/sso_account.dart';
+import 'package:recommend_food_app/models/update_user_profile.dart';
 import 'package:recommend_food_app/models/user_profile.dart';
+import 'package:recommend_food_app/repositories/auth_repository.dart';
 import 'package:recommend_food_app/repositories/food_repository.dart';
+import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
 import 'package:recommend_food_app/repositories/mock_settings_repository.dart';
+import 'package:recommend_food_app/screens/sign_up_screen.dart';
 import 'package:recommend_food_app/widgets/auth_action_button.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
 
@@ -88,7 +96,7 @@ void main() {
     expect(find.byIcon(Icons.person_rounded), findsNothing);
   });
 
-  testWidgets('login button temporarily switches to signed in state', (
+  testWidgets('login button shows google login modal without signing in', (
     tester,
   ) async {
     await tester.pumpWidget(const RecommendFoodApp());
@@ -96,8 +104,78 @@ void main() {
     await tester.tap(find.text('로그인'));
     await tester.pumpAndSettle();
 
-    expect(find.text('로그인'), findsNothing);
+    expect(find.text('로그인이 필요합니다'), findsOneWidget);
+    expect(find.text('Google로 로그인'), findsOneWidget);
+    expect(find.byIcon(Icons.person_rounded), findsNothing);
+  });
+
+  testWidgets('opens sign up screen when google account is not registered', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const RecommendFoodApp());
+
+    await tester.tap(find.text('로그인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google로 로그인'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('회원가입'), findsOneWidget);
+    expect(find.text('이름'), findsOneWidget);
+    expect(find.text('성별'), findsOneWidget);
+    expect(find.text('출생 연도'), findsOneWidget);
+
+    await tester.tap(find.text('가입하기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('회원가입'), findsNothing);
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+  });
+
+  testWidgets('shows recommendation screen when google account is registered', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const RecommendFoodApp(
+        authRepository: MockAuthRepository(isRegistered: true),
+      ),
+    );
+
+    await tester.tap(find.text('로그인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google로 로그인'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('회원가입'), findsNothing);
+    expect(find.text('김치찌개'), findsOneWidget);
+    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+  });
+
+  testWidgets('sign up sends gender code and limits name to 10 characters', (
+    tester,
+  ) async {
+    final authRepository = _CapturingAuthRepository();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SignUpScreen(
+          account: const SsoAccount(
+            provider: AuthProvider.google,
+            externalId: 'google-user',
+            email: 'user@example.com',
+            idToken: 'id-token',
+          ),
+          authRepository: authRepository,
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextFormField), '가나다라마바사아자차카');
+    await tester.tap(find.text('여'));
+    await tester.tap(find.text('가입하기'));
+    await tester.pumpAndSettle();
+
+    expect(authRepository.lastProfile?.name, '가나다라마바사아자차');
+    expect(authRepository.lastProfile?.gender, 'F');
   });
 
   testWidgets('shows default profile icon when signed in', (tester) async {
@@ -118,10 +196,10 @@ void main() {
   });
 
   testWidgets('shows profile menu when profile icon is tapped', (tester) async {
-    await tester.pumpWidget(const RecommendFoodApp());
+    await tester.pumpWidget(
+      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
+    );
 
-    await tester.tap(find.text('로그인'));
-    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();
 
@@ -133,10 +211,10 @@ void main() {
   });
 
   testWidgets('opens settings screen from profile menu', (tester) async {
-    await tester.pumpWidget(const RecommendFoodApp());
+    await tester.pumpWidget(
+      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
+    );
 
-    await tester.tap(find.text('로그인'));
-    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('설정'));
@@ -152,13 +230,38 @@ void main() {
     expect(find.text('회원 탈퇴'), findsOneWidget);
   });
 
+  testWidgets('deletes account from settings and returns to signed out state', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
+    );
+
+    await tester.tap(find.byTooltip('프로필 메뉴'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('설정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('회원 탈퇴'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('탈퇴하면 계정과 관련 데이터가 삭제됩니다. 계속하시겠습니까?'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, '탈퇴'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('오늘 뭐 먹지'), findsOneWidget);
+    expect(find.text('로그인'), findsOneWidget);
+    expect(find.byIcon(Icons.person_rounded), findsNothing);
+  });
+
   testWidgets('opens liked foods screen and removes liked foods', (
     tester,
   ) async {
-    await tester.pumpWidget(const RecommendFoodApp());
+    await tester.pumpWidget(
+      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
+    );
 
-    await tester.tap(find.text('로그인'));
-    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('좋아요 한 음식'));
@@ -210,10 +313,10 @@ void main() {
   });
 
   testWidgets('opens bug report screen from profile menu', (tester) async {
-    await tester.pumpWidget(const RecommendFoodApp());
+    await tester.pumpWidget(
+      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
+    );
 
-    await tester.tap(find.text('로그인'));
-    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('버그 리포트'));
@@ -255,10 +358,10 @@ void main() {
   });
 
   testWidgets('opens profile edit screen from settings', (tester) async {
-    await tester.pumpWidget(const RecommendFoodApp());
+    await tester.pumpWidget(
+      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '테스트회원')),
+    );
 
-    await tester.tap(find.text('로그인'));
-    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('설정'));
@@ -269,7 +372,7 @@ void main() {
     expect(find.text('프로필 이미지'), findsNothing);
     expect(find.text('이미지 변경'), findsNothing);
     expect(find.text('기본 이미지로 변경'), findsNothing);
-    expect(find.text('회원 이름'), findsWidgets);
+    expect(find.widgetWithText(TextFormField, '테스트회원'), findsOneWidget);
     expect(find.text('회원 성별'), findsOneWidget);
     expect(find.text('남'), findsOneWidget);
     expect(find.text('여'), findsOneWidget);
@@ -278,13 +381,39 @@ void main() {
     expect(find.text('선택 입력'), findsNWidgets(2));
   });
 
+  testWidgets('saves profile changes and refreshes signed in user name', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
+    );
+
+    await tester.tap(find.byTooltip('프로필 메뉴'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('설정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('프로필 변경'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '새회원이름');
+    await tester.tap(find.text('저장'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('오늘 뭐 먹지'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('프로필 메뉴'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('새회원이름'), findsOneWidget);
+    expect(find.text('회원 이름'), findsNothing);
+  });
+
   testWidgets('shows birth year options directly under the profile field', (
     tester,
   ) async {
-    await tester.pumpWidget(const RecommendFoodApp());
+    await tester.pumpWidget(
+      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
+    );
 
-    await tester.tap(find.text('로그인'));
-    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('설정'));
@@ -395,4 +524,40 @@ class _CountingFoodRepository implements FoodRepository {
     int page = 0,
     int size = 10,
   }) => food.videos;
+}
+
+class _CapturingAuthRepository implements AuthRepository {
+  SignUpProfile? lastProfile;
+  UpdateUserProfile? lastUpdatedProfile;
+
+  @override
+  Future<AuthSession> signInWithProvider(AuthProvider provider) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<UserProfile> signUp(SignUpProfile profile) async {
+    lastProfile = profile;
+    return UserProfile.signedIn(
+      name: profile.name,
+      gender: profile.gender,
+      birthYear: profile.birthYear,
+    );
+  }
+
+  @override
+  Future<UserProfile> updateProfile(UpdateUserProfile profile) async {
+    lastUpdatedProfile = profile;
+    return UserProfile.signedIn(
+      name: profile.name,
+      gender: profile.gender,
+      birthYear: profile.birthYear,
+    );
+  }
+
+  @override
+  Future<void> deleteAccount() async {}
+
+  @override
+  Future<void> signOut() async {}
 }

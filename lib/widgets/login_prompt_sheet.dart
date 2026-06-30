@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
+import '../models/auth_provider.dart';
 
 /// 로그인이 필요한 기능을 눌렀을 때 표시하는 로그인 안내 모달입니다.
 class LoginPromptSheet extends StatelessWidget {
-  /// 구글 로그인 버튼 동작을 받는 로그인 안내 모달을 만듭니다.
-  const LoginPromptSheet({required this.onGoogleLoginPressed, super.key});
+  /// SSO 로그인 버튼 동작을 받는 로그인 안내 모달을 만듭니다.
+  const LoginPromptSheet({
+    required this.onProviderPressed,
+    this.providers = const [AuthProvider.google],
+    super.key,
+  });
 
-  /// 구글 로그인 버튼을 눌렀을 때 실행할 동작입니다.
-  final VoidCallback onGoogleLoginPressed;
+  /// 표시할 SSO 인증 제공자 목록입니다.
+  final List<AuthProvider> providers;
+
+  /// SSO 로그인 버튼을 눌렀을 때 실행할 동작입니다.
+  final ValueChanged<AuthProvider> onProviderPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -34,21 +42,25 @@ class LoginPromptSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            OutlinedButton(
-              onPressed: onGoogleLoginPressed,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.ink,
-                side: const BorderSide(color: AppColors.border),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+            for (final provider in providers) ...[
+              OutlinedButton.icon(
+                onPressed: () => onProviderPressed(provider),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.ink,
+                  side: const BorderSide(color: AppColors.border),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                icon: provider.icon,
+                label: Text(
+                  '${provider.label}로 로그인',
+                  style: const TextStyle(fontWeight: FontWeight.w900),
+                ),
               ),
-              child: const Text(
-                'Google로 로그인',
-                style: TextStyle(fontWeight: FontWeight.w900),
-              ),
-            ),
+              const SizedBox(height: 10),
+            ],
           ],
         ),
       ),

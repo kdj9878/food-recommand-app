@@ -1,0 +1,263 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import '../config/api_config.dart';
+import '../models/auth_provider.dart';
+import '../models/auth_session.dart';
+import '../models/sign_up_profile.dart';
+import '../models/sso_account.dart';
+import '../models/update_user_profile.dart';
+import '../models/user_profile.dart';
+import 'auth_repository.dart';
+import 'auth_session_store.dart';
+import 'sso_authenticator.dart';
+
+/// SSO SDK 인증 결과를 백엔드 회원 API와 연결하는 저장소입니다.
+class ApiAuthRepository implements AuthRepository {
+  /// API 인증 저장소를 만듭니다.
+  ApiAuthRepository({
+    required SsoAuthenticator authenticator,
+    ApiConfig apiConfig = const ApiConfig(),
+    AuthSessionStore? sessionStore,
+  }) : _authenticator = authenticator,
+       _apiConfig = apiConfig,
+       _sessionStore = sessionStore ?? MemoryAuthSessionStore();
+
+  static const _requestTimeout = Duration(seconds: 5);
+
+  final SsoAuthenticator _authenticator;
+  final ApiConfig _apiConfig;
+  final AuthSessionStore _sessionStore;
+
+  @override
+  Future<AuthSession> signInWithProvider(AuthProvider provider) async {
+    final account = await _authenticator.authenticate(provider);
+    if (account == null) {
+      throw const AuthException('로그인이 취소되었습니다.');
+    }
+
+    final response = await _postJson(
+      '/api/auth/sso/${provider.id}/login',
+      _accountJson(account),
+    );
+
+    final isRegistered = response['registered'];
+    if (isRegistered is! bool) {
+      throw const AuthException('로그인 응답 형식이 올바르지 않습니다.');
+    }
+    _sessionStore.saveAccount(account);
+
+    return AuthSession(
+      account: account,
+      isRegistered: isRegistered,
+      userProfile: isRegistered ? _userProfileFromJson(response) : null,
+    );
+  }
+
+  @override
+  Future<UserProfile> signUp(SignUpProfile profile) async {
+    final body = <String, Object?>{
+      ..._accountJson(profile.account),
+      'name': profile.name,
+    };
+    final gender = profile.gender;
+    if (gender != null) {
+      body['gender'] = gender;
+    }
+    final birthYear = profile.birthYear;
+    if (birthYear != null) {
+      body['birthYear'] = birthYear;
+    }
+    final response = await _postJson(
+      '/api/auth/sso/${profile.account.provider.id}/signup',
+      body,
+    );
+    _sessionStore.saveAccount(profile.account);
+
+    return _userProfileFromJson(response);
+  }
+
+  @override
+  Future<UserProfile> updateProfile(UpdateUserProfile profile) async {
+    final account = _sessionStore.currentAccount;
+    if (account == null) {
+      throw const AuthException('로그인 정보가 없습니다.');
+    }
+
+    final response = await _patchJson('/api/me/profile', {
+      'provider': account.provider.id,
+      ..._accountJson(account),
+      ..._profileJson(profile),
+    });
+
+    return _userProfileFromJson(response);
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final account = _sessionStore.currentAccount;
+    if (account == null) {
+      throw const AuthException('로그인 정보가 없습니다.');
+    }
+
+    await _deleteJson(
+      '/api/auth/sso/${account.provider.id}/me',
+      _accountJson(account),
+    );
+    _sessionStore.clear();
+    await _authenticator.signOut();
+  }
+
+  @override
+  Future<void> signOut() async {
+    _sessionStore.clear();
+    await _authenticator.signOut();
+  }
+
+  Map<String, Object?> _accountJson(SsoAccount account) {
+    return {
+      'externalId': account.externalId,
+      'email': account.email,
+      'displayName': account.displayName,
+      'idToken': account.idToken,
+    };
+  }
+
+  Map<String, Object?> _profileJson(UpdateUserProfile profile) {
+    final body = <String, Object?>{'name': profile.name};
+    final gender = profile.gender;
+    if (gender != null) {
+      body['gender'] = gender;
+    }
+    final birthYear = profile.birthYear;
+    if (birthYear != null) {
+      body['birthYear'] = birthYear;
+    }
+    return body;
+  }
+
+  Future<Map<String, Object?>> _postJson(
+    String path,
+    Map<String, Object?> body,
+  ) async {
+    return _sendJsonObject(
+      method: 'POST',
+      path: path,
+      body: body,
+      failureMessage: '인증 서버 요청에 실패했습니다.',
+      invalidResponseMessage: '인증 응답 형식이 올바르지 않습니다.',
+    );
+  }
+
+  Future<Map<String, Object?>> _patchJson(
+    String path,
+    Map<String, Object?> body,
+  ) async {
+    return _sendJsonObject(
+      method: 'PATCH',
+      path: path,
+      body: body,
+      failureMessage: '프로필 변경 요청에 실패했습니다.',
+      invalidResponseMessage: '프로필 변경 응답 형식이 올바르지 않습니다.',
+    );
+  }
+
+  Future<void> _deleteJson(String path, Map<String, Object?> body) async {
+    await _sendJson(
+      method: 'DELETE',
+      path: path,
+      body: body,
+      failureMessage: '회원 탈퇴 요청에 실패했습니다.',
+    );
+  }
+
+  Future<Map<String, Object?>> _sendJsonObject({
+    required String method,
+    required String path,
+    required Map<String, Object?> body,
+    required String failureMessage,
+    required String invalidResponseMessage,
+  }) async {
+    final responseBody = await _sendJson(
+      method: method,
+      path: path,
+      body: body,
+      failureMessage: failureMessage,
+    );
+    try {
+      final decoded = jsonDecode(responseBody);
+      if (decoded is! Map<String, Object?>) {
+        throw AuthException(invalidResponseMessage);
+      }
+      return decoded;
+    } on FormatException {
+      throw AuthException(invalidResponseMessage);
+    }
+  }
+
+  Future<String> _sendJson({
+    required String method,
+    required String path,
+    required Map<String, Object?> body,
+    required String failureMessage,
+  }) async {
+    final client = HttpClient();
+    client.connectionTimeout = _requestTimeout;
+    try {
+      final request = await _openJsonRequest(client, method, path);
+      request.headers.contentType = ContentType.json;
+      request.write(jsonEncode(body));
+
+      final response = await request.close().timeout(_requestTimeout);
+      final responseBody = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(_requestTimeout);
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final message = responseBody.trim().isEmpty
+            ? '$failureMessage (${response.statusCode})'
+            : '$failureMessage (${response.statusCode}) $responseBody';
+        throw AuthException(message);
+      }
+      return responseBody;
+    } on SocketException {
+      throw const AuthException('인증 서버에 연결할 수 없습니다.');
+    } on TimeoutException {
+      throw const AuthException('인증 서버 응답이 지연되고 있습니다.');
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<HttpClientRequest> _openJsonRequest(
+    HttpClient client,
+    String method,
+    String path,
+  ) {
+    final uri = Uri.parse('${_apiConfig.baseUrl}$path');
+    return switch (method) {
+      'POST' => client.postUrl(uri).timeout(_requestTimeout),
+      'PATCH' => client.patchUrl(uri).timeout(_requestTimeout),
+      'DELETE' => client.deleteUrl(uri).timeout(_requestTimeout),
+      _ => throw ArgumentError.value(method, 'method'),
+    };
+  }
+
+  UserProfile _userProfileFromJson(Map<String, Object?> json) {
+    final name = json['name'];
+    if (name is! String || name.trim().isEmpty) {
+      throw const AuthException('회원 프로필 응답 형식이 올바르지 않습니다.');
+    }
+
+    final gender = json['gender'];
+    final birthYear = json['birthYear'];
+
+    return UserProfile.signedIn(
+      name: name,
+      gender: gender is String && gender.isNotEmpty ? gender : null,
+      birthYear: birthYear is int ? birthYear : null,
+    );
+  }
+}

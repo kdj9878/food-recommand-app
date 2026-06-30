@@ -1,0 +1,140 @@
+package com.recommendfood.backend.member.internal.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/**
+ * 회원 엔티티
+ * 
+ * @author dongjun Kang
+ * @since: 2026-06-26
+ */
+@Entity
+@Table(
+        name = "member_profiles",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_member_profile_sso_account",
+                columnNames = {"sso_provider", "sso_external_id"}
+        )
+)
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class MemberProfile {
+
+    /**
+     * 회원 ID
+     */
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    /**
+     * SSO 제공자
+     */
+    @Column(name = "sso_provider", nullable = false, length = 30)
+    private String ssoProvider;
+
+    /**
+     * SSO 제공자 내부 계정 ID
+     */
+    @Column(name = "sso_external_id", nullable = false, length = 150)
+    private String ssoExternalId;
+
+    /**
+     * 이메일
+     */
+    @Column(nullable = false, length = 150)
+    private String email;
+
+    /**
+     * SSO 제공자가 전달한 원본 표시 이름
+     */
+    @Column(name = "sso_display_name", length = 100)
+    private String ssoDisplayName;
+
+    /**
+     * 회원 이름
+     */
+    @Column(nullable = false, length = 10)
+    private String name;
+
+    /**
+     * 성별
+     */
+    @Column(length = 1)
+    private String gender;
+
+    /**
+     * 출생연도
+     */
+    @Column(name = "birth_year")
+    private Integer birthYear;
+
+    private MemberProfile(
+            String ssoProvider,
+            String ssoExternalId,
+            String email,
+            String ssoDisplayName,
+            String name,
+            String gender,
+            Integer birthYear
+    ) {
+        this.ssoProvider = ssoProvider;
+        this.ssoExternalId = ssoExternalId;
+        this.email = email;
+        this.ssoDisplayName = ssoDisplayName;
+        this.name = name;
+        this.gender = gender;
+        this.birthYear = birthYear;
+    }
+
+    /**
+     * 새 회원 프로필을 생성하는 정적 팩토리 메서드.
+     * <p>
+     * 주어진 SSO 제공자, 외부 계정 ID, 이메일, SSO 원본 표시 이름, 회원 이름, 성별, 출생연도를 기반으로
+     * 회원 프로필 객체를 생성한다.
+     *
+     * @param ssoProvider SSO 제공자의 이름 (예: Google, Facebook 등)
+     * @param ssoExternalId SSO 제공자에서 제공한 외부 계정 ID
+     * @param email 회원의 이메일 주소
+     * @param ssoDisplayName SSO에서 제공된 원본 표시 이름
+     * @param name 앱 화면에 표시할 회원 이름
+     * @param gender 회원의 성별
+     * @param birthYear 회원의 출생연도
+     * @return {@code MemberProfile} 생성된 회원 프로필 객체
+     */
+    public static MemberProfile create(
+            String ssoProvider,
+            String ssoExternalId,
+            String email,
+            String ssoDisplayName,
+            String name,
+            String gender,
+            Integer birthYear
+    ) {
+        return new MemberProfile(ssoProvider, ssoExternalId, email, ssoDisplayName, name, gender, birthYear);
+    }
+
+    /**
+     * 회원 프로필 정보를 업데이트하는 메서드.
+     * <p>
+     * 회원의 이름, 성별, 출생연도를 변경한다.
+     *
+     * @param name 변경할 회원의 이름
+     * @param gender 변경할 회원의 성별
+     * @param birthYear 변경할 회원의 출생연도
+     */
+    public void updateProfile(String name, String gender, Integer birthYear) {
+        this.name = name;
+        this.gender = gender;
+        this.birthYear = birthYear;
+    }
+}

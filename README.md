@@ -31,6 +31,16 @@ CREATE DATABASE `food-recommend-service`
 
 백엔드와 배치 각각 `.env` 파일을 사용합니다. 실제 환경변수가 있으면 `.env`보다 우선합니다.
 
+Flutter 앱의 Google 로그인 설정도 루트 `.env` 파일을 사용합니다.
+
+`.env`
+
+```properties
+GOOGLE_CLIENT_ID=...
+GOOGLE_SERVER_CLIENT_ID=...
+API_BASE_URL=http://localhost:8080
+```
+
 `backend/.env`
 
 ```properties
@@ -65,19 +75,19 @@ cd backend
 
 ```bash
 flutter pub get
-flutter run --dart-define=API_BASE_URL=http://localhost:8080
+flutter run
 ```
 
 Android Emulator는 호스트 머신 접근 주소가 다릅니다.
 
 ```bash
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
+API_BASE_URL=http://10.0.2.2:8080
 ```
 
 실기기에서 실행할 때는 같은 네트워크에 있는 Mac의 IP를 사용합니다.
 
 ```bash
-flutter run --dart-define=API_BASE_URL=http://<Mac-IP>:8080
+API_BASE_URL=http://<Mac-IP>:8080
 ```
 
 VS Code에서는 `.vscode/launch.json`의 설정을 사용할 수 있습니다.

@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
+import '../models/auth_provider.dart';
 import '../models/food_item.dart';
 import '../models/mukbang_video.dart';
 import '../models/sort_option.dart';
 import '../models/user_profile.dart';
+import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
+import '../services/auth_flow.dart';
 import '../widgets/login_prompt_sheet.dart';
 import '../widgets/network_image_view.dart';
 import 'tabs/food_info_tab.dart';
@@ -21,6 +24,7 @@ class FoodDetailScreen extends StatefulWidget {
     required this.food,
     required this.userProfile,
     required this.foodRepository,
+    required this.authRepository,
     super.key,
   });
 
@@ -33,6 +37,9 @@ class FoodDetailScreen extends StatefulWidget {
   /// 먹방 영상 목록을 지연 조회할 저장소입니다.
   final FoodRepository foodRepository;
 
+  /// 인증 기능을 제공하는 저장소입니다.
+  final AuthRepository authRepository;
+
   @override
   State<FoodDetailScreen> createState() => _FoodDetailScreenState();
 }
@@ -42,6 +49,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   static const _mukbangVideoPageSize = 10;
 
   late final TabController _tabController;
+  late UserProfile _userProfile;
   bool _isLiked = false;
   List<MukbangVideo> _mukbangVideos = const [];
   SortOption _mukbangVideoSortOption = SortOption.latest;
@@ -55,6 +63,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   @override
   void initState() {
     super.initState();
+    _userProfile = widget.userProfile;
     _tabController = TabController(length: 3, vsync: this)
       ..addListener(_handleTabChanged);
   }
@@ -268,7 +277,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
 
   /// 좋아요 버튼 클릭을 처리합니다.
   void _handleLikePressed() {
-    if (!widget.userProfile.isLoggedIn) {
+    if (!_userProfile.isLoggedIn) {
       _openLoginPrompt();
       return;
     }
@@ -278,17 +287,30 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
     });
   }
 
-  /// 구글 로그인 버튼만 포함한 로그인 안내 모달을 엽니다.
+  /// SSO 로그인 버튼을 포함한 로그인 안내 모달을 엽니다.
   void _openLoginPrompt() {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (context) {
-        return LoginPromptSheet(
-          onGoogleLoginPressed: () => Navigator.of(context).pop(),
-        );
+        return LoginPromptSheet(onProviderPressed: _handleAuthProviderPressed);
       },
     );
+  }
+
+  Future<void> _handleAuthProviderPressed(AuthProvider provider) async {
+    Navigator.of(context).pop();
+
+    final profile = await AuthFlow(
+      authRepository: widget.authRepository,
+    ).signInWithProvider(context, provider);
+    if (!mounted || profile == null) {
+      return;
+    }
+    setState(() {
+      _userProfile = profile;
+      _isLiked = true;
+    });
   }
 }
 
