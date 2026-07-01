@@ -1,20 +1,21 @@
-package com.recommendfood.backend.bugreport.internal;
+package com.recommendfood.backend.bugreport.internal.application;
 
-import com.recommendfood.backend.bugreport.internal.BugReportController.BugReportRequest;
-import com.recommendfood.backend.bugreport.internal.BugReportController.BugReportResponse;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.stereotype.Service;
 
+import com.recommendfood.backend.bugreport.internal.records.BugReportRequest;
+import com.recommendfood.backend.bugreport.internal.records.BugReportResponse;
+
 @Service
-class BugReportService {
+public class BugReportService {
 
     private final AtomicLong idGenerator = new AtomicLong();
     private final List<SubmittedBugReport> reports = new ArrayList<>();
 
-    BugReportResponse submit(BugReportRequest request) {
+    public BugReportResponse submit(BugReportRequest request) {
         var report = new SubmittedBugReport(
                 idGenerator.incrementAndGet(),
                 request.device(),

@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
+import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
+import com.recommendfood.backend.member.internal.records.SsoAccount;
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
 
 import lombok.RequiredArgsConstructor;

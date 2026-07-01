@@ -1,4 +1,4 @@
-package com.recommendfood.backend.food;
+package com.recommendfood.backend.food.internal.records;
 
 /**
  * 음식 추천 응답 데이터를 표현하는 레코드 클래스.

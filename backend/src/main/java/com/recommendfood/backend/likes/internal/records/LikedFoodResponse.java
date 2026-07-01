@@ -1,8 +1,8 @@
-package com.recommendfood.backend.food;
+package com.recommendfood.backend.likes.internal.records;
 
 import java.util.List;
 
-public record FoodResponse(
+public record LikedFoodResponse(
         long id,
         String name,
         String category,
@@ -10,7 +10,7 @@ public record FoodResponse(
         String description,
         String imageUrl,
         List<String> tags,
-        List<MukbangVideoResponse> videos,
+        List<LikedFoodMukbangVideoResponse> videos,
         List<String> recipeSteps
 ) {
 }

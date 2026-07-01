@@ -14,9 +14,9 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.recommendfood.backend.common.JwtTokenService;
-import com.recommendfood.backend.food.FoodResponse;
-import com.recommendfood.backend.food.FoodResponseMapper;
+import com.recommendfood.backend.likes.internal.application.LikedFoodResponseMapper;
 import com.recommendfood.backend.likes.internal.application.LikedFoodsService;
+import com.recommendfood.backend.likes.internal.records.LikedFoodResponse;
 
 import lombok.RequiredArgsConstructor;
 
@@ -26,7 +26,7 @@ import lombok.RequiredArgsConstructor;
 class LikedFoodsController {
 
     private final LikedFoodsService likedFoodsService;
-    private final FoodResponseMapper foodResponseMapper;
+    private final LikedFoodResponseMapper likedFoodResponseMapper;
     private final JwtTokenService jwtTokenService;
 
     /**
@@ -37,14 +37,14 @@ class LikedFoodsController {
      * </p>
      *
      * @param authorizationHeader 요청 헤더에 포함된 인증 토큰 (Bearer 토큰 형식)
-     * @return 사용자가 좋아요를 누른 음식 목록의 {@link FoodResponse} 리스트
+     * @return 사용자가 좋아요를 누른 음식 목록의 {@link LikedFoodResponse} 리스트
      * @throws IllegalArgumentException 인증 토큰이 없거나, 유효하지 않은 경우 발생
      */
     @GetMapping
-    List<FoodResponse> likedFoods(@RequestHeader(HttpHeaders.AUTHORIZATION) String authorizationHeader) {
+    List<LikedFoodResponse> likedFoods(@RequestHeader(HttpHeaders.AUTHORIZATION) String authorizationHeader) {
         UUID memberId = jwtTokenService.extractMemberId(authorizationHeader);
         return likedFoodsService.getLikedFoods(memberId).stream()
-                .map(foodResponseMapper::toResponse)
+                .map(likedFoodResponseMapper::toResponse)
                 .toList();
     }
 

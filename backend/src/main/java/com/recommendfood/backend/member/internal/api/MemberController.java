@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.recommendfood.backend.member.MemberProfileResponse;
-import com.recommendfood.backend.member.internal.application.MemberProfileCommand;
+import com.recommendfood.backend.member.internal.records.MemberProfileResponse;
+import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
 import com.recommendfood.backend.member.internal.application.MemberService;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 

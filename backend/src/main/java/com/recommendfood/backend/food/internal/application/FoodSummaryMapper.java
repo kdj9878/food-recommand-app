@@ -6,7 +6,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import com.recommendfood.backend.food.FoodRecommendationSummary;
+import com.recommendfood.backend.food.internal.records.FoodRecommendationSummary;
 import com.recommendfood.backend.food.FoodSummary;
 import com.recommendfood.backend.food.MukbangVideoSummary;
 import com.recommendfood.common.domain.Food;

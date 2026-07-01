@@ -9,10 +9,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.recommendfood.backend.food.FoodResponseMapper;
-import com.recommendfood.backend.food.FoodRecommendationResponse;
-import com.recommendfood.backend.food.FoodRecommendationResponseMapper;
-import com.recommendfood.backend.food.MukbangVideoResponse;
+import com.recommendfood.backend.food.internal.application.FoodResponseMapper;
+import com.recommendfood.backend.food.internal.records.FoodRecommendationResponse;
+import com.recommendfood.backend.food.internal.application.FoodRecommendationResponseMapper;
+import com.recommendfood.backend.food.internal.records.MukbangVideoResponse;
 import com.recommendfood.backend.food.internal.application.FoodService;
 
 import jakarta.validation.constraints.Max;

@@ -1,4 +1,4 @@
-package com.recommendfood.backend.bugreport.internal;
+package com.recommendfood.backend.bugreport.internal.domain;
 
 import java.time.LocalDateTime;
 

@@ -1,4 +1,4 @@
-package com.recommendfood.backend.bugreport.internal;
+package com.recommendfood.backend.bugreport.internal.api;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -12,6 +12,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 
+import com.recommendfood.backend.bugreport.internal.application.BugReportService;
+import com.recommendfood.backend.bugreport.internal.records.BugReportRequest;
+import com.recommendfood.backend.bugreport.internal.records.BugReportResponse;
+
 @RestController
 @RequestMapping("/api/bug-reports")
 @RequiredArgsConstructor
@@ -23,16 +27,5 @@ class BugReportController {
     @ResponseStatus(HttpStatus.CREATED)
     BugReportResponse submit(@Valid @RequestBody BugReportRequest request) {
         return bugReportService.submit(request);
-    }
-
-    record BugReportRequest(
-            @NotBlank String device,
-            @NotBlank String occurredAt,
-            @NotBlank String issue,
-            @NotBlank String reproductionSteps
-    ) {
-    }
-
-    record BugReportResponse(long id, String message, Instant receivedAt) {
     }
 }

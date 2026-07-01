@@ -1,6 +1,6 @@
 package com.recommendfood.backend.member.internal.api;
 
-import com.recommendfood.backend.member.internal.application.SsoAccount;
+import com.recommendfood.backend.member.internal.records.SsoAccount;
 
 interface SsoAccountRequest {
 

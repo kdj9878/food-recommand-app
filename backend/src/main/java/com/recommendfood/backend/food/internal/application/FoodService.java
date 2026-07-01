@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.recommendfood.backend.food.FoodCatalog;
-import com.recommendfood.backend.food.FoodRecommendationSummary;
+import com.recommendfood.backend.food.internal.records.FoodRecommendationSummary;
 import com.recommendfood.backend.food.FoodSummary;
 import com.recommendfood.backend.food.MukbangVideoSummary;
 import com.recommendfood.backend.food.internal.repository.FoodRepository;
@@ -38,7 +38,6 @@ public class FoodService implements FoodCatalog {
      * @return 요청된 개수만큼의 추천 음식 목록.
      *         반환된 각 음식 정보는 {@code FoodRecommendationSummary} 객체로 제공된다.
      */
-    @Override
     @Transactional(readOnly = true)
     public List<FoodRecommendationSummary> getRecommendedFoods(int limit) {
         return foodRepository.findRandomFoods(PageRequest.of(0, limit)).stream()

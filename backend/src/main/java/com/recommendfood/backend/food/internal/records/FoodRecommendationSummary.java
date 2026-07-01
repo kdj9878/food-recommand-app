@@ -1,4 +1,4 @@
-package com.recommendfood.backend.food;
+package com.recommendfood.backend.food.internal.records;
 
 public record FoodRecommendationSummary(
         Long id,

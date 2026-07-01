@@ -1,4 +1,4 @@
-package com.recommendfood.backend.settings.internal;
+package com.recommendfood.backend.settings.internal.api;
 
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;

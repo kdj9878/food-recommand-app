@@ -1,6 +1,9 @@
-package com.recommendfood.backend.food;
+package com.recommendfood.backend.food.internal.application;
 
 import org.springframework.stereotype.Component;
+
+import com.recommendfood.backend.food.internal.records.FoodRecommendationResponse;
+import com.recommendfood.backend.food.internal.records.FoodRecommendationSummary;
 
 @Component
 public class FoodRecommendationResponseMapper {
