@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.recommendfood.backend.common.JwtTokenService;
 import com.recommendfood.backend.member.MemberProfileResponse;
 import com.recommendfood.backend.member.internal.application.AuthService;
 import com.recommendfood.backend.member.internal.application.MemberProfileCommand;
@@ -43,21 +44,24 @@ class AuthController {
 
     private final AuthService authService;
     private final MemberService memberService;
+    private final JwtTokenService jwtTokenService;
 
-    AuthController(AuthService authService, MemberService memberService) {
+    AuthController(AuthService authService, MemberService memberService, JwtTokenService jwtTokenService) {
         this.authService = authService;
         this.memberService = memberService;
+        this.jwtTokenService = jwtTokenService;
     }
 
     /**
-     * 사용자의 SSO 로그인 요청을 처리하는 메서드.
+     * SSO 로그인 요청을 처리하는 메서드.
      *
-     * <p>제공된 SSO 제공자 명과 외부 ID를 이용하여 해당 사용자가 기존 회원인지 확인하고,
-     * 회원 정보 또는 신규 회원 여부를 반환한다.</p>
+     * <p>제공된 SSO 제공자 이름과 외부 계정 식별자를 기반으로 회원 정보를 조회한다.
+     * 기존 회원일 경우 회원 정보를 반환하며, 신규 회원일 경우 등록되지 않았음을 나타낸다.</p>
      *
      * @param provider SSO 제공자 이름 (예: google, facebook 등).
-     * @param request 로그인 요청 데이터. 외부 ID, 이메일, 표시 이름 및 ID 토큰을 포함한다.
-     * @return {@code SsoLoginResponse} 객체. 사용자가 등록된 회원인지 여부와 회원 정보(이름, 성별, 출생연도)를 포함.
+     * @param request  SSO 로그인 요청 데이터. 외부 계정 정보(식별자, 이메일, 표시 이름)를 포함한다.
+     * @return {@code SsoLoginResponse} 객체. 회원이 등록되어 있으면 회원 정보(이름, 성별, 출생연도)와
+     *         액세스 토큰을 포함하며, 등록되어 있지 않으면 {@code registered} 값이 false인 응답을 반환.
      */
     @PostMapping("/{provider}/login")
     SsoLoginResponse login(@PathVariable String provider, @Valid @RequestBody SsoLoginRequest request) {
@@ -66,23 +70,27 @@ class AuthController {
                         true,
                         member.getName(),
                         member.getGender(),
-                        member.getBirthYear()
+                        member.getBirthYear(),
+                        jwtTokenService.issueAccessToken(member.getId())
                 ))
-                .orElseGet(() -> new SsoLoginResponse(false, null, null, null));
+                .orElseGet(() -> new SsoLoginResponse(false, null, null, null, null));
     }
 
     /**
-     * 새로운 회원가입 요청을 처리하는 메서드.
+     * SSO 회원가입 요청을 처리하는 메서드.
      *
-     * <p>주어진 SSO 제공자 정보와 사용자 데이터를 기반으로 회원을 등록하거나
-     * 기존 회원 정보를 갱신한 뒤 최종 회원 정보를 반환한다.</p>
+     * <p>제공된 SSO 제공자 정보와 회원 가입 요청 데이터를 사용해
+     * 새로운 회원을 등록하거나 기존 회원 정보를 업데이트한다.</p>
      *
      * @param provider SSO 제공자 이름 (예: google, facebook 등).
-     * @param request 회원가입 요청 데이터. 외부 ID, 이메일, 표시 이름, 이름, 성별, 출생연도를 포함.
-     * @return {@code MemberProfileResponse} 객체. 신규 가입 또는 업데이트된 회원의 정보(이름, 성별, 출생연도)를 포함.
+     * @param request 회원가입 요청 데이터.
+     *                SSO 계정 정보(외부 ID, 이메일, 표시 이름)와 추가 회원 정보(이름, 성별, 출생연도)를 포함.
+     *
+     * @return {@code SsoProfileResponse} 객체.
+     *         저장된 회원 정보(이름, 성별, 출생연도)와 발급된 액세스 토큰을 반환.
      */
     @PostMapping("/{provider}/signup")
-    MemberProfileResponse signUp(@PathVariable String provider, @Valid @RequestBody SsoSignUpRequest request) {
+    SsoProfileResponse signUp(@PathVariable String provider, @Valid @RequestBody SsoSignUpRequest request) {
         MemberProfile profile = authService.signUp(
                 provider,
                 request.toSsoAccount(),
@@ -92,7 +100,12 @@ class AuthController {
                         request.birthYear()
                 )
         );
-        return new MemberProfileResponse(profile.getName(), profile.getGender(), profile.getBirthYear());
+        return new SsoProfileResponse(
+                profile.getName(),
+                profile.getGender(),
+                profile.getBirthYear(),
+                jwtTokenService.issueAccessToken(profile.getId())
+        );
     }
 
     /**
@@ -142,7 +155,16 @@ class AuthController {
             boolean registered,
             String name,
             String gender,
-            Integer birthYear
+            Integer birthYear,
+            String accessToken
+    ) {
+    }
+
+    record SsoProfileResponse(
+            String name,
+            String gender,
+            Integer birthYear,
+            String accessToken
     ) {
     }
 }

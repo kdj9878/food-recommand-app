@@ -1,16 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
 import '../models/food_item.dart';
+import '../repositories/food_repository.dart';
 import '../widgets/network_image_view.dart';
 
 /// 사용자가 좋아요 한 음식 목록을 표시하고 삭제할 수 있는 화면입니다.
 class LikedFoodsScreen extends StatefulWidget {
   /// 좋아요 한 음식 목록 화면을 만듭니다.
-  const LikedFoodsScreen({required this.initialFoods, super.key});
+  const LikedFoodsScreen({required this.foodRepository, super.key});
 
-  /// 화면에 처음 표시할 좋아요 음식 목록입니다.
-  final List<FoodItem> initialFoods;
+  /// 좋아요 음식 데이터를 제공하는 저장소입니다.
+  final FoodRepository foodRepository;
 
   @override
   State<LikedFoodsScreen> createState() => _LikedFoodsScreenState();
@@ -19,19 +22,20 @@ class LikedFoodsScreen extends StatefulWidget {
 class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
   static const _pageSize = 2;
 
-  late final List<FoodItem> _likedFoods;
+  List<FoodItem> _likedFoods = const [];
   late final ScrollController _scrollController;
-  late int _visibleItemCount;
+  int _visibleItemCount = 0;
+  bool _isLoading = false;
   bool _isLoadingMore = false;
+  String? _loadError;
 
   bool get _hasMore => _visibleItemCount < _likedFoods.length;
 
   @override
   void initState() {
     super.initState();
-    _likedFoods = List.of(widget.initialFoods);
-    _visibleItemCount = _initialVisibleItemCount(_likedFoods.length);
     _scrollController = ScrollController()..addListener(_handleScroll);
+    _loadLikedFoods();
   }
 
   @override
@@ -67,7 +71,11 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
           const SizedBox(width: 8),
         ],
       ),
-      body: _likedFoods.isEmpty
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator.adaptive())
+          : _loadError != null
+          ? _LikedFoodsError(message: _loadError!, onRetry: _loadLikedFoods)
+          : _likedFoods.isEmpty
           ? const _EmptyLikedFoods()
           : ListView.separated(
               key: const ValueKey('likedFoodList'),
@@ -99,20 +107,75 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
 
   /// 좋아요 음식 한 개를 목록에서 제거합니다.
   void _removeLikedFood(FoodItem food) {
+    final removedIndex = _likedFoods.indexOf(food);
     setState(() {
       _likedFoods.remove(food);
       if (_visibleItemCount > _likedFoods.length) {
         _visibleItemCount = _likedFoods.length;
       }
     });
+
+    final result = widget.foodRepository.removeLikedFood(food);
+    if (result is Future<void>) {
+      unawaited(
+        _applyRemoveLikedFood(result, food: food, removedIndex: removedIndex),
+      );
+    }
+  }
+
+  Future<void> _applyRemoveLikedFood(
+    Future<void> removeFuture, {
+    required FoodItem food,
+    required int removedIndex,
+  }) async {
+    try {
+      await removeFuture;
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        final insertIndex = removedIndex.clamp(0, _likedFoods.length);
+        _likedFoods = [
+          ..._likedFoods.take(insertIndex),
+          food,
+          ..._likedFoods.skip(insertIndex),
+        ];
+        _visibleItemCount = _initialVisibleItemCount(_likedFoods.length);
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
   }
 
   /// 좋아요 음식 목록 전체를 제거합니다.
-  void _clearLikedFoods() {
+  Future<void> _clearLikedFoods() async {
+    final previousFoods = List<FoodItem>.of(_likedFoods);
     setState(() {
       _likedFoods.clear();
       _visibleItemCount = 0;
     });
+
+    try {
+      await Future.wait(
+        previousFoods.map(
+          (food) =>
+              Future<void>.value(widget.foodRepository.removeLikedFood(food)),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _likedFoods = previousFoods;
+        _visibleItemCount = _initialVisibleItemCount(_likedFoods.length);
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
   }
 
   /// 전체 삭제 전에 사용자 확인 모달을 표시합니다.
@@ -141,8 +204,49 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
     );
 
     if (shouldClear == true) {
-      _clearLikedFoods();
+      unawaited(_clearLikedFoods());
     }
+  }
+
+  void _loadLikedFoods() {
+    final result = widget.foodRepository.getLikedFoods();
+    if (result is Future<List<FoodItem>>) {
+      setState(() {
+        _isLoading = true;
+        _loadError = null;
+      });
+      unawaited(_applyLikedFoods(result));
+      return;
+    }
+
+    _setLikedFoods(result);
+  }
+
+  Future<void> _applyLikedFoods(Future<List<FoodItem>> foodsFuture) async {
+    try {
+      final foods = await foodsFuture;
+      if (!mounted) {
+        return;
+      }
+      _setLikedFoods(foods);
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isLoading = false;
+        _loadError = error.toString();
+      });
+    }
+  }
+
+  void _setLikedFoods(List<FoodItem> foods) {
+    setState(() {
+      _likedFoods = foods;
+      _visibleItemCount = _initialVisibleItemCount(_likedFoods.length);
+      _isLoading = false;
+      _loadError = null;
+    });
   }
 
   int _initialVisibleItemCount(int totalCount) {
@@ -282,6 +386,49 @@ class _EmptyLikedFoods extends StatelessWidget {
           color: AppColors.muted,
           fontSize: 16,
           fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}
+
+class _LikedFoodsError extends StatelessWidget {
+  const _LikedFoodsError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              '좋아요 한 음식을 불러올 수 없습니다.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.ink,
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: 13,
+                height: 1.4,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: onRetry, child: const Text('다시 시도')),
+          ],
         ),
       ),
     );

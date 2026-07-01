@@ -1,9 +1,10 @@
 package com.recommendfood.backend.member.internal.application;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.recommendfood.backend.likes.internal.repository.LikedFoodRepository;
+import com.recommendfood.backend.member.MemberDeletedEvent;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
 
@@ -19,7 +20,7 @@ import lombok.RequiredArgsConstructor;
 public class MemberService {
 
     private final MemberProfileRepository memberProfileRepository;
-    private final LikedFoodRepository likedFoodRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * 주어진 SSO 제공자와 외부 계정 ID에 해당하는 회원 프로필을 업데이트하는 메서드.
@@ -51,8 +52,8 @@ public class MemberService {
     public void deleteAccount(String provider, String externalId) {
         memberProfileRepository.findBySsoProviderAndSsoExternalId(provider, externalId)
                 .ifPresent(member -> {
-                    likedFoodRepository.deleteByMemberId(member.getId());
                     memberProfileRepository.delete(member);
+                    eventPublisher.publishEvent(new MemberDeletedEvent(member.getId()));
                 });
     }
 }

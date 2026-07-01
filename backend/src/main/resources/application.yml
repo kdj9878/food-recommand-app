@@ -28,6 +28,9 @@ management:
         include: health,info
 
 app:
+  auth:
+    jwt-secret: ${JWT_SECRET}
+    access-token-expire-time: 1800000
   assets:
     food-images-directory: ${FOOD_IMAGES_DIRECTORY:assets/images/foods}
     food-images-url-path: /assets/images/foods/

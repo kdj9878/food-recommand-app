@@ -1,12 +1,13 @@
 package com.recommendfood.backend.member.internal.repository;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 
-public interface MemberProfileRepository extends JpaRepository<MemberProfile, Long> {
+public interface MemberProfileRepository extends JpaRepository<MemberProfile, UUID> {
 
     /**
      * 주어진 SSO 제공자와 SSO 외부 계정 ID를 기반으로 회원 프로필을 조회한다.

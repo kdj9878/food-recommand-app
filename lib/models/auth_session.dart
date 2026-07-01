@@ -7,6 +7,7 @@ class AuthSession {
   const AuthSession({
     required this.account,
     required this.isRegistered,
+    this.accessToken,
     this.userProfile,
   });
 
@@ -15,6 +16,9 @@ class AuthSession {
 
   /// 서버에 가입된 회원인지 여부입니다.
   final bool isRegistered;
+
+  /// 서버 API 호출에 사용할 access token입니다.
+  final String? accessToken;
 
   /// 가입된 회원일 때 사용할 프로필입니다.
   final UserProfile? userProfile;

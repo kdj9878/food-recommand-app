@@ -13,6 +13,15 @@ class MockFoodRepository implements FoodRepository {
   List<FoodItem> getRecommendedFoods() => mockFoods;
 
   @override
+  List<FoodItem> getLikedFoods() => mockFoods.take(5).toList();
+
+  @override
+  void addLikedFood(FoodItem food) {}
+
+  @override
+  void removeLikedFood(FoodItem food) {}
+
+  @override
   List<MukbangVideo> getMukbangVideos(
     FoodItem food, {
     SortOption sortOption = SortOption.latest,

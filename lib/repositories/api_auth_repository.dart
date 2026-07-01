@@ -46,11 +46,17 @@ class ApiAuthRepository implements AuthRepository {
     if (isRegistered is! bool) {
       throw const AuthException('로그인 응답 형식이 올바르지 않습니다.');
     }
-    _sessionStore.saveAccount(account);
+    final accessToken = isRegistered ? _accessTokenFromJson(response) : null;
+    if (accessToken == null) {
+      _sessionStore.saveAccount(account);
+    } else {
+      _sessionStore.saveSession(account, accessToken);
+    }
 
     return AuthSession(
       account: account,
       isRegistered: isRegistered,
+      accessToken: accessToken,
       userProfile: isRegistered ? _userProfileFromJson(response) : null,
     );
   }
@@ -73,7 +79,7 @@ class ApiAuthRepository implements AuthRepository {
       '/api/auth/sso/${profile.account.provider.id}/signup',
       body,
     );
-    _sessionStore.saveAccount(profile.account);
+    _sessionStore.saveSession(profile.account, _accessTokenFromJson(response));
 
     return _userProfileFromJson(response);
   }
@@ -259,5 +265,13 @@ class ApiAuthRepository implements AuthRepository {
       gender: gender is String && gender.isNotEmpty ? gender : null,
       birthYear: birthYear is int ? birthYear : null,
     );
+  }
+
+  String _accessTokenFromJson(Map<String, Object?> json) {
+    final accessToken = json['accessToken'];
+    if (accessToken is! String || accessToken.trim().isEmpty) {
+      throw const AuthException('인증 토큰 응답 형식이 올바르지 않습니다.');
+    }
+    return accessToken;
   }
 }

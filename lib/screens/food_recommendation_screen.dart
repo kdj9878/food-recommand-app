@@ -254,7 +254,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     Navigator.of(context).pop();
     Navigator.of(context).push(
       createSlidePageRoute<void>(
-        LikedFoodsScreen(initialFoods: _foods.take(10).toList()),
+        LikedFoodsScreen(foodRepository: widget.foodRepository),
       ),
     );
   }

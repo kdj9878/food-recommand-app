@@ -518,6 +518,15 @@ class _CountingFoodRepository implements FoodRepository {
   }
 
   @override
+  List<FoodItem> getLikedFoods() => getRecommendedFoods().take(5).toList();
+
+  @override
+  void addLikedFood(FoodItem food) {}
+
+  @override
+  void removeLikedFood(FoodItem food) {}
+
+  @override
   List<MukbangVideo> getMukbangVideos(
     FoodItem food, {
     SortOption sortOption = SortOption.latest,

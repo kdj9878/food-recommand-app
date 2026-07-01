@@ -27,6 +27,7 @@ class MockAuthRepository implements AuthRepository {
     return AuthSession(
       account: account,
       isRegistered: isRegistered,
+      accessToken: isRegistered ? 'mock-access-token' : null,
       userProfile: isRegistered
           ? const UserProfile.signedIn(name: '회원 이름')
           : null,

@@ -51,6 +51,8 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   late final TabController _tabController;
   late UserProfile _userProfile;
   bool _isLiked = false;
+  bool _isLoadingLikeStatus = false;
+  bool _isUpdatingLike = false;
   List<MukbangVideo> _mukbangVideos = const [];
   SortOption _mukbangVideoSortOption = SortOption.latest;
   int _mukbangVideoPage = 0;
@@ -66,6 +68,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
     _userProfile = widget.userProfile;
     _tabController = TabController(length: 3, vsync: this)
       ..addListener(_handleTabChanged);
+    _loadLikeStatus();
   }
 
   @override
@@ -116,6 +119,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
                   bottom: 18,
                   child: _FoodLikeButton(
                     isLiked: _isLiked,
+                    isBusy: _isLoadingLikeStatus || _isUpdatingLike,
                     onPressed: _handleLikePressed,
                   ),
                 ),
@@ -281,9 +285,93 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
       _openLoginPrompt();
       return;
     }
+    if (_isUpdatingLike) {
+      return;
+    }
+
+    final nextValue = !_isLiked;
+    setState(() {
+      _isLiked = nextValue;
+      _isUpdatingLike = true;
+    });
+
+    final result = nextValue
+        ? widget.foodRepository.addLikedFood(widget.food)
+        : widget.foodRepository.removeLikedFood(widget.food);
+    if (result is Future<void>) {
+      unawaited(_applyLikeChange(result, rollbackValue: !nextValue));
+      return;
+    }
 
     setState(() {
-      _isLiked = !_isLiked;
+      _isUpdatingLike = false;
+    });
+  }
+
+  Future<void> _applyLikeChange(
+    Future<void> likeFuture, {
+    required bool rollbackValue,
+  }) async {
+    try {
+      await likeFuture;
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isUpdatingLike = false;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isLiked = rollbackValue;
+        _isUpdatingLike = false;
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
+  void _loadLikeStatus() {
+    if (!_userProfile.isLoggedIn) {
+      return;
+    }
+
+    final result = widget.foodRepository.getLikedFoods();
+    if (result is Future<List<FoodItem>>) {
+      setState(() {
+        _isLoadingLikeStatus = true;
+      });
+      unawaited(_applyLikeStatus(result));
+      return;
+    }
+
+    _setLikeStatus(result);
+  }
+
+  Future<void> _applyLikeStatus(Future<List<FoodItem>> likedFoodsFuture) async {
+    try {
+      final likedFoods = await likedFoodsFuture;
+      if (!mounted) {
+        return;
+      }
+      _setLikeStatus(likedFoods);
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isLoadingLikeStatus = false;
+      });
+    }
+  }
+
+  void _setLikeStatus(List<FoodItem> likedFoods) {
+    setState(() {
+      _isLiked = likedFoods.any((food) => food.id == widget.food.id);
+      _isLoadingLikeStatus = false;
     });
   }
 
@@ -309,21 +397,26 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
     }
     setState(() {
       _userProfile = profile;
-      _isLiked = true;
     });
+    _handleLikePressed();
   }
 }
 
 class _FoodLikeButton extends StatelessWidget {
-  const _FoodLikeButton({required this.isLiked, required this.onPressed});
+  const _FoodLikeButton({
+    required this.isLiked,
+    required this.isBusy,
+    required this.onPressed,
+  });
 
   final bool isLiked;
+  final bool isBusy;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      onPressed: onPressed,
+      onPressed: isBusy ? null : onPressed,
       tooltip: '음식 좋아요',
       icon: DecoratedBox(
         decoration: const BoxDecoration(

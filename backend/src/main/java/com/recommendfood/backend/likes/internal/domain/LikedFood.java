@@ -1,6 +1,7 @@
 package com.recommendfood.backend.likes.internal.domain;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import org.hibernate.annotations.CreationTimestamp;
 
@@ -44,7 +45,7 @@ public class LikedFood {
      * 회원 ID
      */
     @Column(nullable = false)
-    private Long memberId;
+    private UUID memberId;
 
     /**
      * 음식 ID
@@ -59,12 +60,12 @@ public class LikedFood {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    private LikedFood(Long memberId, Long foodId) {
+    private LikedFood(UUID memberId, Long foodId) {
         this.memberId = memberId;
         this.foodId = foodId;
     }
 
-    public static LikedFood create(Long memberId, Long foodId) {
+    public static LikedFood create(UUID memberId, Long foodId) {
         return new LikedFood(memberId, foodId);
     }
 }
