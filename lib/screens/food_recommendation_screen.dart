@@ -60,8 +60,6 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   List<FoodItem> _foods = const [];
 
   FoodItem get _food => _foods[_currentIndex];
-  bool get _isLastFood => _currentIndex == _foods.length - 1;
-  String get _swipeHint => _isLastFood ? '왼쪽으로 스와이프 해서 리스트를 초기화' : '왼쪽으로 스와이프';
 
   @override
   void initState() {
@@ -325,11 +323,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
                   ? const _RecommendationResetLoadingCard(
                       key: ValueKey('recommendationResetLoading'),
                     )
-                  : FoodHeroCard(
-                      key: ValueKey(_food.name),
-                      food: _food,
-                      swipeHint: _swipeHint,
-                    ),
+                  : FoodHeroCard(key: ValueKey(_food.name), food: _food),
             ),
           );
 

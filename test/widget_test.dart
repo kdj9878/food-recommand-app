@@ -25,7 +25,6 @@ void main() {
 
     expect(find.text('오늘 뭐 먹지'), findsOneWidget);
     expect(find.text('김치찌개'), findsOneWidget);
-    expect(find.text('왼쪽으로 스와이프'), findsOneWidget);
 
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
@@ -457,7 +456,6 @@ void main() {
 
     expect(foodRepository.callCount, 1);
     expect(find.text('테스트 음식 1'), findsOneWidget);
-    expect(find.text('왼쪽으로 스와이프'), findsOneWidget);
 
     await tester.fling(find.byType(FoodHeroCard), const Offset(320, 0), 1200);
     await tester.pump();
@@ -480,7 +478,6 @@ void main() {
 
     expect(find.text('테스트 음식 10'), findsOneWidget);
     expect(find.text('테스트 음식 11'), findsNothing);
-    expect(find.text('왼쪽으로 스와이프 해서 리스트를 초기화'), findsOneWidget);
 
     await tester.fling(find.byType(FoodHeroCard), const Offset(-320, 0), 1200);
     await tester.pump();
@@ -491,7 +488,6 @@ void main() {
 
     expect(foodRepository.callCount, 3);
     expect(find.text('테스트 음식 1'), findsOneWidget);
-    expect(find.text('왼쪽으로 스와이프'), findsOneWidget);
   });
 }
 
