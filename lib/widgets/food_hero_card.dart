@@ -24,7 +24,7 @@ class FoodHeroCard extends StatelessWidget {
           NetworkImageView(
             url: food.imageUrl,
             semanticLabel: food.name,
-            fit: BoxFit.fitWidth,
+            fit: BoxFit.cover,
           ),
           const DecoratedBox(
             decoration: BoxDecoration(
