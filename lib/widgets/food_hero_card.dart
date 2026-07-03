@@ -72,6 +72,15 @@ class FoodHeroCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                const SizedBox(height: 14),
+                const Text(
+                  '사진을 누르면 상세 정보를 볼 수 있어요',
+                  style: TextStyle(
+                    color: Color(0xFFD9D3C9),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
           ),
