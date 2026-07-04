@@ -58,6 +58,36 @@ void main() {
     expect(find.text('Google로 로그인'), findsOneWidget);
   });
 
+  testWidgets('sign up from detail updates recommendation screen profile', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      RecommendFoodApp(foodRepository: _RecommendationOptionsFoodRepository()),
+    );
+
+    await tester.tap(find.byType(FoodHeroCard));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('음식 좋아요'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google로 로그인'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('회원가입'), findsOneWidget);
+
+    await tester.tap(find.text('가입하기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('추천 음식 리스트 설정'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, '저장'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('뒤로가기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('로그인'), findsNothing);
+    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+  });
+
   testWidgets('shows backend sort options on video tab', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
 
@@ -115,7 +145,9 @@ void main() {
   testWidgets('opens sign up screen when google account is not registered', (
     tester,
   ) async {
-    await tester.pumpWidget(const RecommendFoodApp());
+    await tester.pumpWidget(
+      RecommendFoodApp(foodRepository: _RecommendationOptionsFoodRepository()),
+    );
 
     await tester.tap(find.text('로그인'));
     await tester.pumpAndSettle();
@@ -131,6 +163,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('회원가입'), findsNothing);
+    expect(find.text('추천 음식 리스트 설정'), findsOneWidget);
+    expect(find.text('추천받을 음식의 나라'), findsOneWidget);
+    expect(find.byIcon(Icons.person_rounded), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilledButton, '저장'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('추천 음식 리스트 설정'), findsNothing);
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
   });
 

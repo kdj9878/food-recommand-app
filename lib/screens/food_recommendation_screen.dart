@@ -199,13 +199,13 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   }
 
   /// 현재 표시 중인 음식의 상세 화면을 엽니다.
-  void _openDetail() {
+  Future<void> _openDetail() async {
     if (_isResettingRecommendations || _foods.isEmpty) {
       return;
     }
 
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    final profile = await Navigator.of(context).push<UserProfile?>(
+      MaterialPageRoute<UserProfile?>(
         builder: (_) => FoodDetailScreen(
           food: _food,
           userProfile: _userProfile,
@@ -214,6 +214,13 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
         ),
       ),
     );
+    if (!mounted || profile == null) {
+      return;
+    }
+    setState(() {
+      _userProfile = profile;
+    });
+    _loadRecommendedFoods();
   }
 
   /// SSO 로그인 안내 모달을 엽니다.
@@ -233,6 +240,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
 
     final profile = await AuthFlow(
       authRepository: widget.authRepository,
+      foodRepository: widget.foodRepository,
     ).signInWithProvider(context, provider);
     if (!mounted || profile == null) {
       return;

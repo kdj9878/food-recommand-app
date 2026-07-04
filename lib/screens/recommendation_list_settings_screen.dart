@@ -177,7 +177,7 @@ class _RecommendationListSettingsScreenState
       if (!mounted) {
         return;
       }
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     } on AuthException catch (error) {
       _showSaveError(error.message);
     } catch (error) {

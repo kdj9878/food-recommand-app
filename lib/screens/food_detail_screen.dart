@@ -107,7 +107,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: IconButton.filledTonal(
-                        onPressed: () => Navigator.of(context).pop(),
+                        onPressed: _closeDetail,
                         tooltip: '뒤로가기',
                         icon: const Icon(Icons.arrow_back_rounded),
                       ),
@@ -391,6 +391,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
 
     final profile = await AuthFlow(
       authRepository: widget.authRepository,
+      foodRepository: widget.foodRepository,
     ).signInWithProvider(context, provider);
     if (!mounted || profile == null) {
       return;
@@ -399,6 +400,12 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
       _userProfile = profile;
     });
     _handleLikePressed();
+  }
+
+  void _closeDetail() {
+    Navigator.of(
+      context,
+    ).pop<UserProfile?>(_userProfile.isLoggedIn ? _userProfile : null);
   }
 }
 
