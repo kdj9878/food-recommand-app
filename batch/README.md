@@ -85,6 +85,36 @@ logging.logback.rollingpolicy.total-size-cap: 1GB
 tail -f /Users/dongjun/recommand-food-app/logs/batch/recommend-food-batch.log
 ```
 
+실행 중인 배치 프로세스를 확인합니다.
+
+```bash
+ps -ef | grep 'recommend-food-batch-0.0.1-SNAPSHOT.jar' | grep -v grep
+```
+
+또는 PID만 확인합니다.
+
+```bash
+pgrep -fl 'recommend-food-batch-0.0.1-SNAPSHOT.jar'
+```
+
+배치 애플리케이션을 종료합니다. 먼저 일반 종료 신호를 보냅니다.
+
+```bash
+kill <PID>
+```
+
+종료 여부를 다시 확인합니다.
+
+```bash
+pgrep -fl 'recommend-food-batch-0.0.1-SNAPSHOT.jar'
+```
+
+일반 종료로 멈추지 않을 때만 강제 종료합니다.
+
+```bash
+kill -9 <PID>
+```
+
 현재 설정은 `spring.batch.job.enabled=false`입니다. Spring Boot 기본 Job runner는 빈 JobParameters로 실행되어 이미 완료된 JobInstance를 다시 실행하지 않을 수 있으므로 사용하지 않습니다. 기동 직후 1회 실행이 필요한 경우에만 `mukbang.collection.run-on-startup=true`를 실행 옵션으로 넘깁니다.
 
 ## 테스트
