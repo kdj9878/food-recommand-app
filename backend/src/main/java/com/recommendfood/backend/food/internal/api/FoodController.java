@@ -9,7 +9,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.recommendfood.backend.food.internal.application.FoodOptionService;
 import com.recommendfood.backend.food.internal.application.FoodResponseMapper;
+import com.recommendfood.backend.food.internal.records.FoodRecommendationOptionsResponse;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationResponse;
 import com.recommendfood.backend.food.internal.application.FoodRecommendationResponseMapper;
 import com.recommendfood.backend.food.internal.records.MukbangVideoResponse;
@@ -33,9 +35,30 @@ import lombok.RequiredArgsConstructor;
 class FoodController {
 
     private final FoodService foodService;
+    private final FoodOptionService foodOptionService;
     private final FoodRecommendationResponseMapper foodRecommendationResponseMapper;
     private final FoodResponseMapper foodResponseMapper;
 
+    /**
+     * 음식 추천 옵션 데이터를 반환하는 메서드.
+     * <p>
+     * 이 메서드는 사용 가능한 음식 추천 옵션들을 조회하여 반환한다.
+     * 옵션은 국가 리스트와 카테고리 리스트 두 가지로 구분된다.
+     * 국가 리스트는 해당 서비스에서 지원하는 음식 추천을 제공하는 국가명 목록이며,
+     * 카테고리 리스트는 음식의 종류를 나타내는 카테고리명 목록이다.
+     * </p>
+     *
+     * @return {@code FoodRecommendationOptionsResponse} 객체로 반환되며,
+     *         국가 목록과 카테고리 목록이 포함되어 있다.
+     *         국가 목록은 서비스에서 지원하는 국가명들이며, 카테고리 목록은 음식 종류를 나타내는 명칭들이다.
+     */
+    @GetMapping("/recommendation-options")
+    FoodRecommendationOptionsResponse recommendationOptions() {
+        return new FoodRecommendationOptionsResponse(
+                foodOptionService.countries(),
+                foodOptionService.categories()
+        );
+    }
 
     /**
      * 사용자가 요청한 개수만큼의 랜덤 음식 추천 목록을 반환한다.

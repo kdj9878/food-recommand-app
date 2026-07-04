@@ -61,23 +61,12 @@ cd backend
 
 ## 모듈
 
-- `food`: 추천 음식, 먹방 영상, AI 레시피 데이터 제공
+- `food`: 추천 음식, 먹방 영상, AI 레시피 데이터, 음식 나라/카테고리 옵션 제공
 - `likes`: 좋아요 한 음식 목록 조회/삭제/전체 삭제
 - `bugreport`: 버그 리포트 제출
 - `member`: 회원 프로필 조회/변경
-- `settings`: 추천받을 음식의 나라/카테고리 옵션 제공
+- `settings`: 앱 설정 기능 제공
 
-## API 초안
-
-- `GET /api/foods/recommendations?limit=10`
-- `GET /api/me/liked-foods`
-- `DELETE /api/me/liked-foods/{foodId}`
-- `DELETE /api/me/liked-foods`
-- `POST /api/bug-reports`
-- `GET /api/me/profile`
-- `PATCH /api/me/profile`
-- `GET /api/settings/recommendation-options`
-
-현재 `food`, `likes`는 JPA repository 기반으로 동작합니다. 공통 음식/먹방 영상 엔티티는 루트의 `common-domain` 모듈에서 공유합니다.
+현재 `food`, `likes`는 JPA repository 기반으로 동작합니다. 공통 음식/먹방 영상 엔티티는 루트의 `common-module` 모듈에서 공유합니다.
 
 `spring.jpa.hibernate.ddl-auto=update` 설정으로 개발 중 엔티티 기반 테이블 변경을 반영합니다.

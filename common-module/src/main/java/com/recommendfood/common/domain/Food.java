@@ -46,9 +46,15 @@ public class Food {
     private String name;
 
     /**
+     * 음식 나라
+     */
+    @Column(nullable = false, length = 20)
+    private String country;
+
+    /**
      * 음식 카테고리
      */
-    @Column(nullable = false, length = 100)
+    @Column(nullable = false, length = 20)
     private String category;
 
     /**
@@ -92,18 +98,19 @@ public class Food {
     @OneToMany(mappedBy = "food", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<MukbangVideo> videos = new ArrayList<>();
 
-    private Food(String name, String category) {
+    private Food(String name, String country, String category) {
         this.name = name;
+        this.country = country;
         this.category = category;
         this.shortDescription = name + " 먹방 추천 메뉴";
-        this.description = category + " 카테고리의 " + name + " 메뉴입니다.";
+        this.description = name + " 메뉴입니다.";
         this.imageUrl = "/assets/images/foods/" + imageSlug(name) + ".png";
-        this.tags = new ArrayList<>(List.of(category, name));
+        this.tags = new ArrayList<>(List.of(country, category, name));
         this.recipeSteps = new ArrayList<>(List.of("수집된 먹방 영상 정보를 확인합니다."));
     }
 
-    public static Food create(String name, String category) {
-        return new Food(name, category);
+    public static Food create(String name, String country, String category) {
+        return new Food(name, country, category);
     }
 
     private static String imageSlug(String value) {

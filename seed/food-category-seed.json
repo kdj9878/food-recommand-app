@@ -1,26 +1,122 @@
 [
   {
-    "category": "한식",
-    "foods": ["김치찌개", "된장찌개", "비빔밥", "불고기", "제육볶음"]
+    "country": "KR",
+    "foods": [
+      {
+        "name": "김치찌개","category": "SOUP"
+      },
+      {
+        "name": "된장찌개", "category": "SOUP"
+      },
+      {
+        "name": "비빔밥", "category": "RICE"
+      },
+      {
+        "name": "불고기", "category": "MEAT"
+      },
+      {
+        "name": "제육볶음", "category": "MEAT"
+      }
+    ]
   },
   {
-    "category": "일식",
-    "foods": ["초밥", "사시미", "라멘", "우동", "소바"]
+    "country": "JP",
+    "foods": [
+      {
+        "name": "초밥", "category": "SEAFOOD"
+      },
+      {
+        "name": "사시미", "category": "SEAFOOD"
+      },
+      {
+        "name": "라멘", "category": "NOODLES"
+      },
+      {
+        "name": "우동", "category": "NOODLES"
+      },
+      {
+        "name": "소바", "category": "NOODLES"
+      }
+    ]
   },
   {
-    "category": "중식",
-    "foods": ["짜장면", "짬뽕", "탕수육", "마라탕", "마라샹궈"]
+    "country": "CN",
+    "foods": [
+      {
+        "name": "짜장면", "category": "NOODLES"
+      },
+      {
+        "name": "짬뽕", "category": "NOODLES"
+      },
+      {
+        "name": "탕수육", "category": "MEAT"
+      },
+      {
+        "name": "마라탕", "category": "SOUP"
+      },
+      {
+        "name": "마라샹궈", "category": "SOUP"
+      }
+    ]
   },
   {
-    "category": "양식",
-    "foods": ["토마토 파스타", "크림 파스타", "알리오 올리오", "스테이크", "햄버거"]
+    "country": "WEST",
+    "foods": [
+      {
+        "name": "토마토 파스타", "category": "NOODLES"
+      },
+      {
+        "name": "크림 파스타", "category": "NOODLES"
+      },
+      {
+        "name": "알리오 올리오", "category": "NOODLES"
+      },
+      {
+        "name": "스테이크", "category": "MEAT"
+      },
+      {
+        "name": "햄버거", "category": "MEAT"
+      }
+    ]
   },
   {
-    "category": "동남아식",
-    "foods": ["쌀국수", "분짜", "반미", "월남쌈", "팟타이"]
+    "country": "SEA",
+    "foods": [
+      {
+        "name": "쌀국수", "category": "NOODLES"
+      },
+      {
+        "name": "분짜", "category": "NOODLES"
+      },
+      {
+        "name": "반미", "category": "NOODLES"
+      },
+      {
+        "name": "월남쌈", "category": "SALAD"
+      },
+      {
+        "name": "팟타이", "category": "SOUP"
+      }
+    ]
   },
   {
-    "category": "멕시칸",
-    "foods": ["타코", "부리토", "퀘사디아", "나초", "엔칠라다"]
+    "country": "MX",
+    "foods": [
+      {
+        "name": "타코", "category": "MEAT"
+      },
+      {
+        "name": "부리토", "category": "MEAT"
+      },
+      {
+        "name": "퀘사디아", "category": "MEAT"
+      },
+      {
+        "name": "나초", "category": "MEAT"
+      },
+      {
+        "name": "엔칠라다", "category": "MEAT"
+      }
+    ]
   }
 ]

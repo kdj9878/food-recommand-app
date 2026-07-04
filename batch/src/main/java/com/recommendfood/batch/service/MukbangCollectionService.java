@@ -90,7 +90,7 @@ public class MukbangCollectionService {
                 break;
             }
 
-            log.info("Collecting videos for food: {} ({})", food.name(), food.category());
+            log.info("Collecting videos for food: {} ({}/{})", food.name(), food.country(), food.category());
             String query = properties.queryTemplate().replace("{food}", food.name())
                     .replace("{category}", food.category());
             List<String> searchedVideoIds = youtubeClient.searchVideoIds(
@@ -168,7 +168,7 @@ public class MukbangCollectionService {
      * 파일이 존재하지 않거나 읽기에 실패할 경우, 예외를 발생시킨다.</p>
      *
      * @return 음식 시드 데이터의 {@link FoodSeedCategory} 리스트.
-     *         각 {@code FoodSeedCategory}는 카테고리와 해당 카테고리에 속하는 음식의 목록을 포함한다.
+     *         각 {@code FoodSeedCategory}는 나라와 해당 나라에 속하는 음식의 목록을 포함한다.
      */
     private List<FoodSeedCategory> loadFoodSeeds() {
         Path seedPath = resolveSeedPath();
@@ -201,14 +201,14 @@ public class MukbangCollectionService {
     }
 
     /**
-     * 주어진 음식 카테고리 리스트를 기반으로 선택된 음식 목록을 생성하는 메서드.
+     * 주어진 음식 나라 리스트를 기반으로 선택된 음식 목록을 생성하는 메서드.
      *
-     * <p>각 카테고리에 대해 음식 리스트를 순환하며, 지정된 제한 수만큼 음식을 선택한다.
-     * 선택 과정에서 카테고리에 대한 커서 상태를 읽어와 음식 선택의 시작 위치를 계산하며,
+     * <p>각 나라에 대해 음식 리스트를 순환하며, 지정된 제한 수만큼 음식을 선택한다.
+     * 선택 과정에서 나라에 대한 커서 상태를 읽어와 음식 선택의 시작 위치를 계산하며,
      * 선택된 음식은 {@code FoodSeed} 객체로 생성된다.</p>
      *
-     * @param categories 선택 가능한 음식 카테고리 목록. 각 {@link FoodSeedCategory}는
-     *                   카테고리 이름 및 해당 음식 이름 리스트를 포함한다.
+     * @param categories 선택 가능한 음식 나라 목록. 각 {@link FoodSeedCategory}는
+     *                   나라 코드 및 해당 음식 리스트를 포함한다.
      * @return 선택된 음식들의 리스트. 각 선택된 음식은 {@link FoodSeed} 객체로 표현된다.
      */
     private List<FoodSeed> selectFoods(List<FoodSeedCategory> categories) {
@@ -218,14 +218,14 @@ public class MukbangCollectionService {
                 continue;
             }
 
-            FoodCollectionCursor cursor = cursorRepository.findByCategory(category.category())
-                    .orElseGet(() -> cursorRepository.save(FoodCollectionCursor.create(category.category())));
+            FoodCollectionCursor cursor = cursorRepository.findByCategory(category.country())
+                    .orElseGet(() -> cursorRepository.save(FoodCollectionCursor.create(category.country())));
             int startIndex = cursor.getNextIndex() % category.foods().size();
             int limit = Math.min(properties.foodLimitPerCategory(), category.foods().size());
 
             for (int offset = 0; offset < limit; offset++) {
-                String foodName = category.foods().get((startIndex + offset) % category.foods().size());
-                selectedFoods.add(new FoodSeed(category.category(), foodName));
+                FoodSeedItem food = category.foods().get((startIndex + offset) % category.foods().size());
+                selectedFoods.add(new FoodSeed(category.country(), food.category(), food.name()));
             }
         }
         return selectedFoods;
@@ -244,7 +244,7 @@ public class MukbangCollectionService {
      */
     private List<String> mergeSearchResults(FoodSeed food, String query, List<String> searchedVideoIds) {
         List<MukbangSearchResult> previousResults = searchResultRepository
-                .findByCategoryAndFoodNameAndQueryOrderByResultOrderAsc(food.category(), food.name(), query);
+                .findByCategoryAndFoodNameAndQueryOrderByResultOrderAsc(food.countryDbCode(), food.name(), query);
         LinkedHashSet<String> mergedVideoIds = new LinkedHashSet<>(searchedVideoIds);
         previousResults.stream()
                 .map(MukbangSearchResult::getVideoId)
@@ -254,9 +254,9 @@ public class MukbangCollectionService {
         for (String videoId : mergedVideoIds) {
             int resultOrder = order++;
             MukbangSearchResult result = searchResultRepository
-                    .findByCategoryAndFoodNameAndQueryAndVideoId(food.category(), food.name(), query, videoId)
+                    .findByCategoryAndFoodNameAndQueryAndVideoId(food.countryDbCode(), food.name(), query, videoId)
                     .orElseGet(() -> MukbangSearchResult.create(
-                            food.category(),
+                            food.countryDbCode(),
                             food.name(),
                             query,
                             videoId,
@@ -288,8 +288,17 @@ public class MukbangCollectionService {
         Instant collectedAt = Instant.now();
 
         for (SearchSelection selection : selections) {
-            Food food = foodRepository.findByCategoryAndName(selection.food().category(), selection.food().name())
-                    .orElseGet(() -> foodRepository.save(Food.create(selection.food().name(), selection.food().category())));
+            Food food = foodRepository
+                    .findByCountryAndCategoryAndName(
+                            selection.food().countryDbCode(),
+                            selection.food().categoryDbCode(),
+                            selection.food().name()
+                    )
+                    .orElseGet(() -> foodRepository.save(Food.create(
+                            selection.food().name(),
+                            selection.food().country(),
+                            selection.food().category()
+                    )));
 
             for (String videoId : selection.videoIds()) {
                 YoutubeVideoMetadata metadata = metadataById.get(videoId);
@@ -329,7 +338,7 @@ public class MukbangCollectionService {
     private void moveCursors(List<FoodSeed> selectedFoods) {
         Map<String, Integer> selectedCountByCategory = new LinkedHashMap<>();
         for (FoodSeed food : selectedFoods) {
-            selectedCountByCategory.merge(food.category(), 1, Integer::sum);
+            selectedCountByCategory.merge(food.countryDbCode(), 1, Integer::sum);
         }
 
         for (Map.Entry<String, Integer> entry : selectedCountByCategory.entrySet()) {
@@ -361,10 +370,21 @@ public class MukbangCollectionService {
         return chunks;
     }
 
-    private record FoodSeedCategory(String category, List<String> foods) {
+    private record FoodSeedCategory(String country, List<FoodSeedItem> foods) {
     }
 
-    private record FoodSeed(String category, String name) {
+    private record FoodSeedItem(String name, String category) {
+    }
+
+    private record FoodSeed(String country, String category, String name) {
+
+        private String countryDbCode() {
+            return country;
+        }
+
+        private String categoryDbCode() {
+            return category;
+        }
     }
 
     private record SearchSelection(FoodSeed food, String query, List<String> videoIds) {
