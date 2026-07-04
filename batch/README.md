@@ -28,11 +28,11 @@ MUKBANG_COLLECTION_ENABLED=true
 
 IDE에서 직접 실행할 때는 `src/main/resources/application.yml`이 실행 클래스패스에 복사되어 있어야 합니다. Gradle `bootRun`은 이 과정을 자동으로 수행합니다.
 
-기본 스케줄은 하루 2회입니다.
+기본 스케줄은 하루 1회입니다.
 
 ```yaml
 mukbang.collection.run-on-startup: false
-mukbang.collection.cron: "0 0 3,15 * * *"
+mukbang.collection.cron: "0 0 3 * * *"
 ```
 
 ## 실행

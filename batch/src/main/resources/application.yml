@@ -46,7 +46,7 @@ mukbang:
   collection:
     enabled: true
     run-on-startup: false
-    cron: "0 0 15 * * *"
+    cron: "0 0 3 * * *"
     seed-file: ../seed/food-category-seed.json
     youtube-api-base-url: https://www.googleapis.com/youtube/v3
     youtube-watch-url: https://www.youtube.com/watch?v=
