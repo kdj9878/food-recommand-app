@@ -25,7 +25,7 @@ dependencyManagement {
 }
 
 dependencies {
-    implementation 'com.recommendfood:common-domain'
+    implementation 'com.recommendfood:common-module'
 
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
