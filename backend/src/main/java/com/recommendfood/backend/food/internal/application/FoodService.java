@@ -1,6 +1,7 @@
 package com.recommendfood.backend.food.internal.application;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -43,6 +44,35 @@ public class FoodService implements FoodCatalog {
         return foodRepository.findRandomFoods(PageRequest.of(0, limit)).stream()
                 .map(foodSummaryMapper::toRecommendationSummary)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<FoodRecommendationSummary> getRecommendedFoods(
+            int limit,
+            Set<String> countryCodes,
+            Set<String> categoryCodes
+    ) {
+        PageRequest pageRequest = PageRequest.of(0, limit);
+        boolean hasCountryCondition = countryCodes != null && !countryCodes.isEmpty();
+        boolean hasCategoryCondition = categoryCodes != null && !categoryCodes.isEmpty();
+
+        if (hasCountryCondition && hasCategoryCondition) {
+            return foodRepository.findRandomFoodsByCountryInAndCategoryIn(countryCodes, categoryCodes, pageRequest)
+                    .stream()
+                    .map(foodSummaryMapper::toRecommendationSummary)
+                    .toList();
+        }
+        if (hasCountryCondition) {
+            return foodRepository.findRandomFoodsByCountryIn(countryCodes, pageRequest).stream()
+                    .map(foodSummaryMapper::toRecommendationSummary)
+                    .toList();
+        }
+        if (hasCategoryCondition) {
+            return foodRepository.findRandomFoodsByCategoryIn(categoryCodes, pageRequest).stream()
+                    .map(foodSummaryMapper::toRecommendationSummary)
+                    .toList();
+        }
+        return getRecommendedFoods(limit);
     }
 
     /**

@@ -1,26 +1,26 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
-import '../models/recommendation_preferences.dart';
 import '../models/user_profile.dart';
 import '../navigation/slide_page_route.dart';
 import '../repositories/auth_repository.dart';
-import '../repositories/settings_repository.dart';
+import '../repositories/food_repository.dart';
 import '../widgets/section_card.dart';
 import 'profile_edit_screen.dart';
+import 'recommendation_list_settings_screen.dart';
 
 /// 사용자의 추천 선호도와 계정 메뉴를 표시하는 설정 화면입니다.
 class SettingsScreen extends StatefulWidget {
   /// 설정 화면을 만듭니다.
   const SettingsScreen({
-    required this.settingsRepository,
+    required this.foodRepository,
     required this.authRepository,
     required this.userProfile,
     super.key,
   });
 
-  /// 설정 화면 옵션을 제공하는 저장소입니다.
-  final SettingsRepository settingsRepository;
+  /// 음식 관련 데이터를 제공하는 저장소입니다.
+  final FoodRepository foodRepository;
 
   /// 인증 기능을 제공하는 저장소입니다.
   final AuthRepository authRepository;
@@ -33,16 +33,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final Set<String> _selectedCountries = {'한식'};
-  final Set<String> _selectedCategories = {'국물'};
-  late final RecommendationPreferences _preferences;
   bool _isDeletingAccount = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _preferences = widget.settingsRepository.getRecommendationPreferences();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,21 +61,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 14),
           SectionCard(
-            title: '추천받을 음식의 나라',
-            child: _OptionWrap(
-              options: _preferences.countries,
-              selectedOptions: _selectedCountries,
-              onSelected: (option) => _toggleOption(_selectedCountries, option),
-            ),
-          ),
-          const SizedBox(height: 14),
-          SectionCard(
-            title: '추천받을 음식의 카테고리',
-            child: _OptionWrap(
-              options: _preferences.categories,
-              selectedOptions: _selectedCategories,
-              onSelected: (option) =>
-                  _toggleOption(_selectedCategories, option),
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.tune_rounded),
+              title: const Text(
+                '추천 음식 리스트 설정',
+                style: TextStyle(fontWeight: FontWeight.w900),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: _openRecommendationListSettingsScreen,
             ),
           ),
           const SizedBox(height: 14),
@@ -111,14 +96,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  void _toggleOption(Set<String> selectedOptions, String option) {
-    setState(() {
-      if (!selectedOptions.remove(option)) {
-        selectedOptions.add(option);
-      }
-    });
-  }
-
   Future<void> _openProfileEditScreen() async {
     final profile = await Navigator.of(context).push<UserProfile>(
       createSlidePageRoute<UserProfile>(
@@ -132,6 +109,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
     Navigator.of(context).pop<UserProfile>(profile);
+  }
+
+  Future<void> _openRecommendationListSettingsScreen() async {
+    await Navigator.of(context).push<void>(
+      createSlidePageRoute<void>(
+        RecommendationListSettingsScreen(
+          foodRepository: widget.foodRepository,
+          authRepository: widget.authRepository,
+        ),
+      ),
+    );
   }
 
   Future<void> _confirmDeleteAccount() async {
@@ -191,47 +179,5 @@ class _SettingsScreenState extends State<SettingsScreen> {
         });
       }
     }
-  }
-}
-
-class _OptionWrap extends StatelessWidget {
-  const _OptionWrap({
-    required this.options,
-    required this.selectedOptions,
-    required this.onSelected,
-  });
-
-  final List<String> options;
-  final Set<String> selectedOptions;
-  final ValueChanged<String> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final option in options)
-          FilterChip(
-            label: Text(option),
-            selected: selectedOptions.contains(option),
-            onSelected: (_) => onSelected(option),
-            showCheckmark: false,
-            selectedColor: AppColors.ink,
-            backgroundColor: AppColors.background,
-            side: BorderSide(
-              color: selectedOptions.contains(option)
-                  ? AppColors.ink
-                  : AppColors.border,
-            ),
-            labelStyle: TextStyle(
-              color: selectedOptions.contains(option)
-                  ? Colors.white
-                  : AppColors.muted,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-      ],
-    );
   }
 }

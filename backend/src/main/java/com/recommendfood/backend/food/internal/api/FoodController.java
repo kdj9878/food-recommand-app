@@ -1,6 +1,7 @@
 package com.recommendfood.backend.food.internal.api;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -47,7 +48,7 @@ class FoodController {
      * 국가 리스트는 해당 서비스에서 지원하는 음식 추천을 제공하는 국가명 목록이며,
      * 카테고리 리스트는 음식의 종류를 나타내는 카테고리명 목록이다.
      * </p>
-     *
+     *가
      * @return {@code FoodRecommendationOptionsResponse} 객체로 반환되며,
      *         국가 목록과 카테고리 목록이 포함되어 있다.
      *         국가 목록은 서비스에서 지원하는 국가명들이며, 카테고리 목록은 음식 종류를 나타내는 명칭들이다.
@@ -69,8 +70,12 @@ class FoodController {
      *         각 추천 항목은 음식의 카테고리, 이름, 간단한 설명을 포함한다.
      */
     @GetMapping("/recommendations")
-    List<FoodRecommendationResponse> recommendations(@RequestParam(defaultValue = "10") @Min(1) @Max(10) int limit) {
-        return foodService.getRecommendedFoods(limit).stream()
+    List<FoodRecommendationResponse> recommendations(
+            @RequestParam(defaultValue = "10") @Min(1) @Max(10) int limit,
+            @RequestParam(required = false) Set<String> countryCodes,
+            @RequestParam(required = false) Set<String> categoryCodes
+    ) {
+        return foodService.getRecommendedFoods(limit, countryCodes, categoryCodes).stream()
                 .map(foodRecommendationResponseMapper::toResponse)
                 .toList();
     }

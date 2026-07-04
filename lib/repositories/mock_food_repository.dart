@@ -1,6 +1,8 @@
 import '../data/mock_foods.dart';
 import '../models/food_item.dart';
 import '../models/mukbang_video.dart';
+import '../models/recommendation_filter.dart';
+import '../models/recommendation_preferences.dart';
 import '../models/sort_option.dart';
 import 'food_repository.dart';
 
@@ -10,7 +12,14 @@ class MockFoodRepository implements FoodRepository {
   const MockFoodRepository();
 
   @override
-  List<FoodItem> getRecommendedFoods() => mockFoods;
+  List<FoodItem> getRecommendedFoods({
+    RecommendationFilter filter = const RecommendationFilter(),
+  }) => mockFoods;
+
+  @override
+  RecommendationPreferences getRecommendationPreferences() {
+    throw const FoodApiException('추천 음식 설정 옵션은 API 연동에서만 제공됩니다.');
+  }
 
   @override
   List<FoodItem> getLikedFoods() => mockFoods.take(5).toList();

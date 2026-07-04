@@ -1,13 +1,18 @@
 package com.recommendfood.backend.member.internal.domain;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.UUID;
 
 import org.hibernate.annotations.UuidGenerator;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
@@ -83,6 +88,22 @@ public class MemberProfile {
     @Column(name = "birth_year")
     private Integer birthYear;
 
+    /**
+     * 추천받을 음식 나라 코드
+     */
+    @ElementCollection
+    @CollectionTable(name = "member_recommendation_countries", joinColumns = @JoinColumn(name = "member_id"))
+    @Column(name = "country_cd", nullable = false, length = 20)
+    private Set<String> recommendationCountryCodes = new LinkedHashSet<>();
+
+    /**
+     * 추천받을 음식 카테고리 코드
+     */
+    @ElementCollection
+    @CollectionTable(name = "member_recommendation_categories", joinColumns = @JoinColumn(name = "member_id"))
+    @Column(name = "category_cd", nullable = false, length = 20)
+    private Set<String> recommendationCategoryCodes = new LinkedHashSet<>();
+
     private MemberProfile(
             String ssoProvider,
             String ssoExternalId,
@@ -141,5 +162,20 @@ public class MemberProfile {
         this.name = name;
         this.gender = gender;
         this.birthYear = birthYear;
+    }
+
+    /**
+     * 회원의 추천받을 국가 코드와 카테고리 코드를 업데이트하는 메서드.
+     * <p>
+     * 기존에 저장된 추천 국가 코드 및 카테고리 코드를 비우고, 제공된 새로운 값을 설정한다.
+     *
+     * @param countryCodes 회원이 추천받기를 원하는 국가 코드의 집합
+     * @param categoryCodes 회원이 추천받기를 원하는 카테고리 코드의 집합
+     */
+    public void updateRecommendationPreferences(Set<String> countryCodes, Set<String> categoryCodes) {
+        this.recommendationCountryCodes.clear();
+        this.recommendationCountryCodes.addAll(countryCodes);
+        this.recommendationCategoryCodes.clear();
+        this.recommendationCategoryCodes.addAll(categoryCodes);
     }
 }

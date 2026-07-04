@@ -1,5 +1,6 @@
 import '../models/auth_provider.dart';
 import '../models/auth_session.dart';
+import '../models/member_recommendation_preferences.dart';
 import '../models/sign_up_profile.dart';
 import '../models/sso_account.dart';
 import '../models/update_user_profile.dart';
@@ -13,6 +14,12 @@ class MockAuthRepository implements AuthRepository {
 
   /// 로그인 결과가 기존 회원인지 여부입니다.
   final bool isRegistered;
+
+  static MemberRecommendationPreferences _recommendationPreferences =
+      const MemberRecommendationPreferences(
+        countryCodes: ['KR'],
+        categoryCodes: ['SOUP'],
+      );
 
   @override
   Future<AuthSession> signInWithProvider(AuthProvider provider) async {
@@ -50,6 +57,19 @@ class MockAuthRepository implements AuthRepository {
       gender: profile.gender,
       birthYear: profile.birthYear,
     );
+  }
+
+  @override
+  Future<MemberRecommendationPreferences> getRecommendationPreferences() async {
+    return _recommendationPreferences;
+  }
+
+  @override
+  Future<MemberRecommendationPreferences> updateRecommendationPreferences(
+    MemberRecommendationPreferences preferences,
+  ) async {
+    _recommendationPreferences = preferences;
+    return _recommendationPreferences;
   }
 
   @override

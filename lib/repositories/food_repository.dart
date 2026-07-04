@@ -2,12 +2,19 @@ import 'dart:async';
 
 import '../models/food_item.dart';
 import '../models/mukbang_video.dart';
+import '../models/recommendation_filter.dart';
+import '../models/recommendation_preferences.dart';
 import '../models/sort_option.dart';
 
 /// 추천 음식 데이터를 제공하는 저장소 인터페이스입니다.
 abstract class FoodRepository {
   /// 추천 음식 목록을 반환합니다.
-  FutureOr<List<FoodItem>> getRecommendedFoods();
+  FutureOr<List<FoodItem>> getRecommendedFoods({
+    RecommendationFilter filter = const RecommendationFilter(),
+  });
+
+  /// 추천 음식 조건 옵션 목록을 반환합니다.
+  FutureOr<RecommendationPreferences> getRecommendationPreferences();
 
   /// 사용자가 좋아요 한 음식 목록을 반환합니다.
   FutureOr<List<FoodItem>> getLikedFoods();
@@ -25,4 +32,16 @@ abstract class FoodRepository {
     int page = 0,
     int size = 10,
   });
+}
+
+/// 추천 음식 API 호출 실패를 나타냅니다.
+class FoodApiException implements Exception {
+  /// 예외 메시지를 가진 API 예외를 만듭니다.
+  const FoodApiException(this.message);
+
+  /// 사용자에게 표시할 메시지입니다.
+  final String message;
+
+  @override
+  String toString() => message;
 }

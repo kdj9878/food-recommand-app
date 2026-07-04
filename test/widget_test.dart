@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:recommend_food_app/app/recommend_food_app.dart';
+import 'package:recommend_food_app/data/mock_foods.dart';
 import 'package:recommend_food_app/models/auth_provider.dart';
 import 'package:recommend_food_app/models/auth_session.dart';
 import 'package:recommend_food_app/models/food_item.dart';
+import 'package:recommend_food_app/models/member_recommendation_preferences.dart';
 import 'package:recommend_food_app/models/mukbang_video.dart';
+import 'package:recommend_food_app/models/recommendation_filter.dart';
+import 'package:recommend_food_app/models/recommendation_option.dart';
+import 'package:recommend_food_app/models/recommendation_preferences.dart';
 import 'package:recommend_food_app/models/sign_up_profile.dart';
 import 'package:recommend_food_app/models/sort_option.dart';
 import 'package:recommend_food_app/models/sso_account.dart';
@@ -14,7 +19,6 @@ import 'package:recommend_food_app/models/user_profile.dart';
 import 'package:recommend_food_app/repositories/auth_repository.dart';
 import 'package:recommend_food_app/repositories/food_repository.dart';
 import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
-import 'package:recommend_food_app/repositories/mock_settings_repository.dart';
 import 'package:recommend_food_app/screens/sign_up_screen.dart';
 import 'package:recommend_food_app/widgets/auth_action_button.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
@@ -211,7 +215,10 @@ void main() {
 
   testWidgets('opens settings screen from profile menu', (tester) async {
     await tester.pumpWidget(
-      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
+      RecommendFoodApp(
+        foodRepository: _RecommendationOptionsFoodRepository(),
+        userProfile: const UserProfile.signedIn(name: '회원 이름'),
+      ),
     );
 
     await tester.tap(find.byTooltip('프로필 메뉴'));
@@ -220,13 +227,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('프로필 변경'), findsOneWidget);
+    expect(find.text('추천 음식 리스트 설정'), findsOneWidget);
+    expect(find.text('회원 탈퇴'), findsOneWidget);
+
+    await tester.tap(find.text('추천 음식 리스트 설정'));
+    await tester.pumpAndSettle();
+
     expect(find.text('추천받을 음식의 나라'), findsOneWidget);
     expect(find.text('한식'), findsOneWidget);
     expect(find.text('동남아식'), findsOneWidget);
     expect(find.text('추천받을 음식의 카테고리'), findsOneWidget);
     expect(find.text('국물'), findsOneWidget);
     expect(find.text('밥/덮밥'), findsOneWidget);
-    expect(find.text('회원 탈퇴'), findsOneWidget);
+
+    await tester.tap(find.text('동남아식'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '저장'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('프로필 변경'), findsOneWidget);
+    expect(find.text('추천받을 음식의 나라'), findsNothing);
   });
 
   testWidgets('deletes account from settings and returns to signed out state', (
@@ -447,12 +467,7 @@ void main() {
   ) async {
     final foodRepository = _CountingFoodRepository();
 
-    await tester.pumpWidget(
-      RecommendFoodApp(
-        foodRepository: foodRepository,
-        settingsRepository: const MockSettingsRepository(),
-      ),
-    );
+    await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
 
     expect(foodRepository.callCount, 1);
     expect(find.text('테스트 음식 1'), findsOneWidget);
@@ -489,14 +504,36 @@ void main() {
     expect(foodRepository.callCount, 3);
     expect(find.text('테스트 음식 1'), findsOneWidget);
   });
+
+  testWidgets('signed in recommendations use member recommendation settings', (
+    tester,
+  ) async {
+    final foodRepository = _CountingFoodRepository();
+
+    await tester.pumpWidget(
+      RecommendFoodApp(
+        foodRepository: foodRepository,
+        authRepository: _CapturingAuthRepository(),
+        userProfile: const UserProfile.signedIn(name: '회원 이름'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(foodRepository.lastFilter?.countries, ['KR']);
+    expect(foodRepository.lastFilter?.categories, ['SOUP']);
+  });
 }
 
 class _CountingFoodRepository implements FoodRepository {
   int callCount = 0;
+  RecommendationFilter? lastFilter;
 
   @override
-  List<FoodItem> getRecommendedFoods() {
+  List<FoodItem> getRecommendedFoods({
+    RecommendationFilter filter = const RecommendationFilter(),
+  }) {
     callCount += 1;
+    lastFilter = filter;
     return List.generate(12, (index) {
       final number = index + 1;
       return FoodItem(
@@ -515,6 +552,62 @@ class _CountingFoodRepository implements FoodRepository {
 
   @override
   List<FoodItem> getLikedFoods() => getRecommendedFoods().take(5).toList();
+
+  @override
+  RecommendationPreferences getRecommendationPreferences() {
+    return const RecommendationPreferences(
+      countries: [RecommendationOption(code: 'KR', name: '한식')],
+      categories: [RecommendationOption(code: 'SOUP', name: '국물')],
+    );
+  }
+
+  @override
+  void addLikedFood(FoodItem food) {}
+
+  @override
+  void removeLikedFood(FoodItem food) {}
+
+  @override
+  List<MukbangVideo> getMukbangVideos(
+    FoodItem food, {
+    SortOption sortOption = SortOption.latest,
+    int page = 0,
+    int size = 10,
+  }) => food.videos;
+}
+
+class _RecommendationOptionsFoodRepository implements FoodRepository {
+  @override
+  List<FoodItem> getRecommendedFoods({
+    RecommendationFilter filter = const RecommendationFilter(),
+  }) {
+    return mockFoods;
+  }
+
+  @override
+  RecommendationPreferences getRecommendationPreferences() {
+    return const RecommendationPreferences(
+      countries: [
+        RecommendationOption(code: 'KR', name: '한식'),
+        RecommendationOption(code: 'JP', name: '일식'),
+        RecommendationOption(code: 'CN', name: '중식'),
+        RecommendationOption(code: 'WEST', name: '양식'),
+        RecommendationOption(code: 'SEA', name: '동남아식'),
+        RecommendationOption(code: 'MX', name: '멕시칸'),
+      ],
+      categories: [
+        RecommendationOption(code: 'SOUP', name: '국물'),
+        RecommendationOption(code: 'RICE', name: '밥/덮밥'),
+        RecommendationOption(code: 'MEAT', name: '고기'),
+        RecommendationOption(code: 'SEAFOOD', name: '해산물'),
+        RecommendationOption(code: 'NOODLES', name: '면'),
+        RecommendationOption(code: 'SALAD', name: '샐러드'),
+      ],
+    );
+  }
+
+  @override
+  List<FoodItem> getLikedFoods() => mockFoods.take(5).toList();
 
   @override
   void addLikedFood(FoodItem food) {}
@@ -558,6 +651,21 @@ class _CapturingAuthRepository implements AuthRepository {
       gender: profile.gender,
       birthYear: profile.birthYear,
     );
+  }
+
+  @override
+  Future<MemberRecommendationPreferences> getRecommendationPreferences() async {
+    return const MemberRecommendationPreferences(
+      countryCodes: ['KR'],
+      categoryCodes: ['SOUP'],
+    );
+  }
+
+  @override
+  Future<MemberRecommendationPreferences> updateRecommendationPreferences(
+    MemberRecommendationPreferences preferences,
+  ) async {
+    return preferences;
   }
 
   @override

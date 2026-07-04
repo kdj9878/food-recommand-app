@@ -1,5 +1,6 @@
 import '../models/auth_provider.dart';
 import '../models/auth_session.dart';
+import '../models/member_recommendation_preferences.dart';
 import '../models/sign_up_profile.dart';
 import '../models/update_user_profile.dart';
 import '../models/user_profile.dart';
@@ -14,6 +15,14 @@ abstract interface class AuthRepository {
 
   /// 현재 로그인한 회원 프로필을 변경합니다.
   Future<UserProfile> updateProfile(UpdateUserProfile profile);
+
+  /// 현재 로그인한 회원의 추천 음식 조건을 조회합니다.
+  Future<MemberRecommendationPreferences> getRecommendationPreferences();
+
+  /// 현재 로그인한 회원의 추천 음식 조건을 변경합니다.
+  Future<MemberRecommendationPreferences> updateRecommendationPreferences(
+    MemberRecommendationPreferences preferences,
+  );
 
   /// 현재 로그인한 회원과 관련 데이터를 삭제합니다.
   Future<void> deleteAccount();

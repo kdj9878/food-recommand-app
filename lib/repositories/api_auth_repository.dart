@@ -5,6 +5,7 @@ import 'dart:io';
 import '../config/api_config.dart';
 import '../models/auth_provider.dart';
 import '../models/auth_session.dart';
+import '../models/member_recommendation_preferences.dart';
 import '../models/sign_up_profile.dart';
 import '../models/sso_account.dart';
 import '../models/update_user_profile.dart';
@@ -92,12 +93,45 @@ class ApiAuthRepository implements AuthRepository {
     }
 
     final response = await _patchJson('/api/me/profile', {
-      'provider': account.provider.id,
-      ..._accountJson(account),
+      ..._memberAccountJson(account),
       ..._profileJson(profile),
     });
 
     return _userProfileFromJson(response);
+  }
+
+  @override
+  Future<MemberRecommendationPreferences> getRecommendationPreferences() async {
+    final account = _sessionStore.currentAccount;
+    if (account == null) {
+      throw const AuthException('로그인 정보가 없습니다.');
+    }
+
+    final response = await _postJson(
+      '/api/me/profile/recommendation-preferences',
+      _memberAccountJson(account),
+    );
+
+    return _recommendationPreferencesFromJson(response);
+  }
+
+  @override
+  Future<MemberRecommendationPreferences> updateRecommendationPreferences(
+    MemberRecommendationPreferences preferences,
+  ) async {
+    final account = _sessionStore.currentAccount;
+    if (account == null) {
+      throw const AuthException('로그인 정보가 없습니다.');
+    }
+
+    final response =
+        await _patchJson('/api/me/profile/recommendation-preferences', {
+          ..._memberAccountJson(account),
+          'countryCodes': preferences.countryCodes,
+          'categoryCodes': preferences.categoryCodes,
+        });
+
+    return _recommendationPreferencesFromJson(response);
   }
 
   @override
@@ -128,6 +162,10 @@ class ApiAuthRepository implements AuthRepository {
       'displayName': account.displayName,
       'idToken': account.idToken,
     };
+  }
+
+  Map<String, Object?> _memberAccountJson(SsoAccount account) {
+    return {'provider': account.provider.id, ..._accountJson(account)};
   }
 
   Map<String, Object?> _profileJson(UpdateUserProfile profile) {
@@ -265,6 +303,28 @@ class ApiAuthRepository implements AuthRepository {
       gender: gender is String && gender.isNotEmpty ? gender : null,
       birthYear: birthYear is int ? birthYear : null,
     );
+  }
+
+  MemberRecommendationPreferences _recommendationPreferencesFromJson(
+    Map<String, Object?> json,
+  ) {
+    return MemberRecommendationPreferences(
+      countryCodes: _stringListFromJson(json, 'countryCodes'),
+      categoryCodes: _stringListFromJson(json, 'categoryCodes'),
+    );
+  }
+
+  List<String> _stringListFromJson(Map<String, Object?> json, String key) {
+    final value = json[key];
+    if (value is! List) {
+      throw const AuthException('추천 음식 설정 응답 형식이 올바르지 않습니다.');
+    }
+    return value.map((item) {
+      if (item is! String) {
+        throw const AuthException('추천 음식 설정 응답 형식이 올바르지 않습니다.');
+      }
+      return item;
+    }).toList();
   }
 
   String _accessTokenFromJson(Map<String, Object?> json) {

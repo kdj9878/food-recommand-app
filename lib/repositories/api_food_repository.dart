@@ -5,6 +5,9 @@ import 'dart:io';
 import '../config/api_config.dart';
 import '../models/food_item.dart';
 import '../models/mukbang_video.dart';
+import '../models/recommendation_filter.dart';
+import '../models/recommendation_option.dart';
+import '../models/recommendation_preferences.dart';
 import '../models/sort_option.dart';
 import 'api_response_parser.dart';
 import 'auth_session_store.dart';
@@ -25,10 +28,12 @@ class ApiFoodRepository implements FoodRepository {
   final AuthSessionStore _sessionStore;
 
   @override
-  Future<List<FoodItem>> getRecommendedFoods() async {
+  Future<List<FoodItem>> getRecommendedFoods({
+    RecommendationFilter filter = const RecommendationFilter(),
+  }) async {
     final uri = Uri.parse(
-      '${_apiConfig.baseUrl}/api/foods/recommendations?limit=10',
-    );
+      '${_apiConfig.baseUrl}/api/foods/recommendations',
+    ).replace(queryParameters: _recommendationQueryParameters(filter));
     final decoded = await _getJsonList(
       uri,
       requestFailureMessage: '추천 음식 정보를 불러오지 못했습니다.',
@@ -41,6 +46,38 @@ class ApiFoodRepository implements FoodRepository {
         .whereType<Map<String, Object?>>()
         .map(_foodFromJson)
         .toList();
+  }
+
+  Map<String, Object> _recommendationQueryParameters(
+    RecommendationFilter filter,
+  ) {
+    final queryParameters = <String, Object>{'limit': '10'};
+    if (filter.countries.isNotEmpty) {
+      queryParameters['countryCodes'] = filter.countries;
+    }
+    if (filter.categories.isNotEmpty) {
+      queryParameters['categoryCodes'] = filter.categories;
+    }
+    return queryParameters;
+  }
+
+  @override
+  Future<RecommendationPreferences> getRecommendationPreferences() async {
+    final uri = Uri.parse(
+      '${_apiConfig.baseUrl}/api/foods/recommendation-options',
+    );
+    final decoded = await _getJsonMap(
+      uri,
+      requestFailureMessage: '추천 음식 설정 옵션을 불러오지 못했습니다.',
+      connectionFailureMessage: '추천 음식 설정 서버에 연결할 수 없습니다.',
+      timeoutMessage: '추천 음식 설정 서버 응답이 지연되고 있습니다.',
+      formatFailureMessage: '추천 음식 설정 옵션 응답 형식이 올바르지 않습니다.',
+    );
+
+    return RecommendationPreferences(
+      countries: _recommendationOptionsFromJson(decoded, 'countries'),
+      categories: _recommendationOptionsFromJson(decoded, 'categories'),
+    );
   }
 
   @override
@@ -157,6 +194,49 @@ class ApiFoodRepository implements FoodRepository {
     }
   }
 
+  Future<Map<String, Object?>> _getJsonMap(
+    Uri uri, {
+    String? accessToken,
+    required String requestFailureMessage,
+    required String connectionFailureMessage,
+    required String timeoutMessage,
+    required String formatFailureMessage,
+  }) async {
+    final client = HttpClient();
+    client.connectionTimeout = _requestTimeout;
+    try {
+      final request = await client.getUrl(uri).timeout(_requestTimeout);
+      _authorize(request, accessToken);
+      final response = await request.close().timeout(_requestTimeout);
+      final body = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(_requestTimeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw FoodApiException(requestFailureMessage);
+      }
+
+      final decoded = jsonDecode(body);
+      if (decoded is! Map<String, Object?>) {
+        throw FoodApiException(formatFailureMessage);
+      }
+
+      return decoded;
+    } on SocketException {
+      throw FoodApiException(connectionFailureMessage);
+    } on TimeoutException {
+      throw FoodApiException(timeoutMessage);
+    } on FormatException {
+      throw FoodApiException(formatFailureMessage);
+    } on ApiResponseFormatException catch (error) {
+      throw FoodApiException(error.message);
+    } on HttpException {
+      throw FoodApiException(connectionFailureMessage);
+    } finally {
+      client.close(force: true);
+    }
+  }
+
   Future<void> _sendEmptyRequest(
     String method,
     Uri uri, {
@@ -220,6 +300,27 @@ class ApiFoodRepository implements FoodRepository {
     );
   }
 
+  List<RecommendationOption> _recommendationOptionsFromJson(
+    Map<String, Object?> json,
+    String key,
+  ) {
+    final value = json[key];
+    if (value is! List) {
+      throw const FoodApiException('추천 음식 설정 옵션 응답 형식이 올바르지 않습니다.');
+    }
+    return value.map((item) {
+      if (item is! Map<String, Object?>) {
+        throw const FoodApiException('추천 음식 설정 옵션 응답 형식이 올바르지 않습니다.');
+      }
+      final code = item['code'];
+      final name = item['name'];
+      if (code is! String || name is! String) {
+        throw const FoodApiException('추천 음식 설정 옵션 응답 형식이 올바르지 않습니다.');
+      }
+      return RecommendationOption(code: code, name: name);
+    }).toList();
+  }
+
   String _requiredString(Map<String, Object?> json, String key) {
     return ApiResponseParser.requiredString(
       json,
@@ -280,16 +381,4 @@ class ApiFoodRepository implements FoodRepository {
     }
     return accessToken;
   }
-}
-
-/// 추천 음식 API 호출 실패를 나타냅니다.
-class FoodApiException implements Exception {
-  /// 예외 메시지를 가진 API 예외를 만듭니다.
-  const FoodApiException(this.message);
-
-  /// 사용자에게 표시할 메시지입니다.
-  final String message;
-
-  @override
-  String toString() => message;
 }

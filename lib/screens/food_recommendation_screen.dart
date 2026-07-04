@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import '../app/app_constants.dart';
 import '../models/auth_provider.dart';
 import '../models/food_item.dart';
+import '../models/recommendation_filter.dart';
 import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
-import '../repositories/settings_repository.dart';
 import '../navigation/slide_page_route.dart';
 import '../services/auth_flow.dart';
 import '../widgets/food_hero_card.dart';
@@ -25,7 +25,6 @@ class FoodRecommendationScreen extends StatefulWidget {
   /// 음식 추천 화면을 만듭니다.
   const FoodRecommendationScreen({
     required this.foodRepository,
-    required this.settingsRepository,
     required this.authRepository,
     this.userProfile = const UserProfile.guest(),
     super.key,
@@ -33,9 +32,6 @@ class FoodRecommendationScreen extends StatefulWidget {
 
   /// 추천 음식 데이터를 제공하는 저장소입니다.
   final FoodRepository foodRepository;
-
-  /// 설정 화면 옵션을 제공하는 저장소입니다.
-  final SettingsRepository settingsRepository;
 
   /// 인증 기능을 제공하는 저장소입니다.
   final AuthRepository authRepository;
@@ -70,20 +66,42 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
 
   /// 저장소에서 추천 음식 목록을 받아오며 화면에는 최대 10개까지만 사용합니다.
   void _loadRecommendedFoods() {
-    final result = widget.foodRepository.getRecommendedFoods();
-    if (result is Future<List<FoodItem>>) {
+    if (!_userProfile.isLoggedIn) {
+      final result = widget.foodRepository.getRecommendedFoods();
+      if (result is Future<List<FoodItem>>) {
+        setState(() {
+          _isLoadingRecommendations = true;
+          _recommendationLoadError = null;
+        });
+        unawaited(_applyRecommendedFoods(result));
+        return;
+      }
+
       setState(() {
-        _isLoadingRecommendations = true;
-        _recommendationLoadError = null;
+        _setRecommendedFoods(result);
+        _isLoadingRecommendations = false;
       });
-      unawaited(_applyRecommendedFoods(result));
       return;
     }
 
     setState(() {
-      _setRecommendedFoods(result);
-      _isLoadingRecommendations = false;
+      _isLoadingRecommendations = true;
+      _recommendationLoadError = null;
     });
+    unawaited(_applyRecommendedFoods(_memberRecommendedFoods()));
+  }
+
+  Future<List<FoodItem>> _memberRecommendedFoods() async {
+    final preferences = await widget.authRepository
+        .getRecommendationPreferences();
+    return Future.value(
+      widget.foodRepository.getRecommendedFoods(
+        filter: RecommendationFilter(
+          countries: preferences.countryCodes,
+          categories: preferences.categoryCodes,
+        ),
+      ),
+    );
   }
 
   Future<void> _applyRecommendedFoods(
@@ -222,6 +240,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     setState(() {
       _userProfile = profile;
     });
+    _loadRecommendedFoods();
   }
 
   /// 프로필 메뉴를 하단 시트로 표시합니다.
@@ -241,6 +260,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
             setState(() {
               _userProfile = const UserProfile.guest();
             });
+            _loadRecommendedFoods();
           },
         );
       },
@@ -271,7 +291,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     final result = await Navigator.of(context).push<Object?>(
       createSlidePageRoute<Object?>(
         SettingsScreen(
-          settingsRepository: widget.settingsRepository,
+          foodRepository: widget.foodRepository,
           authRepository: widget.authRepository,
           userProfile: _userProfile,
         ),
@@ -290,6 +310,11 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       setState(() {
         _userProfile = result;
       });
+      _loadRecommendedFoods();
+      return;
+    }
+    if (_userProfile.isLoggedIn) {
+      _loadRecommendedFoods();
     }
   }
 
