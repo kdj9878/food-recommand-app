@@ -30,6 +30,7 @@ import com.recommendfood.batch.repository.FoodRepository;
 import com.recommendfood.batch.repository.MukbangSearchResultRepository;
 import com.recommendfood.batch.repository.MukbangVideoRepository;
 import com.recommendfood.common.domain.Food;
+import com.recommendfood.common.domain.FoodAiRecipeIngredient;
 import com.recommendfood.common.domain.MukbangVideo;
 
 import lombok.RequiredArgsConstructor;
@@ -79,7 +80,8 @@ public class MukbangCollectionService {
         validateConfiguration();
 
         YoutubeQuotaTracker quotaTracker = new YoutubeQuotaTracker(properties.quotaLimitUnits());
-        List<FoodSeed> selectedFoods = selectFoods(loadFoodSeeds());
+        Map<FoodRecipeSeedKey, AiRecipeSeed> recipesByFood = loadFoodRecipeSeeds();
+        List<FoodSeed> selectedFoods = selectFoods(loadFoodSeeds(), recipesByFood);
         List<FoodSeed> processedFoods = new ArrayList<>();
         List<SearchSelection> selections = new ArrayList<>();
 
@@ -184,6 +186,49 @@ public class MukbangCollectionService {
     }
 
     /**
+     * 음식 레시피 시드 데이터를 로드하는 메서드.
+     *
+     * <p>다음 작업을 수행한다:
+     * <ul>
+     *   <li>설정 파일 경로가 유효한지 확인. 유효하지 않을 경우 예외를 발생시킨다.</li>
+     *   <li>파일의 존재 여부를 확인. 파일이 없을 경우 예외를 발생시킨다.</li>
+     *   <li>레시피 시드 파일의 내용을 읽어 {@link FoodRecipeSeed} 객체 리스트로 변환한다.</li>
+     *   <li>나라, 카테고리, 음식명을 기준으로 키를 생성하여 {@link AiRecipeSeed} 객체를 매핑한 맵을 생성한다.</li>
+     * </ul>
+     *
+     * <p>파일 읽기나 변환 작업 중 문제가 발생할 경우 {@link IllegalStateException}를 발생시킨다.
+     *
+     * @return 음식 레시피 시드 데이터를 {@link FoodRecipeSeedKey}와 {@link AiRecipeSeed}의 맵으로 반환.
+     *         키는 레시피 시드의 나라, 카테고리, 이름 조합이며, 값은 연결된 레시피 데이터이다.
+     */
+    private Map<FoodRecipeSeedKey, AiRecipeSeed> loadFoodRecipeSeeds() {
+        if (!StringUtils.hasText(properties.recipeSeedFile())) {
+            throw new IllegalStateException("Recipe seed file is not configured.");
+        }
+        Path seedPath = Path.of(properties.recipeSeedFile());
+        if (!Files.exists(seedPath)) {
+            throw new IllegalStateException("Recipe seed file does not exist: " + seedPath);
+        }
+        try {
+            List<FoodRecipeSeed> recipeSeeds = objectMapper.readValue(
+                    Files.readString(seedPath),
+                    new TypeReference<List<FoodRecipeSeed>>() {
+                    }
+            );
+            Map<FoodRecipeSeedKey, AiRecipeSeed> recipesByFood = new LinkedHashMap<>();
+            for (FoodRecipeSeed recipeSeed : recipeSeeds) {
+                recipesByFood.put(
+                        new FoodRecipeSeedKey(recipeSeed.country(), recipeSeed.category(), recipeSeed.name()),
+                        recipeSeed.aiRecipe()
+                );
+            }
+            return recipesByFood;
+        } catch (IOException exception) {
+            throw new IllegalStateException("Failed to read food recipe seed file: " + seedPath, exception);
+        }
+    }
+
+    /**
      * 음식 시드 파일의 경로를 확인하고 반환하는 메서드.
      *
      * <p>이 메서드는 설정된 음식 시드 파일 경로를 기반으로 해당 파일의 존재 여부를 검증한다.
@@ -201,17 +246,21 @@ public class MukbangCollectionService {
     }
 
     /**
-     * 주어진 음식 카테고리 리스트를 기반으로 각 카테고리에서 선택된 음식의 리스트를 반환하는 메서드.
+     * 주어진 카테고리 목록과 음식 레시피 맵을 기반으로 음식을 선택하는 메서드.
      *
-     * <p>이 메서드는 각 카테고리의 음식 리스트를 순회하며, 설정된 음식 개수 제한 내에서 카테고리 내 음식들을 선택한다.
-     * 선택된 음식은 {@code FoodSeed} 형태로 변환되어 최종적으로 반환된다.
-     * 각 카테고리는 커서 데이터를 참조하여 다음 선택 시작 위치를 결정하며, 음식 리스트가 비어 있거나 없을 경우는 무시한다.</p>
+     * <p>이 메서드는 각 카테고리별로 특정 개수의 음식을 선택하여 {@link FoodSeed} 객체를 생성하고,
+     * 반환 리스트에 추가한다. 카테고리의 커서는 저장소에서 조회되며, 저장된 커서를 기준으로 시작 위치가 결정된다.
+     * 선택된 음식은 연결된 레시피 데이터와 함께 {@link FoodSeed}로 매핑된다.</p>
      *
-     * @param categories 처리할 음식 카테고리의 리스트. 각각의 {@link FoodSeedCategory}는 나라와 해당 나라에 속하는 음식의 목록을 포함한다.
-     *                   리스트가 비어 있거나 null인 경우 빈 결과 리스트를 반환한다.
-     * @return 선택된 음식들의 리스트. 각각의 {@link FoodSeed}는 음식의 나라, 카테고리, 이름, 설명 및 태그를 포함한다.
+     * @param categories      음식을 선택할 기준이 되는 카테고리 리스트. 각 {@link FoodSeedCategory} 객체는
+     *                        나라 정보와 음식 아이템 리스트를 포함한다.
+     * @param recipesByFood    각 음식에 대한 레시피 데이터 맵. 키는 {@link FoodRecipeSeedKey}이며,
+     *                        값은 {@link AiRecipeSeed} 객체이다. 레시피 데이터가 없는 음식은
+     *                        {@code null}을 레시피로 설정한다.
+     * @return 선택된 음식의 리스트. 각 음식은 {@link FoodSeed} 객체로 포함되며, 음식명 및 카테고리 정보와
+     *         연결된 레시피 데이터를 포함한다.
      */
-    private List<FoodSeed> selectFoods(List<FoodSeedCategory> categories) {
+    private List<FoodSeed> selectFoods(List<FoodSeedCategory> categories, Map<FoodRecipeSeedKey, AiRecipeSeed> recipesByFood) {
         List<FoodSeed> selectedFoods = new ArrayList<>();
         for (FoodSeedCategory category : categories) {
             if (category.foods() == null || category.foods().isEmpty()) {
@@ -231,7 +280,8 @@ public class MukbangCollectionService {
                         food.name(),
                         food.shortDescription(),
                         food.description(),
-                        food.tags()
+                        food.tags(),
+                        recipesByFood.get(new FoodRecipeSeedKey(category.country(), food.category(), food.name()))
                 ));
             }
         }
@@ -277,19 +327,19 @@ public class MukbangCollectionService {
     }
 
     /**
-     * 주어진 음식 선택 목록과 동영상 메타데이터를 기반으로 동영상 데이터를 삽입하거나 갱신하는 메서드.
+     * 주어진 음식 선택 목록과 비디오 메타데이터 맵을 기반으로 먹방 비디오 데이터를 갱신 또는 삽입하는 메서드.
      *
-     * <p>이 메서드는 각 음식 선택(SearchSelection)에 대해 해당 음식에 연결된 YouTube 동영상 데이터를
-     * 데이터베이스에 삽입하거나 갱신(upsert)합니다. 새로운 음식은 데이터베이스에 생성되며,
-     * 해당 음식에 연결된 동영상 메타데이터가 제공될 경우 해당 정보가 동영상 데이터에 반영됩니다.</p>
+     * <p>이 메서드는 다음과 같은 작업을 수행한다:
+     * <ul>
+     *   <li>음식 정보를 데이터베이스에서 조회하고 존재하지 않으면 생성.</li>
+     *   <li>각 음식에 대한 AI 레시피 데이터를 갱신.</li>
+     *   <li>비디오 ID와 메타데이터를 기반으로 비디오 데이터를 갱신 또는 삽입.</li>
+     * </ul>
+     * <p>데이터베이스에 갱신되거나 삽입된 비디오 데이터의 총 개수를 반환한다.</p>
      *
-     * @param selections 음식 선택 목록. 각 {@link SearchSelection}에는 음식 정보와 해당 음식에 연결된 동영상 ID들의 리스트가 포함됩니다.
-     *                   음식 정보는 나라, 카테고리, 이름 등의 필드를 포함하며, 동영상 ID 리스트는 각 음식에 연관된 YouTube 동영상들을 나타냅니다.
-     * @param metadataById 동영상 메타데이터를 ID별로 매핑한 맵.
-     *                     키는 동영상 ID(String)이고 값은 {@link YoutubeVideoMetadata} 객체입니다.
-     *                     동영상 ID가 누락되었거나 메타데이터가 없을 경우 해당 동영상은 갱신되지 않습니다.
-     *
-     * @return 삽입되거나 갱신된 동영상 데이터의 개수를 반환. 동영상 ID가 유효하고 메타데이터가 존재하는 경우에만 카운트됩니다.
+     * @param selections 처리할 음식 선택 정보 리스트. 각 {@code SearchSelection} 객체는 선정된 음식 정보와 비디오 ID 목록을 포함한다.
+     * @param metadataById 비디오 메타데이터를 비디오 ID를 키로 사용하는 맵. 비디오의 제목, 제작자, 업로드 날짜 등 상세 정보를 포함한다.
+     * @return 데이터베이스에 갱신 또는 삽입된 비디오 데이터의 총 개수.
      */
     private int upsertVideos(List<SearchSelection> selections, Map<String, YoutubeVideoMetadata> metadataById) {
         int upserted = 0;
@@ -319,6 +369,8 @@ public class MukbangCollectionService {
                             selection.food().tags()
                     )));
 
+            updateAiRecipe(food, selection.food().aiRecipe());
+
             for (String videoId : selection.videoIds()) {
                 YoutubeVideoMetadata metadata = metadataById.get(videoId);
                 if (metadata == null) {
@@ -343,6 +395,37 @@ public class MukbangCollectionService {
         }
 
         return upserted;
+    }
+
+    /**
+     * 음식 객체에 AI 레시피 데이터를 갱신하는 메서드.
+     *
+     * <p>이 메서드는 주어진 {@link AiRecipeSeed} 객체를 기반으로 음식 객체의 레시피 데이터를 업데이트한다.
+     * {@code recipe}가 {@code null}인 경우 작업을 중지한다.
+     * 레시피의 요약, 인분, 조리 시간, 난이도, 출처 유형, 재료 및 조리 과정을 포함한 정보를 갱신한다.
+     * 재료 리스트는 AI 레시피에서 {@link FoodAiRecipeIngredient} 객체로 매핑 후
+     * {@code food} 객체에 설정된다.
+     * </p>
+     *
+     * @param food   레시피 데이터를 갱신할 음식 객체. {@link Food} 객체로, 갱신 대상 데이터를 포함한다.
+     * @param recipe 음식 레시피 시드 데이터. {@link AiRecipeSeed} 객체로, 갱신할 레시피 정보를 포함하며
+     *               {@code null}일 경우 작업이 중단된다.
+     */
+    private void updateAiRecipe(Food food, AiRecipeSeed recipe) {
+        if (recipe == null) {
+            return;
+        }
+        food.updateAiRecipe(
+                recipe.summary(),
+                recipe.serving(),
+                recipe.cookingTimeMinutes(),
+                recipe.difficulty(),
+                recipe.sourceType(),
+                recipe.ingredients().stream()
+                        .map(ingredient -> FoodAiRecipeIngredient.create(ingredient.name(), ingredient.amount()))
+                        .toList(),
+                recipe.steps()
+        );
     }
 
     /**
@@ -392,10 +475,24 @@ public class MukbangCollectionService {
     private record FoodSeedCategory(String country, List<FoodSeedItem> foods) {
     }
 
-    private record FoodSeedItem(String name, String category, String shortDescription, String description, List<String> tags) {
+    private record FoodSeedItem(
+            String name,
+            String category,
+            String shortDescription,
+            String description,
+            List<String> tags
+    ) {
     }
 
-    private record FoodSeed(String country, String category, String name, String shortDescription, String description, List<String> tags) {
+    private record FoodSeed(
+            String country,
+            String category,
+            String name,
+            String shortDescription,
+            String description,
+            List<String> tags,
+            AiRecipeSeed aiRecipe
+    ) {
 
         private String countryDbCode() {
             return country;
@@ -404,6 +501,31 @@ public class MukbangCollectionService {
         private String categoryDbCode() {
             return category;
         }
+    }
+
+    private record AiRecipeSeed(
+            String summary,
+            String serving,
+            int cookingTimeMinutes,
+            String difficulty,
+            String sourceType,
+            List<AiRecipeIngredientSeed> ingredients,
+            List<String> steps
+    ) {
+    }
+
+    private record AiRecipeIngredientSeed(String name, String amount) {
+    }
+
+    private record FoodRecipeSeed(
+            String country,
+            String category,
+            String name,
+            AiRecipeSeed aiRecipe
+    ) {
+    }
+
+    private record FoodRecipeSeedKey(String country, String category, String name) {
     }
 
     private record SearchSelection(FoodSeed food, String query, List<String> videoIds) {

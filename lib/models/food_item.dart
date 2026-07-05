@@ -1,3 +1,4 @@
+import 'ai_recipe.dart';
 import 'mukbang_video.dart';
 
 /// 추천 음식과 상세 화면에 표시할 콘텐츠를 담는 모델입니다.
@@ -12,7 +13,7 @@ class FoodItem {
     required this.imageUrl,
     required this.tags,
     required this.videos,
-    required this.recipeSteps,
+    this.aiRecipe,
   });
 
   final String id;
@@ -38,6 +39,6 @@ class FoodItem {
   /// 먹방 영상 탭에 표시할 영상 목록입니다.
   final List<MukbangVideo> videos;
 
-  /// 레시피 탭에 순서대로 표시할 조리 단계 목록입니다.
-  final List<String> recipeSteps;
+  /// AI가 생성하거나 seed로 관리되는 레시피 상세 정보입니다.
+  final AiRecipe? aiRecipe;
 }

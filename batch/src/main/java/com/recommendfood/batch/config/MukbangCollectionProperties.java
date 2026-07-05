@@ -14,6 +14,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *   <li>{@code runOnStartup} - 애플리케이션 기동 직후 배치 작업 실행 여부를 나타내는 스위치 값.</li>
  *   <li>{@code cron} - 배치 작업 스케줄링을 위한 Cron 표현식.</li>
  *   <li>{@code seedFile} - 토큰/시드 데이터를 저장하는 파일 경로.</li>
+ *   <li>{@code recipeSeedFile} - AI 레시피 시드 데이터를 저장하는 파일 경로.</li>
  *   <li>{@code youtubeApiBaseUrl} - 유튜브 API 호출을 위한 기본 URL.</li>
  *   <li>{@code youtubeWatchUrl} - 수집된 동영상의 유튜브 Watch URL 형식.</li>
  *   <li>{@code youtubeApiKey} - 유튜브 API 호출에 사용되는 인증 API 키.</li>
@@ -32,6 +33,7 @@ public record MukbangCollectionProperties(
         boolean runOnStartup,
         String cron,
         String seedFile,
+        String recipeSeedFile,
         String youtubeApiBaseUrl,
         String youtubeWatchUrl,
         String youtubeApiKey,

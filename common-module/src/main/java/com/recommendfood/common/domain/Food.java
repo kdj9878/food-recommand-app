@@ -1,5 +1,7 @@
 package com.recommendfood.common.domain;
 
+import static com.recommendfood.common.utils.TextUtils.requireText;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -14,7 +16,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.OrderColumn;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
@@ -92,13 +94,10 @@ public class Food {
     private List<String> tags = new ArrayList<>();
 
     /**
-     * 음식 레시피 단계
+     * AI 레시피
      */
-    @ElementCollection
-    @CollectionTable(name = "food_recipe_steps", joinColumns = @JoinColumn(name = "food_id"))
-    @OrderColumn(name = "step_order")
-    @Column(name = "step", nullable = false, columnDefinition = "TEXT")
-    private List<String> recipeSteps = new ArrayList<>();
+    @OneToOne(mappedBy = "food", cascade = CascadeType.ALL, orphanRemoval = true)
+    private FoodAiRecipe aiRecipe;
 
     /**
      * 음식 동영상
@@ -114,7 +113,6 @@ public class Food {
         this.description = requireText(description, "description");
         this.imageUrl = "/assets/images/foods/" + imageSlug(name) + ".png";
         this.tags = requireTags(tags);
-        this.recipeSteps = new ArrayList<>(List.of("수집된 먹방 영상 정보를 확인합니다."));
     }
 
     /**
@@ -147,19 +145,39 @@ public class Food {
     }
 
     /**
-     * 주어진 문자열 값이 null이거나 비어있는지 확인한 뒤, 값이 유효할 경우 트림하여 반환한다.
-     * 값이 null이거나 공백 문자열인 경우 {@link IllegalArgumentException} 예외를 발생시킨다.
+     * AI 레시피 데이터를 업데이트하거나, AI 레시피가 없는 경우 생성한다.
      *
-     * @param value 검사할 문자열 값
-     * @param fieldName null 또는 비어있는 문자열에 대한 오류 메시지에 사용될 필드 이름
-     * @return 트림된 유효한 문자열 값
-     * @throws IllegalArgumentException 값이 null이거나 공백 문자열인 경우
+     * @param summary 레시피 요약 정보
+     * @param serving 제공 인원 수
+     * @param cookingTimeMinutes 요리 시간(분 단위)
+     * @param difficulty 요리 난이도
+     * @param sourceType 레시피 출처 타입
+     * @param ingredients 레시피 재료와 양 목록
+     * @param steps 조리 과정 단계 목록
      */
-    private static String requireText(String value, String fieldName) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(fieldName + " must not be blank");
+    public void updateAiRecipe(
+            String summary,
+            String serving,
+            int cookingTimeMinutes,
+            String difficulty,
+            String sourceType,
+            List<FoodAiRecipeIngredient> ingredients,
+            List<String> steps
+    ) {
+        if (this.aiRecipe == null) {
+            this.aiRecipe = FoodAiRecipe.create(
+                    this,
+                    summary,
+                    serving,
+                    cookingTimeMinutes,
+                    difficulty,
+                    sourceType,
+                    ingredients,
+                    steps
+            );
+            return;
         }
-        return value.trim();
+        this.aiRecipe.update(summary, serving, cookingTimeMinutes, difficulty, sourceType, ingredients, steps);
     }
 
     /**

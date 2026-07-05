@@ -1,3 +1,4 @@
+import '../models/ai_recipe.dart';
 import '../models/food_item.dart';
 import '../models/mukbang_video.dart';
 
@@ -60,12 +61,25 @@ const mockFoods = [
         videoUrl: 'https://www.youtube.com/watch?v=kV7jH4G7T3w',
       ),
     ],
-    recipeSteps: [
-      '냄비에 돼지고기와 김치, 고춧가루를 넣고 중불에서 충분히 볶아 향을 냅니다.',
-      '김치 국물과 물 또는 육수를 붓고 12분 정도 끓여 국물 맛을 냅니다.',
-      '두부, 양파, 다진 마늘을 넣고 한 번 더 끓인 뒤 간장이나 소금으로 간을 맞춥니다.',
-      '마지막에 대파와 청양고추를 넣고 2분 정도 더 끓여 마무리합니다.',
-    ],
+    aiRecipe: AiRecipe(
+      summary: '잘 익은 김치와 돼지고기를 넣고 끓이는 칼칼한 한식 찌개입니다.',
+      serving: '2인분',
+      cookingTimeMinutes: 25,
+      difficulty: 'EASY',
+      sourceType: 'CODEX_JSON',
+      ingredients: [
+        AiRecipeIngredient(name: '김치', amount: '300g'),
+        AiRecipeIngredient(name: '돼지고기', amount: '150g'),
+        AiRecipeIngredient(name: '두부', amount: '1/2모'),
+        AiRecipeIngredient(name: '물 또는 육수', amount: '500ml'),
+      ],
+      steps: [
+        '김치와 돼지고기를 먹기 좋은 크기로 자릅니다.',
+        '냄비에 돼지고기와 김치를 넣고 중불에서 3분 정도 볶습니다.',
+        '물 또는 육수를 붓고 15분 정도 끓입니다.',
+        '두부를 넣고 간을 맞춘 뒤 5분 더 끓입니다.',
+      ],
+    ),
   ),
   FoodItem(
     id: '2',
@@ -123,12 +137,6 @@ const mockFoods = [
         thumbnailUrl: 'https://img.youtube.com/vi/kj6XxO4F4SE/hqdefault.jpg',
         videoUrl: 'https://www.youtube.com/watch?v=kj6XxO4F4SE',
       ),
-    ],
-    recipeSteps: [
-      '사골 육수에 마라 소스와 고추기름을 풀어 기본 국물을 만듭니다.',
-      '버섯, 숙주, 청경채처럼 익는 시간이 긴 재료부터 넣고 끓입니다.',
-      '고기, 어묵, 두부피, 분모자 등을 넣고 재료가 익을 때까지 끓입니다.',
-      '간을 본 뒤 땅콩소스나 다진 마늘을 약간 더해 고소함을 보완합니다.',
     ],
   ),
   FoodItem(
@@ -188,12 +196,6 @@ const mockFoods = [
         videoUrl: 'https://www.youtube.com/watch?v=Vf7U9k9kHFU',
       ),
     ],
-    recipeSteps: [
-      '밥에 식초, 설탕, 소금을 소량 섞어 초밥 밥처럼 가볍게 간합니다.',
-      '연어는 먹기 좋은 두께로 썰고 양파는 얇게 채 썰어 찬물에 담갔다가 물기를 뺍니다.',
-      '간장, 맛술, 설탕을 살짝 끓여 식힌 뒤 덮밥 소스로 준비합니다.',
-      '밥 위에 양파와 연어를 올리고 소스, 와사비, 쪽파를 곁들입니다.',
-    ],
   ),
   FoodItem(
     id: '4',
@@ -215,11 +217,6 @@ const mockFoods = [
         thumbnailUrl: 'https://img.youtube.com/vi/eIo2BaE6LxI/hqdefault.jpg',
         videoUrl: 'https://www.youtube.com/watch?v=eIo2BaE6LxI',
       ),
-    ],
-    recipeSteps: [
-      '돼지고기에 고추장, 고춧가루, 간장, 설탕, 다진 마늘을 넣고 재웁니다.',
-      '팬에 양파와 고기를 넣고 센 불에서 볶아 수분을 날립니다.',
-      '대파와 청양고추를 넣고 한 번 더 볶아 마무리합니다.',
     ],
   ),
   FoodItem(
@@ -243,11 +240,6 @@ const mockFoods = [
         videoUrl: 'https://www.youtube.com/watch?v=YbJOTdZBX1g',
       ),
     ],
-    recipeSteps: [
-      '돼지고기를 두드려 두께를 맞추고 소금, 후추로 밑간합니다.',
-      '밀가루, 달걀물, 빵가루 순서로 튀김옷을 입힙니다.',
-      '170도 기름에서 노릇하게 튀긴 뒤 소스와 함께 냅니다.',
-    ],
   ),
   FoodItem(
     id: '6',
@@ -269,11 +261,6 @@ const mockFoods = [
         thumbnailUrl: 'https://img.youtube.com/vi/Vf7U9k9kHFU/hqdefault.jpg',
         videoUrl: 'https://www.youtube.com/watch?v=Vf7U9k9kHFU',
       ),
-    ],
-    recipeSteps: [
-      '양파와 생강을 구워 육수에 넣고 향을 냅니다.',
-      '쌀면은 따뜻한 물에 불린 뒤 살짝 데칩니다.',
-      '그릇에 면과 고기를 담고 뜨거운 육수를 부어 숙주와 허브를 올립니다.',
     ],
   ),
   FoodItem(
@@ -297,11 +284,6 @@ const mockFoods = [
         videoUrl: 'https://www.youtube.com/watch?v=K4TOrB7at0Y',
       ),
     ],
-    recipeSteps: [
-      '파스타 면을 소금물에 삶아 준비합니다.',
-      '올리브오일에 마늘을 볶고 토마토 소스를 넣어 끓입니다.',
-      '면과 면수를 넣어 농도를 맞추고 치즈를 올려 마무리합니다.',
-    ],
   ),
   FoodItem(
     id: '8',
@@ -323,11 +305,6 @@ const mockFoods = [
         thumbnailUrl: 'https://img.youtube.com/vi/eIo2BaE6LxI/hqdefault.jpg',
         videoUrl: 'https://www.youtube.com/watch?v=eIo2BaE6LxI',
       ),
-    ],
-    recipeSteps: [
-      '나물은 각각 데치거나 볶아 소금과 참기름으로 가볍게 간합니다.',
-      '밥 위에 나물, 고기, 달걀프라이를 보기 좋게 올립니다.',
-      '고추장 양념과 참기름을 넣고 비벼 먹습니다.',
     ],
   ),
   FoodItem(
@@ -351,11 +328,6 @@ const mockFoods = [
         videoUrl: 'https://www.youtube.com/watch?v=kV7jH4G7T3w',
       ),
     ],
-    recipeSteps: [
-      '물에 고추장, 고춧가루, 설탕, 간장을 풀어 양념 국물을 만듭니다.',
-      '떡과 어묵을 넣고 중불에서 졸입니다.',
-      '대파를 넣고 국물이 걸쭉해질 때까지 끓입니다.',
-    ],
   ),
   FoodItem(
     id: '10',
@@ -377,11 +349,6 @@ const mockFoods = [
         thumbnailUrl: 'https://img.youtube.com/vi/YbJOTdZBX1g/hqdefault.jpg',
         videoUrl: 'https://www.youtube.com/watch?v=YbJOTdZBX1g',
       ),
-    ],
-    recipeSteps: [
-      '밥에 식초, 설탕, 소금을 섞어 초밥 밥을 만듭니다.',
-      '생선은 먹기 좋은 크기로 썰어 준비합니다.',
-      '밥을 작게 쥐고 와사비와 생선을 올립니다.',
     ],
   ),
 ];

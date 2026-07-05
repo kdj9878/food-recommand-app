@@ -35,12 +35,21 @@ void main() {
     expect(find.text('설명'), findsOneWidget);
     expect(find.text('먹방 영상'), findsOneWidget);
     expect(find.text('사용자 레시피'), findsNothing);
-    expect(find.text('AI 레시피'), findsOneWidget);
+    expect(find.text('AI 간단 레시피'), findsOneWidget);
 
-    await tester.tap(find.text('AI 레시피'));
+    await tester.tap(find.text('AI 간단 레시피'));
     await tester.pumpAndSettle();
 
-    expect(find.text('김치찌개 조리 과정'), findsOneWidget);
+    expect(find.text('김치찌개 AI 간단 레시피'), findsOneWidget);
+    expect(find.text('필요한 재료'), findsOneWidget);
+    expect(find.text('김치'), findsOneWidget);
+    expect(find.text('300g'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).last, const Offset(0, -360));
+    await tester.pumpAndSettle();
+
+    expect(find.text('간단한 레시피'), findsOneWidget);
+    expect(find.text('김치와 돼지고기를 먹기 좋은 크기로 자릅니다.'), findsOneWidget);
   });
 
   testWidgets('opens food detail by loading selected food detail', (
@@ -599,7 +608,6 @@ class _CountingFoodRepository implements FoodRepository {
         imageUrl: 'https://example.com/food-$number.jpg',
         tags: const ['테스트'],
         videos: const [],
-        recipeSteps: const ['테스트 조리 과정'],
       );
     });
   }

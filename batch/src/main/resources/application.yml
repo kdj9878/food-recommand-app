@@ -48,6 +48,7 @@ mukbang:
     run-on-startup: false
     cron: "0 0 3 * * *"
     seed-file: ../seed/food-category-seed.json
+    recipe-seed-file: ../seed/food-ai-recipe-seed.json
     youtube-api-base-url: https://www.googleapis.com/youtube/v3
     youtube-watch-url: https://www.youtube.com/watch?v=
     youtube-api-key: ${YOUTUBE_API_KEY:}

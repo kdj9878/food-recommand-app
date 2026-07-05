@@ -498,7 +498,7 @@ class _FoodLikeButton extends StatelessWidget {
 class _FoodDetailTabBar extends StatelessWidget {
   const _FoodDetailTabBar({required this.controller});
 
-  static const _tabs = ['설명', '먹방 영상', 'AI 레시피'];
+  static const _tabs = ['설명', '먹방 영상', 'AI 간단 레시피'];
 
   final TabController controller;
 

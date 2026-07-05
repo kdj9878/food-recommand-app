@@ -10,7 +10,6 @@ public record LikedFoodResponse(
         String description,
         String imageUrl,
         List<String> tags,
-        List<LikedFoodMukbangVideoResponse> videos,
-        List<String> recipeSteps
+        List<LikedFoodMukbangVideoResponse> videos
 ) {
 }

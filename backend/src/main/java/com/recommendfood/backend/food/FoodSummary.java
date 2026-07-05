@@ -12,6 +12,6 @@ public record FoodSummary(
         String imageUrl,
         List<String> tags,
         List<MukbangVideoSummary> videos,
-        List<String> recipeSteps
+        AiRecipeSummary aiRecipe
 ) {
 }

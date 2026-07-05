@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../config/api_config.dart';
+import '../models/ai_recipe.dart';
 import '../models/food_item.dart';
 import '../models/mukbang_video.dart';
 import '../models/recommendation_filter.dart';
@@ -303,8 +304,45 @@ class ApiFoodRepository implements FoodRepository {
       imageUrl: imageUrl,
       tags: _optionalStringList(json, 'tags'),
       videos: _optionalMukbangVideos(json),
-      recipeSteps: _optionalStringList(json, 'recipeSteps'),
+      aiRecipe: _optionalAiRecipe(json),
     );
+  }
+
+  AiRecipe? _optionalAiRecipe(Map<String, Object?> json) {
+    final value = json['aiRecipe'];
+    if (value == null) {
+      return null;
+    }
+    if (value is! Map<String, Object?>) {
+      throw const FormatException('Invalid ai recipe payload.');
+    }
+    return AiRecipe(
+      summary: _requiredString(value, 'summary'),
+      serving: _requiredString(value, 'serving'),
+      cookingTimeMinutes: _requiredInt(value, 'cookingTimeMinutes'),
+      difficulty: _requiredString(value, 'difficulty'),
+      sourceType: _requiredString(value, 'sourceType'),
+      ingredients: _requiredAiRecipeIngredients(value),
+      steps: _optionalStringList(value, 'steps'),
+    );
+  }
+
+  List<AiRecipeIngredient> _requiredAiRecipeIngredients(
+    Map<String, Object?> json,
+  ) {
+    final value = json['ingredients'];
+    if (value is! List) {
+      throw const FormatException('Invalid ai recipe ingredients payload.');
+    }
+    return value
+        .whereType<Map<String, Object?>>()
+        .map(
+          (ingredient) => AiRecipeIngredient(
+            name: _requiredString(ingredient, 'name'),
+            amount: _requiredString(ingredient, 'amount'),
+          ),
+        )
+        .toList(growable: false);
   }
 
   List<String> _optionalStringList(Map<String, Object?> json, String key) {
@@ -387,6 +425,17 @@ class ApiFoodRepository implements FoodRepository {
     }
     if (value is num) {
       return value.toString();
+    }
+    throw const ApiResponseFormatException('추천 음식 응답 형식이 올바르지 않습니다.');
+  }
+
+  int _requiredInt(Map<String, Object?> json, String key) {
+    final value = json[key];
+    if (value is int) {
+      return value;
+    }
+    if (value is num) {
+      return value.toInt();
     }
     throw const ApiResponseFormatException('추천 음식 응답 형식이 올바르지 않습니다.');
   }
