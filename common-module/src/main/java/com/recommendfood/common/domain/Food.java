@@ -133,6 +133,20 @@ public class Food {
     }
 
     /**
+     * 시드 파일에서 관리하는 음식 상세 정보를 갱신한다.
+     *
+     * @param shortDescription 음식의 간단한 설명
+     * @param description 음식에 대한 상세 설명
+     * @param tags 음식과 관련된 태그 목록
+     */
+    public void updateSeedData(String shortDescription, String description, List<String> tags) {
+        this.shortDescription = requireText(shortDescription, "shortDescription");
+        this.description = requireText(description, "description");
+        this.tags.clear();
+        this.tags.addAll(requireTags(tags));
+    }
+
+    /**
      * 주어진 문자열 값이 null이거나 비어있는지 확인한 뒤, 값이 유효할 경우 트림하여 반환한다.
      * 값이 null이거나 공백 문자열인 경우 {@link IllegalArgumentException} 예외를 발생시킨다.
      *

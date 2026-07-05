@@ -302,6 +302,14 @@ public class MukbangCollectionService {
                             selection.food().categoryDbCode(),
                             selection.food().name()
                     )
+                    .map(existingFood -> {
+                        existingFood.updateSeedData(
+                                selection.food().shortDescription(),
+                                selection.food().description(),
+                                selection.food().tags()
+                        );
+                        return existingFood;
+                    })
                     .orElseGet(() -> foodRepository.save(Food.create(
                             selection.food().name(),
                             selection.food().country(),
