@@ -81,6 +81,22 @@ class ApiFoodRepository implements FoodRepository {
   }
 
   @override
+  Future<FoodItem> getFoodDetail(FoodItem food) async {
+    final uri = Uri.parse(
+      '${_apiConfig.baseUrl}/api/foods/${Uri.encodeComponent(food.id)}',
+    );
+    final decoded = await _getJsonMap(
+      uri,
+      requestFailureMessage: '음식 상세 정보를 불러오지 못했습니다.',
+      connectionFailureMessage: '음식 상세 서버에 연결할 수 없습니다.',
+      timeoutMessage: '음식 상세 서버 응답이 지연되고 있습니다.',
+      formatFailureMessage: '음식 상세 응답 형식이 올바르지 않습니다.',
+    );
+
+    return _foodFromJson(decoded);
+  }
+
+  @override
   Future<List<FoodItem>> getLikedFoods() async {
     final uri = _likedFoodsUri();
     final decoded = await _getJsonList(
@@ -270,22 +286,57 @@ class ApiFoodRepository implements FoodRepository {
   FoodItem _foodFromJson(Map<String, Object?> json) {
     final id = _requiredIdString(json, 'id');
     final name = _requiredString(json, 'name');
-    final category = _requiredString(json, 'category');
+    final country = _requiredString(json, 'country');
     final shortDescription =
         ApiResponseParser.optionalString(json, 'shortDescription') ??
         _requiredString(json, 'short_description');
+    final description =
+        ApiResponseParser.optionalString(json, 'description') ??
+        shortDescription;
     final imageUrl = _resolveBackendUrl(_requiredString(json, 'imageUrl'));
     return FoodItem(
       id: id,
       name: name,
-      category: category,
+      country: country,
       shortDescription: shortDescription,
-      description: shortDescription,
+      description: description,
       imageUrl: imageUrl,
-      tags: [category, name],
-      videos: const [],
-      recipeSteps: const [],
+      tags: _optionalStringList(json, 'tags'),
+      videos: _optionalMukbangVideos(json),
+      recipeSteps: _optionalStringList(json, 'recipeSteps'),
     );
+  }
+
+  List<String> _optionalStringList(Map<String, Object?> json, String key) {
+    final value = json[key];
+    if (value == null) {
+      return const [];
+    }
+    if (value is! List) {
+      throw const ApiResponseFormatException('추천 음식 응답 형식이 올바르지 않습니다.');
+    }
+    return value.map((item) {
+      if (item is! String) {
+        throw const ApiResponseFormatException('추천 음식 응답 형식이 올바르지 않습니다.');
+      }
+      return item;
+    }).toList();
+  }
+
+  List<MukbangVideo> _optionalMukbangVideos(Map<String, Object?> json) {
+    final value = json['videos'];
+    if (value == null) {
+      return const [];
+    }
+    if (value is! List) {
+      throw const ApiResponseFormatException('추천 음식 응답 형식이 올바르지 않습니다.');
+    }
+    return value.map((item) {
+      if (item is! Map<String, Object?>) {
+        throw const ApiResponseFormatException('추천 음식 응답 형식이 올바르지 않습니다.');
+      }
+      return _mukbangVideoFromJson(item);
+    }).toList();
   }
 
   MukbangVideo _mukbangVideoFromJson(Map<String, Object?> json) {

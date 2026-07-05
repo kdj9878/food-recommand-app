@@ -6,7 +6,7 @@ const mockFoods = [
   FoodItem(
     id: '1',
     name: '김치찌개',
-    category: '얼큰한 한식',
+    country: '한국',
     shortDescription: '잘 익은 김치와 돼지고기가 깊게 우러난 든든한 한 끼',
     description:
         '김치찌개는 신맛이 올라온 김치에 돼지고기, 두부, 대파를 넣고 끓여내는 대표적인 집밥 메뉴입니다. 밥과 함께 먹기 좋고, 국물의 매콤함과 김치의 산미가 입맛을 또렷하게 살려줍니다.',
@@ -70,7 +70,7 @@ const mockFoods = [
   FoodItem(
     id: '2',
     name: '마라탕',
-    category: '중독적인 매운맛',
+    country: '중국',
     shortDescription: '취향대로 고른 재료를 얼얼한 국물에 끓여 먹는 메뉴',
     description:
         '마라탕은 화자오의 얼얼함과 고추기름의 매운 향이 특징인 국물 요리입니다. 채소, 고기, 면, 두부류를 원하는 대로 담을 수 있어 매번 다른 조합으로 즐기기 좋습니다.',
@@ -134,7 +134,7 @@ const mockFoods = [
   FoodItem(
     id: '3',
     name: '연어덮밥',
-    category: '깔끔한 일식',
+    country: '일본',
     shortDescription: '부드러운 연어와 간장 소스가 밥 위에서 잘 어울리는 한 그릇',
     description:
         '연어덮밥은 따뜻한 밥 위에 신선한 연어, 양파, 와사비, 간장 베이스 소스를 얹어 먹는 메뉴입니다. 조리 시간이 짧고 맛이 산뜻해서 가볍지만 만족스러운 식사로 좋습니다.',
@@ -198,7 +198,7 @@ const mockFoods = [
   FoodItem(
     id: '4',
     name: '제육볶음',
-    category: '매콤한 한식',
+    country: '한국',
     shortDescription: '고추장 양념에 돼지고기를 볶아낸 든든한 밥반찬',
     description:
         '제육볶음은 얇게 썬 돼지고기를 고추장 양념에 재워 채소와 함께 볶아내는 한식 메뉴입니다. 매콤달콤한 양념이 밥과 잘 어울려 점심 메뉴로 고르기 좋습니다.',
@@ -225,7 +225,7 @@ const mockFoods = [
   FoodItem(
     id: '5',
     name: '돈카츠',
-    category: '바삭한 일식',
+    country: '일본',
     shortDescription: '두툼한 돼지고기를 바삭하게 튀긴 인기 메뉴',
     description:
         '돈카츠는 돼지고기에 빵가루를 입혀 노릇하게 튀긴 요리입니다. 바삭한 식감과 고소한 육즙이 좋고, 양배추 샐러드와 소스를 곁들이면 균형 있는 한 끼가 됩니다.',
@@ -252,7 +252,7 @@ const mockFoods = [
   FoodItem(
     id: '6',
     name: '쌀국수',
-    category: '따뜻한 동남아식',
+    country: '베트남',
     shortDescription: '진한 육수와 향채가 어울리는 가벼운 면 요리',
     description:
         '쌀국수는 맑은 육수에 쌀면과 고기, 숙주, 허브를 곁들이는 베트남식 면 요리입니다. 부담이 적고 국물이 따뜻해 아침이나 가벼운 점심으로 잘 맞습니다.',
@@ -279,7 +279,7 @@ const mockFoods = [
   FoodItem(
     id: '7',
     name: '토마토 파스타',
-    category: '산뜻한 양식',
+    country: '이탈리아',
     shortDescription: '토마토 소스의 산미가 살아 있는 기본 파스타',
     description:
         '토마토 파스타는 토마토 소스와 마늘, 올리브오일을 기본으로 만드는 양식 메뉴입니다. 재료가 단순해도 향이 좋고, 새우나 베이컨을 더하면 풍성하게 즐길 수 있습니다.',
@@ -306,7 +306,7 @@ const mockFoods = [
   FoodItem(
     id: '8',
     name: '비빔밥',
-    category: '균형 잡힌 한식',
+    country: '한국',
     shortDescription: '여러 나물과 고추장을 비벼 먹는 한 그릇 메뉴',
     description:
         '비빔밥은 밥 위에 다양한 나물, 고기, 달걀을 올리고 고추장 양념과 함께 비벼 먹는 한식입니다. 재료 조합에 따라 가볍게도 든든하게도 즐길 수 있습니다.',
@@ -333,7 +333,7 @@ const mockFoods = [
   FoodItem(
     id: '9',
     name: '떡볶이',
-    category: '분식 대표 메뉴',
+    country: '한국',
     shortDescription: '쫄깃한 떡과 매콤달콤한 양념이 어울리는 간식',
     description:
         '떡볶이는 고추장 양념에 떡과 어묵을 넣고 졸여 먹는 대표 분식입니다. 매콤달콤한 맛이 강해 간식, 야식, 사이드 메뉴로 두루 잘 어울립니다.',
@@ -360,7 +360,7 @@ const mockFoods = [
   FoodItem(
     id: '10',
     name: '초밥',
-    category: '신선한 일식',
+    country: '일본',
     shortDescription: '초밥 밥과 생선이 깔끔하게 어울리는 메뉴',
     description:
         '초밥은 식초로 간한 밥 위에 생선이나 해산물을 올려 먹는 일식입니다. 깔끔한 맛과 다양한 재료를 한 번에 즐길 수 있어 특별한 식사로 좋습니다.',

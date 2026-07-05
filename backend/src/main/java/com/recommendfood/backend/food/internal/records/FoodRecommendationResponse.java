@@ -1,22 +1,24 @@
 package com.recommendfood.backend.food.internal.records;
 
 /**
- * 음식 추천 응답 데이터를 표현하는 레코드 클래스.
+ * 음식 추천 응답 데이터를 나타내는 레코드 클래스.
+ *
  * <p>
- * 이 클래스는 특정 음식 추천 항목의 간략한 정보를 포함한다.
- * 음식 추천 API의 응답 데이터로 사용된다.
+ * 이 클래스는 클라이언트에 제공되는 추천 음식 데이터를 표현하며,
+ * 다음과 같은 정보를 포함한다:
  * </p>
  *
  * <ul>
- *   <li>id: 추천된 음식의 고유 식별자</li>
- *   <li>category: 추천된 음식의 카테고리</li>
- *   <li>name: 추천된 음식의 이름</li>
- *   <li>shortDescription: 추천된 음식에 대한 간단한 설명</li>
+ *   <li>id: 추천 음식의 고유 식별자</li>
+ *   <li>country: 음식의 국가 코드</li>
+ *   <li>name: 추천 음식의 이름</li>
+ *   <li>shortDescription: 음식에 대한 간단한 설명</li>
+ *   <li>imageUrl: 추천 음식 이미지를 나타내는 URL</li>
  * </ul>
  */
 public record FoodRecommendationResponse(
         String id,
-        String category,
+        String country,
         String name,
         String shortDescription,
         String imageUrl

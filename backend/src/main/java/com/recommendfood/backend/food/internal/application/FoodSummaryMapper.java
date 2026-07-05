@@ -23,7 +23,7 @@ class FoodSummaryMapper {
     FoodRecommendationSummary toRecommendationSummary(Food food) {
         return new FoodRecommendationSummary(
                 food.getId(),
-                displayCategory(food.getCategory()),
+                displayCountry(food.getCountry()),
                 food.getName(),
                 food.getShortDescription(),
                 food.getImageUrl()
@@ -34,6 +34,7 @@ class FoodSummaryMapper {
         return new FoodSummary(
                 food.getId(),
                 food.getName(),
+                displayCountry(food.getCountry()),
                 displayCategory(food.getCategory()),
                 food.getShortDescription(),
                 food.getDescription(),
@@ -131,17 +132,21 @@ class FoodSummaryMapper {
     }
 
     /**
-     * 주어진 태그에 해당하는 문자열을 반환하는 메서드.
+     * 주어진 태그에 해당하는 이름을 반환하는 메서드.
      * <p>
-     * 태그를 사용하여 관련된 카테고리 또는 원본 값을 계산한 뒤,
-     * 이를 기반으로 나라 정보를 포함한 최종 문자열을 반환한다.
+     * 태그가 음식 옵션, 나라, 카테고리와 매핑되는 경우 해당 이름을 반환하며,
+     * 어떠한 매핑도 존재하지 않을 경우 원래의 태그 값을 반환한다.
      * </p>
      *
-     * @param tag 처리할 태그 문자열. 이 값은 음식 카테고리나 국가 정보를 계산하는 데 사용된다.
-     * @return 태그에 해당하는 최종 문자열.
-     *         태그가 적절하게 매핑되면 관련된 값을 포함한 문자열을 반환한다.
+     * @param tag 이름을 조회할 태그 값.
+     * @return 태그와 매핑된 이름. 매핑이 없을 경우 원래 태그 값 반환.
      */
     private String displayTag(String tag) {
+        String tagName = foodOptionService.tagName(tag);
+        if (!tagName.isBlank()) {
+            return tagName;
+        }
+
         String countryName = displayCountry(tag);
         if (!countryName.isBlank()) {
             return countryName;

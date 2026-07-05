@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:recommend_food_app/app/recommend_food_app.dart';
 import 'package:recommend_food_app/data/mock_foods.dart';
 import 'package:recommend_food_app/models/auth_provider.dart';
@@ -42,6 +41,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('김치찌개 조리 과정'), findsOneWidget);
+  });
+
+  testWidgets('opens food detail by loading selected food detail', (
+    tester,
+  ) async {
+    final foodRepository = _CountingFoodRepository();
+
+    await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
+
+    await tester.tap(find.byType(FoodHeroCard));
+    await tester.pumpAndSettle();
+
+    expect(foodRepository.detailCallCount, 1);
+    expect(find.text('테스트 상세 설명 1'), findsOneWidget);
   });
 
   testWidgets('shows google login modal when guest taps food like button', (
@@ -566,6 +579,7 @@ void main() {
 
 class _CountingFoodRepository implements FoodRepository {
   int callCount = 0;
+  int detailCallCount = 0;
   RecommendationFilter? lastFilter;
 
   @override
@@ -579,7 +593,7 @@ class _CountingFoodRepository implements FoodRepository {
       return FoodItem(
         id: '$number',
         name: '테스트 음식 $number',
-        category: '테스트 카테고리',
+        country: '테스트 국가 $number',
         shortDescription: '테스트 설명 $number',
         description: '테스트 상세 설명 $number',
         imageUrl: 'https://example.com/food-$number.jpg',
@@ -588,6 +602,12 @@ class _CountingFoodRepository implements FoodRepository {
         recipeSteps: const ['테스트 조리 과정'],
       );
     });
+  }
+
+  @override
+  FoodItem getFoodDetail(FoodItem food) {
+    detailCallCount += 1;
+    return getRecommendedFoods().firstWhere((item) => item.id == food.id);
   }
 
   @override
@@ -622,6 +642,14 @@ class _RecommendationOptionsFoodRepository implements FoodRepository {
     RecommendationFilter filter = const RecommendationFilter(),
   }) {
     return mockFoods;
+  }
+
+  @override
+  FoodItem getFoodDetail(FoodItem food) {
+    return mockFoods.firstWhere(
+      (item) => item.id == food.id,
+      orElse: () => food,
+    );
   }
 
   @override

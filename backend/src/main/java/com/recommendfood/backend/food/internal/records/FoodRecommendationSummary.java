@@ -2,7 +2,7 @@ package com.recommendfood.backend.food.internal.records;
 
 public record FoodRecommendationSummary(
         Long id,
-        String category,
+        String country,
         String name,
         String shortDescription,
         String imageUrl

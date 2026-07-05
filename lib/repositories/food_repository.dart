@@ -13,6 +13,9 @@ abstract class FoodRepository {
     RecommendationFilter filter = const RecommendationFilter(),
   });
 
+  /// 선택한 음식의 상세 정보를 반환합니다.
+  FutureOr<FoodItem> getFoodDetail(FoodItem food);
+
   /// 추천 음식 조건 옵션 목록을 반환합니다.
   FutureOr<RecommendationPreferences> getRecommendationPreferences();
 

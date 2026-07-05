@@ -201,15 +201,15 @@ public class MukbangCollectionService {
     }
 
     /**
-     * 주어진 음식 나라 리스트를 기반으로 선택된 음식 목록을 생성하는 메서드.
+     * 주어진 음식 카테고리 리스트를 기반으로 각 카테고리에서 선택된 음식의 리스트를 반환하는 메서드.
      *
-     * <p>각 나라에 대해 음식 리스트를 순환하며, 지정된 제한 수만큼 음식을 선택한다.
-     * 선택 과정에서 나라에 대한 커서 상태를 읽어와 음식 선택의 시작 위치를 계산하며,
-     * 선택된 음식은 {@code FoodSeed} 객체로 생성된다.</p>
+     * <p>이 메서드는 각 카테고리의 음식 리스트를 순회하며, 설정된 음식 개수 제한 내에서 카테고리 내 음식들을 선택한다.
+     * 선택된 음식은 {@code FoodSeed} 형태로 변환되어 최종적으로 반환된다.
+     * 각 카테고리는 커서 데이터를 참조하여 다음 선택 시작 위치를 결정하며, 음식 리스트가 비어 있거나 없을 경우는 무시한다.</p>
      *
-     * @param categories 선택 가능한 음식 나라 목록. 각 {@link FoodSeedCategory}는
-     *                   나라 코드 및 해당 음식 리스트를 포함한다.
-     * @return 선택된 음식들의 리스트. 각 선택된 음식은 {@link FoodSeed} 객체로 표현된다.
+     * @param categories 처리할 음식 카테고리의 리스트. 각각의 {@link FoodSeedCategory}는 나라와 해당 나라에 속하는 음식의 목록을 포함한다.
+     *                   리스트가 비어 있거나 null인 경우 빈 결과 리스트를 반환한다.
+     * @return 선택된 음식들의 리스트. 각각의 {@link FoodSeed}는 음식의 나라, 카테고리, 이름, 설명 및 태그를 포함한다.
      */
     private List<FoodSeed> selectFoods(List<FoodSeedCategory> categories) {
         List<FoodSeed> selectedFoods = new ArrayList<>();
@@ -225,7 +225,14 @@ public class MukbangCollectionService {
 
             for (int offset = 0; offset < limit; offset++) {
                 FoodSeedItem food = category.foods().get((startIndex + offset) % category.foods().size());
-                selectedFoods.add(new FoodSeed(category.country(), food.category(), food.name()));
+                selectedFoods.add(new FoodSeed(
+                        category.country(),
+                        food.category(),
+                        food.name(),
+                        food.shortDescription(),
+                        food.description(),
+                        food.tags()
+                ));
             }
         }
         return selectedFoods;
@@ -270,18 +277,19 @@ public class MukbangCollectionService {
     }
 
     /**
-     * 주어진 음식 선택 목록과 비디오 메타데이터를 사용하여 먹방 비디오 데이터를 갱신 또는 삽입하는 메서드.
+     * 주어진 음식 선택 목록과 동영상 메타데이터를 기반으로 동영상 데이터를 삽입하거나 갱신하는 메서드.
      *
-     * <p>이 메서드는 다음 과정을 수행한다:
-     * 1. 주어진 음식 선택(SearchSelection) 데이터에서 음식 정보를 조회하거나 새로 생성하여 저장한다.
-     * 2. 각 음식에 연결된 비디오 ID 목록을 순회하며 해당 비디오가 데이터베이스에 존재하지 않을 경우 생성한다.
-     * 3. 비디오의 메타데이터를 갱신하고 저장한다.
-     * 4. 갱신 혹은 삽입된 비디오의 개수를 반환한다.</p>
+     * <p>이 메서드는 각 음식 선택(SearchSelection)에 대해 해당 음식에 연결된 YouTube 동영상 데이터를
+     * 데이터베이스에 삽입하거나 갱신(upsert)합니다. 새로운 음식은 데이터베이스에 생성되며,
+     * 해당 음식에 연결된 동영상 메타데이터가 제공될 경우 해당 정보가 동영상 데이터에 반영됩니다.</p>
      *
-     * @param selections 음식 선택 객체들의 리스트. 각각의 {@code SearchSelection}은 음식 정보와 해당 비디오 ID 목록을 포함한다.
-     * @param metadataById 비디오 ID를 키로 하고, {@code YoutubeVideoMetadata}를 값으로 가지는 맵.
-     *                     해당 맵은 비디오 ID에 대한 메타데이터 정보를 제공한다.
-     * @return 갱신되거나 삽입된 비디오 수.
+     * @param selections 음식 선택 목록. 각 {@link SearchSelection}에는 음식 정보와 해당 음식에 연결된 동영상 ID들의 리스트가 포함됩니다.
+     *                   음식 정보는 나라, 카테고리, 이름 등의 필드를 포함하며, 동영상 ID 리스트는 각 음식에 연관된 YouTube 동영상들을 나타냅니다.
+     * @param metadataById 동영상 메타데이터를 ID별로 매핑한 맵.
+     *                     키는 동영상 ID(String)이고 값은 {@link YoutubeVideoMetadata} 객체입니다.
+     *                     동영상 ID가 누락되었거나 메타데이터가 없을 경우 해당 동영상은 갱신되지 않습니다.
+     *
+     * @return 삽입되거나 갱신된 동영상 데이터의 개수를 반환. 동영상 ID가 유효하고 메타데이터가 존재하는 경우에만 카운트됩니다.
      */
     private int upsertVideos(List<SearchSelection> selections, Map<String, YoutubeVideoMetadata> metadataById) {
         int upserted = 0;
@@ -297,7 +305,10 @@ public class MukbangCollectionService {
                     .orElseGet(() -> foodRepository.save(Food.create(
                             selection.food().name(),
                             selection.food().country(),
-                            selection.food().category()
+                            selection.food().category(),
+                            selection.food().shortDescription(),
+                            selection.food().description(),
+                            selection.food().tags()
                     )));
 
             for (String videoId : selection.videoIds()) {
@@ -373,10 +384,10 @@ public class MukbangCollectionService {
     private record FoodSeedCategory(String country, List<FoodSeedItem> foods) {
     }
 
-    private record FoodSeedItem(String name, String category) {
+    private record FoodSeedItem(String name, String category, String shortDescription, String description, List<String> tags) {
     }
 
-    private record FoodSeed(String country, String category, String name) {
+    private record FoodSeed(String country, String category, String name, String shortDescription, String description, List<String> tags) {
 
         private String countryDbCode() {
             return country;

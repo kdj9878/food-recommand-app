@@ -14,6 +14,7 @@ public class FoodResponseMapper {
         return new FoodResponse(
                 food.id(),
                 food.name(),
+                food.country(),
                 food.category(),
                 food.shortDescription(),
                 food.description(),

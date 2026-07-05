@@ -5,6 +5,7 @@ import java.util.List;
 public record FoodResponse(
         long id,
         String name,
+        String country,
         String category,
         String shortDescription,
         String description,

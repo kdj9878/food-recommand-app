@@ -46,6 +46,27 @@ public class FoodService implements FoodCatalog {
                 .toList();
     }
 
+    /**
+     * 요청된 조건에 따라 랜덤한 음식 추천 목록을 반환하는 메서드.
+     * <p>
+     * 이 메서드는 특정 국가 코드 또는 카테고리 코드 조건에 맞는 음식을 랜덤하게 검색하여 추천한다.
+     * 조건이 없을 경우 기본적으로 {@code getRecommendedFoods(int limit)}를 호출하여
+     * 요청된 개수만큼의 추천 음식 목록을 반환한다.
+     * 반환된 음식 정보는 카테고리, 이름, 간단한 설명 등의 정보를 포함한다.
+     * </p>
+     *
+     * @param limit 반환할 추천 음식의 최대 개수. 최소값은 1이며, 이 값이 0 이하인 경우 처리되지 않는다.
+     *              최대값은 호출자 측에서 제약을 설정할 수 있다.
+     * @param countryCodes 추천 음식의 국가를 지정하는 {@code String} 타입의 코드 집합.
+     *                     예: "KR", "US", "JP".
+     *                     null 또는 빈 값일 경우 국가 조건 없이 검색한다.
+     * @param categoryCodes 추천 음식의 카테고리를 지정하는 {@code String} 타입의 코드 집합.
+     *                      예: "BBQ", "SEAFOOD".
+     *                      null 또는 빈 값일 경우 카테고리 조건 없이 검색한다.
+     * @return 요청된 조건과 개수에 맞는 추천 음식 목록.
+     *         반환된 각 음식 정보는 {@code FoodRecommendationSummary} 객체로 제공된다.
+     *         조건에 맞는 음식이 없을 경우 빈 목록을 반환한다.
+     */
     @Transactional(readOnly = true)
     public List<FoodRecommendationSummary> getRecommendedFoods(
             int limit,
@@ -73,6 +94,24 @@ public class FoodService implements FoodCatalog {
                     .toList();
         }
         return getRecommendedFoods(limit);
+    }
+
+    /**
+     * 주어진 음식 ID에 해당하는 음식 정보를 조회하고, 요약 형식으로 반환한다.
+     *
+     * <p>제공된 음식 ID를 기반으로 데이터베이스에서 해당 음식을 검색하고,
+     * 결과를 {@code FoodSummary} 객체로 변환하여 반환한다.</p>
+     *
+     * @param foodId 조회할 음식의 고유 ID.
+     *        이 값에 대응하는 음식 정보가 존재하지 않을 경우 예외가 발생한다.
+     * @return 음식에 대한 요약 정보를 담은 {@code FoodSummary} 객체.
+     *         음식이 존재하지 않을 경우 {@code IllegalArgumentException} 예외를 던진다.
+     */
+    @Transactional(readOnly = true)
+    public FoodSummary getFood(long foodId) {
+        return foodRepository.findById(foodId)
+                .map(foodSummaryMapper::toSummary)
+                .orElseThrow(() -> new IllegalArgumentException("음식 정보를 찾을 수 없습니다."));
     }
 
     /**

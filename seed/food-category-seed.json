@@ -3,19 +3,39 @@
     "country": "KR",
     "foods": [
       {
-        "name": "김치찌개","category": "SOUP"
+        "name": "김치찌개",
+        "category": "SOUP",
+        "tags": ["SPICY", "HOT_SOUP", "PORK", "HANGOVER", "FILLING"],
+        "shortDescription": "칼칼한 김치와 돼지고기가 어우러진 대표 한식 찌개",
+        "description": "김치찌개는 잘 익은 김치의 산미와 돼지고기, 두부, 채소의 감칠맛이 어우러지는 한국의 대표적인 국물 요리입니다. 밥과 함께 먹기 좋아 든든한 한 끼로 즐기기 좋습니다."
       },
       {
-        "name": "된장찌개", "category": "SOUP"
+        "name": "된장찌개",
+        "category": "SOUP",
+        "tags": ["MILD", "HOT_SOUP", "TOFU", "VEGETABLE", "HOME_MEAL"],
+        "shortDescription": "구수한 된장과 채소의 깊은 맛이 살아있는 한식 찌개",
+        "description": "된장찌개는 된장의 구수한 풍미에 두부, 애호박, 버섯, 양파 등을 넣어 끓이는 한국 가정식의 기본 메뉴입니다. 담백하면서도 깊은 맛이 있어 여러 반찬과 잘 어울립니다."
       },
       {
-        "name": "비빔밥", "category": "RICE"
+        "name": "비빔밥",
+        "category": "RICE",
+        "tags": ["RICE", "VEGETABLE", "MIXED", "FILLING", "BALANCED"],
+        "shortDescription": "밥 위에 다양한 나물과 고추장을 더해 비벼 먹는 한식",
+        "description": "비빔밥은 밥에 나물, 고기, 달걀, 고추장 등을 올려 한 그릇에 비벼 먹는 음식입니다. 재료의 색감과 식감이 다양해 균형 잡힌 한 끼로 즐기기 좋습니다."
       },
       {
-        "name": "불고기", "category": "MEAT"
+        "name": "불고기",
+        "category": "MEAT",
+        "tags": ["SWEET_SALTY", "BEEF", "GRILLED", "MILD", "FILLING"],
+        "shortDescription": "달짝지근한 양념에 재운 소고기를 부드럽게 구운 한식",
+        "description": "불고기는 얇게 썬 소고기를 간장 양념에 재워 구워 먹는 한국의 대표 고기 요리입니다. 부드러운 식감과 달콤짭짤한 맛으로 밥, 쌈, 면 요리와 두루 잘 어울립니다."
       },
       {
-        "name": "제육볶음", "category": "MEAT"
+        "name": "제육볶음",
+        "category": "MEAT",
+        "tags": ["SPICY", "PORK", "STIR_FRIED", "FILLING", "SSAM"],
+        "shortDescription": "매콤한 고추장 양념으로 볶아낸 돼지고기 요리",
+        "description": "제육볶음은 돼지고기를 고추장과 고춧가루 양념에 볶아 매콤하고 진한 맛을 내는 한식 메뉴입니다. 쌈 채소나 따뜻한 밥과 함께 먹으면 풍성한 한 끼가 됩니다."
       }
     ]
   },
@@ -23,19 +43,39 @@
     "country": "JP",
     "foods": [
       {
-        "name": "초밥", "category": "SEAFOOD"
+        "name": "초밥",
+        "category": "SEAFOOD",
+        "tags": ["FRESH", "SEAFOOD", "RICE", "LIGHT", "MILD"],
+        "shortDescription": "신선한 해산물과 초대리 밥이 어우러진 일본 대표 음식",
+        "description": "초밥은 초로 간을 한 밥 위에 생선, 해산물, 달걀 등 다양한 재료를 올려 먹는 일본 요리입니다. 재료의 신선함과 밥의 은은한 산미가 맛의 중심을 이룹니다."
       },
       {
-        "name": "사시미", "category": "SEAFOOD"
+        "name": "사시미",
+        "category": "SEAFOOD",
+        "tags": ["FRESH", "SEAFOOD", "LIGHT", "MILD", "RAW"],
+        "shortDescription": "신선한 생선을 얇게 썰어 본연의 맛을 즐기는 요리",
+        "description": "사시미는 생선이나 해산물을 얇게 손질해 간장, 와사비와 함께 먹는 일본식 회 요리입니다. 조리보다 재료의 품질과 손질이 중요한 메뉴입니다."
       },
       {
-        "name": "라멘", "category": "NOODLES"
+        "name": "라멘",
+        "category": "NOODLES",
+        "tags": ["RICH", "HOT_SOUP", "NOODLES", "PORK", "FILLING"],
+        "shortDescription": "진한 육수와 쫄깃한 면이 어우러진 일본식 면 요리",
+        "description": "라멘은 돼지뼈, 닭, 해산물, 된장, 간장 등 다양한 육수를 바탕으로 만드는 일본식 면 요리입니다. 차슈, 달걀, 파 같은 토핑을 더해 풍성하게 즐길 수 있습니다."
       },
       {
-        "name": "우동", "category": "NOODLES"
+        "name": "우동",
+        "category": "NOODLES",
+        "tags": ["MILD", "HOT_SOUP", "NOODLES", "SOFT", "LIGHT"],
+        "shortDescription": "굵고 부드러운 면과 맑은 국물이 특징인 일본 면 요리",
+        "description": "우동은 굵은 밀가루 면을 따뜻한 국물이나 차가운 소스와 함께 먹는 일본 음식입니다. 담백한 국물과 부드러운 면발이 편안한 맛을 냅니다."
       },
       {
-        "name": "소바", "category": "NOODLES"
+        "name": "소바",
+        "category": "NOODLES",
+        "tags": ["MILD", "NOODLES", "LIGHT", "NUTTY", "COOL"],
+        "shortDescription": "메밀의 고소한 향을 즐길 수 있는 일본식 면 요리",
+        "description": "소바는 메밀가루로 만든 면을 차갑게 찍어 먹거나 따뜻한 국물에 담아 먹는 일본 요리입니다. 메밀 특유의 향과 깔끔한 맛이 특징입니다."
       }
     ]
   },
@@ -43,19 +83,39 @@
     "country": "CN",
     "foods": [
       {
-        "name": "짜장면", "category": "NOODLES"
+        "name": "짜장면",
+        "category": "NOODLES",
+        "tags": ["SWEET_SALTY", "NOODLES", "PORK", "FILLING", "SAUCE"],
+        "shortDescription": "춘장 소스와 면을 비벼 먹는 중식 면 요리",
+        "description": "짜장면은 춘장에 돼지고기와 양파 등 채소를 볶아 만든 소스를 면에 비벼 먹는 중식 메뉴입니다. 달콤하고 짭짤한 소스 맛으로 대중적인 인기가 높습니다."
       },
       {
-        "name": "짬뽕", "category": "NOODLES"
+        "name": "짬뽕",
+        "category": "NOODLES",
+        "tags": ["SPICY", "HOT_SOUP", "NOODLES", "SEAFOOD", "HANGOVER"],
+        "shortDescription": "해산물과 채소를 넣어 얼큰하게 끓인 중식 국물면",
+        "description": "짬뽕은 해산물, 고기, 채소를 볶은 뒤 매콤한 국물과 면을 더해 먹는 중식 면 요리입니다. 얼큰한 국물과 풍성한 재료가 특징입니다."
       },
       {
-        "name": "탕수육", "category": "MEAT"
+        "name": "탕수육",
+        "category": "MEAT",
+        "tags": ["CRISPY", "FRIED", "PORK", "SWEET_SOUR", "SHARE"],
+        "shortDescription": "바삭하게 튀긴 고기에 새콤달콤한 소스를 곁들인 요리",
+        "description": "탕수육은 돼지고기나 소고기를 튀긴 뒤 새콤달콤한 소스를 곁들여 먹는 중식 요리입니다. 바삭한 튀김과 소스의 조화로 식사나 안주로 모두 잘 어울립니다."
       },
       {
-        "name": "마라탕", "category": "SOUP"
+        "name": "마라탕",
+        "category": "SOUP",
+        "tags": ["SPICY", "NUMBING", "HOT_SOUP", "SPICE", "CUSTOM"],
+        "shortDescription": "마라 향신료와 원하는 재료를 넣어 끓이는 매콤한 국물 요리",
+        "description": "마라탕은 얼얼하고 매운 마라 육수에 채소, 고기, 면, 두부 등 원하는 재료를 넣어 끓이는 중국식 국물 요리입니다. 향신료의 강한 풍미와 선택의 폭이 큰 것이 특징입니다."
       },
       {
-        "name": "마라샹궈", "category": "SOUP"
+        "name": "마라샹궈",
+        "category": "SOUP",
+        "tags": ["SPICY", "NUMBING", "STIR_FRIED", "SPICE", "RICH"],
+        "shortDescription": "마라 양념에 다양한 재료를 볶아내는 강렬한 풍미의 요리",
+        "description": "마라샹궈는 고기, 채소, 면, 버섯 등을 마라 양념에 볶아 먹는 중국식 볶음 요리입니다. 국물 없이 진한 향신료 맛을 즐기고 싶을 때 잘 어울립니다."
       }
     ]
   },
@@ -63,19 +123,39 @@
     "country": "WEST",
     "foods": [
       {
-        "name": "토마토 파스타", "category": "NOODLES"
+        "name": "토마토 파스타",
+        "category": "NOODLES",
+        "tags": ["SOUR", "NOODLES", "TOMATO", "LIGHT", "HERB"],
+        "shortDescription": "상큼한 토마토 소스와 면이 어우러진 파스타",
+        "description": "토마토 파스타는 토마토의 산미와 올리브오일, 마늘, 허브의 향을 살려 만든 서양식 면 요리입니다. 가볍고 산뜻한 맛으로 다양한 재료와 잘 어울립니다."
       },
       {
-        "name": "크림 파스타", "category": "NOODLES"
+        "name": "크림 파스타",
+        "category": "NOODLES",
+        "tags": ["CREAMY", "NOODLES", "CHEESE", "SOFT", "RICH"],
+        "shortDescription": "부드러운 크림 소스가 면을 감싸는 고소한 파스타",
+        "description": "크림 파스타는 우유나 생크림 기반 소스에 치즈, 버섯, 베이컨 등을 더해 만드는 파스타입니다. 부드럽고 진한 맛이 특징이며 든든한 식사로 좋습니다."
       },
       {
-        "name": "알리오 올리오", "category": "NOODLES"
+        "name": "알리오 올리오",
+        "category": "NOODLES",
+        "tags": ["GARLIC", "NOODLES", "LIGHT", "SPICY", "OLIVE_OIL"],
+        "shortDescription": "마늘과 올리브오일의 향을 살린 담백한 파스타",
+        "description": "알리오 올리오는 마늘, 올리브오일, 페페론치노를 중심으로 만드는 간결한 파스타입니다. 단순한 재료로도 깊은 향과 깔끔한 맛을 낼 수 있습니다."
       },
       {
-        "name": "스테이크", "category": "MEAT"
+        "name": "스테이크",
+        "category": "MEAT",
+        "tags": ["BEEF", "GRILLED", "RICH", "FILLING", "JUICY"],
+        "shortDescription": "두툼한 고기를 구워 육즙과 풍미를 즐기는 요리",
+        "description": "스테이크는 소고기 등 고기를 적절한 굽기로 조리해 육즙과 고기 본연의 맛을 즐기는 서양식 메뉴입니다. 소스와 가니시를 곁들이면 더 풍성하게 즐길 수 있습니다."
       },
       {
-        "name": "햄버거", "category": "MEAT"
+        "name": "햄버거",
+        "category": "MEAT",
+        "tags": ["BEEF", "FILLING", "CHEESE", "FAST_FOOD", "SAUCE"],
+        "shortDescription": "번 사이에 패티와 채소, 소스를 넣은 든든한 메뉴",
+        "description": "햄버거는 빵 사이에 고기 패티, 채소, 치즈, 소스를 넣어 먹는 대표적인 서양식 패스트푸드입니다. 재료 조합에 따라 다양한 맛을 낼 수 있습니다."
       }
     ]
   },
@@ -83,19 +163,39 @@
     "country": "SEA",
     "foods": [
       {
-        "name": "쌀국수", "category": "NOODLES"
+        "name": "쌀국수",
+        "category": "NOODLES",
+        "tags": ["HOT_SOUP", "NOODLES", "LIGHT", "HERB", "BEEF"],
+        "shortDescription": "맑고 향긋한 육수에 쌀면을 담은 동남아식 면 요리",
+        "description": "쌀국수는 쌀로 만든 면에 고기 육수, 숙주, 허브, 라임 등을 곁들여 먹는 동남아식 면 요리입니다. 깔끔한 국물과 산뜻한 향이 특징입니다."
       },
       {
-        "name": "분짜", "category": "NOODLES"
+        "name": "분짜",
+        "category": "NOODLES",
+        "tags": ["PORK", "NOODLES", "SWEET_SOUR", "HERB", "LIGHT"],
+        "shortDescription": "구운 고기와 쌀국수를 새콤달콤한 소스에 곁들이는 음식",
+        "description": "분짜는 구운 돼지고기와 쌀국수, 허브, 채소를 느억맘 소스에 곁들여 먹는 베트남 음식입니다. 고기의 풍미와 상큼한 소스가 균형을 이룹니다."
       },
       {
-        "name": "반미", "category": "NOODLES"
+        "name": "반미",
+        "category": "NOODLES",
+        "tags": ["PORK", "CRISPY", "SANDWICH", "HERB", "FAST_FOOD"],
+        "shortDescription": "바게트에 고기와 채소, 소스를 채운 베트남식 샌드위치",
+        "description": "반미는 바삭한 바게트에 고기, 절임 채소, 고수, 소스를 넣어 먹는 베트남식 샌드위치입니다. 가볍지만 풍미가 강해 간편한 한 끼로 좋습니다."
       },
       {
-        "name": "월남쌈", "category": "SALAD"
+        "name": "월남쌈",
+        "category": "SALAD",
+        "tags": ["FRESH", "VEGETABLE", "LIGHT", "SEAFOOD", "HEALTHY"],
+        "shortDescription": "라이스페이퍼에 채소와 고기, 해산물을 싸 먹는 산뜻한 메뉴",
+        "description": "월남쌈은 라이스페이퍼에 채소, 고기, 새우, 면 등을 넣어 싸 먹는 음식입니다. 신선한 재료와 소스를 함께 즐겨 가볍고 산뜻한 식사로 적합합니다."
       },
       {
-        "name": "팟타이", "category": "SOUP"
+        "name": "팟타이",
+        "category": "SOUP",
+        "tags": ["SWEET_SOUR", "NOODLES", "STIR_FRIED", "NUTTY", "SEAFOOD"],
+        "shortDescription": "새콤달콤한 소스와 쌀면을 볶아낸 태국식 면 요리",
+        "description": "팟타이는 쌀면을 달걀, 숙주, 새우나 고기와 함께 볶고 새콤달콤한 소스로 맛을 내는 태국 대표 요리입니다. 땅콩과 라임을 더하면 풍미가 살아납니다."
       }
     ]
   },
@@ -103,19 +203,39 @@
     "country": "MX",
     "foods": [
       {
-        "name": "타코", "category": "MEAT"
+        "name": "타코",
+        "category": "MEAT",
+        "tags": ["PORK", "SPICY", "HANDHELD", "SALSA", "LIGHT"],
+        "shortDescription": "토르티야에 고기와 채소, 소스를 올려 먹는 멕시칸 음식",
+        "description": "타코는 작은 토르티야에 고기, 채소, 살사, 라임 등을 올려 접어 먹는 멕시코 대표 음식입니다. 재료 조합에 따라 가볍게도, 든든하게도 즐길 수 있습니다."
       },
       {
-        "name": "부리토", "category": "MEAT"
+        "name": "부리토",
+        "category": "MEAT",
+        "tags": ["FILLING", "RICE", "BEAN", "HANDHELD", "SAUCE"],
+        "shortDescription": "토르티야에 밥, 고기, 콩, 채소를 감싸 먹는 든든한 메뉴",
+        "description": "부리토는 큰 토르티야에 밥, 고기, 콩, 채소, 치즈, 소스 등을 넣고 말아 먹는 멕시칸 음식입니다. 한 손에 들고 먹기 좋고 포만감이 큽니다."
       },
       {
-        "name": "퀘사디아", "category": "MEAT"
+        "name": "퀘사디아",
+        "category": "MEAT",
+        "tags": ["CHEESE", "GRILLED", "CRISPY", "FILLING", "MILD"],
+        "shortDescription": "토르티야에 치즈와 고기를 넣고 구워낸 멕시칸 요리",
+        "description": "퀘사디아는 토르티야 사이에 치즈, 고기, 채소 등을 넣고 구워 먹는 음식입니다. 녹은 치즈의 고소함과 바삭한 식감이 잘 어울립니다."
       },
       {
-        "name": "나초", "category": "MEAT"
+        "name": "나초",
+        "category": "MEAT",
+        "tags": ["CRISPY", "CHEESE", "SHARE", "SAUCE", "SNACK"],
+        "shortDescription": "바삭한 토르티야 칩에 치즈와 토핑을 곁들인 간식",
+        "description": "나초는 토르티야 칩에 치즈, 고기, 할라피뇨, 살사 등을 곁들여 먹는 멕시칸 스타일 메뉴입니다. 여러 사람이 함께 나눠 먹기 좋은 음식입니다."
       },
       {
-        "name": "엔칠라다", "category": "MEAT"
+        "name": "엔칠라다",
+        "category": "MEAT",
+        "tags": ["SAUCE", "CHEESE", "SPICY", "FILLING", "BAKED"],
+        "shortDescription": "토르티야에 속재료를 말고 소스를 얹어 구운 멕시칸 요리",
+        "description": "엔칠라다는 토르티야에 고기, 치즈, 콩 등을 넣어 말고 칠리 소스와 치즈를 얹어 구워내는 멕시코 음식입니다. 진한 소스와 속재료의 풍미가 특징입니다."
       }
     ]
   }

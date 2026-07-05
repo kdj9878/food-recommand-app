@@ -17,6 +17,14 @@ class MockFoodRepository implements FoodRepository {
   }) => mockFoods;
 
   @override
+  FoodItem getFoodDetail(FoodItem food) {
+    return mockFoods.firstWhere(
+      (item) => item.id == food.id,
+      orElse: () => food,
+    );
+  }
+
+  @override
   RecommendationPreferences getRecommendationPreferences() {
     throw const FoodApiException('추천 음식 설정 옵션은 API 연동에서만 제공됩니다.');
   }

@@ -50,7 +50,9 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
 
   late final TabController _tabController;
   late UserProfile _userProfile;
+  late FoodItem _food;
   bool _isLiked = false;
+  bool _isLoadingDetail = false;
   bool _isLoadingLikeStatus = false;
   bool _isUpdatingLike = false;
   List<MukbangVideo> _mukbangVideos = const [];
@@ -66,8 +68,10 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   void initState() {
     super.initState();
     _userProfile = widget.userProfile;
+    _food = widget.food;
     _tabController = TabController(length: 3, vsync: this)
       ..addListener(_handleTabChanged);
+    _loadFoodDetail();
     _loadLikeStatus();
   }
 
@@ -80,7 +84,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
 
   @override
   Widget build(BuildContext context) {
-    final food = widget.food;
+    final food = _food;
 
     return Scaffold(
       body: Column(
@@ -132,6 +136,10 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
               child: Column(
                 children: [
                   _FoodDetailTabBar(controller: _tabController),
+                  if (_isLoadingDetail) ...[
+                    const SizedBox(height: 8),
+                    const LinearProgressIndicator(minHeight: 2),
+                  ],
                   const SizedBox(height: 14),
                   Expanded(
                     child: TabBarView(
@@ -162,6 +170,48 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
     );
   }
 
+  void _loadFoodDetail() {
+    if (_isLoadingDetail) {
+      return;
+    }
+
+    final result = widget.foodRepository.getFoodDetail(widget.food);
+    if (result is Future<FoodItem>) {
+      setState(() {
+        _isLoadingDetail = true;
+      });
+      unawaited(_applyFoodDetail(result));
+      return;
+    }
+
+    setState(() {
+      _food = result;
+    });
+  }
+
+  Future<void> _applyFoodDetail(Future<FoodItem> foodFuture) async {
+    try {
+      final food = await foodFuture;
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _food = food;
+        _isLoadingDetail = false;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isLoadingDetail = false;
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
   void _handleTabChanged() {
     if (_tabController.index == 1) {
       _loadMukbangVideos();
@@ -190,7 +240,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   void _loadMukbangVideosPage({required bool reset}) {
     final page = reset ? 0 : _mukbangVideoPage;
     final result = widget.foodRepository.getMukbangVideos(
-      widget.food,
+      _food,
       sortOption: _mukbangVideoSortOption,
       page: page,
       size: _mukbangVideoPageSize,

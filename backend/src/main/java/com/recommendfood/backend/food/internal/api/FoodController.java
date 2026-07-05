@@ -15,6 +15,7 @@ import com.recommendfood.backend.food.internal.application.FoodResponseMapper;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationOptionsResponse;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationResponse;
 import com.recommendfood.backend.food.internal.application.FoodRecommendationResponseMapper;
+import com.recommendfood.backend.food.internal.records.FoodResponse;
 import com.recommendfood.backend.food.internal.records.MukbangVideoResponse;
 import com.recommendfood.backend.food.internal.application.FoodService;
 
@@ -41,17 +42,19 @@ class FoodController {
     private final FoodResponseMapper foodResponseMapper;
 
     /**
-     * 음식 추천 옵션 데이터를 반환하는 메서드.
+     * 음식 추천과 관련된 선택 옵션 목록을 반환하는 메서드.
+     *
      * <p>
-     * 이 메서드는 사용 가능한 음식 추천 옵션들을 조회하여 반환한다.
-     * 옵션은 국가 리스트와 카테고리 리스트 두 가지로 구분된다.
-     * 국가 리스트는 해당 서비스에서 지원하는 음식 추천을 제공하는 국가명 목록이며,
-     * 카테고리 리스트는 음식의 종류를 나타내는 카테고리명 목록이다.
+     * 국가 옵션, 음식 카테고리 옵션의 두 가지 데이터를 포함한다.
+     * 각각의 옵션 목록은 정렬된 {@code FoodOptionResponse} 객체로 구성된다.
      * </p>
-     *가
-     * @return {@code FoodRecommendationOptionsResponse} 객체로 반환되며,
-     *         국가 목록과 카테고리 목록이 포함되어 있다.
-     *         국가 목록은 서비스에서 지원하는 국가명들이며, 카테고리 목록은 음식 종류를 나타내는 명칭들이다.
+     *
+     * @return {@code FoodRecommendationOptionsResponse} 객체.
+     *         포함된 데이터:
+     *         <ul>
+     *             <li>국가 옵션 목록 ({@code countries})</li>
+     *             <li>음식 카테고리 옵션 목록 ({@code categories})</li>
+     *         </ul>
      */
     @GetMapping("/recommendation-options")
     FoodRecommendationOptionsResponse recommendationOptions() {
@@ -59,6 +62,23 @@ class FoodController {
                 foodOptionService.countries(),
                 foodOptionService.categories()
         );
+    }
+
+    /**
+     * 주어진 음식 ID를 기반으로 음식 정보를 조회하여 반환하는 메서드.
+     *
+     * <p>요청받은 음식 ID에 대응하는 음식 데이터를 서비스 계층에서 가져온 뒤,
+     * {@code FoodResponse} 객체로 변환하여 반환한다.</p>
+     *
+     * @param foodId 조회할 음식의 고유 ID.
+     *               해당 ID에 대한 음식 정보가 존재하지 않을 경우 예외가 발생할 수 있다.
+     * @return 조회된 음식 정보를 담은 {@code FoodResponse} 객체.
+     *         포함된 데이터는 음식 ID, 이름, 카테고리, 간단한 설명, 상세 설명,
+     *         이미지 URL, 태그 목록, 먹방 비디오 목록, 레시피 단계 목록을 포함한다.
+     */
+    @GetMapping("/{foodId}")
+    FoodResponse food(@PathVariable long foodId) {
+        return foodResponseMapper.toResponse(foodService.getFood(foodId));
     }
 
     /**
