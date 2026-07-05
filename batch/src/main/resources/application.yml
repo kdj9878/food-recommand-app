@@ -52,6 +52,6 @@ mukbang:
     youtube-watch-url: https://www.youtube.com/watch?v=
     youtube-api-key: ${YOUTUBE_API_KEY:}
     query-template: "{food} 먹방"
-    videos-per-food: 1
-    food-limit-per-category: 1
+    videos-per-food: 50
+    food-limit-per-category: 5
     quota-limit-units: 4000
