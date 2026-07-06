@@ -132,6 +132,18 @@ public class FoodOptionService {
                 .toList();
     }
 
+    /**
+     * 모든 태그 옵션 데이터를 조회하여 응답 객체 목록으로 반환하는 메서드.
+     *
+     * <p>
+     * 이 메서드는 {@code FoodTagOption} 엔티티를 조회한 후, 각 엔티티를 응답 형식인
+     * {@code FoodOptionResponse}로 변환하여 정렬된 목록으로 반환한다.
+     * 조회는 옵션 코드({@code optionCd}) 기준으로 오름차순 정렬된다.
+     * </p>
+     *
+     * @return 정렬된 {@code FoodOptionResponse} 객체의 리스트.
+     *         조회 결과가 없을 경우 빈 리스트를 반환한다.
+     */
     @Transactional(readOnly = true)
     public List<FoodOptionResponse> tags() {
         return tagOptionRepository.findAllByOrderByOptionCdAsc().stream()

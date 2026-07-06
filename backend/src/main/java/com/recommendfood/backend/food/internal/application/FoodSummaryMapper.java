@@ -36,6 +36,7 @@ class FoodSummaryMapper {
         return new FoodRecommendationSummary(
                 food.getId(),
                 displayCountry(food.getCountry()),
+                displayCategory(food.getCategory()),
                 food.getName(),
                 food.getShortDescription(),
                 food.getImageUrl()

@@ -5,6 +5,8 @@ import 'package:recommend_food_app/data/mock_foods.dart';
 import 'package:recommend_food_app/models/auth_provider.dart';
 import 'package:recommend_food_app/models/auth_session.dart';
 import 'package:recommend_food_app/models/food_item.dart';
+import 'package:recommend_food_app/models/food_search_filter.dart';
+import 'package:recommend_food_app/models/food_search_options.dart';
 import 'package:recommend_food_app/models/member_recommendation_preferences.dart';
 import 'package:recommend_food_app/models/mukbang_video.dart';
 import 'package:recommend_food_app/models/recommendation_filter.dart';
@@ -28,6 +30,10 @@ void main() {
 
     expect(find.text('오늘 뭐 먹지'), findsOneWidget);
     expect(find.text('김치찌개'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('추천 음식')).dx,
+      tester.getTopLeft(find.byType(FoodHeroCard)).dx,
+    );
 
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
@@ -50,6 +56,135 @@ void main() {
 
     expect(find.text('간단한 레시피'), findsOneWidget);
     expect(find.text('김치와 돼지고기를 먹기 좋은 크기로 자릅니다.'), findsOneWidget);
+  });
+
+  testWidgets('opens dedicated food search screen and selects result', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const RecommendFoodApp());
+
+    expect(find.text('추천 음식'), findsOneWidget);
+    expect(find.text('오늘 뭐 먹지'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    await tester.tap(find.byTooltip('음식 검색'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('음식 이름을 입력하세요.'), findsOneWidget);
+    expect(find.text('최근 검색어'), findsNothing);
+    expect(find.text('인기 검색어'), findsNothing);
+    expect(find.text('나라'), findsOneWidget);
+    expect(find.text('카테고리'), findsOneWidget);
+    expect(find.text('태그'), findsOneWidget);
+    expect(find.text('나라 선택'), findsOneWidget);
+    expect(find.text('카테고리 선택'), findsOneWidget);
+    expect(find.text('태그 선택'), findsOneWidget);
+    expect(find.text('마라탕'), findsNothing);
+    expect(find.text('검색 결과가 없습니다.'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '마라');
+    await tester.pump(const Duration(milliseconds: 240));
+    await tester.pumpAndSettle();
+
+    expect(find.text('마라탕'), findsOneWidget);
+    expect(find.byKey(const ValueKey('foodSearchResult-마라탕')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('foodSearchResult-마라탕')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('마라탕'), findsOneWidget);
+    expect(find.text('설명'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('뒤로가기'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('뒤로가기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('추천 음식'), findsOneWidget);
+    expect(find.text('오늘 뭐 먹지'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('로그인'), findsOneWidget);
+  });
+
+  testWidgets('dedicated search uses whole food search results', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      RecommendFoodApp(foodRepository: _WholeFoodSearchRepository()),
+    );
+
+    expect(find.text('김치찌개'), findsOneWidget);
+    expect(find.text('마라탕'), findsNothing);
+
+    await tester.tap(find.byTooltip('음식 검색'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '마라');
+    await tester.pump(const Duration(milliseconds: 240));
+    await tester.pumpAndSettle();
+
+    expect(find.text('마라탕'), findsOneWidget);
+    expect(find.byKey(const ValueKey('foodSearchResult-마라탕')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('foodSearchResult-마라탕')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('마라탕'), findsOneWidget);
+    expect(find.text('설명'), findsOneWidget);
+  });
+
+  testWidgets('search filters show selections and close on outside tap', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const RecommendFoodApp());
+
+    await tester.tap(find.byTooltip('음식 검색'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('나라 선택'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('한국'), findsOneWidget);
+    expect(find.text('중국'), findsOneWidget);
+
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+
+    expect(find.text('한국'), findsNothing);
+    expect(find.text('중국'), findsNothing);
+
+    await tester.tap(find.text('카테고리 선택'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('국물'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('국물'), findsWidgets);
+    expect(find.text('검색 결과가 없습니다.'), findsNothing);
+
+    await tester.tap(find.text('태그 선택'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('매운맛'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('매운맛'), findsWidgets);
+  });
+
+  testWidgets('search failure keeps filters visible', (tester) async {
+    await tester.pumpWidget(
+      RecommendFoodApp(foodRepository: _SearchFailureFoodRepository()),
+    );
+
+    await tester.tap(find.byTooltip('음식 검색'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), '마라');
+    await tester.pump(const Duration(milliseconds: 240));
+    await tester.pumpAndSettle();
+
+    expect(find.text('나라'), findsOneWidget);
+    expect(find.text('카테고리'), findsOneWidget);
+    expect(find.text('태그'), findsOneWidget);
+    expect(find.text('검색 실패'), findsOneWidget);
   });
 
   testWidgets('opens food detail by loading selected food detail', (
@@ -138,6 +273,11 @@ void main() {
     await tester.tap(find.text('먹방 영상'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('두부 한 모 김치찌개와 계란말이 먹방'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
@@ -619,6 +759,19 @@ class _CountingFoodRepository implements FoodRepository {
   }
 
   @override
+  List<FoodItem> searchFoods(FoodSearchFilter filter) {
+    final query = filter.query;
+    return getRecommendedFoods()
+        .where((food) => food.name.contains(query))
+        .toList();
+  }
+
+  @override
+  FoodSearchOptions getFoodSearchOptions() {
+    return const FoodSearchOptions(countries: [], categories: [], tags: []);
+  }
+
+  @override
   List<FoodItem> getLikedFoods() => getRecommendedFoods().take(5).toList();
 
   @override
@@ -661,6 +814,45 @@ class _RecommendationOptionsFoodRepository implements FoodRepository {
   }
 
   @override
+  List<FoodItem> searchFoods(FoodSearchFilter filter) {
+    final keyword = filter.query.trim().toLowerCase();
+    return mockFoods
+        .where(
+          (food) =>
+              keyword.isEmpty || food.name.toLowerCase().contains(keyword),
+        )
+        .map((food) => _withCategory(food, food.name == '마라탕' ? '국물' : ''))
+        .toList();
+  }
+
+  @override
+  FoodSearchOptions getFoodSearchOptions() {
+    return const FoodSearchOptions(
+      countries: [
+        RecommendationOption(code: 'KR', name: '한국'),
+        RecommendationOption(code: 'CN', name: '중국'),
+      ],
+      categories: [RecommendationOption(code: 'SOUP', name: '국물')],
+      tags: [RecommendationOption(code: 'SPICY', name: '매운맛')],
+    );
+  }
+
+  FoodItem _withCategory(FoodItem food, String category) {
+    return FoodItem(
+      id: food.id,
+      name: food.name,
+      country: food.country,
+      category: category,
+      shortDescription: food.shortDescription,
+      description: food.description,
+      imageUrl: food.imageUrl,
+      tags: food.tags,
+      videos: food.videos,
+      aiRecipe: food.aiRecipe,
+    );
+  }
+
+  @override
   RecommendationPreferences getRecommendationPreferences() {
     return const RecommendationPreferences(
       countries: [
@@ -698,6 +890,91 @@ class _RecommendationOptionsFoodRepository implements FoodRepository {
     int page = 0,
     int size = 10,
   }) => food.videos;
+}
+
+class _WholeFoodSearchRepository implements FoodRepository {
+  @override
+  List<FoodItem> getRecommendedFoods({
+    RecommendationFilter filter = const RecommendationFilter(),
+  }) {
+    return [mockFoods.first];
+  }
+
+  @override
+  FoodItem getFoodDetail(FoodItem food) {
+    return mockFoods.firstWhere(
+      (item) => item.id == food.id,
+      orElse: () => food,
+    );
+  }
+
+  @override
+  List<FoodItem> searchFoods(FoodSearchFilter filter) {
+    final keyword = filter.query.trim().toLowerCase();
+    return mockFoods
+        .where(
+          (food) =>
+              keyword.isEmpty || food.name.toLowerCase().contains(keyword),
+        )
+        .map((food) => _withCategory(food, food.name == '마라탕' ? '국물' : ''))
+        .toList();
+  }
+
+  @override
+  FoodSearchOptions getFoodSearchOptions() {
+    return const FoodSearchOptions(
+      countries: [
+        RecommendationOption(code: 'KR', name: '한국'),
+        RecommendationOption(code: 'CN', name: '중국'),
+      ],
+      categories: [RecommendationOption(code: 'SOUP', name: '국물')],
+      tags: [RecommendationOption(code: 'SPICY', name: '매운맛')],
+    );
+  }
+
+  FoodItem _withCategory(FoodItem food, String category) {
+    return FoodItem(
+      id: food.id,
+      name: food.name,
+      country: food.country,
+      category: category,
+      shortDescription: food.shortDescription,
+      description: food.description,
+      imageUrl: food.imageUrl,
+      tags: food.tags,
+      videos: food.videos,
+      aiRecipe: food.aiRecipe,
+    );
+  }
+
+  @override
+  RecommendationPreferences getRecommendationPreferences() {
+    return const RecommendationPreferences(countries: [], categories: []);
+  }
+
+  @override
+  List<FoodItem> getLikedFoods() => const [];
+
+  @override
+  void addLikedFood(FoodItem food) {}
+
+  @override
+  void removeLikedFood(FoodItem food) {}
+
+  @override
+  List<MukbangVideo> getMukbangVideos(
+    FoodItem food, {
+    SortOption sortOption = SortOption.latest,
+    int page = 0,
+    int size = 10,
+  }) => food.videos;
+}
+
+class _SearchFailureFoodRepository extends _WholeFoodSearchRepository {
+  @override
+  List<FoodItem> searchFoods(FoodSearchFilter filter) {
+    throw const FoodApiException('검색 실패');
+  }
 }
 
 class _CapturingAuthRepository implements AuthRepository {

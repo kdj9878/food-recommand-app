@@ -87,8 +87,27 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
     final food = _food;
 
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: Column(
         children: [
+          SafeArea(
+            bottom: false,
+            child: SizedBox(
+              height: 56,
+              width: double.infinity,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: IconButton(
+                    onPressed: _closeDetail,
+                    tooltip: '뒤로가기',
+                    icon: const Icon(Icons.arrow_back_rounded),
+                  ),
+                ),
+              ),
+            ),
+          ),
           SizedBox(
             height: MediaQuery.sizeOf(context).height / 3,
             width: double.infinity,
@@ -96,28 +115,6 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
               fit: StackFit.expand,
               children: [
                 NetworkImageView(url: food.imageUrl, semanticLabel: food.name),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.center,
-                      colors: [Color(0x88000000), Colors.transparent],
-                    ),
-                  ),
-                ),
-                SafeArea(
-                  child: Align(
-                    alignment: Alignment.topLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: IconButton.filledTonal(
-                        onPressed: _closeDetail,
-                        tooltip: '뒤로가기',
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
-                    ),
-                  ),
-                ),
                 Positioned(
                   right: 18,
                   bottom: 18,

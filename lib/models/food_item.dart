@@ -8,6 +8,7 @@ class FoodItem {
     required this.id,
     required this.name,
     required this.country,
+    this.category = '',
     required this.shortDescription,
     required this.description,
     required this.imageUrl,
@@ -23,6 +24,9 @@ class FoodItem {
 
   /// 음식 이름 위에 표시할 국가 라벨입니다.
   final String country;
+
+  /// 음식의 카테고리 라벨입니다.
+  final String category;
 
   /// 추천 카드에 표시할 한 줄 요약 설명입니다.
   final String shortDescription;

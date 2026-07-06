@@ -115,6 +115,62 @@ public class FoodService implements FoodCatalog {
     }
 
     /**
+     * 주어진 검색 조건에 따라 음식 목록을 조회하고 요약 정보를 반환하는 메서드.
+     *
+     * <p>이 메서드는 음식 이름, 국가 코드, 카테고리 코드, 태그 조건에 따라 음식을 필터링하며,
+     * 조건을 모두 충족하는 음식의 요약 정보를 최대 20개까지 반환한다. 조건이 주어지지 않을 경우
+     * 기본적으로 모든 음식 목록을 반환한다.</p>
+     *
+     * @param query 음식 이름으로 검색할 문자열. null이거나 공백일 경우 이름 조건을 무시한다.
+     * @param countryCode 음식을 필터링할 국가 코드. null이거나 공백일 경우 국가 조건을 무시한다.
+     * @param categoryCode 음식을 필터링할 카테고리 코드. null이거나 공백일 경우 카테고리 조건을 무시한다.
+     * @param tagCodes 음식을 필터링할 태그 코드의 집합. null이거나 비어 있는 경우 태그 조건을 무시한다.
+     * @return 조건에 일치하는 음식의 {@code FoodRecommendationSummary} 객체 리스트.
+     *         조건에 맞는 음식이 없을 경우 빈 리스트를 반환한다.
+     */
+    @Transactional(readOnly = true)
+    public List<FoodRecommendationSummary> searchFoods(
+            String query,
+            String countryCode,
+            String categoryCode,
+            Set<String> tagCodes
+    ) {
+        String keyword = normalizeSearchCondition(query);
+        String normalizedCountryCode = normalizeSearchCondition(countryCode);
+        String normalizedCategoryCode = normalizeSearchCondition(categoryCode);
+        List<String> normalizedTagCodes = normalizeTagCodes(tagCodes);
+        int tagCount = normalizedTagCodes.size();
+        List<String> queryTagCodes = tagCount == 0 ? List.of("__NO_TAG_FILTER__") : normalizedTagCodes;
+
+        return foodRepository.searchFoods(
+                        keyword,
+                        normalizedCountryCode,
+                        normalizedCategoryCode,
+                        queryTagCodes,
+                        tagCount,
+                        PageRequest.of(0, 20)
+                )
+                .stream()
+                .map(foodSummaryMapper::toRecommendationSummary)
+                .toList();
+    }
+
+    private String normalizeSearchCondition(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private List<String> normalizeTagCodes(Set<String> tagCodes) {
+        if (tagCodes == null || tagCodes.isEmpty()) {
+            return List.of();
+        }
+        return tagCodes.stream()
+                .map(this::normalizeSearchCondition)
+                .filter(tagCode -> !tagCode.isBlank())
+                .distinct()
+                .toList();
+    }
+
+    /**
      * 주어진 ID 목록에 해당하는 음식 정보를 조회하는 메서드.
      *
      * <p>

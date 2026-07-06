@@ -7,9 +7,9 @@ import '../models/auth_provider.dart';
 import '../models/food_item.dart';
 import '../models/recommendation_filter.dart';
 import '../models/user_profile.dart';
+import '../navigation/slide_page_route.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
-import '../navigation/slide_page_route.dart';
 import '../services/auth_flow.dart';
 import '../widgets/food_hero_card.dart';
 import '../widgets/login_prompt_sheet.dart';
@@ -17,6 +17,7 @@ import '../widgets/profile_menu_sheet.dart';
 import '../widgets/recommendation_header.dart';
 import 'bug_report_screen.dart';
 import 'food_detail_screen.dart';
+import 'food_search_screen.dart';
 import 'liked_foods_screen.dart';
 import 'settings_screen.dart';
 
@@ -326,6 +327,25 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     }
   }
 
+  Future<void> _openSearchScreen() async {
+    final profile = await Navigator.of(context).push<UserProfile?>(
+      createSlidePageRoute<UserProfile?>(
+        FoodSearchScreen(
+          foodRepository: widget.foodRepository,
+          authRepository: widget.authRepository,
+          userProfile: _userProfile,
+        ),
+      ),
+    );
+    if (!mounted || profile == null) {
+      return;
+    }
+    setState(() {
+      _userProfile = profile;
+    });
+    _loadRecommendedFoods();
+  }
+
   @override
   Widget build(BuildContext context) {
     final recommendationContent = _foods.isEmpty
@@ -363,12 +383,13 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+          padding: const EdgeInsets.fromLTRB(25, 18, 25, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               RecommendationHeader(
                 userProfile: _userProfile,
+                onSearchPressed: _openSearchScreen,
                 onLoginPressed: _handleLoginPressed,
                 onProfilePressed: _openProfileMenu,
               ),

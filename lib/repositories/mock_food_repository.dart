@@ -1,7 +1,10 @@
 import '../data/mock_foods.dart';
 import '../models/food_item.dart';
+import '../models/food_search_filter.dart';
+import '../models/food_search_options.dart';
 import '../models/mukbang_video.dart';
 import '../models/recommendation_filter.dart';
+import '../models/recommendation_option.dart';
 import '../models/recommendation_preferences.dart';
 import '../models/sort_option.dart';
 import 'food_repository.dart';
@@ -21,6 +24,66 @@ class MockFoodRepository implements FoodRepository {
     return mockFoods.firstWhere(
       (item) => item.id == food.id,
       orElse: () => food,
+    );
+  }
+
+  @override
+  List<FoodItem> searchFoods(FoodSearchFilter filter) {
+    final keyword = filter.query.trim().toLowerCase();
+    return mockFoods
+        .where(
+          (food) =>
+              keyword.isEmpty || food.name.toLowerCase().contains(keyword),
+        )
+        .where(
+          (food) =>
+              filter.countryCode == null ||
+              food.country == _optionName(filter.countryCode!),
+        )
+        .where(
+          (food) =>
+              filter.categoryCode == null ||
+              _withSearchCategory(food).category ==
+                  _optionName(filter.categoryCode!),
+        )
+        .where(
+          (food) => filter.tagCodes.every(
+            (code) => food.tags.contains(_optionName(code)),
+          ),
+        )
+        .map(_withSearchCategory)
+        .toList();
+  }
+
+  String _optionName(String code) {
+    const names = {'KR': '한국', 'CN': '중국', 'SOUP': '국물', 'SPICY': '매운맛'};
+    return names[code] ?? code;
+  }
+
+  @override
+  FoodSearchOptions getFoodSearchOptions() {
+    return const FoodSearchOptions(
+      countries: [
+        RecommendationOption(code: 'KR', name: '한국'),
+        RecommendationOption(code: 'CN', name: '중국'),
+      ],
+      categories: [RecommendationOption(code: 'SOUP', name: '국물')],
+      tags: [RecommendationOption(code: 'SPICY', name: '매운맛')],
+    );
+  }
+
+  FoodItem _withSearchCategory(FoodItem food) {
+    return FoodItem(
+      id: food.id,
+      name: food.name,
+      country: food.country,
+      category: food.tags.contains('국물') ? '국물' : '',
+      shortDescription: food.shortDescription,
+      description: food.description,
+      imageUrl: food.imageUrl,
+      tags: food.tags,
+      videos: food.videos,
+      aiRecipe: food.aiRecipe,
     );
   }
 

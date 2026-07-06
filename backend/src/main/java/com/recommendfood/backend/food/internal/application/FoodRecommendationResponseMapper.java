@@ -12,6 +12,7 @@ public class FoodRecommendationResponseMapper {
         return new FoodRecommendationResponse(
                 String.valueOf(food.id()),
                 food.country(),
+                food.category(),
                 food.name(),
                 food.shortDescription(),
                 food.imageUrl()

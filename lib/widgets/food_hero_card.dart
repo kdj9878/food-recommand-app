@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_constants.dart';
 import '../models/food_item.dart';
 import 'network_image_view.dart';
 
@@ -53,15 +54,7 @@ class FoodHeroCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  food.name,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 52,
-                    height: 0.96,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
+                _HighlightedFoodName(name: food.name),
                 const SizedBox(height: 12),
                 Text(
                   food.shortDescription,
@@ -86,6 +79,42 @@ class FoodHeroCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _HighlightedFoodName extends StatelessWidget {
+  const _HighlightedFoodName({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: -3,
+          right: -3,
+          bottom: 2,
+          height: 20,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.accentDark.withValues(alpha: 0.78),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        ),
+        Text(
+          name,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 52,
+            height: 0.96,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ],
     );
   }
 }

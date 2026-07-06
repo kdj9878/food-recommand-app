@@ -16,6 +16,7 @@ import com.recommendfood.backend.food.internal.records.FoodRecommendationOptions
 import com.recommendfood.backend.food.internal.records.FoodRecommendationResponse;
 import com.recommendfood.backend.food.internal.application.FoodRecommendationResponseMapper;
 import com.recommendfood.backend.food.internal.records.FoodResponse;
+import com.recommendfood.backend.food.internal.records.FoodSearchOptionsResponse;
 import com.recommendfood.backend.food.internal.records.MukbangVideoResponse;
 import com.recommendfood.backend.food.internal.application.FoodService;
 
@@ -65,6 +66,31 @@ class FoodController {
     }
 
     /**
+     * 음식 검색과 관련된 선택 옵션 목록을 반환하는 메서드.
+     *
+     * <p>
+     * 국가 옵션, 음식 카테고리 옵션, 태그 옵션의 데이터를 포함한다. 각각의 옵션 목록은 정렬된
+     * {@code FoodOptionResponse} 객체로 구성되며, 클라이언트는 이를 활용하여 검색 필터를 설정할 수 있다.
+     * </p>
+     *
+     * @return {@code FoodSearchOptionsResponse} 객체.
+     *         포함된 데이터:
+     *         <ul>
+     *             <li>국가 옵션 목록 ({@code countries})</li>
+     *             <li>음식 카테고리 옵션 목록 ({@code categories})</li>
+     *             <li>태그 옵션 목록 ({@code tags})</li>
+     *         </ul>
+     */
+    @GetMapping("/search-options")
+    FoodSearchOptionsResponse searchOptions() {
+        return new FoodSearchOptionsResponse(
+                foodOptionService.countries(),
+                foodOptionService.categories(),
+                foodOptionService.tags()
+        );
+    }
+
+    /**
      * 주어진 음식 ID를 기반으로 음식 정보를 조회하여 반환하는 메서드.
      *
      * <p>요청받은 음식 ID에 대응하는 음식 데이터를 서비스 계층에서 가져온 뒤,
@@ -79,6 +105,35 @@ class FoodController {
     @GetMapping("/{foodId}")
     FoodResponse food(@PathVariable long foodId) {
         return foodResponseMapper.toResponse(foodService.getFood(foodId));
+    }
+
+    /**
+     * 사용자가 입력한 검색 조건에 따라 음식 추천 목록을 반환하는 메서드.
+     *
+     * <p>다음 조건들을 바탕으로 검색이 이루어진다:</p>
+     * <ul>
+     *   <li>검색 키워드: 음식 이름에 키워드가 포함되는 경우.</li>
+     *   <li>국가 코드: 특정 국가의 음식만 필터링.</li>
+     *   <li>카테고리 코드: 특정 카테고리의 음식만 필터링.</li>
+     *   <li>태그 코드: 특정 태그를 포함한 음식만 필터링.</li>
+     * </ul>
+     *
+     * @param query 검색 키워드. 기본값은 빈 문자열이며, 키워드가 포함된 음식을 검색.
+     * @param countryCode 필터링할 국가 코드. 선택값이며, 해당 국가의 음식만 검색.
+     * @param categoryCode 필터링할 카테고리 코드. 선택값이며, 해당 카테고리의 음식만 검색.
+     * @param tagCodes 필터링할 태그 코드 목록. 선택값이며, 태그를 모두 포함하는 음식만 검색.
+     * @return 검색 조건에 부합하는 음식 추천 목록. 각 항목은 {@code FoodRecommendationResponse} 객체로 반환.
+     */
+    @GetMapping("/search")
+    List<FoodRecommendationResponse> search(
+            @RequestParam(defaultValue = "") String query,
+            @RequestParam(required = false) String countryCode,
+            @RequestParam(required = false) String categoryCode,
+            @RequestParam(required = false) Set<String> tagCodes
+    ) {
+        return foodService.searchFoods(query, countryCode, categoryCode, tagCodes).stream()
+                .map(foodRecommendationResponseMapper::toResponse)
+                .toList();
     }
 
     /**

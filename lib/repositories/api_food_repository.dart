@@ -5,6 +5,8 @@ import 'dart:io';
 import '../config/api_config.dart';
 import '../models/ai_recipe.dart';
 import '../models/food_item.dart';
+import '../models/food_search_filter.dart';
+import '../models/food_search_options.dart';
 import '../models/mukbang_video.dart';
 import '../models/recommendation_filter.dart';
 import '../models/recommendation_option.dart';
@@ -78,6 +80,62 @@ class ApiFoodRepository implements FoodRepository {
     return RecommendationPreferences(
       countries: _recommendationOptionsFromJson(decoded, 'countries'),
       categories: _recommendationOptionsFromJson(decoded, 'categories'),
+    );
+  }
+
+  @override
+  Future<List<FoodItem>> searchFoods(FoodSearchFilter filter) async {
+    final uri = Uri.parse(
+      '${_apiConfig.baseUrl}/api/foods/search',
+    ).replace(queryParameters: _searchQueryParameters(filter));
+    final decoded = await _getJsonList(
+      uri,
+      requestFailureMessage: '음식 검색 결과를 불러오지 못했습니다.',
+      connectionFailureMessage: '음식 검색 서버에 연결할 수 없습니다.',
+      timeoutMessage: '음식 검색 서버 응답이 지연되고 있습니다.',
+      formatFailureMessage: '음식 검색 응답 형식이 올바르지 않습니다.',
+    );
+
+    return decoded
+        .whereType<Map<String, Object?>>()
+        .map(_foodFromJson)
+        .toList();
+  }
+
+  Map<String, Object> _searchQueryParameters(FoodSearchFilter filter) {
+    final queryParameters = <String, Object>{};
+    if (filter.query.trim().isNotEmpty) {
+      queryParameters['query'] = filter.query.trim();
+    }
+    final countryCode = filter.countryCode;
+    if (countryCode != null && countryCode.isNotEmpty) {
+      queryParameters['countryCode'] = countryCode;
+    }
+    final categoryCode = filter.categoryCode;
+    if (categoryCode != null && categoryCode.isNotEmpty) {
+      queryParameters['categoryCode'] = categoryCode;
+    }
+    if (filter.tagCodes.isNotEmpty) {
+      queryParameters['tagCodes'] = filter.tagCodes;
+    }
+    return queryParameters;
+  }
+
+  @override
+  Future<FoodSearchOptions> getFoodSearchOptions() async {
+    final uri = Uri.parse('${_apiConfig.baseUrl}/api/foods/search-options');
+    final decoded = await _getJsonMap(
+      uri,
+      requestFailureMessage: '음식 검색 옵션을 불러오지 못했습니다.',
+      connectionFailureMessage: '음식 검색 서버에 연결할 수 없습니다.',
+      timeoutMessage: '음식 검색 서버 응답이 지연되고 있습니다.',
+      formatFailureMessage: '음식 검색 옵션 응답 형식이 올바르지 않습니다.',
+    );
+
+    return FoodSearchOptions(
+      countries: _recommendationOptionsFromJson(decoded, 'countries'),
+      categories: _recommendationOptionsFromJson(decoded, 'categories'),
+      tags: _recommendationOptionsFromJson(decoded, 'tags'),
     );
   }
 
@@ -288,6 +346,7 @@ class ApiFoodRepository implements FoodRepository {
     final id = _requiredIdString(json, 'id');
     final name = _requiredString(json, 'name');
     final country = _requiredString(json, 'country');
+    final category = ApiResponseParser.optionalString(json, 'category') ?? '';
     final shortDescription =
         ApiResponseParser.optionalString(json, 'shortDescription') ??
         _requiredString(json, 'short_description');
@@ -299,6 +358,7 @@ class ApiFoodRepository implements FoodRepository {
       id: id,
       name: name,
       country: country,
+      category: category,
       shortDescription: shortDescription,
       description: description,
       imageUrl: imageUrl,

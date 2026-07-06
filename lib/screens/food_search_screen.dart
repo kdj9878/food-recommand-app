@@ -1,0 +1,569 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../app/app_constants.dart';
+import '../models/food_item.dart';
+import '../models/food_search_filter.dart';
+import '../models/food_search_options.dart';
+import '../models/recommendation_option.dart';
+import '../models/user_profile.dart';
+import '../repositories/auth_repository.dart';
+import '../repositories/food_repository.dart';
+import '../widgets/search_option_dropdown.dart';
+import 'food_detail_screen.dart';
+
+/// 전체 음식 목록을 이름과 옵션으로 검색하는 전용 화면입니다.
+class FoodSearchScreen extends StatefulWidget {
+  /// 음식 검색 화면을 만듭니다.
+  const FoodSearchScreen({
+    required this.foodRepository,
+    required this.authRepository,
+    required this.userProfile,
+    super.key,
+  });
+
+  /// 음식 검색과 상세 조회를 제공하는 저장소입니다.
+  final FoodRepository foodRepository;
+
+  /// 상세 화면 인증 동작에 사용할 저장소입니다.
+  final AuthRepository authRepository;
+
+  /// 현재 사용자 상태입니다.
+  final UserProfile userProfile;
+
+  @override
+  State<FoodSearchScreen> createState() => _FoodSearchScreenState();
+}
+
+class _FoodSearchScreenState extends State<FoodSearchScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+  Timer? _searchDebounce;
+  int _searchRequestId = 0;
+
+  FoodSearchOptions? _options;
+  UserProfile? _userProfile;
+  String? _selectedCountryCode;
+  String? _selectedCategoryCode;
+  Set<String> _selectedTagCodes = const {};
+  List<FoodItem> _foods = const [];
+  String? _optionsErrorMessage;
+  String? _searchErrorMessage;
+  bool _isLoadingOptions = true;
+  bool _isLoadingFoods = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _userProfile = widget.userProfile;
+    _searchController.addListener(_scheduleSearch);
+    unawaited(_loadInitialData());
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.removeListener(_scheduleSearch);
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadInitialData() async {
+    setState(() {
+      _isLoadingOptions = true;
+      _isLoadingFoods = false;
+      _optionsErrorMessage = null;
+      _searchErrorMessage = null;
+    });
+
+    try {
+      final options = await Future.value(
+        widget.foodRepository.getFoodSearchOptions(),
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _options = options;
+        _isLoadingOptions = false;
+      });
+    } on FoodApiException catch (error) {
+      _showOptionsError(error.message);
+    } catch (error) {
+      _showOptionsError(error.toString());
+    }
+  }
+
+  void _showOptionsError(String message) {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _optionsErrorMessage = message;
+      _isLoadingOptions = false;
+      _isLoadingFoods = false;
+    });
+  }
+
+  void _showSearchError(String message) {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _searchErrorMessage = message;
+      _foods = const [];
+      _isLoadingFoods = false;
+    });
+  }
+
+  void _scheduleSearch() {
+    _searchDebounce?.cancel();
+    if (!_hasSearchCondition) {
+      _searchRequestId += 1;
+      setState(() {
+        _foods = const [];
+        _searchErrorMessage = null;
+        _isLoadingFoods = false;
+      });
+      return;
+    }
+    _searchDebounce = Timer(const Duration(milliseconds: 220), () {
+      unawaited(_searchFoods());
+    });
+  }
+
+  Future<void> _searchFoods() async {
+    if (!_hasSearchCondition) {
+      setState(() {
+        _foods = const [];
+        _searchErrorMessage = null;
+        _isLoadingFoods = false;
+      });
+      return;
+    }
+
+    final requestId = ++_searchRequestId;
+    setState(() {
+      _isLoadingFoods = true;
+      _searchErrorMessage = null;
+    });
+
+    try {
+      final foods = await Future.value(
+        widget.foodRepository.searchFoods(
+          FoodSearchFilter(
+            query: _searchController.text,
+            countryCode: _selectedCountryCode,
+            categoryCode: _selectedCategoryCode,
+            tagCodes: _selectedTagCodes.toList(),
+          ),
+        ),
+      );
+      if (!mounted || requestId != _searchRequestId) {
+        return;
+      }
+      setState(() {
+        _foods = foods;
+        _isLoadingFoods = false;
+      });
+    } on FoodApiException catch (error) {
+      _showSearchError(error.message);
+    } catch (error) {
+      _showSearchError(error.toString());
+    }
+  }
+
+  void _toggleCountry(String code) {
+    setState(() {
+      _selectedCountryCode = _selectedCountryCode == code ? null : code;
+    });
+    unawaited(_searchFoods());
+  }
+
+  void _toggleCategory(String code) {
+    setState(() {
+      _selectedCategoryCode = _selectedCategoryCode == code ? null : code;
+    });
+    unawaited(_searchFoods());
+  }
+
+  void _toggleTag(String code) {
+    setState(() {
+      final nextCodes = Set<String>.of(_selectedTagCodes);
+      if (!nextCodes.remove(code)) {
+        nextCodes.add(code);
+      }
+      _selectedTagCodes = nextCodes;
+    });
+    unawaited(_searchFoods());
+  }
+
+  Future<void> _openFoodDetail(FoodItem food) async {
+    final profile = await Navigator.of(context).push<UserProfile?>(
+      MaterialPageRoute<UserProfile?>(
+        builder: (_) => FoodDetailScreen(
+          food: food,
+          userProfile: _userProfile ?? widget.userProfile,
+          foodRepository: widget.foodRepository,
+          authRepository: widget.authRepository,
+        ),
+      ),
+    );
+    if (!mounted || profile == null) {
+      return;
+    }
+    setState(() {
+      _userProfile = profile;
+    });
+  }
+
+  bool get _hasSearchCondition =>
+      _searchController.text.trim().isNotEmpty ||
+      _selectedCountryCode != null ||
+      _selectedCategoryCode != null ||
+      _selectedTagCodes.isNotEmpty;
+
+  @override
+  Widget build(BuildContext context) {
+    final options = _options;
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+          children: [
+            _SearchTopBar(
+              controller: _searchController,
+              focusNode: _searchFocusNode,
+              onBackPressed: () => Navigator.of(context).pop(_userProfile),
+            ),
+            const SizedBox(height: 20),
+            if (_isLoadingOptions)
+              const _SearchLoading()
+            else if (_optionsErrorMessage != null)
+              _SearchError(
+                message: _optionsErrorMessage!,
+                onRetry: _loadInitialData,
+              )
+            else if (options != null) ...[
+              _FilterSection(
+                options: options,
+                selectedCountryCode: _selectedCountryCode,
+                selectedCategoryCode: _selectedCategoryCode,
+                selectedTagCodes: _selectedTagCodes,
+                onCountrySelected: _toggleCountry,
+                onCategorySelected: _toggleCategory,
+                onTagSelected: _toggleTag,
+              ),
+              if (_hasSearchCondition) ...[
+                const SizedBox(height: 18),
+                const Divider(height: 1, color: AppColors.divider),
+                const SizedBox(height: 18),
+                _FoodResultSection(
+                  isLoading: _isLoadingFoods,
+                  errorMessage: _searchErrorMessage,
+                  foods: _foods,
+                  onRetry: _searchFoods,
+                  onFoodSelected: _openFoodDetail,
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SearchTopBar extends StatelessWidget {
+  const _SearchTopBar({
+    required this.controller,
+    required this.focusNode,
+    required this.onBackPressed,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final VoidCallback onBackPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconButton(
+          tooltip: '뒤로가기',
+          onPressed: onBackPressed,
+          icon: const Icon(Icons.arrow_back_rounded, size: 32),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: SizedBox(
+            height: 54,
+            child: TextField(
+              controller: controller,
+              focusNode: focusNode,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: '음식 이름을 입력하세요.',
+                prefixIcon: const Icon(Icons.search_rounded),
+                filled: true,
+                fillColor: const Color(0xFFF0F0F0),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 18),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FilterSection extends StatelessWidget {
+  const _FilterSection({
+    required this.options,
+    required this.selectedCountryCode,
+    required this.selectedCategoryCode,
+    required this.selectedTagCodes,
+    required this.onCountrySelected,
+    required this.onCategorySelected,
+    required this.onTagSelected,
+  });
+
+  final FoodSearchOptions options;
+  final String? selectedCountryCode;
+  final String? selectedCategoryCode;
+  final Set<String> selectedTagCodes;
+  final ValueChanged<String> onCountrySelected;
+  final ValueChanged<String> onCategorySelected;
+  final ValueChanged<String> onTagSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final selectedCountry = _selectedOption(
+      options.countries,
+      selectedCountryCode,
+    );
+    final selectedCategory = _selectedOption(
+      options.categories,
+      selectedCategoryCode,
+    );
+    final selectedTags = options.tags
+        .where((option) => selectedTagCodes.contains(option.code))
+        .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SearchOptionDropdown(
+          label: '나라',
+          options: options.countries,
+          selectedCodes: {?selectedCountryCode},
+          closeOnSelect: true,
+          onSelected: onCountrySelected,
+        ),
+        if (selectedCountry != null) ...[
+          const SizedBox(height: 8),
+          SearchOptionChips(
+            options: [selectedCountry],
+            onDeleted: onCountrySelected,
+          ),
+        ],
+        const SizedBox(height: 12),
+        SearchOptionDropdown(
+          label: '카테고리',
+          options: options.categories,
+          selectedCodes: {?selectedCategoryCode},
+          closeOnSelect: true,
+          onSelected: onCategorySelected,
+        ),
+        if (selectedCategory != null) ...[
+          const SizedBox(height: 8),
+          SearchOptionChips(
+            options: [selectedCategory],
+            onDeleted: onCategorySelected,
+          ),
+        ],
+        const SizedBox(height: 12),
+        SearchOptionDropdown(
+          label: '태그',
+          options: options.tags,
+          selectedCodes: selectedTagCodes,
+          closeOnSelect: false,
+          onSelected: onTagSelected,
+        ),
+        if (selectedTags.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          SearchOptionChips(options: selectedTags, onDeleted: onTagSelected),
+        ],
+      ],
+    );
+  }
+
+  RecommendationOption? _selectedOption(
+    List<RecommendationOption> options,
+    String? code,
+  ) {
+    if (code == null) {
+      return null;
+    }
+    for (final option in options) {
+      if (option.code == code) {
+        return option;
+      }
+    }
+    return null;
+  }
+}
+
+class _FoodResultSection extends StatelessWidget {
+  const _FoodResultSection({
+    required this.isLoading,
+    required this.errorMessage,
+    required this.foods,
+    required this.onRetry,
+    required this.onFoodSelected,
+  });
+
+  final bool isLoading;
+  final String? errorMessage;
+  final List<FoodItem> foods;
+  final VoidCallback onRetry;
+  final ValueChanged<FoodItem> onFoodSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        if (isLoading)
+          const _SearchLoading()
+        else if (errorMessage != null)
+          _SearchError(message: errorMessage!, onRetry: onRetry)
+        else if (foods.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 28),
+            child: Center(
+              child: Text(
+                '검색 결과가 없습니다.',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          )
+        else
+          ...foods.map((food) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _FoodResultCard(
+                food: food,
+                onPressed: () => onFoodSelected(food),
+              ),
+            );
+          }),
+      ],
+    );
+  }
+}
+
+class _FoodResultCard extends StatelessWidget {
+  const _FoodResultCard({required this.food, required this.onPressed});
+
+  final FoodItem food;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      key: ValueKey('foodSearchResult-${food.name}'),
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(8),
+        child: Ink(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.border),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      food.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String get _subtitle {
+    if (food.category.isEmpty) {
+      return food.country;
+    }
+    return '${food.country} · ${food.category}';
+  }
+}
+
+class _SearchLoading extends StatelessWidget {
+  const _SearchLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 28),
+      child: Center(child: CircularProgressIndicator.adaptive()),
+    );
+  }
+}
+
+class _SearchError extends StatelessWidget {
+  const _SearchError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(onPressed: onRetry, child: const Text('다시 시도')),
+      ],
+    );
+  }
+}

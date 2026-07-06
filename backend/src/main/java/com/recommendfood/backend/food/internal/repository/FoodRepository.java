@@ -93,4 +93,45 @@ public interface FoodRepository extends JpaRepository<Food, Long> {
      *         조회 결과가 없을 경우 빈 리스트를 반환한다.
      */
     List<Food> findAllByIdIn(Collection<Long> ids);
+
+    /**
+     * 검색 조건에 해당하는 음식을 페이지 단위로 조회한다.
+     *
+     * @param keyword 음식 이름 검색어. 빈 문자열이면 이름 조건을 무시한다.
+     * @param countryCode 국가 코드. 빈 문자열이면 국가 조건을 무시한다.
+     * @param categoryCode 카테고리 코드. 빈 문자열이면 카테고리 조건을 무시한다.
+     * @param tagCodes 태그 코드 목록. {@code tagCount}가 0이면 태그 조건을 무시한다.
+     * @param tagCount 실제 검색에 사용할 태그 개수.
+     * @param pageable 페이지 정보.
+     * @return 검색 조건에 해당하는 음식 목록.
+     */
+    @Query(
+            value = """
+                    select *
+                    from foods food
+                    where (:keyword = '' or food.name like concat('%', :keyword, '%'))
+                      and (:countryCode = '' or food.country = :countryCode)
+                      and (:categoryCode = '' or food.category = :categoryCode)
+                      and (
+                          :tagCount = 0
+                          or (
+                              select count(distinct tag.tag)
+                              from food_tags tag
+                              where tag.food_id = food.id
+                                and tag.tag in (:tagCodes)
+                          ) = :tagCount
+                      )
+                    order by food.name asc
+                    """,
+            nativeQuery = true
+    )
+    List<Food> searchFoods(
+            @Param("keyword") String keyword,
+            @Param("countryCode") String countryCode,
+            @Param("categoryCode") String categoryCode,
+            @Param("tagCodes") Collection<String> tagCodes,
+            @Param("tagCount") int tagCount,
+            Pageable pageable
+    );
+
 }
