@@ -55,8 +55,8 @@ class ApiFoodRepository implements FoodRepository {
     RecommendationFilter filter,
   ) {
     final queryParameters = <String, Object>{'limit': '10'};
-    if (filter.countries.isNotEmpty) {
-      queryParameters['countryCodes'] = filter.countries;
+    if (filter.cuisineTypes.isNotEmpty) {
+      queryParameters['cuisineTypeCodes'] = filter.cuisineTypes;
     }
     if (filter.categories.isNotEmpty) {
       queryParameters['categoryCodes'] = filter.categories;
@@ -78,7 +78,7 @@ class ApiFoodRepository implements FoodRepository {
     );
 
     return RecommendationPreferences(
-      countries: _recommendationOptionsFromJson(decoded, 'countries'),
+      cuisineTypes: _recommendationOptionsFromJson(decoded, 'cuisineTypes'),
       categories: _recommendationOptionsFromJson(decoded, 'categories'),
     );
   }
@@ -107,8 +107,8 @@ class ApiFoodRepository implements FoodRepository {
     if (filter.query.trim().isNotEmpty) {
       queryParameters['query'] = filter.query.trim();
     }
-    if (filter.countryCodes.isNotEmpty) {
-      queryParameters['countryCodes'] = filter.countryCodes;
+    if (filter.cuisineTypeCodes.isNotEmpty) {
+      queryParameters['cuisineTypeCodes'] = filter.cuisineTypeCodes;
     }
     if (filter.categoryCodes.isNotEmpty) {
       queryParameters['categoryCodes'] = filter.categoryCodes;
@@ -131,7 +131,7 @@ class ApiFoodRepository implements FoodRepository {
     );
 
     return FoodSearchOptions(
-      countries: _recommendationOptionsFromJson(decoded, 'countries'),
+      cuisineTypes: _recommendationOptionsFromJson(decoded, 'cuisineTypes'),
       categories: _recommendationOptionsFromJson(decoded, 'categories'),
       tags: _recommendationOptionsFromJson(decoded, 'tags'),
     );
@@ -343,7 +343,7 @@ class ApiFoodRepository implements FoodRepository {
   FoodItem _foodFromJson(Map<String, Object?> json) {
     final id = _requiredIdString(json, 'id');
     final name = _requiredString(json, 'name');
-    final country = _requiredString(json, 'country');
+    final cuisineType = _requiredString(json, 'cuisineType');
     final category = ApiResponseParser.optionalString(json, 'category') ?? '';
     final shortDescription =
         ApiResponseParser.optionalString(json, 'shortDescription') ??
@@ -355,7 +355,7 @@ class ApiFoodRepository implements FoodRepository {
     return FoodItem(
       id: id,
       name: name,
-      country: country,
+      cuisineType: cuisineType,
       category: category,
       shortDescription: shortDescription,
       description: description,

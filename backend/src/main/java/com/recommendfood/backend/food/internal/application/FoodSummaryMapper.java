@@ -28,14 +28,14 @@ class FoodSummaryMapper {
      * 주어진 {@code Food} 객체를 기반으로 {@code FoodRecommendationSummary} 객체를 생성하는 메서드.
      *
      * @param food 요약 정보를 생성할 기준이 되는 {@code Food} 객체.
-     *             이 객체에서 음식 ID, 나라, 이름, 간략한 설명, 이미지 URL 정보를 추출한다.
+     *             이 객체에서 음식 ID, 요리 유형, 이름, 간략한 설명, 이미지 URL 정보를 추출한다.
      * @return 생성된 {@code FoodRecommendationSummary} 객체.
      *         {@code food} 객체의 속성을 기반으로 생성된 요약 정보가 포함된다.
      */
     FoodRecommendationSummary toRecommendationSummary(Food food) {
         return new FoodRecommendationSummary(
                 food.getId(),
-                displayCountry(food.getCountry()),
+                displayCuisineType(food.getCuisineType()),
                 displayCategory(food.getCategory()),
                 food.getName(),
                 food.getShortDescription(),
@@ -46,7 +46,7 @@ class FoodSummaryMapper {
     /**
      * 주어진 {@code Food} 객체를 기반으로 {@code FoodSummary} 객체를 생성하는 메서드.
      * <p>
-     * 이 메서드는 음식 ID, 이름, 나라, 카테고리, 간략한 설명, 본문 설명, 이미지 URL, 태그 목록,
+     * 이 메서드는 음식 ID, 이름, 요리 유형, 카테고리, 간략한 설명, 본문 설명, 이미지 URL, 태그 목록,
      * 관련 영상, AI 레시피 정보를 추출하여 {@code FoodSummary} 객체로 변환한다.
      * </p>
      *
@@ -59,7 +59,7 @@ class FoodSummaryMapper {
         return new FoodSummary(
                 food.getId(),
                 food.getName(),
-                displayCountry(food.getCountry()),
+                displayCuisineType(food.getCuisineType()),
                 displayCategory(food.getCategory()),
                 food.getShortDescription(),
                 food.getDescription(),
@@ -221,7 +221,7 @@ class FoodSummaryMapper {
     /**
      * 주어진 태그에 해당하는 이름을 반환하는 메서드.
      * <p>
-     * 태그가 음식 옵션, 나라, 카테고리와 매핑되는 경우 해당 이름을 반환하며,
+     * 태그가 음식 옵션, 요리 유형, 카테고리와 매핑되는 경우 해당 이름을 반환하며,
      * 어떠한 매핑도 존재하지 않을 경우 원래의 태그 값을 반환한다.
      * </p>
      *
@@ -234,9 +234,9 @@ class FoodSummaryMapper {
             return tagName;
         }
 
-        String countryName = displayCountry(tag);
-        if (!countryName.isBlank()) {
-            return countryName;
+        String cuisineTypeName = displayCuisineType(tag);
+        if (!cuisineTypeName.isBlank()) {
+            return cuisineTypeName;
         }
 
         String categoryName = displayCategory(tag);
@@ -248,16 +248,16 @@ class FoodSummaryMapper {
     }
 
     /**
-     * 주어진 코드에 해당하는 나라 이름을 반환하는 메서드.
+     * 주어진 코드에 해당하는 요리 유형 이름을 반환하는 메서드.
      * <p>
-     * 코드에 매핑된 나라 이름을 반환하며, 코드가 유효하지 않을 경우 빈 문자열("")을 반환한다.
+     * 코드에 매핑된 요리 유형 이름을 반환하며, 코드가 유효하지 않을 경우 빈 문자열("")을 반환한다.
      * </p>
      *
-     * @param code 나라를 나타내는 코드 값.
-     * @return 코드에 매핑된 나라 이름. 코드가 유효하지 않으면 빈 문자열을 반환한다.
+     * @param code 요리 유형을 나타내는 코드 값.
+     * @return 코드에 매핑된 요리 유형 이름. 코드가 유효하지 않으면 빈 문자열을 반환한다.
      */
-    private String displayCountry(String code) {
-        return foodOptionService.countryName(code);
+    private String displayCuisineType(String code) {
+        return foodOptionService.cuisineTypeName(code);
     }
 
 }

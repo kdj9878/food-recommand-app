@@ -55,10 +55,10 @@ public class Food {
     private String englishName;
 
     /**
-     * 음식 나라
+     * 음식 요리 유형
      */
-    @Column(nullable = false, length = 20)
-    private String country;
+    @Column(name = "cuisine_type", nullable = false, length = 20)
+    private String cuisineType;
 
     /**
      * 음식 카테고리
@@ -111,10 +111,10 @@ public class Food {
     @OneToMany(mappedBy = "food", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<MukbangVideo> videos = new ArrayList<>();
 
-    private Food(String name, String englishName, String country, String category, String shortDescription, String description, List<String> tags) {
+    private Food(String name, String englishName, String cuisineType, String category, String shortDescription, String description, List<String> tags) {
         this.name = requireText(name, "name");
         this.englishName = requireText(englishName, "englishName");
-        this.country = requireText(country, "country");
+        this.cuisineType = requireText(cuisineType, "cuisineType");
         this.category = requireText(category, "category");
         this.shortDescription = requireText(shortDescription, "shortDescription");
         this.description = requireText(description, "description");
@@ -127,15 +127,15 @@ public class Food {
      *
      * @param name 음식 이름
      * @param englishName URL 경로와 이미지 파일명에 사용할 음식 영문 이름
-     * @param country 음식의 기원을 나타내는 국가 이름
+     * @param cuisineType 음식의 요리 유형
      * @param category 음식의 분류
      * @param shortDescription 음식의 간단한 설명
      * @param description 음식에 대한 상세 설명
      * @param tags 음식과 관련된 태그 목록
      * @return 생성된 Food 객체
      */
-    public static Food create(String name, String englishName, String country, String category, String shortDescription, String description, List<String> tags) {
-        return new Food(name, englishName, country, category, shortDescription, description, tags);
+    public static Food create(String name, String englishName, String cuisineType, String category, String shortDescription, String description, List<String> tags) {
+        return new Food(name, englishName, cuisineType, category, shortDescription, description, tags);
     }
 
     /**
@@ -146,8 +146,9 @@ public class Food {
      * @param description 음식에 대한 상세 설명
      * @param tags 음식과 관련된 태그 목록
      */
-    public void updateSeedData(String englishName, String shortDescription, String description, List<String> tags) {
+    public void updateSeedData(String englishName, String cuisineType, String shortDescription, String description, List<String> tags) {
         this.englishName = requireText(englishName, "englishName");
+        this.cuisineType = requireText(cuisineType, "cuisineType");
         this.shortDescription = requireText(shortDescription, "shortDescription");
         this.description = requireText(description, "description");
         this.imageUrl = "/assets/images/foods/" + imageSlug(englishName) + ".png";

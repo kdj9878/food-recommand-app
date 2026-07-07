@@ -17,7 +17,7 @@ class MockAuthRepository implements AuthRepository {
 
   static MemberRecommendationPreferences _recommendationPreferences =
       const MemberRecommendationPreferences(
-        countryCodes: ['KR'],
+        cuisineTypeCodes: ['KR'],
         categoryCodes: ['SOUP'],
       );
 

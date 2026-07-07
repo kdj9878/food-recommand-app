@@ -47,7 +47,7 @@ class FoodHeroCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  food.country,
+                  food.cuisineType,
                   style: const TextStyle(
                     color: Color(0xFFFFCFB8),
                     fontWeight: FontWeight.w900,

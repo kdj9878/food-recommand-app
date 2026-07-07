@@ -49,14 +49,14 @@ public class MemberService {
      *
      * @param provider SSO 제공자의 이름 (예: Google, Facebook 등)
      * @param externalId SSO 제공자가 제공한 외부 계정 ID
-     * @return {@code MemberRecommendationPreferencesCommand} 추천받을 국가 코드와 카테고리 코드를 포함한 추천 선호 정보 객체
+     * @return {@code MemberRecommendationPreferencesCommand} 추천받을 요리 유형 코드와 카테고리 코드를 포함한 추천 선호 정보 객체
      * @throws IllegalArgumentException 회원 정보를 찾을 수 없는 경우
      */
     @Transactional(readOnly = true)
     public MemberRecommendationPreferencesCommand getRecommendationPreferences(String provider, String externalId) {
         MemberProfile member = findMember(provider, externalId);
         return new MemberRecommendationPreferencesCommand(
-                Set.copyOf(member.getRecommendationCountryCodes()),
+                Set.copyOf(member.getRecommendationCuisineTypeCodes()),
                 Set.copyOf(member.getRecommendationCategoryCodes())
         );
     }
@@ -64,15 +64,15 @@ public class MemberService {
     /**
      * 주어진 SSO 제공자 및 외부 계정 ID를 기반으로 회원의 추천 선호 정보를 업데이트하는 메서드.
      * <p>
-     * 회원의 추천받을 국가 코드와 카테고리 코드를 업데이트하고, 업데이트된 정보를 반환한다.
+     * 회원의 추천받을 요리 유형 코드와 카테고리 코드를 업데이트하고, 업데이트된 정보를 반환한다.
      *
      * @param provider SSO 제공자의 이름 (예: Google, Facebook 등)
      * @param externalId SSO 제공자의 외부 계정 ID
      * @param preferences 회원의 추천 선호 정보를 포함한 객체
-     *        - 추천받을 국가 코드 목록
+     *        - 추천받을 요리 유형 코드 목록
      *        - 추천받을 카테고리 코드 목록
      * @return {@code MemberRecommendationPreferencesCommand} 업데이트된 추천 선호 정보 객체
-     *         - 추천받을 국가 코드 목록
+     *         - 추천받을 요리 유형 코드 목록
      *         - 추천받을 카테고리 코드 목록
      * @throws IllegalArgumentException 주어진 SSO 제공자 및 외부 계정 ID에 해당하는 회원 정보를 찾을 수 없는 경우
      */
@@ -84,11 +84,11 @@ public class MemberService {
     ) {
         MemberProfile member = findMember(provider, externalId);
         member.updateRecommendationPreferences(
-                preferences.countryCodes() == null ? Set.of() : preferences.countryCodes(),
+                preferences.cuisineTypeCodes() == null ? Set.of() : preferences.cuisineTypeCodes(),
                 preferences.categoryCodes() == null ? Set.of() : preferences.categoryCodes()
         );
         return new MemberRecommendationPreferencesCommand(
-                Set.copyOf(member.getRecommendationCountryCodes()),
+                Set.copyOf(member.getRecommendationCuisineTypeCodes()),
                 Set.copyOf(member.getRecommendationCategoryCodes())
         );
     }

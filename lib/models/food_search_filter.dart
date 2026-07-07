@@ -3,7 +3,7 @@ class FoodSearchFilter {
   /// 음식 이름, 요리 유형, 카테고리, 태그 조건을 가진 검색 필터를 만듭니다.
   const FoodSearchFilter({
     this.query = '',
-    this.countryCodes = const [],
+    this.cuisineTypeCodes = const [],
     this.categoryCodes = const [],
     this.tagCodes = const [],
   });
@@ -12,7 +12,7 @@ class FoodSearchFilter {
   final String query;
 
   /// 선택한 요리 유형 코드 목록입니다.
-  final List<String> countryCodes;
+  final List<String> cuisineTypeCodes;
 
   /// 선택한 카테고리 코드 목록입니다.
   final List<String> categoryCodes;

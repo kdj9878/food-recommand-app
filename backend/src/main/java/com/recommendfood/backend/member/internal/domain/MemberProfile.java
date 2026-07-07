@@ -89,12 +89,12 @@ public class MemberProfile {
     private Integer birthYear;
 
     /**
-     * 추천받을 음식 나라 코드
+     * 추천받을 음식 요리 유형 코드
      */
     @ElementCollection
-    @CollectionTable(name = "member_recommendation_countries", joinColumns = @JoinColumn(name = "member_id"))
-    @Column(name = "country_cd", nullable = false, length = 20)
-    private Set<String> recommendationCountryCodes = new LinkedHashSet<>();
+    @CollectionTable(name = "member_recommendation_cuisine_types", joinColumns = @JoinColumn(name = "member_id"))
+    @Column(name = "cuisine_type_cd", nullable = false, length = 20)
+    private Set<String> recommendationCuisineTypeCodes = new LinkedHashSet<>();
 
     /**
      * 추천받을 음식 카테고리 코드
@@ -165,16 +165,16 @@ public class MemberProfile {
     }
 
     /**
-     * 회원의 추천받을 국가 코드와 카테고리 코드를 업데이트하는 메서드.
+     * 회원의 추천받을 요리 유형 코드와 카테고리 코드를 업데이트하는 메서드.
      * <p>
-     * 기존에 저장된 추천 국가 코드 및 카테고리 코드를 비우고, 제공된 새로운 값을 설정한다.
+     * 기존에 저장된 추천 요리 유형 코드 및 카테고리 코드를 비우고, 제공된 새로운 값을 설정한다.
      *
-     * @param countryCodes 회원이 추천받기를 원하는 국가 코드의 집합
+     * @param cuisineTypeCodes 회원이 추천받기를 원하는 요리 유형 코드의 집합
      * @param categoryCodes 회원이 추천받기를 원하는 카테고리 코드의 집합
      */
-    public void updateRecommendationPreferences(Set<String> countryCodes, Set<String> categoryCodes) {
-        this.recommendationCountryCodes.clear();
-        this.recommendationCountryCodes.addAll(countryCodes);
+    public void updateRecommendationPreferences(Set<String> cuisineTypeCodes, Set<String> categoryCodes) {
+        this.recommendationCuisineTypeCodes.clear();
+        this.recommendationCuisineTypeCodes.addAll(cuisineTypeCodes);
         this.recommendationCategoryCodes.clear();
         this.recommendationCategoryCodes.addAll(categoryCodes);
     }

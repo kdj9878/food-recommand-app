@@ -7,7 +7,7 @@ class FoodItem {
   const FoodItem({
     required this.id,
     required this.name,
-    required this.country,
+    required this.cuisineType,
     this.category = '',
     required this.shortDescription,
     required this.description,
@@ -22,8 +22,8 @@ class FoodItem {
   /// 화면에 표시할 음식 이름입니다.
   final String name;
 
-  /// 음식 이름 위에 표시할 국가 라벨입니다.
-  final String country;
+  /// 음식 이름 위에 표시할 요리 유형 라벨입니다.
+  final String cuisineType;
 
   /// 음식의 카테고리 라벨입니다.
   final String category;

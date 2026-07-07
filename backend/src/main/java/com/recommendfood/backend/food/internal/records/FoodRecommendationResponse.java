@@ -10,7 +10,7 @@ package com.recommendfood.backend.food.internal.records;
  *
  * <ul>
  *   <li>id: 추천 음식의 고유 식별자</li>
- *   <li>country: 음식의 국가 코드</li>
+ *   <li>cuisineType: 음식의 요리 유형 코드</li>
  *   <li>category: 음식의 카테고리 코드</li>
  *   <li>name: 추천 음식의 이름</li>
  *   <li>shortDescription: 음식에 대한 간단한 설명</li>
@@ -19,7 +19,7 @@ package com.recommendfood.backend.food.internal.records;
  */
 public record FoodRecommendationResponse(
         String id,
-        String country,
+        String cuisineType,
         String category,
         String name,
         String shortDescription,

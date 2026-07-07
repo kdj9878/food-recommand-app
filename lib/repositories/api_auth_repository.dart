@@ -127,7 +127,7 @@ class ApiAuthRepository implements AuthRepository {
     final response =
         await _patchJson('/api/me/profile/recommendation-preferences', {
           ..._memberAccountJson(account),
-          'countryCodes': preferences.countryCodes,
+          'cuisineTypeCodes': preferences.cuisineTypeCodes,
           'categoryCodes': preferences.categoryCodes,
         });
 
@@ -309,7 +309,7 @@ class ApiAuthRepository implements AuthRepository {
     Map<String, Object?> json,
   ) {
     return MemberRecommendationPreferences(
-      countryCodes: _stringListFromJson(json, 'countryCodes'),
+      cuisineTypeCodes: _stringListFromJson(json, 'cuisineTypeCodes'),
       categoryCodes: _stringListFromJson(json, 'categoryCodes'),
     );
   }

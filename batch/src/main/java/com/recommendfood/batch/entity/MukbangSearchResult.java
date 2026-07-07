@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 /**
  * 무한 먹방 검색 결과를 나타내는 엔티티 클래스.
  *
- * <p>{@code MukbangSearchResult}는 특정 카테고리와 음식 이름에 대한 검색 결과를
+ * <p>{@code MukbangSearchResult}는 특정 요리 유형과 음식 이름에 대한 검색 결과를
  * 저장하고 관리하기 위해 사용된다. 주로 데이터 수집 및 처리 시스템에서 활용된다.</p>
  *
  */
@@ -23,7 +23,7 @@ import lombok.NoArgsConstructor;
         name = "mukbang_search_results",
         uniqueConstraints = @UniqueConstraint(
                 name = "uk_mukbang_search_result",
-                columnNames = {"category", "food_name", "query", "video_id"}
+                columnNames = {"cuisine_type", "food_name", "query", "video_id"}
         )
 )
 @Getter
@@ -38,10 +38,10 @@ public class MukbangSearchResult {
     private Long id;
 
     /**
-     * 카테고리.
+     * 요리 유형.
      */
-    @Column(nullable = false, length = 100)
-    private String category;
+    @Column(name = "cuisine_type", nullable = false, length = 100)
+    private String cuisineType;
 
     /**
      * 음식 이름.
@@ -70,17 +70,17 @@ public class MukbangSearchResult {
     /**
      * {@code MukbangSearchResult} 생성자를 정의한다.
      *
-     * <p>이 생성자는 주어진 카테고리, 음식 이름, 검색어, 비디오 ID, 검색 결과 순서를
+     * <p>이 생성자는 주어진 요리 유형, 음식 이름, 검색어, 비디오 ID, 검색 결과 순서를
      * 기반으로 새로운 {@code MukbangSearchResult} 객체를 초기화한다.</p>
      *
-     * @param category     검색 결과의 카테고리
+     * @param cuisineType  검색 결과의 요리 유형
      * @param foodName     검색 결과와 연관된 음식 이름
      * @param query        검색에 사용된 검색어
      * @param videoId      검색 결과에 해당하는 비디오 ID
      * @param resultOrder  검색 결과의 순서
      */
-    private MukbangSearchResult(String category, String foodName, String query, String videoId, int resultOrder) {
-        this.category = category;
+    private MukbangSearchResult(String cuisineType, String foodName, String query, String videoId, int resultOrder) {
+        this.cuisineType = cuisineType;
         this.foodName = foodName;
         this.query = query;
         this.videoId = videoId;
@@ -90,18 +90,18 @@ public class MukbangSearchResult {
     /**
      * 새로운 {@code MukbangSearchResult} 인스턴스를 생성하는 정적 팩토리 메서드.
      *
-     * <p>이 메서드는 주어진 카테고리, 음식 이름, 검색어, 비디오 ID, 검색 결과 순서를 기반으로
+     * <p>이 메서드는 주어진 요리 유형, 음식 이름, 검색어, 비디오 ID, 검색 결과 순서를 기반으로
      * {@code MukbangSearchResult} 객체를 생성한다.</p>
      *
-     * @param category     검색 결과의 카테고리
+     * @param cuisineType  검색 결과의 요리 유형
      * @param foodName     검색 결과와 연관된 음식 이름
      * @param query        검색에 사용된 검색어
      * @param videoId      검색 결과에 해당하는 비디오 ID
      * @param resultOrder  검색 결과의 순서
      * @return 생성된 {@code MukbangSearchResult} 객체
      */
-    public static MukbangSearchResult create(String category, String foodName, String query, String videoId, int resultOrder) {
-        return new MukbangSearchResult(category, foodName, query, videoId, resultOrder);
+    public static MukbangSearchResult create(String cuisineType, String foodName, String query, String videoId, int resultOrder) {
+        return new MukbangSearchResult(cuisineType, foodName, query, videoId, resultOrder);
     }
 
     /**

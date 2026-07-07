@@ -329,7 +329,7 @@ void main() {
 
     expect(find.text('회원가입'), findsNothing);
     expect(find.text('추천 음식 리스트 설정'), findsOneWidget);
-    expect(find.text('추천받을 음식의 나라'), findsOneWidget);
+    expect(find.text('추천받을 음식의 요리 유형'), findsOneWidget);
     expect(find.byIcon(Icons.person_rounded), findsNothing);
 
     await tester.tap(find.widgetWithText(FilledButton, '저장'));
@@ -438,7 +438,7 @@ void main() {
     await tester.tap(find.text('추천 음식 리스트 설정'));
     await tester.pumpAndSettle();
 
-    expect(find.text('추천받을 음식의 나라'), findsOneWidget);
+    expect(find.text('추천받을 음식의 요리 유형'), findsOneWidget);
     expect(find.text('한식'), findsOneWidget);
     expect(find.text('동남아식'), findsOneWidget);
     expect(find.text('추천받을 음식의 카테고리'), findsOneWidget);
@@ -451,7 +451,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('프로필 변경'), findsOneWidget);
-    expect(find.text('추천받을 음식의 나라'), findsNothing);
+    expect(find.text('추천받을 음식의 요리 유형'), findsNothing);
   });
 
   testWidgets('deletes account from settings and returns to signed out state', (
@@ -724,7 +724,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(foodRepository.lastFilter?.countries, ['KR']);
+    expect(foodRepository.lastFilter?.cuisineTypes, ['KR']);
     expect(foodRepository.lastFilter?.categories, ['SOUP']);
   });
 }
@@ -745,7 +745,7 @@ class _CountingFoodRepository implements FoodRepository {
       return FoodItem(
         id: '$number',
         name: '테스트 음식 $number',
-        country: '테스트 국가 $number',
+        cuisineType: '테스트 요리 유형 $number',
         shortDescription: '테스트 설명 $number',
         description: '테스트 상세 설명 $number',
         imageUrl: 'https://example.com/food-$number.jpg',
@@ -771,7 +771,7 @@ class _CountingFoodRepository implements FoodRepository {
 
   @override
   FoodSearchOptions getFoodSearchOptions() {
-    return const FoodSearchOptions(countries: [], categories: [], tags: []);
+    return const FoodSearchOptions(cuisineTypes: [], categories: [], tags: []);
   }
 
   @override
@@ -780,7 +780,7 @@ class _CountingFoodRepository implements FoodRepository {
   @override
   RecommendationPreferences getRecommendationPreferences() {
     return const RecommendationPreferences(
-      countries: [RecommendationOption(code: 'KR', name: '한식')],
+      cuisineTypes: [RecommendationOption(code: 'KR', name: '한식')],
       categories: [RecommendationOption(code: 'SOUP', name: '국물')],
     );
   }
@@ -831,7 +831,7 @@ class _RecommendationOptionsFoodRepository implements FoodRepository {
   @override
   FoodSearchOptions getFoodSearchOptions() {
     return const FoodSearchOptions(
-      countries: [
+      cuisineTypes: [
         RecommendationOption(code: 'KR', name: '한국'),
         RecommendationOption(code: 'CN', name: '중국'),
       ],
@@ -844,7 +844,7 @@ class _RecommendationOptionsFoodRepository implements FoodRepository {
     return FoodItem(
       id: food.id,
       name: food.name,
-      country: food.country,
+      cuisineType: food.cuisineType,
       category: category,
       shortDescription: food.shortDescription,
       description: food.description,
@@ -858,7 +858,7 @@ class _RecommendationOptionsFoodRepository implements FoodRepository {
   @override
   RecommendationPreferences getRecommendationPreferences() {
     return const RecommendationPreferences(
-      countries: [
+      cuisineTypes: [
         RecommendationOption(code: 'KR', name: '한식'),
         RecommendationOption(code: 'JP', name: '일식'),
         RecommendationOption(code: 'CN', name: '중식'),
@@ -926,7 +926,7 @@ class _WholeFoodSearchRepository implements FoodRepository {
   @override
   FoodSearchOptions getFoodSearchOptions() {
     return const FoodSearchOptions(
-      countries: [
+      cuisineTypes: [
         RecommendationOption(code: 'KR', name: '한국'),
         RecommendationOption(code: 'CN', name: '중국'),
       ],
@@ -939,7 +939,7 @@ class _WholeFoodSearchRepository implements FoodRepository {
     return FoodItem(
       id: food.id,
       name: food.name,
-      country: food.country,
+      cuisineType: food.cuisineType,
       category: category,
       shortDescription: food.shortDescription,
       description: food.description,
@@ -952,7 +952,7 @@ class _WholeFoodSearchRepository implements FoodRepository {
 
   @override
   RecommendationPreferences getRecommendationPreferences() {
-    return const RecommendationPreferences(countries: [], categories: []);
+    return const RecommendationPreferences(cuisineTypes: [], categories: []);
   }
 
   @override
@@ -1012,7 +1012,7 @@ class _CapturingAuthRepository implements AuthRepository {
   @override
   Future<MemberRecommendationPreferences> getRecommendationPreferences() async {
     return const MemberRecommendationPreferences(
-      countryCodes: ['KR'],
+      cuisineTypeCodes: ['KR'],
       categoryCodes: ['SOUP'],
     );
   }

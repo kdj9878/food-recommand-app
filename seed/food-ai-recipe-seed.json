@@ -1,6 +1,6 @@
 [
   {
-    "country": "KR",
+    "cuisineType": "KR",
     "category": "SOUP",
     "name": "김치찌개",
     "aiRecipe": {
@@ -36,7 +36,7 @@
     }
   },
   {
-    "country": "KR",
+    "cuisineType": "KR",
     "category": "SOUP",
     "name": "된장찌개",
     "aiRecipe": {
@@ -72,7 +72,7 @@
     }
   },
   {
-    "country": "KR",
+    "cuisineType": "KR",
     "category": "RICE",
     "name": "비빔밥",
     "aiRecipe": {
@@ -108,7 +108,7 @@
     }
   },
   {
-    "country": "KR",
+    "cuisineType": "KR",
     "category": "MEAT",
     "name": "불고기",
     "aiRecipe": {
@@ -144,7 +144,7 @@
     }
   },
   {
-    "country": "KR",
+    "cuisineType": "KR",
     "category": "MEAT",
     "name": "제육볶음",
     "aiRecipe": {
@@ -180,7 +180,7 @@
     }
   },
   {
-    "country": "KR",
+    "cuisineType": "KR",
     "category": "MEAT",
     "name": "삼겹살",
     "aiRecipe": {
@@ -220,7 +220,7 @@
     }
   },
   {
-    "country": "KR",
+    "cuisineType": "KR",
     "category": "RICE",
     "name": "김밥",
     "aiRecipe": {
@@ -265,7 +265,7 @@
     }
   },
   {
-    "country": "KR",
+    "cuisineType": "KR",
     "category": "SNACK",
     "name": "떡볶이",
     "aiRecipe": {
@@ -310,7 +310,7 @@
     }
   },
   {
-    "country": "KR",
+    "cuisineType": "KR",
     "category": "SNACK",
     "name": "순대",
     "aiRecipe": {
@@ -351,7 +351,7 @@
     }
   },
   {
-    "country": "KR",
+    "cuisineType": "KR",
     "category": "SNACK",
     "name": "호떡",
     "aiRecipe": {
@@ -396,7 +396,7 @@
     }
   },
   {
-    "country": "JP",
+    "cuisineType": "JP",
     "category": "SEAFOOD",
     "name": "초밥",
     "aiRecipe": {
@@ -441,7 +441,7 @@
     }
   },
   {
-    "country": "JP",
+    "cuisineType": "JP",
     "category": "SEAFOOD",
     "name": "사시미",
     "aiRecipe": {
@@ -482,7 +482,7 @@
     }
   },
   {
-    "country": "JP",
+    "cuisineType": "JP",
     "category": "NOODLES",
     "name": "라멘",
     "aiRecipe": {
@@ -527,7 +527,7 @@
     }
   },
   {
-    "country": "JP",
+    "cuisineType": "JP",
     "category": "NOODLES",
     "name": "우동",
     "aiRecipe": {
@@ -572,7 +572,7 @@
     }
   },
   {
-    "country": "JP",
+    "cuisineType": "JP",
     "category": "NOODLES",
     "name": "소바",
     "aiRecipe": {
@@ -617,7 +617,7 @@
     }
   },
   {
-    "country": "JP",
+    "cuisineType": "JP",
     "category": "RICE",
     "name": "가츠동",
     "aiRecipe": {
@@ -662,7 +662,7 @@
     }
   },
   {
-    "country": "JP",
+    "cuisineType": "JP",
     "category": "TEPPAN",
     "name": "오코노미야키",
     "aiRecipe": {
@@ -707,7 +707,7 @@
     }
   },
   {
-    "country": "JP",
+    "cuisineType": "JP",
     "category": "NOODLES",
     "name": "야키소바",
     "aiRecipe": {
@@ -748,7 +748,7 @@
     }
   },
   {
-    "country": "JP",
+    "cuisineType": "JP",
     "category": "RICE",
     "name": "텐동",
     "aiRecipe": {
@@ -793,7 +793,7 @@
     }
   },
   {
-    "country": "JP",
+    "cuisineType": "JP",
     "category": "RICE",
     "name": "규동",
     "aiRecipe": {
@@ -838,7 +838,7 @@
     }
   },
   {
-    "country": "CN",
+    "cuisineType": "CN",
     "category": "NOODLES",
     "name": "짜장면",
     "aiRecipe": {
@@ -883,7 +883,7 @@
     }
   },
   {
-    "country": "CN",
+    "cuisineType": "CN",
     "category": "NOODLES",
     "name": "짬뽕",
     "aiRecipe": {
@@ -928,7 +928,7 @@
     }
   },
   {
-    "country": "CN",
+    "cuisineType": "CN",
     "category": "MEAT",
     "name": "탕수육",
     "aiRecipe": {
@@ -973,7 +973,7 @@
     }
   },
   {
-    "country": "CN",
+    "cuisineType": "CN",
     "category": "SOUP",
     "name": "마라탕",
     "aiRecipe": {
@@ -1018,7 +1018,7 @@
     }
   },
   {
-    "country": "CN",
+    "cuisineType": "CN",
     "category": "SOUP",
     "name": "마라샹궈",
     "aiRecipe": {
@@ -1063,7 +1063,7 @@
     }
   },
   {
-    "country": "CN",
+    "cuisineType": "CN",
     "category": "MEAT",
     "name": "양꼬치",
     "aiRecipe": {
@@ -1108,7 +1108,7 @@
     }
   },
   {
-    "country": "CN",
+    "cuisineType": "CN",
     "category": "SOUP",
     "name": "훠궈",
     "aiRecipe": {
@@ -1153,7 +1153,7 @@
     }
   },
   {
-    "country": "CN",
+    "cuisineType": "CN",
     "category": "RICE",
     "name": "중국식 볶음밥",
     "aiRecipe": {
@@ -1198,7 +1198,7 @@
     }
   },
   {
-    "country": "CN",
+    "cuisineType": "CN",
     "category": "APPETIZER",
     "name": "양장피",
     "aiRecipe": {
@@ -1243,7 +1243,7 @@
     }
   },
   {
-    "country": "CN",
+    "cuisineType": "CN",
     "category": "MEAT",
     "name": "깐풍기",
     "aiRecipe": {
@@ -1288,7 +1288,7 @@
     }
   },
   {
-    "country": "WEST",
+    "cuisineType": "WEST",
     "category": "NOODLES",
     "name": "토마토 파스타",
     "aiRecipe": {
@@ -1333,7 +1333,7 @@
     }
   },
   {
-    "country": "WEST",
+    "cuisineType": "WEST",
     "category": "NOODLES",
     "name": "크림 파스타",
     "aiRecipe": {
@@ -1378,7 +1378,7 @@
     }
   },
   {
-    "country": "WEST",
+    "cuisineType": "WEST",
     "category": "NOODLES",
     "name": "알리오 올리오",
     "aiRecipe": {
@@ -1423,7 +1423,7 @@
     }
   },
   {
-    "country": "WEST",
+    "cuisineType": "WEST",
     "category": "MEAT",
     "name": "스테이크",
     "aiRecipe": {
@@ -1468,7 +1468,7 @@
     }
   },
   {
-    "country": "WEST",
+    "cuisineType": "WEST",
     "category": "MEAT",
     "name": "햄버거",
     "aiRecipe": {
@@ -1513,7 +1513,7 @@
     }
   },
   {
-    "country": "WEST",
+    "cuisineType": "WEST",
     "category": "OVEN_DISH",
     "name": "피자",
     "aiRecipe": {
@@ -1558,7 +1558,7 @@
     }
   },
   {
-    "country": "WEST",
+    "cuisineType": "WEST",
     "category": "RICE",
     "name": "리조또",
     "aiRecipe": {
@@ -1603,7 +1603,7 @@
     }
   },
   {
-    "country": "WEST",
+    "cuisineType": "WEST",
     "category": "SALAD",
     "name": "그린 샐러드",
     "aiRecipe": {
@@ -1648,7 +1648,7 @@
     }
   },
   {
-    "country": "WEST",
+    "cuisineType": "WEST",
     "category": "SOUP",
     "name": "양송이 수프",
     "aiRecipe": {
@@ -1693,7 +1693,7 @@
     }
   },
   {
-    "country": "WEST",
+    "cuisineType": "WEST",
     "category": "SALAD",
     "name": "치킨 샐러드",
     "aiRecipe": {
@@ -1738,7 +1738,7 @@
     }
   },
   {
-    "country": "SEA",
+    "cuisineType": "SEA",
     "category": "NOODLES",
     "name": "쌀국수",
     "aiRecipe": {
@@ -1783,7 +1783,7 @@
     }
   },
   {
-    "country": "SEA",
+    "cuisineType": "SEA",
     "category": "NOODLES",
     "name": "분짜",
     "aiRecipe": {
@@ -1828,7 +1828,7 @@
     }
   },
   {
-    "country": "SEA",
+    "cuisineType": "SEA",
     "category": "NOODLES",
     "name": "반미",
     "aiRecipe": {
@@ -1873,7 +1873,7 @@
     }
   },
   {
-    "country": "SEA",
+    "cuisineType": "SEA",
     "category": "SALAD",
     "name": "월남쌈",
     "aiRecipe": {
@@ -1918,7 +1918,7 @@
     }
   },
   {
-    "country": "SEA",
+    "cuisineType": "SEA",
     "category": "SOUP",
     "name": "팟타이",
     "aiRecipe": {
@@ -1963,7 +1963,7 @@
     }
   },
   {
-    "country": "SEA",
+    "cuisineType": "SEA",
     "category": "RICE",
     "name": "카오팟",
     "aiRecipe": {
@@ -2008,7 +2008,7 @@
     }
   },
   {
-    "country": "SEA",
+    "cuisineType": "SEA",
     "category": "SOUP",
     "name": "그린커리",
     "aiRecipe": {
@@ -2053,7 +2053,7 @@
     }
   },
   {
-    "country": "SEA",
+    "cuisineType": "SEA",
     "category": "SOUP",
     "name": "레드커리",
     "aiRecipe": {
@@ -2098,7 +2098,7 @@
     }
   },
   {
-    "country": "MX",
+    "cuisineType": "MX",
     "category": "MEAT",
     "name": "타코",
     "aiRecipe": {
@@ -2143,7 +2143,7 @@
     }
   },
   {
-    "country": "MX",
+    "cuisineType": "MX",
     "category": "MEAT",
     "name": "부리토",
     "aiRecipe": {
@@ -2188,7 +2188,7 @@
     }
   },
   {
-    "country": "MX",
+    "cuisineType": "MX",
     "category": "MEAT",
     "name": "퀘사디아",
     "aiRecipe": {
@@ -2233,7 +2233,7 @@
     }
   },
   {
-    "country": "MX",
+    "cuisineType": "MX",
     "category": "MEAT",
     "name": "나초",
     "aiRecipe": {
@@ -2278,7 +2278,7 @@
     }
   },
   {
-    "country": "MX",
+    "cuisineType": "MX",
     "category": "MEAT",
     "name": "엔칠라다",
     "aiRecipe": {
@@ -2323,7 +2323,7 @@
     }
   },
   {
-    "country": "MX",
+    "cuisineType": "MX",
     "category": "MEAT",
     "name": "치미창가",
     "aiRecipe": {
@@ -2368,7 +2368,7 @@
     }
   },
   {
-    "country": "MX",
+    "cuisineType": "MX",
     "category": "MEAT",
     "name": "파히타",
     "aiRecipe": {
@@ -2413,7 +2413,7 @@
     }
   },
   {
-    "country": "MX",
+    "cuisineType": "MX",
     "category": "MEAT",
     "name": "타말레",
     "aiRecipe": {
@@ -2458,7 +2458,7 @@
     }
   },
   {
-    "country": "MX",
+    "cuisineType": "MX",
     "category": "MEAT",
     "name": "코치니타 피빌",
     "aiRecipe": {
@@ -2503,7 +2503,7 @@
     }
   },
   {
-    "country": "MX",
+    "cuisineType": "MX",
     "category": "SEAFOOD",
     "name": "세비체",
     "aiRecipe": {

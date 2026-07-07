@@ -6,12 +6,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.recommendfood.backend.food.internal.domain.FoodCategoryOption;
-import com.recommendfood.backend.food.internal.domain.FoodCountryOption;
+import com.recommendfood.backend.food.internal.domain.FoodCuisineTypeOption;
 import com.recommendfood.backend.food.internal.domain.FoodOption;
 import com.recommendfood.backend.food.internal.domain.FoodTagOption;
 import com.recommendfood.backend.food.internal.records.FoodOptionResponse;
 import com.recommendfood.backend.food.internal.repository.FoodCategoryOptionRepository;
-import com.recommendfood.backend.food.internal.repository.FoodCountryOptionRepository;
+import com.recommendfood.backend.food.internal.repository.FoodCuisineTypeOptionRepository;
 import com.recommendfood.backend.food.internal.repository.FoodTagOptionRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -22,35 +22,35 @@ import static com.recommendfood.common.constants.CommonConstants.BLANK;
  * 음식 옵션 데이터를 처리하는 서비스 클래스.
  *
  * <p>
- * 이 클래스는 특정 코드에 해당하는 국가 및 카테고리 옵션 이름을 검색하거나,
- * 모든 국가 및 카테고리 옵션 이름 목록을 반환하는 기능을 제공한다.
+ * 이 클래스는 특정 코드에 해당하는 요리 유형 및 카테고리 옵션 이름을 검색하거나,
+ * 모든 요리 유형 및 카테고리 옵션 이름 목록을 반환하는 기능을 제공한다.
  * </p>
  */
 @Service
 @RequiredArgsConstructor
 public class FoodOptionService {
 
-    private final FoodCountryOptionRepository countryOptionRepository;
+    private final FoodCuisineTypeOptionRepository cuisineTypeOptionRepository;
     private final FoodCategoryOptionRepository categoryOptionRepository;
     private final FoodTagOptionRepository tagOptionRepository;
 
     /**
-     * 주어진 코드에 해당하는 국가 옵션 이름을 반환하는 메서드.
+     * 주어진 코드에 해당하는 요리 유형 옵션 이름을 반환하는 메서드.
      *
      * <p>
-     * 이 메서드는 {@code FoodCountryOption} 엔티티를 기반으로 특정 국가 옵션 이름을 검색한다.
+     * 이 메서드는 {@code FoodCuisineTypeOption} 엔티티를 기반으로 특정 요리 유형 옵션 이름을 검색한다.
      * 코드에 해당하는 옵션 이름이 존재하지 않으면 빈 문자열({@code BLANK})을 반환한다.
      * </p>
      *
-     * @param code 국가 옵션을 식별하기 위한 고유 코드.
+     * @param code 요리 유형 옵션을 식별하기 위한 고유 코드.
      *             유효한 코드여야 하며, null 또는 빈 문자열일 경우 처리되지 않는다.
-     * @return 해당 코드에 매핑된 국가 옵션 이름.
+     * @return 해당 코드에 매핑된 요리 유형 옵션 이름.
      *         코드가 유효하지 않거나 존재하지 않는 경우 빈 문자열({@code BLANK})을 반환한다.
      */
     @Transactional(readOnly = true)
-    public String countryName(String code) {
-        return countryOptionRepository.findById(code)
-                .map(FoodCountryOption::getOptionName)
+    public String cuisineTypeName(String code) {
+        return cuisineTypeOptionRepository.findById(code)
+                .map(FoodCuisineTypeOption::getOptionName)
                 .orElse(BLANK);
     }
 
@@ -95,10 +95,10 @@ public class FoodOptionService {
     }
 
     /**
-     * 모든 국가 옵션 데이터를 조회하여 응답 객체 목록으로 반환하는 메서드.
+     * 모든 요리 유형 옵션 데이터를 조회하여 응답 객체 목록으로 반환하는 메서드.
      *
      * <p>
-     * 이 메서드는 {@code FoodCountryOption} 엔티티를 조회한 후, 각 엔티티를 응답 형식인
+     * 이 메서드는 {@code FoodCuisineTypeOption} 엔티티를 조회한 후, 각 엔티티를 응답 형식인
      * {@code FoodOptionResponse}로 변환하여 정렬된 목록으로 반환한다.
      * 조회는 옵션 코드({@code optionCd}) 기준으로 오름차순 정렬된다.
      * </p>
@@ -107,8 +107,8 @@ public class FoodOptionService {
      *         조회 결과가 없을 경우 빈 리스트를 반환한다.
      */
     @Transactional(readOnly = true)
-    public List<FoodOptionResponse> countries() {
-        return countryOptionRepository.findAllByOrderByOptionCdAsc().stream()
+    public List<FoodOptionResponse> cuisineTypes() {
+        return cuisineTypeOptionRepository.findAllByOrderByOptionCdAsc().stream()
                 .map(this::toResponse)
                 .toList();
     }

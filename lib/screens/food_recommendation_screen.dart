@@ -98,7 +98,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     return Future.value(
       widget.foodRepository.getRecommendedFoods(
         filter: RecommendationFilter(
-          countries: preferences.countryCodes,
+          cuisineTypes: preferences.cuisineTypeCodes,
           categories: preferences.categoryCodes,
         ),
       ),

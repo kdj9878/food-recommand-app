@@ -18,10 +18,10 @@ public class FoodResponseMapper {
      * 주어진 FoodSummary 객체를 FoodResponse 객체로 변환한다.
      *
      * @param food 변환할 FoodSummary 객체.
-     *             이 객체는 음식 ID, 이름, 국가, 카테고리, 짧은 설명, 상세 설명,
+     *             이 객체는 음식 ID, 이름, 요리 유형, 카테고리, 짧은 설명, 상세 설명,
      *             이미지 URL, 태그 리스트, 먹방 비디오 리스트, AI 레시피 정보를 포함한다.
      * @return 변환된 FoodResponse 객체.
-     *         음식 ID, 이름, 국가, 카테고리, 짧은 설명, 상세 설명, 이미지 URL,
+     *         음식 ID, 이름, 요리 유형, 카테고리, 짧은 설명, 상세 설명, 이미지 URL,
      *         태그 리스트, 먹방 비디오 응답 리스트, AI 레시피 응답 정보가 포함되며,
      *         입력으로 null이 전달된 경우 null을 반환할 수 있다.
      */
@@ -29,7 +29,7 @@ public class FoodResponseMapper {
         return new FoodResponse(
                 food.id(),
                 food.name(),
-                food.country(),
+                food.cuisineType(),
                 food.category(),
                 food.shortDescription(),
                 food.description(),

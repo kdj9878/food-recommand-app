@@ -46,21 +46,21 @@ class FoodController {
      * 음식 추천과 관련된 선택 옵션 목록을 반환하는 메서드.
      *
      * <p>
-     * 국가 옵션, 음식 카테고리 옵션의 두 가지 데이터를 포함한다.
+     * 요리 유형 옵션, 음식 카테고리 옵션의 두 가지 데이터를 포함한다.
      * 각각의 옵션 목록은 정렬된 {@code FoodOptionResponse} 객체로 구성된다.
      * </p>
      *
      * @return {@code FoodRecommendationOptionsResponse} 객체.
      *         포함된 데이터:
      *         <ul>
-     *             <li>국가 옵션 목록 ({@code countries})</li>
+     *             <li>요리 유형 옵션 목록 ({@code cuisineTypes})</li>
      *             <li>음식 카테고리 옵션 목록 ({@code categories})</li>
      *         </ul>
      */
     @GetMapping("/recommendation-options")
     FoodRecommendationOptionsResponse recommendationOptions() {
         return new FoodRecommendationOptionsResponse(
-                foodOptionService.countries(),
+                foodOptionService.cuisineTypes(),
                 foodOptionService.categories()
         );
     }
@@ -69,14 +69,14 @@ class FoodController {
      * 음식 검색과 관련된 선택 옵션 목록을 반환하는 메서드.
      *
      * <p>
-     * 국가 옵션, 음식 카테고리 옵션, 태그 옵션의 데이터를 포함한다. 각각의 옵션 목록은 정렬된
+     * 요리 유형 옵션, 음식 카테고리 옵션, 태그 옵션의 데이터를 포함한다. 각각의 옵션 목록은 정렬된
      * {@code FoodOptionResponse} 객체로 구성되며, 클라이언트는 이를 활용하여 검색 필터를 설정할 수 있다.
      * </p>
      *
      * @return {@code FoodSearchOptionsResponse} 객체.
      *         포함된 데이터:
      *         <ul>
-     *             <li>국가 옵션 목록 ({@code countries})</li>
+     *             <li>요리 유형 옵션 목록 ({@code cuisineTypes})</li>
      *             <li>음식 카테고리 옵션 목록 ({@code categories})</li>
      *             <li>태그 옵션 목록 ({@code tags})</li>
      *         </ul>
@@ -84,7 +84,7 @@ class FoodController {
     @GetMapping("/search-options")
     FoodSearchOptionsResponse searchOptions() {
         return new FoodSearchOptionsResponse(
-                foodOptionService.countries(),
+                foodOptionService.cuisineTypes(),
                 foodOptionService.categories(),
                 foodOptionService.tags()
         );
@@ -113,13 +113,13 @@ class FoodController {
      * <p>다음 조건들을 바탕으로 검색이 이루어진다:</p>
      * <ul>
      *   <li>검색 키워드: 음식 이름에 키워드가 포함되는 경우.</li>
-     *   <li>국가 코드: 특정 국가의 음식만 필터링.</li>
+     *   <li>요리 유형 코드: 특정 요리 유형의 음식만 필터링.</li>
      *   <li>카테고리 코드: 특정 카테고리의 음식만 필터링.</li>
      *   <li>태그 코드: 특정 태그를 포함한 음식만 필터링.</li>
      * </ul>
      *
      * @param query 검색 키워드. 기본값은 빈 문자열이며, 키워드가 포함된 음식을 검색.
-     * @param countryCodes 필터링할 국가 코드 목록. 선택값이며, 해당 국가의 음식만 검색.
+     * @param cuisineTypeCodes 필터링할 요리 유형 코드 목록. 선택값이며, 해당 요리 유형의 음식만 검색.
      * @param categoryCodes 필터링할 카테고리 코드 목록. 선택값이며, 해당 카테고리의 음식만 검색.
      * @param tagCodes 필터링할 태그 코드 목록. 선택값이며, 태그를 모두 포함하는 음식만 검색.
      * @return 검색 조건에 부합하는 음식 추천 목록. 각 항목은 {@code FoodRecommendationResponse} 객체로 반환.
@@ -127,11 +127,11 @@ class FoodController {
     @GetMapping("/search")
     List<FoodRecommendationResponse> search(
             @RequestParam(defaultValue = "") String query,
-            @RequestParam(required = false) Set<String> countryCodes,
+            @RequestParam(required = false) Set<String> cuisineTypeCodes,
             @RequestParam(required = false) Set<String> categoryCodes,
             @RequestParam(required = false) Set<String> tagCodes
     ) {
-        return foodService.searchFoods(query, countryCodes, categoryCodes, tagCodes).stream()
+        return foodService.searchFoods(query, cuisineTypeCodes, categoryCodes, tagCodes).stream()
                 .map(foodRecommendationResponseMapper::toResponse)
                 .toList();
     }
@@ -147,10 +147,10 @@ class FoodController {
     @GetMapping("/recommendations")
     List<FoodRecommendationResponse> recommendations(
             @RequestParam(defaultValue = "10") @Min(1) @Max(10) int limit,
-            @RequestParam(required = false) Set<String> countryCodes,
+            @RequestParam(required = false) Set<String> cuisineTypeCodes,
             @RequestParam(required = false) Set<String> categoryCodes
     ) {
-        return foodService.getRecommendedFoods(limit, countryCodes, categoryCodes).stream()
+        return foodService.getRecommendedFoods(limit, cuisineTypeCodes, categoryCodes).stream()
                 .map(foodRecommendationResponseMapper::toResponse)
                 .toList();
     }

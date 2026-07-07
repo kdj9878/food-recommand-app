@@ -49,7 +49,7 @@ public class FoodService implements FoodCatalog {
     /**
      * 요청된 조건에 따라 랜덤한 음식 추천 목록을 반환하는 메서드.
      * <p>
-     * 이 메서드는 특정 국가 코드 또는 카테고리 코드 조건에 맞는 음식을 랜덤하게 검색하여 추천한다.
+     * 이 메서드는 특정 요리 유형 코드 또는 카테고리 코드 조건에 맞는 음식을 랜덤하게 검색하여 추천한다.
      * 조건이 없을 경우 기본적으로 {@code getRecommendedFoods(int limit)}를 호출하여
      * 요청된 개수만큼의 추천 음식 목록을 반환한다.
      * 반환된 음식 정보는 카테고리, 이름, 간단한 설명 등의 정보를 포함한다.
@@ -57,9 +57,9 @@ public class FoodService implements FoodCatalog {
      *
      * @param limit 반환할 추천 음식의 최대 개수. 최소값은 1이며, 이 값이 0 이하인 경우 처리되지 않는다.
      *              최대값은 호출자 측에서 제약을 설정할 수 있다.
-     * @param countryCodes 추천 음식의 국가를 지정하는 {@code String} 타입의 코드 집합.
+     * @param cuisineTypeCodes 추천 음식의 요리 유형을 지정하는 {@code String} 타입의 코드 집합.
      *                     예: "KR", "US", "JP".
-     *                     null 또는 빈 값일 경우 국가 조건 없이 검색한다.
+     *                     null 또는 빈 값일 경우 요리 유형 조건 없이 검색한다.
      * @param categoryCodes 추천 음식의 카테고리를 지정하는 {@code String} 타입의 코드 집합.
      *                      예: "BBQ", "SEAFOOD".
      *                      null 또는 빈 값일 경우 카테고리 조건 없이 검색한다.
@@ -70,21 +70,21 @@ public class FoodService implements FoodCatalog {
     @Transactional(readOnly = true)
     public List<FoodRecommendationSummary> getRecommendedFoods(
             int limit,
-            Set<String> countryCodes,
+            Set<String> cuisineTypeCodes,
             Set<String> categoryCodes
     ) {
         PageRequest pageRequest = PageRequest.of(0, limit);
-        boolean hasCountryCondition = countryCodes != null && !countryCodes.isEmpty();
+        boolean hasCuisineTypeCondition = cuisineTypeCodes != null && !cuisineTypeCodes.isEmpty();
         boolean hasCategoryCondition = categoryCodes != null && !categoryCodes.isEmpty();
 
-        if (hasCountryCondition && hasCategoryCondition) {
-            return foodRepository.findRandomFoodsByCountryInAndCategoryIn(countryCodes, categoryCodes, pageRequest)
+        if (hasCuisineTypeCondition && hasCategoryCondition) {
+            return foodRepository.findRandomFoodsByCuisineTypeInAndCategoryIn(cuisineTypeCodes, categoryCodes, pageRequest)
                     .stream()
                     .map(foodSummaryMapper::toRecommendationSummary)
                     .toList();
         }
-        if (hasCountryCondition) {
-            return foodRepository.findRandomFoodsByCountryIn(countryCodes, pageRequest).stream()
+        if (hasCuisineTypeCondition) {
+            return foodRepository.findRandomFoodsByCuisineTypeIn(cuisineTypeCodes, pageRequest).stream()
                     .map(foodSummaryMapper::toRecommendationSummary)
                     .toList();
         }
@@ -117,12 +117,12 @@ public class FoodService implements FoodCatalog {
     /**
      * 주어진 검색 조건에 따라 음식 목록을 조회하고 요약 정보를 반환하는 메서드.
      *
-     * <p>이 메서드는 음식 이름, 국가 코드, 카테고리 코드, 태그 조건에 따라 음식을 필터링하며,
+     * <p>이 메서드는 음식 이름, 요리 유형 코드, 카테고리 코드, 태그 조건에 따라 음식을 필터링하며,
      * 조건을 모두 충족하는 음식의 요약 정보를 최대 20개까지 반환한다. 조건이 주어지지 않을 경우
      * 기본적으로 모든 음식 목록을 반환한다.</p>
      *
      * @param query 음식 이름으로 검색할 문자열. null이거나 공백일 경우 이름 조건을 무시한다.
-     * @param countryCodes 음식을 필터링할 국가 코드의 집합. null이거나 비어 있는 경우 국가 조건을 무시한다.
+     * @param cuisineTypeCodes 음식을 필터링할 요리 유형 코드의 집합. null이거나 비어 있는 경우 요리 유형 조건을 무시한다.
      * @param categoryCodes 음식을 필터링할 카테고리 코드의 집합. null이거나 비어 있는 경우 카테고리 조건을 무시한다.
      * @param tagCodes 음식을 필터링할 태그 코드의 집합. null이거나 비어 있는 경우 태그 조건을 무시한다.
      * @return 조건에 일치하는 음식의 {@code FoodRecommendationSummary} 객체 리스트.
@@ -131,25 +131,25 @@ public class FoodService implements FoodCatalog {
     @Transactional(readOnly = true)
     public List<FoodRecommendationSummary> searchFoods(
             String query,
-            Set<String> countryCodes,
+            Set<String> cuisineTypeCodes,
             Set<String> categoryCodes,
             Set<String> tagCodes
     ) {
         String keyword = normalizeSearchCondition(query);
-        List<String> normalizedCountryCodes = normalizeCodes(countryCodes);
+        List<String> normalizedCuisineTypeCodes = normalizeCodes(cuisineTypeCodes);
         List<String> normalizedCategoryCodes = normalizeCodes(categoryCodes);
         List<String> normalizedTagCodes = normalizeCodes(tagCodes);
-        int countryCount = normalizedCountryCodes.size();
+        int cuisineTypeCount = normalizedCuisineTypeCodes.size();
         int categoryCount = normalizedCategoryCodes.size();
         int tagCount = normalizedTagCodes.size();
-        List<String> queryCountryCodes = countryCount == 0 ? List.of("__NO_COUNTRY_FILTER__") : normalizedCountryCodes;
+        List<String> queryCuisineTypeCodes = cuisineTypeCount == 0 ? List.of("__NO_CUISINE_TYPE_FILTER__") : normalizedCuisineTypeCodes;
         List<String> queryCategoryCodes = categoryCount == 0 ? List.of("__NO_CATEGORY_FILTER__") : normalizedCategoryCodes;
         List<String> queryTagCodes = tagCount == 0 ? List.of("__NO_TAG_FILTER__") : normalizedTagCodes;
 
         return foodRepository.searchFoods(
                         keyword,
-                        queryCountryCodes,
-                        countryCount,
+                        queryCuisineTypeCodes,
+                        cuisineTypeCount,
                         queryCategoryCodes,
                         categoryCount,
                         queryTagCodes,

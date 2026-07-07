@@ -44,7 +44,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
 
   FoodSearchOptions? _options;
   UserProfile? _userProfile;
-  Set<String> _selectedCountryCodes = const {};
+  Set<String> _selectedCuisineTypeCodes = const {};
   Set<String> _selectedCategoryCodes = const {};
   Set<String> _selectedTagCodes = const {};
   List<FoodItem> _foods = const [];
@@ -155,7 +155,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
         widget.foodRepository.searchFoods(
           FoodSearchFilter(
             query: _searchController.text,
-            countryCodes: _selectedCountryCodes.toList(),
+            cuisineTypeCodes: _selectedCuisineTypeCodes.toList(),
             categoryCodes: _selectedCategoryCodes.toList(),
             tagCodes: _selectedTagCodes.toList(),
           ),
@@ -175,9 +175,9 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     }
   }
 
-  void _toggleCountry(String code) {
+  void _toggleCuisineType(String code) {
     setState(() {
-      _selectedCountryCodes = _toggleCode(_selectedCountryCodes, code);
+      _selectedCuisineTypeCodes = _toggleCode(_selectedCuisineTypeCodes, code);
     });
     unawaited(_searchFoods());
   }
@@ -225,7 +225,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
 
   bool get _hasSearchCondition =>
       _searchController.text.trim().isNotEmpty ||
-      _selectedCountryCodes.isNotEmpty ||
+      _selectedCuisineTypeCodes.isNotEmpty ||
       _selectedCategoryCodes.isNotEmpty ||
       _selectedTagCodes.isNotEmpty;
 
@@ -254,10 +254,10 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
             else if (options != null) ...[
               _FilterSection(
                 options: options,
-                selectedCountryCodes: _selectedCountryCodes,
+                selectedCuisineTypeCodes: _selectedCuisineTypeCodes,
                 selectedCategoryCodes: _selectedCategoryCodes,
                 selectedTagCodes: _selectedTagCodes,
-                onCountrySelected: _toggleCountry,
+                onCuisineTypeSelected: _toggleCuisineType,
                 onCategorySelected: _toggleCategory,
                 onTagSelected: _toggleTag,
               ),
@@ -339,27 +339,27 @@ class _SearchTopBar extends StatelessWidget {
 class _FilterSection extends StatelessWidget {
   const _FilterSection({
     required this.options,
-    required this.selectedCountryCodes,
+    required this.selectedCuisineTypeCodes,
     required this.selectedCategoryCodes,
     required this.selectedTagCodes,
-    required this.onCountrySelected,
+    required this.onCuisineTypeSelected,
     required this.onCategorySelected,
     required this.onTagSelected,
   });
 
   final FoodSearchOptions options;
-  final Set<String> selectedCountryCodes;
+  final Set<String> selectedCuisineTypeCodes;
   final Set<String> selectedCategoryCodes;
   final Set<String> selectedTagCodes;
-  final ValueChanged<String> onCountrySelected;
+  final ValueChanged<String> onCuisineTypeSelected;
   final ValueChanged<String> onCategorySelected;
   final ValueChanged<String> onTagSelected;
 
   @override
   Widget build(BuildContext context) {
-    final selectedCountries = _selectedOptions(
-      options.countries,
-      selectedCountryCodes,
+    final selectedCuisineTypes = _selectedOptions(
+      options.cuisineTypes,
+      selectedCuisineTypeCodes,
     );
     final selectedCategories = _selectedOptions(
       options.categories,
@@ -374,16 +374,16 @@ class _FilterSection extends StatelessWidget {
       children: [
         SearchOptionDropdown(
           label: '요리 유형',
-          options: options.countries,
-          selectedCodes: selectedCountryCodes,
+          options: options.cuisineTypes,
+          selectedCodes: selectedCuisineTypeCodes,
           closeOnSelect: false,
-          onSelected: onCountrySelected,
+          onSelected: onCuisineTypeSelected,
         ),
-        if (selectedCountries.isNotEmpty) ...[
+        if (selectedCuisineTypes.isNotEmpty) ...[
           const SizedBox(height: 8),
           SearchOptionChips(
-            options: selectedCountries,
-            onDeleted: onCountrySelected,
+            options: selectedCuisineTypes,
+            onDeleted: onCuisineTypeSelected,
           ),
         ],
         const SizedBox(height: 12),
@@ -532,9 +532,9 @@ class _FoodResultCard extends StatelessWidget {
 
   String get _subtitle {
     if (food.category.isEmpty) {
-      return food.country;
+      return food.cuisineType;
     }
-    return '${food.country} · ${food.category}';
+    return '${food.cuisineType} · ${food.category}';
   }
 }
 

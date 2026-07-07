@@ -1,6 +1,6 @@
 [
   {
-    "country": "KR",
+    "cuisineType": "KR",
     "foods": [
       {
         "name": "김치찌개",
@@ -143,7 +143,7 @@
     ]
   },
   {
-    "country": "JP",
+    "cuisineType": "JP",
     "foods": [
       {
         "name": "초밥",
@@ -288,7 +288,7 @@
     ]
   },
   {
-    "country": "CN",
+    "cuisineType": "CN",
     "foods": [
       {
         "name": "짜장면",
@@ -433,7 +433,7 @@
     ]
   },
   {
-    "country": "WEST",
+    "cuisineType": "WEST",
     "foods": [
       {
         "name": "토마토 파스타",
@@ -579,7 +579,7 @@
     ]
   },
   {
-    "country": "SEA",
+    "cuisineType": "SEA",
     "foods": [
       {
         "name": "쌀국수",
@@ -695,7 +695,7 @@
     ]
   },
   {
-    "country": "MX",
+    "cuisineType": "MX",
     "foods": [
       {
         "name": "타코",

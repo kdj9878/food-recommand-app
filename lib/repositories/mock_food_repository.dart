@@ -37,9 +37,9 @@ class MockFoodRepository implements FoodRepository {
         )
         .where(
           (food) =>
-              filter.countryCodes.isEmpty ||
-              filter.countryCodes.any(
-                (code) => food.country == _optionName(code),
+              filter.cuisineTypeCodes.isEmpty ||
+              filter.cuisineTypeCodes.any(
+                (code) => food.cuisineType == _optionName(code),
               ),
         )
         .where(
@@ -67,7 +67,7 @@ class MockFoodRepository implements FoodRepository {
   @override
   FoodSearchOptions getFoodSearchOptions() {
     return const FoodSearchOptions(
-      countries: [
+      cuisineTypes: [
         RecommendationOption(code: 'KR', name: '한국'),
         RecommendationOption(code: 'CN', name: '중국'),
       ],
@@ -80,7 +80,7 @@ class MockFoodRepository implements FoodRepository {
     return FoodItem(
       id: food.id,
       name: food.name,
-      country: food.country,
+      cuisineType: food.cuisineType,
       category: food.tags.contains('국물') ? '국물' : '',
       shortDescription: food.shortDescription,
       description: food.description,

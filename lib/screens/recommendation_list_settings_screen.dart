@@ -33,7 +33,7 @@ class RecommendationListSettingsScreen extends StatefulWidget {
 class _RecommendationListSettingsScreenState
     extends State<RecommendationListSettingsScreen> {
   RecommendationPreferences? _options;
-  Set<String> _selectedCountryCodes = const {};
+  Set<String> _selectedCuisineTypeCodes = const {};
   Set<String> _selectedCategoryCodes = const {};
   String? _errorMessage;
   bool _isLoading = true;
@@ -67,12 +67,12 @@ class _RecommendationListSettingsScreenState
             _ErrorCard(message: _errorMessage!, onRetry: _loadSettings)
           else if (options != null) ...[
             SectionCard(
-              title: '추천받을 음식의 나라',
+              title: '추천받을 음식의 요리 유형',
               child: _OptionWrap(
-                options: options.countries,
-                selectedCodes: _selectedCountryCodes,
+                options: options.cuisineTypes,
+                selectedCodes: _selectedCuisineTypeCodes,
                 onSelected: (option) => _toggleOption(
-                  _RecommendationOptionGroup.country,
+                  _RecommendationOptionGroup.cuisineType,
                   option.code,
                 ),
               ),
@@ -118,7 +118,7 @@ class _RecommendationListSettingsScreenState
       }
       setState(() {
         _options = options;
-        _selectedCountryCodes = selected.countryCodes.toSet();
+        _selectedCuisineTypeCodes = selected.cuisineTypeCodes.toSet();
         _selectedCategoryCodes = selected.categoryCodes.toSet();
         _isLoading = false;
       });
@@ -144,7 +144,7 @@ class _RecommendationListSettingsScreenState
   void _toggleOption(_RecommendationOptionGroup group, String code) {
     setState(() {
       final selectedCodes = switch (group) {
-        _RecommendationOptionGroup.country => _selectedCountryCodes,
+        _RecommendationOptionGroup.cuisineType => _selectedCuisineTypeCodes,
         _RecommendationOptionGroup.category => _selectedCategoryCodes,
       };
       final nextCodes = Set<String>.of(selectedCodes);
@@ -152,8 +152,8 @@ class _RecommendationListSettingsScreenState
         nextCodes.add(code);
       }
       switch (group) {
-        case _RecommendationOptionGroup.country:
-          _selectedCountryCodes = nextCodes;
+        case _RecommendationOptionGroup.cuisineType:
+          _selectedCuisineTypeCodes = nextCodes;
         case _RecommendationOptionGroup.category:
           _selectedCategoryCodes = nextCodes;
       }
@@ -170,7 +170,7 @@ class _RecommendationListSettingsScreenState
     try {
       await widget.authRepository.updateRecommendationPreferences(
         MemberRecommendationPreferences(
-          countryCodes: _selectedCountryCodes.toList(),
+          cuisineTypeCodes: _selectedCuisineTypeCodes.toList(),
           categoryCodes: _selectedCategoryCodes.toList(),
         ),
       );
@@ -198,7 +198,7 @@ class _RecommendationListSettingsScreenState
   }
 }
 
-enum _RecommendationOptionGroup { country, category }
+enum _RecommendationOptionGroup { cuisineType, category }
 
 class _SaveBar extends StatelessWidget {
   const _SaveBar({
