@@ -53,26 +53,14 @@ class _HeaderTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          AppStrings.recommendationLabel,
-          style: TextStyle(
-            color: AppColors.accentDark,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        SizedBox(height: 4),
-        Text(
-          AppStrings.title,
-          style: TextStyle(
-            fontSize: 30,
-            height: 1.08,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-      ],
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Image.asset(
+        AppAssets.logo,
+        height: 46,
+        fit: BoxFit.contain,
+        semanticLabel: '앱 로고',
+      ),
     );
   }
 }
