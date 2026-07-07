@@ -1,39 +1,112 @@
 # Recommend Food Batch
 
-YouTube 먹방 영상 수집과 DB upsert를 API 서버와 분리한 Spring Batch 애플리케이션입니다.
+YouTube 먹방 영상 수집과 검색 결과 정리를 API 서버와 분리한 Spring Batch 애플리케이션입니다.
+
+## 기술 스택
+
+- Java 21
+- Spring Boot 3.4.5
+- Spring Batch
+- Spring Data JPA
+- MySQL 8.x
+- YouTube Data API
 
 ## 역할
 
-- `food-catalog-seed.json`에서 수집 대상 음식 선택
-- 카테고리별 cursor 기반 순환 수집
+- `seed/food-category-seed.json`에서 수집 대상 음식 선택
+- `seed/food-ai-recipe-seed.json`에서 AI 레시피 seed 반영
+- 요리 유형별 cursor 기반 순환 수집
 - YouTube `search.list`로 새 검색 결과 수집
 - 기존 검색 이력과 새 video ID 병합
 - YouTube `videos.list`를 50개씩 batch 조회
-- `foods`, `mukbang_videos`, 검색 이력, cursor 테이블 upsert
-- 실행 1회당 quota를 `4000 units` 이하로 제한
+- `foods`, `food_ai_recipes`, `mukbang_videos`, 검색 이력, cursor 테이블 upsert
+- `mukbang_search_results` 검색 이력 retention 정리
+- 실행 1회당 YouTube quota를 설정값 이하로 제한
 
 ## 설정
 
 `batch/.env` 또는 환경변수로 설정합니다. `application.yml`의 `spring.config.import`가 루트 실행 시 `batch/.env`, `batch` 디렉터리 실행 시 `.env`를 읽습니다. 같은 이름의 실제 환경변수가 있으면 환경변수가 우선합니다.
 
 ```properties
-DB_URL=jdbc:mysql://localhost:3306/recommend_food
-DB_USERNAME=...
-DB_PASSWORD=...
+DB_URL=jdbc:mysql://localhost:3306/food-recommend-service?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+DB_USERNAME=root
+DB_PASSWORD=
 YOUTUBE_API_KEY=...
-MUKBANG_COLLECTION_ENABLED=true
 ```
 
 `.env`나 환경변수에 DB 접속 정보가 없으면 애플리케이션은 시작하지 않습니다.
 
 IDE에서 직접 실행할 때는 `src/main/resources/application.yml`이 실행 클래스패스에 복사되어 있어야 합니다. Gradle `bootRun`은 이 과정을 자동으로 수행합니다.
 
-기본 스케줄은 하루 1회입니다.
+## 수집 배치
+
+기본 스케줄은 매일 새벽 3시입니다.
 
 ```yaml
-mukbang.collection.run-on-startup: false
-mukbang.collection.cron: "0 0 3 * * *"
+mukbang:
+  collection:
+    enabled: true
+    run-on-startup: false
+    cron: "0 0 3 * * *"
+    seed-file: ../seed/food-category-seed.json
+    recipe-seed-file: ../seed/food-ai-recipe-seed.json
+    query-template: "{food} 먹방"
+    videos-per-food: 50
+    food-limit-per-category: 5
+    quota-limit-units: 4000
 ```
+
+수집 Job:
+
+- Job: `mukbangVideoCollectionJob`
+- Step: `mukbangVideoCollectionStep`
+- Launcher: `MukbangVideoCollectionJobLauncher`
+- Scheduler: `MukbangVideoCollectionScheduler`
+
+기동 직후 1회 실행이 필요한 경우에만 실행 시점에 덮어씁니다.
+
+```bash
+cd batch
+./gradlew bootRun --args='--mukbang.collection.run-on-startup=true'
+```
+
+## 검색 결과 정리 배치
+
+`mukbang_search_results`는 검색 결과 병합과 재사용을 위한 캐시성 테이블입니다. 레코드가 계속 누적되지 않도록 정리 배치를 별도로 실행합니다.
+
+기본 스케줄은 매일 새벽 4시입니다.
+
+```yaml
+mukbang:
+  search-result-retention:
+    enabled: true
+    cron: "0 0 4 * * *"
+    max-results-per-query: 300
+    delete-batch-size: 1000
+```
+
+정리 기준:
+
+- `(cuisine_type, food_name, query)` 조합별로 `result_order asc, id asc` 기준 상위 `max-results-per-query`개 보존
+- 초과분은 `delete-batch-size` 단위로 반복 삭제
+- 삭제 chunk마다 `REQUIRES_NEW` 트랜잭션으로 커밋
+
+관련 구성:
+
+- Job: `mukbangSearchResultRetentionJob`
+- Step: `mukbangSearchResultRetentionStep`
+- Launcher: `MukbangSearchResultRetentionJobLauncher`
+- Scheduler: `MukbangSearchResultRetentionScheduler`
+- Chunk service: `MukbangSearchResultRetentionChunkService`
+
+성능을 위해 다음 인덱스를 사용합니다.
+
+```sql
+CREATE INDEX idx_mukbang_search_result_retention
+ON mukbang_search_results (cuisine_type, food_name, query, result_order, id);
+```
+
+개발 DB에 직접 반영할 때는 위 `CREATE INDEX` 구문을 실행합니다.
 
 ## 실행
 
@@ -44,14 +117,7 @@ cd batch
 ./gradlew bootRun
 ```
 
-기본값은 애플리케이션 기동 직후 Job을 실행하지 않고, `mukbang.collection.cron` 스케줄에 따라 실행합니다. `mukbang.collection.enabled=false`이면 Job을 실행하지 않습니다.
-
-당장 1회 실행하고 싶을 때만 `run-on-startup`을 실행 시점에 덮어씁니다.
-
-```bash
-cd batch
-./gradlew bootRun --args='--mukbang.collection.run-on-startup=true'
-```
+기본값은 애플리케이션 기동 직후 수집 Job을 실행하지 않고, 각 cron 스케줄에 따라 실행합니다.
 
 ## JAR 백그라운드 실행
 
@@ -62,7 +128,7 @@ cd /Users/dongjun/recommand-food-app/batch
 ./gradlew bootJar
 ```
 
-빌드 결과 JAR를 백그라운드에서 실행합니다. 작업 디렉터리를 `batch`로 두어야 `application.yml`의 `../seed/food-category-seed.json`와 `../logs/batch/recommend-food-batch.log` 경로가 정상 해석됩니다.
+빌드 결과 JAR를 백그라운드에서 실행합니다. 작업 디렉터리를 `batch`로 두어야 `../seed/...`와 `../logs/...` 경로가 정상 해석됩니다.
 
 ```bash
 cd /Users/dongjun/recommand-food-app/batch
@@ -70,43 +136,22 @@ mkdir -p ../logs/batch
 nohup java -jar build/libs/recommend-food-batch-0.0.1-SNAPSHOT.jar > /dev/null 2>&1 &
 ```
 
-애플리케이션 로그는 Logback rolling policy로 관리합니다.
-
-```yaml
-logging.file.name: ../logs/batch/recommend-food-batch.log
-logging.logback.rollingpolicy.max-file-size: 10MB
-logging.logback.rollingpolicy.max-history: 30
-logging.logback.rollingpolicy.total-size-cap: 1GB
-```
-
-로그를 확인합니다.
+로그 확인:
 
 ```bash
 tail -f /Users/dongjun/recommand-food-app/logs/batch/recommend-food-batch.log
 ```
 
-실행 중인 배치 프로세스를 확인합니다.
-
-```bash
-ps -ef | grep 'recommend-food-batch-0.0.1-SNAPSHOT.jar' | grep -v grep
-```
-
-또는 PID만 확인합니다.
+프로세스 확인:
 
 ```bash
 pgrep -fl 'recommend-food-batch-0.0.1-SNAPSHOT.jar'
 ```
 
-배치 애플리케이션을 종료합니다. 먼저 일반 종료 신호를 보냅니다.
+종료:
 
 ```bash
 kill <PID>
-```
-
-종료 여부를 다시 확인합니다.
-
-```bash
-pgrep -fl 'recommend-food-batch-0.0.1-SNAPSHOT.jar'
 ```
 
 일반 종료로 멈추지 않을 때만 강제 종료합니다.
@@ -115,7 +160,7 @@ pgrep -fl 'recommend-food-batch-0.0.1-SNAPSHOT.jar'
 kill -9 <PID>
 ```
 
-현재 설정은 `spring.batch.job.enabled=false`입니다. Spring Boot 기본 Job runner는 빈 JobParameters로 실행되어 이미 완료된 JobInstance를 다시 실행하지 않을 수 있으므로 사용하지 않습니다. 기동 직후 1회 실행이 필요한 경우에만 `mukbang.collection.run-on-startup=true`를 실행 옵션으로 넘깁니다.
+현재 설정은 `spring.batch.job.enabled=false`입니다. Spring Boot 기본 Job runner는 빈 JobParameters로 실행되어 이미 완료된 JobInstance를 다시 실행하지 않을 수 있으므로 사용하지 않습니다.
 
 ## 테스트
 
@@ -123,3 +168,9 @@ kill -9 <PID>
 cd batch
 ./gradlew test
 ```
+
+## 개발 메모
+
+- 음식 분류는 `country`가 아니라 `cuisineType`/`cuisine_type` 명칭을 사용합니다.
+- `food-limit-per-category` 설정명은 기존 호환성을 위해 유지하지만, seed 최상위 그룹은 요리 유형입니다.
+- YouTube API quota 사용량은 수집 로그에 남습니다.

@@ -1,27 +1,39 @@
 # Recommend Food App
 
-음식 추천 Flutter 앱과 이를 지원하는 Spring 백엔드, YouTube 먹방 영상 수집 배치 서버로 구성된 프로젝트입니다.
+음식 추천 Flutter 앱입니다. Spring Boot 백엔드와 Spring Batch 수집 서버를 함께 사용합니다.
 
-## 프로젝트 구성
+## 구성
 
 | 경로 | 역할 |
 | --- | --- |
 | `lib/` | Flutter 앱 소스 |
-| `backend/` | 추천 음식 API를 제공하는 Spring Boot 백엔드 |
-| `batch/` | YouTube 먹방 영상을 수집해 DB에 저장하는 Spring Batch 애플리케이션 |
-| `common-domain/` | 백엔드와 배치가 공유하는 JPA 엔티티 모듈 |
-| `assets/images/foods/` | 백엔드가 정적 파일로 제공하는 음식 이미지 디렉터리 |
-| `seed/food-category-seed.json` | 배치 수집 대상 음식/카테고리 seed |
-| `logs/batch/` | 배치 애플리케이션 rolling log 저장 위치 |
+| `assets/images/logo/` | 앱 로고 이미지 |
+| `.env` | 앱 실행 설정. Flutter asset으로 포함됨 |
+| `backend/` | 음식 추천 API 서버 |
+| `batch/` | YouTube 먹방 영상 수집/정리 배치 |
+| `common-module/` | 백엔드와 배치가 공유하는 JPA 엔티티 |
+| `seed/` | 음식/AI 레시피 시드 JSON |
+
+## 주요 기능
+
+- 음식 추천 목록 조회
+- 요리 유형, 카테고리 조건 기반 추천
+- 음식 이름, 요리 유형, 카테고리, 태그 기반 검색
+- 음식 상세, AI 레시피, 먹방 영상 조회
+- Google SSO 로그인/회원가입
+- 음식 좋아요
+- 회원 추천 조건 설정
+- 버그 리포트 제출
 
 ## 사전 준비
 
 - Flutter SDK
+- Android Studio 또는 Xcode
 - JDK 21
-- MySQL
-- YouTube Data API key, 배치 수집을 실행할 때 필요
+- MySQL 8.x
+- 백엔드 실행 환경
 
-로컬 MySQL에 데이터베이스를 생성합니다.
+로컬 DB는 백엔드/배치가 함께 사용합니다.
 
 ```sql
 CREATE DATABASE `food-recommend-service`
@@ -29,11 +41,9 @@ CREATE DATABASE `food-recommend-service`
   DEFAULT COLLATE utf8mb4_unicode_ci;
 ```
 
-백엔드와 배치 각각 `.env` 파일을 사용합니다. 실제 환경변수가 있으면 `.env`보다 우선합니다.
+## 앱 환경변수
 
-Flutter 앱의 Google 로그인 설정도 루트 `.env` 파일을 사용합니다.
-
-`.env`
+루트 `.env` 파일을 사용합니다. 이 파일은 Flutter asset으로 등록되어 앱에서 읽습니다.
 
 ```properties
 GOOGLE_CLIENT_ID=...
@@ -41,88 +51,67 @@ GOOGLE_SERVER_CLIENT_ID=...
 API_BASE_URL=http://localhost:8080
 ```
 
-`backend/.env`
+실행 환경별 `API_BASE_URL` 예시:
 
 ```properties
-DB_URL=jdbc:mysql://localhost:3306/food-recommend-service?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
-DB_USERNAME=root
-DB_PASSWORD=
+# iOS Simulator
+API_BASE_URL=http://localhost:8080
+
+# Android Emulator
+API_BASE_URL=http://10.0.2.2:8080
+
+# 실기기
+API_BASE_URL=http://<Mac-IP>:8080
 ```
 
-`batch/.env`
+## 실행
 
-```properties
-DB_URL=jdbc:mysql://localhost:3306/food-recommend-service?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
-DB_USERNAME=root
-DB_PASSWORD=
-YOUTUBE_API_KEY=...
-```
-
-## 백엔드 실행
-
-백엔드는 기본적으로 `8080` 포트에서 실행됩니다.
+백엔드를 먼저 실행합니다.
 
 ```bash
 cd backend
 ./gradlew bootRun
 ```
 
-음식 이미지는 `assets/images/foods/` 디렉터리를 백엔드가 `/assets/images/foods/` 경로로 제공합니다. 경로는 `backend/src/main/resources/application.yml`의 `app.assets.food-images-directory`, `app.assets.food-images-url-path`로 조정할 수 있습니다.
-
-## Flutter 앱 실행
-
-백엔드를 먼저 실행한 뒤 Flutter 앱을 실행합니다.
+앱을 실행합니다.
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-Android Emulator는 호스트 머신 접근 주소가 다릅니다.
-
-```bash
-API_BASE_URL=http://10.0.2.2:8080
-```
-
-실기기에서 실행할 때는 같은 네트워크에 있는 Mac의 IP를 사용합니다.
-
-```bash
-API_BASE_URL=http://<Mac-IP>:8080
-```
-
-VS Code에서는 `.vscode/launch.json`의 설정을 사용할 수 있습니다.
+VS Code를 사용하는 경우 `.vscode/launch.json`의 실행 구성을 사용할 수 있습니다.
 
 - `Flutter Debug - Device`
 - `Flutter Debug - Android Emulator`
 - `Flutter Debug - iOS Simulator`
 
-앱은 세로 모드만 사용하도록 설정되어 있습니다.
+앱은 세로 모드 사용을 기준으로 작성되어 있습니다.
 
 ## 테스트
-
-백엔드:
-
-```bash
-cd backend
-./gradlew test
-```
-
-배치:
-
-```bash
-cd batch
-./gradlew test
-```
-
-Flutter:
 
 ```bash
 flutter analyze
 flutter test
 ```
 
+백엔드와 배치까지 함께 확인할 때:
+
+```bash
+cd backend
+./gradlew test
+
+cd ../batch
+./gradlew test
+```
+
+## 관련 문서
+
+- 백엔드: [backend/README.md](backend/README.md)
+- 배치: [batch/README.md](batch/README.md)
+
 ## 개발 메모
 
-- 배치의 자세한 설정과 실행 정책은 `batch/README.md`를 참고합니다.
-- `common-domain`의 엔티티는 백엔드와 배치가 함께 사용하므로 변경 시 두 프로젝트의 빌드를 모두 확인합니다.
-- `.env`, 로그, 빌드 산출물은 Git에 포함하지 않습니다.
+- API 응답의 음식 분류 필드는 `cuisineType`을 사용합니다.
+- 음식 이미지 URL은 백엔드가 제공하는 `/assets/images/foods/` 경로를 사용합니다.
+- `.env`, 로그, 빌드 산출물, 로컬 에이전트 메모는 Git에 포함하지 않습니다.

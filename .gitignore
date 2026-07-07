@@ -57,3 +57,4 @@ app.*.map.json
 sample
 prompts
 logs/**
+AGENTS.md
