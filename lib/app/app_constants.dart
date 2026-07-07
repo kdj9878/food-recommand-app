@@ -9,6 +9,12 @@ abstract final class AppStrings {
   static const recommendationLabel = '추천 음식';
 }
 
+/// 앱 전역에서 공유하는 asset 경로입니다.
+abstract final class AppAssets {
+  /// 추천 음식 앱 로고 이미지입니다.
+  static const logo = 'assets/images/logo/logo.png';
+}
+
 /// 앱 전역에서 공유하는 색상 값입니다.
 abstract final class AppColors {
   /// 앱 기본 배경색입니다.
@@ -30,7 +36,7 @@ abstract final class AppColors {
   static const indicatorInactive = Color(0xFFD6CBBE);
 
   /// 브랜드 강조 색상입니다.
-  static const accent = Color(0xFFE3522F);
+  static const accent = Color.fromRGBO(217, 73, 37, 34);
 
   /// 추천 라벨에 쓰는 진한 강조 색상입니다.
   static const accentDark = Color(0xFFA83A22);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recommend_food_app/app/app_constants.dart';
 import 'package:recommend_food_app/app/recommend_food_app.dart';
 import 'package:recommend_food_app/data/mock_foods.dart';
 import 'package:recommend_food_app/models/auth_provider.dart';
@@ -24,16 +25,16 @@ import 'package:recommend_food_app/screens/sign_up_screen.dart';
 import 'package:recommend_food_app/widgets/auth_action_button.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
 
+Finder findAppLogo() => find.image(const AssetImage(AppAssets.logo));
+
 void main() {
   testWidgets('shows recommended food and opens detail tabs', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
 
-    expect(find.text('오늘 뭐 먹지'), findsOneWidget);
+    expect(findAppLogo(), findsOneWidget);
+    expect(find.text('추천 음식'), findsNothing);
+    expect(find.text('오늘 뭐 먹지'), findsNothing);
     expect(find.text('김치찌개'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('추천 음식')).dx,
-      tester.getTopLeft(find.byType(FoodHeroCard)).dx,
-    );
 
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
@@ -63,8 +64,9 @@ void main() {
   ) async {
     await tester.pumpWidget(const RecommendFoodApp());
 
-    expect(find.text('추천 음식'), findsOneWidget);
-    expect(find.text('오늘 뭐 먹지'), findsOneWidget);
+    expect(findAppLogo(), findsOneWidget);
+    expect(find.text('추천 음식'), findsNothing);
+    expect(find.text('오늘 뭐 먹지'), findsNothing);
     expect(find.byType(TextField), findsNothing);
 
     await tester.tap(find.byTooltip('음식 검색'));
@@ -102,8 +104,9 @@ void main() {
     await tester.tap(find.byTooltip('뒤로가기'));
     await tester.pumpAndSettle();
 
-    expect(find.text('추천 음식'), findsOneWidget);
-    expect(find.text('오늘 뭐 먹지'), findsOneWidget);
+    expect(findAppLogo(), findsOneWidget);
+    expect(find.text('추천 음식'), findsNothing);
+    expect(find.text('오늘 뭐 먹지'), findsNothing);
     expect(find.byType(TextField), findsNothing);
     expect(find.text('로그인'), findsOneWidget);
   });
@@ -471,7 +474,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '탈퇴'));
     await tester.pumpAndSettle();
 
-    expect(find.text('오늘 뭐 먹지'), findsOneWidget);
+    expect(findAppLogo(), findsOneWidget);
     expect(find.text('로그인'), findsOneWidget);
     expect(find.byIcon(Icons.person_rounded), findsNothing);
   });
@@ -575,7 +578,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
-    expect(find.text('오늘 뭐 먹지'), findsOneWidget);
+    expect(findAppLogo(), findsOneWidget);
   });
 
   testWidgets('opens profile edit screen from settings', (tester) async {
@@ -619,7 +622,7 @@ void main() {
     await tester.tap(find.text('저장'));
     await tester.pumpAndSettle();
 
-    expect(find.text('오늘 뭐 먹지'), findsOneWidget);
+    expect(findAppLogo(), findsOneWidget);
 
     await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();
