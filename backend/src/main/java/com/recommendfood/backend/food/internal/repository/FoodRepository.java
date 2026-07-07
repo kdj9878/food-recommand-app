@@ -95,23 +95,28 @@ public interface FoodRepository extends JpaRepository<Food, Long> {
     List<Food> findAllByIdIn(Collection<Long> ids);
 
     /**
-     * 검색 조건에 해당하는 음식을 페이지 단위로 조회한다.
+     * 음식 목록을 검색하는 메서드.
      *
-     * @param keyword 음식 이름 검색어. 빈 문자열이면 이름 조건을 무시한다.
-     * @param countryCode 국가 코드. 빈 문자열이면 국가 조건을 무시한다.
-     * @param categoryCode 카테고리 코드. 빈 문자열이면 카테고리 조건을 무시한다.
-     * @param tagCodes 태그 코드 목록. {@code tagCount}가 0이면 태그 조건을 무시한다.
-     * @param tagCount 실제 검색에 사용할 태그 개수.
-     * @param pageable 페이지 정보.
-     * @return 검색 조건에 해당하는 음식 목록.
+     * <p>이 메서드는 제공된 검색 조건(키워드, 국가 코드, 카테고리 코드, 태그 코드)과 일치하는 음식 목록을 반환한다.
+     * 음식 이름을 기준으로 정렬하며, 특정 페이징 조건을 적용할 수 있다.
+     *
+     * @param keyword 음식 이름을 검색하기 위한 키워드. 빈 문자열("")인 경우 조건에서 제외된다.
+     * @param countryCodes 특정 국가의 음식을 검색하기 위한 코드 목록.
+     * @param countryCount 실제 검색에 사용할 국가 코드 개수.
+     * @param categoryCodes 특정 카테고리의 음식을 검색하기 위한 코드 목록.
+     * @param categoryCount 실제 검색에 사용할 카테고리 코드 개수.
+     * @param tagCodes 검색 조건에 포함할 태그 코드의 컬렉션. {@code tagCount}와 함께 사용된다.
+     * @param tagCount 태그 코드의 개수를 지정한다. {@code tagCodes} 안의 태그가 음식과 일치하는 개수와 같을 경우 검색된다.
+     * @param pageable 결과를 페이징 처리하기 위한 {@code Pageable} 객체. 페이지 크기와 페이지 번호를 포함한다.
+     * @return 검색 조건에 맞는 음식 목록. 각 요소는 {@code Food} 엔티티 객체이다.
      */
     @Query(
             value = """
                     select *
                     from foods food
                     where (:keyword = '' or food.name like concat('%', :keyword, '%'))
-                      and (:countryCode = '' or food.country = :countryCode)
-                      and (:categoryCode = '' or food.category = :categoryCode)
+                      and (:countryCount = 0 or food.country in (:countryCodes))
+                      and (:categoryCount = 0 or food.category in (:categoryCodes))
                       and (
                           :tagCount = 0
                           or (
@@ -127,8 +132,10 @@ public interface FoodRepository extends JpaRepository<Food, Long> {
     )
     List<Food> searchFoods(
             @Param("keyword") String keyword,
-            @Param("countryCode") String countryCode,
-            @Param("categoryCode") String categoryCode,
+            @Param("countryCodes") Collection<String> countryCodes,
+            @Param("countryCount") int countryCount,
+            @Param("categoryCodes") Collection<String> categoryCodes,
+            @Param("categoryCount") int categoryCount,
             @Param("tagCodes") Collection<String> tagCodes,
             @Param("tagCount") int tagCount,
             Pageable pageable

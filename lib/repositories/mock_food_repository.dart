@@ -37,14 +37,18 @@ class MockFoodRepository implements FoodRepository {
         )
         .where(
           (food) =>
-              filter.countryCode == null ||
-              food.country == _optionName(filter.countryCode!),
+              filter.countryCodes.isEmpty ||
+              filter.countryCodes.any(
+                (code) => food.country == _optionName(code),
+              ),
         )
         .where(
           (food) =>
-              filter.categoryCode == null ||
-              _withSearchCategory(food).category ==
-                  _optionName(filter.categoryCode!),
+              filter.categoryCodes.isEmpty ||
+              filter.categoryCodes.any(
+                (code) =>
+                    _withSearchCategory(food).category == _optionName(code),
+              ),
         )
         .where(
           (food) => filter.tagCodes.every(

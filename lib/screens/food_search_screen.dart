@@ -44,8 +44,8 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
 
   FoodSearchOptions? _options;
   UserProfile? _userProfile;
-  String? _selectedCountryCode;
-  String? _selectedCategoryCode;
+  Set<String> _selectedCountryCodes = const {};
+  Set<String> _selectedCategoryCodes = const {};
   Set<String> _selectedTagCodes = const {};
   List<FoodItem> _foods = const [];
   String? _optionsErrorMessage;
@@ -155,8 +155,8 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
         widget.foodRepository.searchFoods(
           FoodSearchFilter(
             query: _searchController.text,
-            countryCode: _selectedCountryCode,
-            categoryCode: _selectedCategoryCode,
+            countryCodes: _selectedCountryCodes.toList(),
+            categoryCodes: _selectedCategoryCodes.toList(),
             tagCodes: _selectedTagCodes.toList(),
           ),
         ),
@@ -177,27 +177,31 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
 
   void _toggleCountry(String code) {
     setState(() {
-      _selectedCountryCode = _selectedCountryCode == code ? null : code;
+      _selectedCountryCodes = _toggleCode(_selectedCountryCodes, code);
     });
     unawaited(_searchFoods());
   }
 
   void _toggleCategory(String code) {
     setState(() {
-      _selectedCategoryCode = _selectedCategoryCode == code ? null : code;
+      _selectedCategoryCodes = _toggleCode(_selectedCategoryCodes, code);
     });
     unawaited(_searchFoods());
   }
 
   void _toggleTag(String code) {
     setState(() {
-      final nextCodes = Set<String>.of(_selectedTagCodes);
-      if (!nextCodes.remove(code)) {
-        nextCodes.add(code);
-      }
-      _selectedTagCodes = nextCodes;
+      _selectedTagCodes = _toggleCode(_selectedTagCodes, code);
     });
     unawaited(_searchFoods());
+  }
+
+  Set<String> _toggleCode(Set<String> selectedCodes, String code) {
+    final nextCodes = Set<String>.of(selectedCodes);
+    if (!nextCodes.remove(code)) {
+      nextCodes.add(code);
+    }
+    return nextCodes;
   }
 
   Future<void> _openFoodDetail(FoodItem food) async {
@@ -221,8 +225,8 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
 
   bool get _hasSearchCondition =>
       _searchController.text.trim().isNotEmpty ||
-      _selectedCountryCode != null ||
-      _selectedCategoryCode != null ||
+      _selectedCountryCodes.isNotEmpty ||
+      _selectedCategoryCodes.isNotEmpty ||
       _selectedTagCodes.isNotEmpty;
 
   @override
@@ -250,8 +254,8 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
             else if (options != null) ...[
               _FilterSection(
                 options: options,
-                selectedCountryCode: _selectedCountryCode,
-                selectedCategoryCode: _selectedCategoryCode,
+                selectedCountryCodes: _selectedCountryCodes,
+                selectedCategoryCodes: _selectedCategoryCodes,
                 selectedTagCodes: _selectedTagCodes,
                 onCountrySelected: _toggleCountry,
                 onCategorySelected: _toggleCategory,
@@ -284,6 +288,9 @@ class _SearchTopBar extends StatelessWidget {
     required this.onBackPressed,
   });
 
+  static const double _iconSize = 24;
+  static const double _backButtonSize = 32;
+
   final TextEditingController controller;
   final FocusNode focusNode;
   final VoidCallback onBackPressed;
@@ -295,9 +302,14 @@ class _SearchTopBar extends StatelessWidget {
         IconButton(
           tooltip: '뒤로가기',
           onPressed: onBackPressed,
-          icon: const Icon(Icons.arrow_back_rounded, size: 32),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(
+            width: _backButtonSize,
+            height: _backButtonSize,
+          ),
+          icon: const Icon(Icons.arrow_back_rounded, size: _iconSize),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 2),
         Expanded(
           child: SizedBox(
             height: 54,
@@ -307,7 +319,7 @@ class _SearchTopBar extends StatelessWidget {
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: '음식 이름을 입력하세요.',
-                prefixIcon: const Icon(Icons.search_rounded),
+                prefixIcon: const Icon(Icons.search_rounded, size: _iconSize),
                 filled: true,
                 fillColor: const Color(0xFFF0F0F0),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 18),
@@ -327,8 +339,8 @@ class _SearchTopBar extends StatelessWidget {
 class _FilterSection extends StatelessWidget {
   const _FilterSection({
     required this.options,
-    required this.selectedCountryCode,
-    required this.selectedCategoryCode,
+    required this.selectedCountryCodes,
+    required this.selectedCategoryCodes,
     required this.selectedTagCodes,
     required this.onCountrySelected,
     required this.onCategorySelected,
@@ -336,8 +348,8 @@ class _FilterSection extends StatelessWidget {
   });
 
   final FoodSearchOptions options;
-  final String? selectedCountryCode;
-  final String? selectedCategoryCode;
+  final Set<String> selectedCountryCodes;
+  final Set<String> selectedCategoryCodes;
   final Set<String> selectedTagCodes;
   final ValueChanged<String> onCountrySelected;
   final ValueChanged<String> onCategorySelected;
@@ -345,13 +357,13 @@ class _FilterSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selectedCountry = _selectedOption(
+    final selectedCountries = _selectedOptions(
       options.countries,
-      selectedCountryCode,
+      selectedCountryCodes,
     );
-    final selectedCategory = _selectedOption(
+    final selectedCategories = _selectedOptions(
       options.categories,
-      selectedCategoryCode,
+      selectedCategoryCodes,
     );
     final selectedTags = options.tags
         .where((option) => selectedTagCodes.contains(option.code))
@@ -361,16 +373,16 @@ class _FilterSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SearchOptionDropdown(
-          label: '나라',
+          label: '요리 유형',
           options: options.countries,
-          selectedCodes: {?selectedCountryCode},
-          closeOnSelect: true,
+          selectedCodes: selectedCountryCodes,
+          closeOnSelect: false,
           onSelected: onCountrySelected,
         ),
-        if (selectedCountry != null) ...[
+        if (selectedCountries.isNotEmpty) ...[
           const SizedBox(height: 8),
           SearchOptionChips(
-            options: [selectedCountry],
+            options: selectedCountries,
             onDeleted: onCountrySelected,
           ),
         ],
@@ -378,14 +390,14 @@ class _FilterSection extends StatelessWidget {
         SearchOptionDropdown(
           label: '카테고리',
           options: options.categories,
-          selectedCodes: {?selectedCategoryCode},
-          closeOnSelect: true,
+          selectedCodes: selectedCategoryCodes,
+          closeOnSelect: false,
           onSelected: onCategorySelected,
         ),
-        if (selectedCategory != null) ...[
+        if (selectedCategories.isNotEmpty) ...[
           const SizedBox(height: 8),
           SearchOptionChips(
-            options: [selectedCategory],
+            options: selectedCategories,
             onDeleted: onCategorySelected,
           ),
         ],
@@ -405,19 +417,11 @@ class _FilterSection extends StatelessWidget {
     );
   }
 
-  RecommendationOption? _selectedOption(
+  List<RecommendationOption> _selectedOptions(
     List<RecommendationOption> options,
-    String? code,
+    Set<String> codes,
   ) {
-    if (code == null) {
-      return null;
-    }
-    for (final option in options) {
-      if (option.code == code) {
-        return option;
-      }
-    }
-    return null;
+    return options.where((option) => codes.contains(option.code)).toList();
   }
 }
 

@@ -119,19 +119,19 @@ class FoodController {
      * </ul>
      *
      * @param query 검색 키워드. 기본값은 빈 문자열이며, 키워드가 포함된 음식을 검색.
-     * @param countryCode 필터링할 국가 코드. 선택값이며, 해당 국가의 음식만 검색.
-     * @param categoryCode 필터링할 카테고리 코드. 선택값이며, 해당 카테고리의 음식만 검색.
+     * @param countryCodes 필터링할 국가 코드 목록. 선택값이며, 해당 국가의 음식만 검색.
+     * @param categoryCodes 필터링할 카테고리 코드 목록. 선택값이며, 해당 카테고리의 음식만 검색.
      * @param tagCodes 필터링할 태그 코드 목록. 선택값이며, 태그를 모두 포함하는 음식만 검색.
      * @return 검색 조건에 부합하는 음식 추천 목록. 각 항목은 {@code FoodRecommendationResponse} 객체로 반환.
      */
     @GetMapping("/search")
     List<FoodRecommendationResponse> search(
             @RequestParam(defaultValue = "") String query,
-            @RequestParam(required = false) String countryCode,
-            @RequestParam(required = false) String categoryCode,
+            @RequestParam(required = false) Set<String> countryCodes,
+            @RequestParam(required = false) Set<String> categoryCodes,
             @RequestParam(required = false) Set<String> tagCodes
     ) {
-        return foodService.searchFoods(query, countryCode, categoryCode, tagCodes).stream()
+        return foodService.searchFoods(query, countryCodes, categoryCodes, tagCodes).stream()
                 .map(foodRecommendationResponseMapper::toResponse)
                 .toList();
     }

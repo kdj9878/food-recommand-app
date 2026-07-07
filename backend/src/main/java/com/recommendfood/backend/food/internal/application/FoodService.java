@@ -122,8 +122,8 @@ public class FoodService implements FoodCatalog {
      * 기본적으로 모든 음식 목록을 반환한다.</p>
      *
      * @param query 음식 이름으로 검색할 문자열. null이거나 공백일 경우 이름 조건을 무시한다.
-     * @param countryCode 음식을 필터링할 국가 코드. null이거나 공백일 경우 국가 조건을 무시한다.
-     * @param categoryCode 음식을 필터링할 카테고리 코드. null이거나 공백일 경우 카테고리 조건을 무시한다.
+     * @param countryCodes 음식을 필터링할 국가 코드의 집합. null이거나 비어 있는 경우 국가 조건을 무시한다.
+     * @param categoryCodes 음식을 필터링할 카테고리 코드의 집합. null이거나 비어 있는 경우 카테고리 조건을 무시한다.
      * @param tagCodes 음식을 필터링할 태그 코드의 집합. null이거나 비어 있는 경우 태그 조건을 무시한다.
      * @return 조건에 일치하는 음식의 {@code FoodRecommendationSummary} 객체 리스트.
      *         조건에 맞는 음식이 없을 경우 빈 리스트를 반환한다.
@@ -131,21 +131,27 @@ public class FoodService implements FoodCatalog {
     @Transactional(readOnly = true)
     public List<FoodRecommendationSummary> searchFoods(
             String query,
-            String countryCode,
-            String categoryCode,
+            Set<String> countryCodes,
+            Set<String> categoryCodes,
             Set<String> tagCodes
     ) {
         String keyword = normalizeSearchCondition(query);
-        String normalizedCountryCode = normalizeSearchCondition(countryCode);
-        String normalizedCategoryCode = normalizeSearchCondition(categoryCode);
-        List<String> normalizedTagCodes = normalizeTagCodes(tagCodes);
+        List<String> normalizedCountryCodes = normalizeCodes(countryCodes);
+        List<String> normalizedCategoryCodes = normalizeCodes(categoryCodes);
+        List<String> normalizedTagCodes = normalizeCodes(tagCodes);
+        int countryCount = normalizedCountryCodes.size();
+        int categoryCount = normalizedCategoryCodes.size();
         int tagCount = normalizedTagCodes.size();
+        List<String> queryCountryCodes = countryCount == 0 ? List.of("__NO_COUNTRY_FILTER__") : normalizedCountryCodes;
+        List<String> queryCategoryCodes = categoryCount == 0 ? List.of("__NO_CATEGORY_FILTER__") : normalizedCategoryCodes;
         List<String> queryTagCodes = tagCount == 0 ? List.of("__NO_TAG_FILTER__") : normalizedTagCodes;
 
         return foodRepository.searchFoods(
                         keyword,
-                        normalizedCountryCode,
-                        normalizedCategoryCode,
+                        queryCountryCodes,
+                        countryCount,
+                        queryCategoryCodes,
+                        categoryCount,
                         queryTagCodes,
                         tagCount,
                         PageRequest.of(0, 20)
@@ -159,13 +165,13 @@ public class FoodService implements FoodCatalog {
         return value == null ? "" : value.trim();
     }
 
-    private List<String> normalizeTagCodes(Set<String> tagCodes) {
-        if (tagCodes == null || tagCodes.isEmpty()) {
+    private List<String> normalizeCodes(Set<String> codes) {
+        if (codes == null || codes.isEmpty()) {
             return List.of();
         }
-        return tagCodes.stream()
+        return codes.stream()
                 .map(this::normalizeSearchCondition)
-                .filter(tagCode -> !tagCode.isBlank())
+                .filter(code -> !code.isBlank())
                 .distinct()
                 .toList();
     }

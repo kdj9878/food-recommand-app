@@ -107,13 +107,11 @@ class ApiFoodRepository implements FoodRepository {
     if (filter.query.trim().isNotEmpty) {
       queryParameters['query'] = filter.query.trim();
     }
-    final countryCode = filter.countryCode;
-    if (countryCode != null && countryCode.isNotEmpty) {
-      queryParameters['countryCode'] = countryCode;
+    if (filter.countryCodes.isNotEmpty) {
+      queryParameters['countryCodes'] = filter.countryCodes;
     }
-    final categoryCode = filter.categoryCode;
-    if (categoryCode != null && categoryCode.isNotEmpty) {
-      queryParameters['categoryCode'] = categoryCode;
+    if (filter.categoryCodes.isNotEmpty) {
+      queryParameters['categoryCodes'] = filter.categoryCodes;
     }
     if (filter.tagCodes.isNotEmpty) {
       queryParameters['tagCodes'] = filter.tagCodes;

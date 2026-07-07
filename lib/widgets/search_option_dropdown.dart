@@ -36,7 +36,14 @@ class SearchOptionDropdown extends StatefulWidget {
 
 class _SearchOptionDropdownState extends State<SearchOptionDropdown> {
   static const _optionBackground = Color(0xFFFFF7F4);
+  final ScrollController _scrollController = ScrollController();
   bool _isOpen = false;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -121,53 +128,61 @@ class _SearchOptionDropdownState extends State<SearchOptionDropdown> {
                 ],
               ),
               clipBehavior: Clip.antiAlias,
-              child: ListView.separated(
-                padding: EdgeInsets.zero,
-                shrinkWrap: true,
-                itemCount: widget.options.length,
-                separatorBuilder: (_, _) =>
-                    const Divider(height: 1, color: AppColors.divider),
-                itemBuilder: (context, index) {
-                  final option = widget.options[index];
-                  final isSelected = widget.selectedCodes.contains(option.code);
-                  return InkWell(
-                    onTap: () {
-                      widget.onSelected(option.code);
-                      if (widget.closeOnSelect) {
-                        setState(() {
-                          _isOpen = false;
-                        });
-                      }
-                    },
-                    child: Container(
-                      color: _optionBackground,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 16,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              option.name,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.ink,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
+              child: Scrollbar(
+                controller: _scrollController,
+                thumbVisibility: true,
+                child: ListView.separated(
+                  controller: _scrollController,
+                  padding: EdgeInsets.zero,
+                  shrinkWrap: true,
+                  primary: false,
+                  itemCount: widget.options.length,
+                  separatorBuilder: (_, _) =>
+                      const Divider(height: 1, color: AppColors.divider),
+                  itemBuilder: (context, index) {
+                    final option = widget.options[index];
+                    final isSelected = widget.selectedCodes.contains(
+                      option.code,
+                    );
+                    return InkWell(
+                      onTap: () {
+                        widget.onSelected(option.code);
+                        if (widget.closeOnSelect) {
+                          setState(() {
+                            _isOpen = false;
+                          });
+                        }
+                      },
+                      child: Container(
+                        color: _optionBackground,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 16,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                option.name,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.ink,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                          ),
-                          if (isSelected)
-                            const Icon(
-                              Icons.check_rounded,
-                              color: AppColors.accent,
-                            ),
-                        ],
+                            if (isSelected)
+                              const Icon(
+                                Icons.check_rounded,
+                                color: AppColors.accent,
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ],

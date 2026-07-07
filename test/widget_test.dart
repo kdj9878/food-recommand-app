@@ -76,10 +76,10 @@ void main() {
     expect(find.text('음식 이름을 입력하세요.'), findsOneWidget);
     expect(find.text('최근 검색어'), findsNothing);
     expect(find.text('인기 검색어'), findsNothing);
-    expect(find.text('나라'), findsOneWidget);
+    expect(find.text('요리 유형'), findsOneWidget);
     expect(find.text('카테고리'), findsOneWidget);
     expect(find.text('태그'), findsOneWidget);
-    expect(find.text('나라 선택'), findsOneWidget);
+    expect(find.text('요리 유형 선택'), findsOneWidget);
     expect(find.text('카테고리 선택'), findsOneWidget);
     expect(find.text('태그 선택'), findsOneWidget);
     expect(find.text('마라탕'), findsNothing);
@@ -144,7 +144,7 @@ void main() {
     await tester.tap(find.byTooltip('음식 검색'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('나라 선택'));
+    await tester.tap(find.text('요리 유형 선택'));
     await tester.pumpAndSettle();
 
     expect(find.text('한국'), findsOneWidget);
@@ -184,7 +184,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 240));
     await tester.pumpAndSettle();
 
-    expect(find.text('나라'), findsOneWidget);
+    expect(find.text('요리 유형'), findsOneWidget);
     expect(find.text('카테고리'), findsOneWidget);
     expect(find.text('태그'), findsOneWidget);
     expect(find.text('검색 실패'), findsOneWidget);
