@@ -180,6 +180,222 @@
     }
   },
   {
+    "country": "KR",
+    "category": "MEAT",
+    "name": "삼겹살",
+    "aiRecipe": {
+      "summary": "두툼한 삼겹살을 노릇하게 구워 쌈채소와 함께 즐기는 든든한 한식 구이입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 20,
+      "difficulty": "EASY",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "삼겹살",
+          "amount": "400g"
+        },
+        {
+          "name": "상추",
+          "amount": "10장"
+        },
+        {
+          "name": "깻잎",
+          "amount": "6장"
+        },
+        {
+          "name": "마늘",
+          "amount": "6쪽"
+        },
+        {
+          "name": "쌈장",
+          "amount": "2큰술"
+        }
+      ],
+      "steps": [
+        "삼겹살은 키친타월로 핏물을 닦고 한입 크기로 준비합니다.",
+        "팬을 중불로 달군 뒤 삼겹살을 겹치지 않게 올립니다.",
+        "앞뒤를 노릇하게 굽고 나온 기름은 중간에 닦아냅니다.",
+        "마늘을 함께 굽고 상추, 깻잎, 쌈장과 곁들입니다."
+      ]
+    }
+  },
+  {
+    "country": "KR",
+    "category": "RICE",
+    "name": "김밥",
+    "aiRecipe": {
+      "summary": "고슬한 밥과 채소, 달걀을 김에 단단히 말아 먹는 간편한 한식 도시락입니다.",
+      "serving": "3인분",
+      "cookingTimeMinutes": 35,
+      "difficulty": "NORMAL",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "김밥용 김",
+          "amount": "5장"
+        },
+        {
+          "name": "밥",
+          "amount": "3공기"
+        },
+        {
+          "name": "단무지",
+          "amount": "5줄"
+        },
+        {
+          "name": "시금치",
+          "amount": "150g"
+        },
+        {
+          "name": "당근",
+          "amount": "1개"
+        },
+        {
+          "name": "달걀",
+          "amount": "3개"
+        }
+      ],
+      "steps": [
+        "밥에 소금과 참기름을 넣고 고루 섞어 식힙니다.",
+        "당근은 채 썰어 볶고 시금치는 데쳐 물기를 짭니다.",
+        "달걀은 지단으로 부쳐 길게 썹니다.",
+        "김 위에 밥을 얇게 펴고 재료를 올려 단단히 맙니다.",
+        "김밥 표면에 참기름을 바르고 먹기 좋게 썹니다."
+      ]
+    }
+  },
+  {
+    "country": "KR",
+    "category": "SNACK",
+    "name": "떡볶이",
+    "aiRecipe": {
+      "summary": "쫄깃한 떡과 어묵을 매콤달콤한 고추장 양념에 졸인 인기 길거리 간식입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 25,
+      "difficulty": "EASY",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "떡볶이떡",
+          "amount": "300g"
+        },
+        {
+          "name": "어묵",
+          "amount": "2장"
+        },
+        {
+          "name": "고추장",
+          "amount": "2큰술"
+        },
+        {
+          "name": "고춧가루",
+          "amount": "1큰술"
+        },
+        {
+          "name": "설탕",
+          "amount": "1큰술"
+        },
+        {
+          "name": "물",
+          "amount": "500ml"
+        }
+      ],
+      "steps": [
+        "떡은 물에 헹구고 어묵은 먹기 좋게 자릅니다.",
+        "냄비에 물, 고추장, 고춧가루, 설탕을 넣고 끓입니다.",
+        "떡과 어묵을 넣어 중불에서 저어가며 끓입니다.",
+        "소스가 걸쭉해지고 떡이 부드러워지면 대파를 넣습니다.",
+        "간을 확인한 뒤 따뜻할 때 담아냅니다."
+      ]
+    }
+  },
+  {
+    "country": "KR",
+    "category": "SNACK",
+    "name": "순대",
+    "aiRecipe": {
+      "summary": "찐 순대를 따뜻하게 데워 소금과 매콤한 양념장을 곁들이는 간단한 간식입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 15,
+      "difficulty": "EASY",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "순대",
+          "amount": "400g"
+        },
+        {
+          "name": "양배추",
+          "amount": "100g"
+        },
+        {
+          "name": "소금",
+          "amount": "1작은술"
+        },
+        {
+          "name": "고춧가루",
+          "amount": "1큰술"
+        },
+        {
+          "name": "간장",
+          "amount": "1큰술"
+        }
+      ],
+      "steps": [
+        "순대는 포장 상태를 확인하고 먹기 좋은 크기로 둡니다.",
+        "찜기에 물을 끓인 뒤 순대를 넣고 충분히 데웁니다.",
+        "양배추는 채 썰어 찬물에 담갔다가 물기를 뺍니다.",
+        "고춧가루와 간장을 섞어 간단한 양념장을 만듭니다.",
+        "따뜻한 순대를 소금, 양념장, 양배추와 함께 냅니다."
+      ]
+    }
+  },
+  {
+    "country": "KR",
+    "category": "SNACK",
+    "name": "호떡",
+    "aiRecipe": {
+      "summary": "쫄깃한 반죽 속에 계피 설탕과 견과류를 넣어 노릇하게 굽는 달콤한 간식입니다.",
+      "serving": "3인분",
+      "cookingTimeMinutes": 40,
+      "difficulty": "NORMAL",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "중력분",
+          "amount": "250g"
+        },
+        {
+          "name": "따뜻한 물",
+          "amount": "170ml"
+        },
+        {
+          "name": "설탕",
+          "amount": "3큰술"
+        },
+        {
+          "name": "계피가루",
+          "amount": "1작은술"
+        },
+        {
+          "name": "다진 견과류",
+          "amount": "3큰술"
+        },
+        {
+          "name": "식용유",
+          "amount": "3큰술"
+        }
+      ],
+      "steps": [
+        "중력분에 따뜻한 물과 이스트를 넣고 반죽해 잠시 발효합니다.",
+        "설탕, 계피가루, 다진 견과류를 섞어 속 재료를 만듭니다.",
+        "반죽을 나누어 속을 넣고 잘 오므립니다.",
+        "기름 두른 팬에 올려 누르개로 납작하게 굽습니다.",
+        "양면이 노릇하고 속이 녹으면 꺼냅니다."
+      ]
+    }
+  },
+  {
     "country": "JP",
     "category": "SEAFOOD",
     "name": "초밥",
@@ -397,6 +613,227 @@
         "쯔유와 찬물을 섞어 장국을 만듭니다.",
         "무는 갈고 대파는 얇게 썹니다.",
         "면에 김가루를 올리고 장국과 곁들입니다."
+      ]
+    }
+  },
+  {
+    "country": "JP",
+    "category": "RICE",
+    "name": "가츠동",
+    "aiRecipe": {
+      "summary": "바삭한 돈가스를 달걀과 달콤짭짤한 양념에 살짝 익혀 밥 위에 올린 덮밥입니다.",
+      "serving": "1인분",
+      "cookingTimeMinutes": 25,
+      "difficulty": "NORMAL",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "돈가스",
+          "amount": "1장"
+        },
+        {
+          "name": "밥",
+          "amount": "1공기"
+        },
+        {
+          "name": "달걀",
+          "amount": "2개"
+        },
+        {
+          "name": "양파",
+          "amount": "1/2개"
+        },
+        {
+          "name": "간장",
+          "amount": "2큰술"
+        },
+        {
+          "name": "물",
+          "amount": "100ml"
+        }
+      ],
+      "steps": [
+        "돈가스는 따뜻하게 데워 먹기 좋게 자릅니다.",
+        "팬에 물, 간장, 설탕, 채 썬 양파를 넣고 끓입니다.",
+        "돈가스를 올리고 푼 달걀을 둘러 약불에서 익힙니다.",
+        "달걀이 부드럽게 익으면 밥 위에 조심히 올립니다.",
+        "쪽파를 뿌려 따뜻하게 냅니다."
+      ]
+    }
+  },
+  {
+    "country": "JP",
+    "category": "TEPPAN",
+    "name": "오코노미야키",
+    "aiRecipe": {
+      "summary": "양배추와 돼지고기를 넣은 반죽을 두툼하게 부쳐 소스를 바르는 일본식 부침개입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 30,
+      "difficulty": "NORMAL",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "양배추",
+          "amount": "250g"
+        },
+        {
+          "name": "부침가루",
+          "amount": "120g"
+        },
+        {
+          "name": "달걀",
+          "amount": "2개"
+        },
+        {
+          "name": "돼지고기",
+          "amount": "100g"
+        },
+        {
+          "name": "물",
+          "amount": "120ml"
+        },
+        {
+          "name": "돈가스소스",
+          "amount": "2큰술"
+        }
+      ],
+      "steps": [
+        "양배추는 잘게 썰고 돼지고기는 얇게 준비합니다.",
+        "부침가루, 물, 달걀을 섞고 양배추를 넣어 반죽합니다.",
+        "팬에 반죽을 두툼하게 올리고 돼지고기를 얹습니다.",
+        "중약불에서 양면을 충분히 익힙니다.",
+        "소스를 바르고 마요네즈와 가쓰오부시를 곁들입니다."
+      ]
+    }
+  },
+  {
+    "country": "JP",
+    "category": "NOODLES",
+    "name": "야키소바",
+    "aiRecipe": {
+      "summary": "쫄깃한 면에 돼지고기와 채소를 넣고 소스로 볶아내는 일본식 볶음면입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 20,
+      "difficulty": "EASY",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "중화면",
+          "amount": "2인분"
+        },
+        {
+          "name": "돼지고기",
+          "amount": "120g"
+        },
+        {
+          "name": "양배추",
+          "amount": "150g"
+        },
+        {
+          "name": "당근",
+          "amount": "1/3개"
+        },
+        {
+          "name": "야키소바소스",
+          "amount": "3큰술"
+        }
+      ],
+      "steps": [
+        "면은 가볍게 풀어두고 채소는 먹기 좋게 썹니다.",
+        "팬에 돼지고기를 먼저 볶아 익힙니다.",
+        "양배추와 당근을 넣고 숨이 살짝 죽을 때까지 볶습니다.",
+        "면과 소스를 넣어 고루 섞으며 볶습니다.",
+        "접시에 담고 취향에 따라 김가루를 뿌립니다."
+      ]
+    }
+  },
+  {
+    "country": "JP",
+    "category": "RICE",
+    "name": "텐동",
+    "aiRecipe": {
+      "summary": "새우와 채소튀김을 밥 위에 올리고 달콤짭짤한 소스를 더한 일본식 덮밥입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 35,
+      "difficulty": "NORMAL",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "밥",
+          "amount": "2공기"
+        },
+        {
+          "name": "새우",
+          "amount": "6마리"
+        },
+        {
+          "name": "단호박",
+          "amount": "4조각"
+        },
+        {
+          "name": "가지",
+          "amount": "1/2개"
+        },
+        {
+          "name": "튀김가루",
+          "amount": "150g"
+        },
+        {
+          "name": "간장",
+          "amount": "2큰술"
+        }
+      ],
+      "steps": [
+        "새우와 채소는 물기를 닦고 먹기 좋게 손질합니다.",
+        "튀김가루에 차가운 물을 섞어 묽은 반죽을 만듭니다.",
+        "재료에 반죽을 입혀 기름에 바삭하게 튀깁니다.",
+        "간장, 물, 설탕을 끓여 소스를 만듭니다.",
+        "밥 위에 튀김을 올리고 소스를 가볍게 뿌립니다."
+      ]
+    }
+  },
+  {
+    "country": "JP",
+    "category": "RICE",
+    "name": "규동",
+    "aiRecipe": {
+      "summary": "얇은 소고기와 양파를 달콤짭짤하게 조려 따뜻한 밥에 얹는 일본식 덮밥입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 20,
+      "difficulty": "EASY",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "밥",
+          "amount": "2공기"
+        },
+        {
+          "name": "소고기 불고기감",
+          "amount": "250g"
+        },
+        {
+          "name": "양파",
+          "amount": "1개"
+        },
+        {
+          "name": "간장",
+          "amount": "3큰술"
+        },
+        {
+          "name": "맛술",
+          "amount": "2큰술"
+        },
+        {
+          "name": "물",
+          "amount": "150ml"
+        }
+      ],
+      "steps": [
+        "양파는 채 썰고 소고기는 먹기 좋게 나눕니다.",
+        "팬에 물, 간장, 맛술, 설탕을 넣고 끓입니다.",
+        "양파를 넣어 부드럽게 익힌 뒤 소고기를 넣습니다.",
+        "고기가 익고 양념이 배면 불을 끕니다.",
+        "밥 위에 소고기와 양파를 넉넉히 올립니다."
       ]
     }
   },
@@ -626,6 +1063,231 @@
     }
   },
   {
+    "country": "CN",
+    "category": "MEAT",
+    "name": "양꼬치",
+    "aiRecipe": {
+      "summary": "양고기를 꼬치에 끼워 향신료를 뿌리고 노릇하게 구워 먹는 풍미 진한 요리입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 30,
+      "difficulty": "NORMAL",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "양고기",
+          "amount": "350g"
+        },
+        {
+          "name": "양파",
+          "amount": "1/2개"
+        },
+        {
+          "name": "큐민가루",
+          "amount": "1큰술"
+        },
+        {
+          "name": "고춧가루",
+          "amount": "1작은술"
+        },
+        {
+          "name": "소금",
+          "amount": "1작은술"
+        },
+        {
+          "name": "식용유",
+          "amount": "1큰술"
+        }
+      ],
+      "steps": [
+        "양고기는 한입 크기로 썰고 양파즙에 잠시 재웁니다.",
+        "고기에 소금, 큐민가루, 고춧가루를 고루 묻힙니다.",
+        "꼬치에 고기를 끼우고 표면에 식용유를 살짝 바릅니다.",
+        "팬이나 그릴에서 중불로 돌려가며 충분히 굽습니다.",
+        "속까지 익으면 향신료를 조금 더 뿌려 냅니다."
+      ]
+    }
+  },
+  {
+    "country": "CN",
+    "category": "SOUP",
+    "name": "훠궈",
+    "aiRecipe": {
+      "summary": "매콤한 육수에 고기와 채소를 조금씩 익혀 나누어 먹는 중국식 전골입니다.",
+      "serving": "3인분",
+      "cookingTimeMinutes": 35,
+      "difficulty": "NORMAL",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "훠궈 육수",
+          "amount": "1L"
+        },
+        {
+          "name": "소고기 샤부샤부용",
+          "amount": "250g"
+        },
+        {
+          "name": "청경채",
+          "amount": "150g"
+        },
+        {
+          "name": "버섯",
+          "amount": "150g"
+        },
+        {
+          "name": "두부",
+          "amount": "1모"
+        },
+        {
+          "name": "당면",
+          "amount": "100g"
+        }
+      ],
+      "steps": [
+        "당면은 미리 불리고 채소와 버섯은 먹기 좋게 손질합니다.",
+        "냄비에 훠궈 육수를 붓고 끓입니다.",
+        "두부와 버섯을 먼저 넣어 국물 맛을 냅니다.",
+        "고기와 채소는 먹을 만큼씩 넣어 충분히 익힙니다.",
+        "익힌 재료를 건져 소스에 찍어 먹습니다."
+      ]
+    }
+  },
+  {
+    "country": "CN",
+    "category": "RICE",
+    "name": "중국식 볶음밥",
+    "aiRecipe": {
+      "summary": "고슬한 밥에 달걀과 채소를 넣고 센 불에서 빠르게 볶는 든든한 볶음밥입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 20,
+      "difficulty": "EASY",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "밥",
+          "amount": "2공기"
+        },
+        {
+          "name": "달걀",
+          "amount": "2개"
+        },
+        {
+          "name": "대파",
+          "amount": "1대"
+        },
+        {
+          "name": "당근",
+          "amount": "1/3개"
+        },
+        {
+          "name": "완두콩",
+          "amount": "3큰술"
+        },
+        {
+          "name": "간장",
+          "amount": "1큰술"
+        }
+      ],
+      "steps": [
+        "밥은 미리 식혀 고슬하게 준비합니다.",
+        "팬에 기름을 두르고 푼 달걀을 볶아 덜어둡니다.",
+        "대파와 당근을 볶아 향을 낸 뒤 밥을 넣습니다.",
+        "달걀과 완두콩을 넣고 간장으로 간합니다.",
+        "밥알이 고루 풀어질 때까지 빠르게 볶습니다."
+      ]
+    }
+  },
+  {
+    "country": "CN",
+    "category": "APPETIZER",
+    "name": "양장피",
+    "aiRecipe": {
+      "summary": "쫄깃한 양장피와 해산물, 채소를 겨자소스에 버무려 먹는 산뜻한 냉채입니다.",
+      "serving": "3인분",
+      "cookingTimeMinutes": 30,
+      "difficulty": "NORMAL",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "양장피",
+          "amount": "150g"
+        },
+        {
+          "name": "새우",
+          "amount": "120g"
+        },
+        {
+          "name": "오징어",
+          "amount": "120g"
+        },
+        {
+          "name": "오이",
+          "amount": "1개"
+        },
+        {
+          "name": "당근",
+          "amount": "1/2개"
+        },
+        {
+          "name": "겨자소스",
+          "amount": "3큰술"
+        }
+      ],
+      "steps": [
+        "양장피는 안내에 따라 불리거나 데친 뒤 찬물에 헹굽니다.",
+        "새우와 오징어는 끓는 물에 데쳐 식힙니다.",
+        "오이와 당근은 가늘게 채 썹니다.",
+        "접시에 양장피, 해산물, 채소를 보기 좋게 담습니다.",
+        "먹기 직전에 겨자소스를 뿌려 가볍게 버무립니다."
+      ]
+    }
+  },
+  {
+    "country": "CN",
+    "category": "MEAT",
+    "name": "깐풍기",
+    "aiRecipe": {
+      "summary": "바삭하게 익힌 닭고기에 매콤달콤한 간장 소스를 입혀 볶는 중식 닭요리입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 35,
+      "difficulty": "NORMAL",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "닭다리살",
+          "amount": "350g"
+        },
+        {
+          "name": "전분",
+          "amount": "4큰술"
+        },
+        {
+          "name": "대파",
+          "amount": "1대"
+        },
+        {
+          "name": "마늘",
+          "amount": "3쪽"
+        },
+        {
+          "name": "간장",
+          "amount": "2큰술"
+        },
+        {
+          "name": "식초",
+          "amount": "1큰술"
+        }
+      ],
+      "steps": [
+        "닭다리살은 한입 크기로 썰어 소금으로 밑간합니다.",
+        "전분을 묻혀 기름 두른 팬에서 바삭하게 익힙니다.",
+        "다른 팬에 대파와 마늘을 볶아 향을 냅니다.",
+        "간장, 식초, 설탕을 넣어 소스를 끓입니다.",
+        "익힌 닭고기를 넣고 소스가 고루 묻도록 볶습니다."
+      ]
+    }
+  },
+  {
     "country": "WEST",
     "category": "NOODLES",
     "name": "토마토 파스타",
@@ -847,6 +1509,231 @@
         "패티 위에 치즈를 올려 살짝 녹입니다.",
         "번을 데우고 소스를 바릅니다.",
         "채소와 패티를 차례로 올려 완성합니다."
+      ]
+    }
+  },
+  {
+    "country": "WEST",
+    "category": "OVEN_DISH",
+    "name": "피자",
+    "aiRecipe": {
+      "summary": "도우 위에 토마토소스와 치즈, 토핑을 올려 노릇하게 굽는 서양식 오븐 요리입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 35,
+      "difficulty": "NORMAL",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "피자 도우",
+          "amount": "1장"
+        },
+        {
+          "name": "토마토소스",
+          "amount": "4큰술"
+        },
+        {
+          "name": "모차렐라치즈",
+          "amount": "150g"
+        },
+        {
+          "name": "양파",
+          "amount": "1/4개"
+        },
+        {
+          "name": "피망",
+          "amount": "1/2개"
+        },
+        {
+          "name": "버섯",
+          "amount": "4개"
+        }
+      ],
+      "steps": [
+        "오븐은 200도로 예열하고 채소는 얇게 썹니다.",
+        "도우 위에 토마토소스를 고루 펴 바릅니다.",
+        "치즈와 준비한 토핑을 골고루 올립니다.",
+        "오븐에서 치즈가 녹고 가장자리가 노릇해질 때까지 굽습니다.",
+        "잠시 식힌 뒤 먹기 좋게 자릅니다."
+      ]
+    }
+  },
+  {
+    "country": "WEST",
+    "category": "RICE",
+    "name": "리조또",
+    "aiRecipe": {
+      "summary": "쌀을 육수에 천천히 익혀 버섯과 치즈의 고소함을 살린 부드러운 쌀 요리입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 35,
+      "difficulty": "NORMAL",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "쌀",
+          "amount": "1컵"
+        },
+        {
+          "name": "버섯",
+          "amount": "150g"
+        },
+        {
+          "name": "양파",
+          "amount": "1/2개"
+        },
+        {
+          "name": "치킨육수",
+          "amount": "600ml"
+        },
+        {
+          "name": "파마산치즈",
+          "amount": "3큰술"
+        },
+        {
+          "name": "버터",
+          "amount": "1큰술"
+        }
+      ],
+      "steps": [
+        "쌀은 씻지 않거나 가볍게 털어 준비하고 양파는 다집니다.",
+        "팬에 버터를 녹여 양파와 버섯을 볶습니다.",
+        "쌀을 넣어 투명해질 때까지 볶습니다.",
+        "따뜻한 육수를 나누어 부으며 저어가며 익힙니다.",
+        "쌀이 부드럽게 익으면 치즈를 넣고 간을 맞춥니다."
+      ]
+    }
+  },
+  {
+    "country": "WEST",
+    "category": "SALAD",
+    "name": "그린 샐러드",
+    "aiRecipe": {
+      "summary": "신선한 잎채소에 간단한 드레싱을 더해 가볍게 먹는 산뜻한 채소 샐러드입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 10,
+      "difficulty": "EASY",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "로메인",
+          "amount": "120g"
+        },
+        {
+          "name": "어린잎채소",
+          "amount": "80g"
+        },
+        {
+          "name": "오이",
+          "amount": "1/2개"
+        },
+        {
+          "name": "방울토마토",
+          "amount": "8개"
+        },
+        {
+          "name": "올리브오일",
+          "amount": "2큰술"
+        },
+        {
+          "name": "레몬즙",
+          "amount": "1큰술"
+        }
+      ],
+      "steps": [
+        "잎채소는 씻어 물기를 충분히 뺍니다.",
+        "오이와 방울토마토는 먹기 좋게 자릅니다.",
+        "올리브오일, 레몬즙, 소금, 후추를 섞어 드레싱을 만듭니다.",
+        "큰 볼에 채소를 담고 드레싱을 가볍게 버무립니다.",
+        "접시에 담아 바로 냅니다."
+      ]
+    }
+  },
+  {
+    "country": "WEST",
+    "category": "SOUP",
+    "name": "양송이 수프",
+    "aiRecipe": {
+      "summary": "양송이버섯과 우유를 부드럽게 끓여 고소하게 완성하는 따뜻한 크림 수프입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 25,
+      "difficulty": "EASY",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "양송이버섯",
+          "amount": "200g"
+        },
+        {
+          "name": "양파",
+          "amount": "1/2개"
+        },
+        {
+          "name": "우유",
+          "amount": "400ml"
+        },
+        {
+          "name": "버터",
+          "amount": "1큰술"
+        },
+        {
+          "name": "밀가루",
+          "amount": "1큰술"
+        },
+        {
+          "name": "소금",
+          "amount": "1작은술"
+        }
+      ],
+      "steps": [
+        "양송이버섯과 양파는 얇게 썹니다.",
+        "냄비에 버터를 녹여 양파와 버섯을 볶습니다.",
+        "밀가루를 넣고 뭉치지 않게 섞습니다.",
+        "우유를 조금씩 부어가며 저어 끓입니다.",
+        "걸쭉해지면 소금과 후추로 간을 맞춥니다."
+      ]
+    }
+  },
+  {
+    "country": "WEST",
+    "category": "SALAD",
+    "name": "치킨 샐러드",
+    "aiRecipe": {
+      "summary": "담백하게 익힌 닭가슴살과 신선한 채소를 함께 담은 든든한 한 끼 샐러드입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 20,
+      "difficulty": "EASY",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "닭가슴살",
+          "amount": "250g"
+        },
+        {
+          "name": "로메인",
+          "amount": "120g"
+        },
+        {
+          "name": "방울토마토",
+          "amount": "8개"
+        },
+        {
+          "name": "오이",
+          "amount": "1/2개"
+        },
+        {
+          "name": "요거트",
+          "amount": "3큰술"
+        },
+        {
+          "name": "레몬즙",
+          "amount": "1큰술"
+        }
+      ],
+      "steps": [
+        "닭가슴살은 소금으로 밑간한 뒤 팬에서 속까지 익힙니다.",
+        "익힌 닭고기는 잠시 식혀 먹기 좋게 찢거나 썹니다.",
+        "채소는 씻어 물기를 빼고 한입 크기로 준비합니다.",
+        "요거트와 레몬즙을 섞어 드레싱을 만듭니다.",
+        "채소와 닭고기를 담고 드레싱을 곁들입니다."
       ]
     }
   },
@@ -1076,6 +1963,141 @@
     }
   },
   {
+    "country": "SEA",
+    "category": "RICE",
+    "name": "카오팟",
+    "aiRecipe": {
+      "summary": "밥에 달걀, 채소, 새우를 넣고 피시소스로 감칠맛을 낸 태국식 볶음밥입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 20,
+      "difficulty": "EASY",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "밥",
+          "amount": "2공기"
+        },
+        {
+          "name": "새우",
+          "amount": "120g"
+        },
+        {
+          "name": "달걀",
+          "amount": "2개"
+        },
+        {
+          "name": "양파",
+          "amount": "1/2개"
+        },
+        {
+          "name": "피시소스",
+          "amount": "1큰술"
+        },
+        {
+          "name": "라임",
+          "amount": "1/2개"
+        }
+      ],
+      "steps": [
+        "새우는 손질하고 양파는 잘게 썹니다.",
+        "팬에 기름을 두르고 새우를 먼저 익혀 덜어둡니다.",
+        "달걀을 볶다가 밥과 양파를 넣고 고루 볶습니다.",
+        "새우를 다시 넣고 피시소스로 간합니다.",
+        "라임즙을 살짝 뿌려 산뜻하게 마무리합니다."
+      ]
+    }
+  },
+  {
+    "country": "SEA",
+    "category": "SOUP",
+    "name": "그린커리",
+    "aiRecipe": {
+      "summary": "그린커리 페이스트와 코코넛밀크에 닭고기와 채소를 끓인 향긋한 커리입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 30,
+      "difficulty": "NORMAL",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "닭다리살",
+          "amount": "250g"
+        },
+        {
+          "name": "그린커리 페이스트",
+          "amount": "2큰술"
+        },
+        {
+          "name": "코코넛밀크",
+          "amount": "400ml"
+        },
+        {
+          "name": "가지",
+          "amount": "1개"
+        },
+        {
+          "name": "피망",
+          "amount": "1개"
+        },
+        {
+          "name": "피시소스",
+          "amount": "1큰술"
+        }
+      ],
+      "steps": [
+        "닭고기와 채소는 한입 크기로 썹니다.",
+        "냄비에 커리 페이스트를 약불에서 볶아 향을 냅니다.",
+        "코코넛밀크를 붓고 닭고기를 넣어 끓입니다.",
+        "채소를 넣고 부드럽게 익을 때까지 끓입니다.",
+        "피시소스와 설탕으로 간을 맞춘 뒤 밥과 냅니다."
+      ]
+    }
+  },
+  {
+    "country": "SEA",
+    "category": "SOUP",
+    "name": "레드커리",
+    "aiRecipe": {
+      "summary": "레드커리 페이스트와 코코넛밀크로 매콤하고 부드럽게 끓인 태국식 커리입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 30,
+      "difficulty": "NORMAL",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "돼지고기",
+          "amount": "250g"
+        },
+        {
+          "name": "레드커리 페이스트",
+          "amount": "2큰술"
+        },
+        {
+          "name": "코코넛밀크",
+          "amount": "400ml"
+        },
+        {
+          "name": "양파",
+          "amount": "1/2개"
+        },
+        {
+          "name": "파프리카",
+          "amount": "1개"
+        },
+        {
+          "name": "피시소스",
+          "amount": "1큰술"
+        }
+      ],
+      "steps": [
+        "돼지고기와 채소는 먹기 좋게 썹니다.",
+        "냄비에 레드커리 페이스트를 볶아 향을 냅니다.",
+        "코코넛밀크를 넣고 돼지고기를 먼저 익힙니다.",
+        "양파와 파프리카를 넣어 부드럽게 끓입니다.",
+        "피시소스로 간을 맞추고 밥과 함께 냅니다."
+      ]
+    }
+  },
+  {
     "country": "MX",
     "category": "MEAT",
     "name": "타코",
@@ -1297,6 +2319,231 @@
         "오븐용 그릇에 말아 둔 토르티야를 담습니다.",
         "소스와 치즈를 위에 고루 얹습니다.",
         "치즈가 녹고 가장자리가 뜨거워질 때까지 굽습니다."
+      ]
+    }
+  },
+  {
+    "country": "MX",
+    "category": "MEAT",
+    "name": "치미창가",
+    "aiRecipe": {
+      "summary": "또르티야에 고기와 콩, 치즈를 넣어 접은 뒤 바삭하게 구워 먹는 멕시코식 요리입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 30,
+      "difficulty": "NORMAL",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "또르티야",
+          "amount": "4장"
+        },
+        {
+          "name": "다진 소고기",
+          "amount": "250g"
+        },
+        {
+          "name": "삶은 콩",
+          "amount": "1컵"
+        },
+        {
+          "name": "체더치즈",
+          "amount": "80g"
+        },
+        {
+          "name": "살사소스",
+          "amount": "4큰술"
+        },
+        {
+          "name": "양파",
+          "amount": "1/2개"
+        }
+      ],
+      "steps": [
+        "양파와 다진 소고기를 볶아 소금과 후추로 간합니다.",
+        "삶은 콩과 살사소스를 넣고 되직하게 볶습니다.",
+        "또르티야에 속 재료와 치즈를 올려 단단히 접습니다.",
+        "팬에 기름을 얇게 두르고 겉면을 바삭하게 굽습니다.",
+        "반으로 잘라 따뜻할 때 냅니다."
+      ]
+    }
+  },
+  {
+    "country": "MX",
+    "category": "MEAT",
+    "name": "파히타",
+    "aiRecipe": {
+      "summary": "양념한 고기와 파프리카를 볶아 또르티야에 싸 먹는 향긋한 멕시코식 요리입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 30,
+      "difficulty": "EASY",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "소고기",
+          "amount": "300g"
+        },
+        {
+          "name": "또르티야",
+          "amount": "4장"
+        },
+        {
+          "name": "파프리카",
+          "amount": "2개"
+        },
+        {
+          "name": "양파",
+          "amount": "1개"
+        },
+        {
+          "name": "라임즙",
+          "amount": "1큰술"
+        },
+        {
+          "name": "큐민가루",
+          "amount": "1작은술"
+        }
+      ],
+      "steps": [
+        "소고기는 길게 썰어 라임즙, 큐민가루, 소금에 재웁니다.",
+        "파프리카와 양파는 굵게 채 썹니다.",
+        "팬을 달궈 고기를 먼저 볶아 익힙니다.",
+        "채소를 넣고 숨이 살짝 죽을 때까지 볶습니다.",
+        "따뜻한 또르티야에 싸서 살사와 곁들입니다."
+      ]
+    }
+  },
+  {
+    "country": "MX",
+    "category": "MEAT",
+    "name": "타말레",
+    "aiRecipe": {
+      "summary": "옥수수가루 반죽에 고기 속을 넣고 잎에 감싸 쪄내는 부드러운 멕시코식 음식입니다.",
+      "serving": "3인분",
+      "cookingTimeMinutes": 45,
+      "difficulty": "HARD",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "옥수수가루",
+          "amount": "250g"
+        },
+        {
+          "name": "닭고기",
+          "amount": "250g"
+        },
+        {
+          "name": "살사소스",
+          "amount": "5큰술"
+        },
+        {
+          "name": "옥수수잎",
+          "amount": "8장"
+        },
+        {
+          "name": "버터",
+          "amount": "2큰술"
+        },
+        {
+          "name": "물",
+          "amount": "200ml"
+        }
+      ],
+      "steps": [
+        "옥수수잎은 따뜻한 물에 불려 부드럽게 만듭니다.",
+        "익힌 닭고기를 잘게 찢어 살사소스와 섞습니다.",
+        "옥수수가루에 물, 버터, 소금을 넣고 되직하게 반죽합니다.",
+        "옥수수잎에 반죽과 닭고기 속을 올려 감쌉니다.",
+        "찜기에 넣고 반죽이 단단해질 때까지 충분히 찝니다."
+      ]
+    }
+  },
+  {
+    "country": "MX",
+    "category": "MEAT",
+    "name": "코치니타 피빌",
+    "aiRecipe": {
+      "summary": "돼지고기를 감귤 향 양념에 재워 부드럽게 익히는 유카탄식 고기 요리입니다.",
+      "serving": "3인분",
+      "cookingTimeMinutes": 45,
+      "difficulty": "NORMAL",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "돼지고기 목살",
+          "amount": "500g"
+        },
+        {
+          "name": "오렌지즙",
+          "amount": "150ml"
+        },
+        {
+          "name": "라임즙",
+          "amount": "2큰술"
+        },
+        {
+          "name": "파프리카가루",
+          "amount": "1큰술"
+        },
+        {
+          "name": "마늘",
+          "amount": "4쪽"
+        },
+        {
+          "name": "양파",
+          "amount": "1개"
+        }
+      ],
+      "steps": [
+        "돼지고기는 큼직하게 썰고 마늘은 다집니다.",
+        "오렌지즙, 라임즙, 파프리카가루, 마늘을 섞어 양념을 만듭니다.",
+        "고기를 양념에 재운 뒤 냄비에 양파와 함께 넣습니다.",
+        "약불에서 뚜껑을 덮고 부드럽게 익힙니다.",
+        "고기를 결대로 찢어 또르티야나 밥과 곁들입니다."
+      ]
+    }
+  },
+  {
+    "country": "MX",
+    "category": "SEAFOOD",
+    "name": "세비체",
+    "aiRecipe": {
+      "summary": "데친 새우와 채소를 라임즙에 가볍게 버무려 차갑게 먹는 산뜻한 해산물 요리입니다.",
+      "serving": "2인분",
+      "cookingTimeMinutes": 20,
+      "difficulty": "EASY",
+      "sourceType": "CODEX_JSON",
+      "ingredients": [
+        {
+          "name": "새우",
+          "amount": "250g"
+        },
+        {
+          "name": "라임즙",
+          "amount": "4큰술"
+        },
+        {
+          "name": "토마토",
+          "amount": "1개"
+        },
+        {
+          "name": "양파",
+          "amount": "1/4개"
+        },
+        {
+          "name": "오이",
+          "amount": "1/2개"
+        },
+        {
+          "name": "고수",
+          "amount": "2큰술"
+        }
+      ],
+      "steps": [
+        "새우는 끓는 물에 익힌 뒤 찬물에 식혀 물기를 뺍니다.",
+        "토마토, 양파, 오이는 작게 썹니다.",
+        "볼에 새우와 채소를 담고 라임즙과 소금을 넣습니다.",
+        "냉장고에서 잠시 차게 두어 맛을 섞습니다.",
+        "고수를 뿌리고 또르티야칩과 곁들입니다."
       ]
     }
   }

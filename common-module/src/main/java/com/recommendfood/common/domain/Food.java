@@ -49,6 +49,12 @@ public class Food {
     private String name;
 
     /**
+     * URL 경로와 이미지 파일명에 사용할 음식 영문 이름
+     */
+    @Column(name = "english_name", unique = true, length = 80)
+    private String englishName;
+
+    /**
      * 음식 나라
      */
     @Column(nullable = false, length = 20)
@@ -105,13 +111,14 @@ public class Food {
     @OneToMany(mappedBy = "food", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<MukbangVideo> videos = new ArrayList<>();
 
-    private Food(String name, String country, String category, String shortDescription, String description, List<String> tags) {
+    private Food(String name, String englishName, String country, String category, String shortDescription, String description, List<String> tags) {
         this.name = requireText(name, "name");
+        this.englishName = requireText(englishName, "englishName");
         this.country = requireText(country, "country");
         this.category = requireText(category, "category");
         this.shortDescription = requireText(shortDescription, "shortDescription");
         this.description = requireText(description, "description");
-        this.imageUrl = "/assets/images/foods/" + imageSlug(name) + ".png";
+        this.imageUrl = "/assets/images/foods/" + imageSlug(englishName) + ".png";
         this.tags = requireTags(tags);
     }
 
@@ -119,6 +126,7 @@ public class Food {
      * 새로운 Food 객체를 생성한다.
      *
      * @param name 음식 이름
+     * @param englishName URL 경로와 이미지 파일명에 사용할 음식 영문 이름
      * @param country 음식의 기원을 나타내는 국가 이름
      * @param category 음식의 분류
      * @param shortDescription 음식의 간단한 설명
@@ -126,20 +134,23 @@ public class Food {
      * @param tags 음식과 관련된 태그 목록
      * @return 생성된 Food 객체
      */
-    public static Food create(String name, String country, String category, String shortDescription, String description, List<String> tags) {
-        return new Food(name, country, category, shortDescription, description, tags);
+    public static Food create(String name, String englishName, String country, String category, String shortDescription, String description, List<String> tags) {
+        return new Food(name, englishName, country, category, shortDescription, description, tags);
     }
 
     /**
      * 시드 파일에서 관리하는 음식 상세 정보를 갱신한다.
      *
+     * @param englishName URL 경로와 이미지 파일명에 사용할 음식 영문 이름
      * @param shortDescription 음식의 간단한 설명
      * @param description 음식에 대한 상세 설명
      * @param tags 음식과 관련된 태그 목록
      */
-    public void updateSeedData(String shortDescription, String description, List<String> tags) {
+    public void updateSeedData(String englishName, String shortDescription, String description, List<String> tags) {
+        this.englishName = requireText(englishName, "englishName");
         this.shortDescription = requireText(shortDescription, "shortDescription");
         this.description = requireText(description, "description");
+        this.imageUrl = "/assets/images/foods/" + imageSlug(englishName) + ".png";
         this.tags.clear();
         this.tags.addAll(requireTags(tags));
     }
@@ -204,7 +215,7 @@ public class Food {
 
     /**
      * 주어진 문자열을 기반으로 이미지 파일명에 사용할 슬러그(slug)를 생성한다.
-     * 슬러그는 문자열을 소문자로 변환하고, 영문 소문자, 숫자, 한글을 제외한
+     * 슬러그는 문자열을 소문자로 변환하고, 영문 소문자와 숫자를 제외한
      * 문자들을 대시(-)로 치환하여 형식화한다. 문자열 시작과 끝의 불필요한
      * 대시(-)는 제거한다.
      *
@@ -213,7 +224,7 @@ public class Food {
      */
     private static String imageSlug(String value) {
         return value.toLowerCase(Locale.ROOT)
-                .replaceAll("[^a-z0-9가-힣]+", "-")
+                .replaceAll("[^a-z0-9]+", "-")
                 .replaceAll("(^-+|-+$)", "");
     }
 }

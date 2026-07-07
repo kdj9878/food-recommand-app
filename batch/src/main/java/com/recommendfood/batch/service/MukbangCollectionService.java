@@ -278,6 +278,7 @@ public class MukbangCollectionService {
                         category.country(),
                         food.category(),
                         food.name(),
+                        food.englishName(),
                         food.shortDescription(),
                         food.description(),
                         food.tags(),
@@ -354,6 +355,7 @@ public class MukbangCollectionService {
                     )
                     .map(existingFood -> {
                         existingFood.updateSeedData(
+                                selection.food().englishName(),
                                 selection.food().shortDescription(),
                                 selection.food().description(),
                                 selection.food().tags()
@@ -362,6 +364,7 @@ public class MukbangCollectionService {
                     })
                     .orElseGet(() -> foodRepository.save(Food.create(
                             selection.food().name(),
+                            selection.food().englishName(),
                             selection.food().country(),
                             selection.food().category(),
                             selection.food().shortDescription(),
@@ -477,6 +480,7 @@ public class MukbangCollectionService {
 
     private record FoodSeedItem(
             String name,
+            String englishName,
             String category,
             String shortDescription,
             String description,
@@ -488,6 +492,7 @@ public class MukbangCollectionService {
             String country,
             String category,
             String name,
+            String englishName,
             String shortDescription,
             String description,
             List<String> tags,
