@@ -56,3 +56,8 @@ mukbang:
     videos-per-food: 50
     food-limit-per-category: 5
     quota-limit-units: 4000
+  search-result-retention:
+    enabled: true
+    cron: "0 0 4 * * *"
+    max-results-per-query: 300
+    delete-batch-size: 1000

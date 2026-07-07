@@ -4,6 +4,9 @@ import com.recommendfood.batch.entity.MukbangSearchResult;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface MukbangSearchResultRepository extends JpaRepository<MukbangSearchResult, Long> {
 
@@ -43,5 +46,38 @@ public interface MukbangSearchResultRepository extends JpaRepository<MukbangSear
             String foodName,
             String query,
             String videoId
+    );
+
+    /**
+     * 요리 유형, 음식 이름, 검색어 조합별 상위 결과만 남기고 나머지 검색 결과를 삭제한다.
+     *
+     * @param maxResultsPerQuery 각 조합별로 보존할 최대 검색 결과 개수
+     * @param deleteBatchSize 한 번에 삭제할 최대 검색 결과 개수
+     * @return 삭제된 검색 결과 개수
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(
+            value = """
+                    delete target_results
+                    from mukbang_search_results target_results
+                    join (
+                        select id
+                        from (
+                            select id,
+                                   row_number() over (
+                                       partition by cuisine_type, food_name, query
+                                       order by result_order asc, id asc
+                                   ) as row_num
+                            from mukbang_search_results
+                        ) ranked_results
+                        where ranked_results.row_num > :maxResultsPerQuery
+                        limit :deleteBatchSize
+                    ) deletable_results on deletable_results.id = target_results.id
+                    """,
+            nativeQuery = true
+    )
+    int deleteResultsOverLimitPerQuery(
+            @Param("maxResultsPerQuery") int maxResultsPerQuery,
+            @Param("deleteBatchSize") int deleteBatchSize
     );
 }

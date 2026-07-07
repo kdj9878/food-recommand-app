@@ -11,6 +11,7 @@ import org.springframework.batch.core.job.builder.JobBuilder;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.repeat.RepeatStatus;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,7 +25,10 @@ class MukbangVideoCollectionBatchConfig {
     private static final Logger log = LoggerFactory.getLogger(MukbangVideoCollectionBatchConfig.class);
 
     @Bean
-    Job mukbangVideoCollectionJob(JobRepository jobRepository, Step mukbangVideoCollectionStep) {
+    Job mukbangVideoCollectionJob(
+            JobRepository jobRepository,
+            @Qualifier("mukbangVideoCollectionStep") Step mukbangVideoCollectionStep
+    ) {
         return new JobBuilder("mukbangVideoCollectionJob", jobRepository)
                 .start(mukbangVideoCollectionStep)
                 .build();
