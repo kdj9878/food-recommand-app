@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'app/recommend_food_app.dart';
 import 'config/app_env.dart';
@@ -12,6 +15,7 @@ import 'repositories/google_sign_in_authenticator.dart';
 /// 음식 추천 Flutter 앱을 시작합니다.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(MobileAds.instance.initialize());
   final env = await AppEnv.load();
   final apiConfig = ApiConfig(baseUrl: env.apiBaseUrl);
   final sessionStore = MemoryAuthSessionStore();

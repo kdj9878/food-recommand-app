@@ -11,6 +11,7 @@ import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../services/auth_flow.dart';
+import '../widgets/ad_banner_view.dart';
 import '../widgets/login_prompt_sheet.dart';
 import '../widgets/network_image_view.dart';
 import 'tabs/food_info_tab.dart';
@@ -158,6 +159,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
                       ],
                     ),
                   ),
+                  const AdBannerView(),
                 ],
               ),
             ),

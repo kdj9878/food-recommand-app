@@ -11,6 +11,7 @@ import '../navigation/slide_page_route.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../services/auth_flow.dart';
+import '../services/interstitial_ad_service.dart';
 import '../widgets/food_hero_card.dart';
 import '../widgets/login_prompt_sheet.dart';
 import '../widgets/profile_menu_sheet.dart';
@@ -50,10 +51,12 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   static const _resetLoadingDuration = Duration(milliseconds: 350);
 
   int _currentIndex = 0;
+  int _recommendationResetCount = 0;
   bool _isLoadingRecommendations = false;
   bool _isResettingRecommendations = false;
   String? _recommendationLoadError;
   late UserProfile _userProfile;
+  final InterstitialAdService _interstitialAdService = InterstitialAdService();
   List<FoodItem> _foods = const [];
 
   FoodItem get _food => _foods[_currentIndex];
@@ -62,7 +65,14 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   void initState() {
     super.initState();
     _userProfile = widget.userProfile;
+    _interstitialAdService.load();
     _loadRecommendedFoods();
+  }
+
+  @override
+  void dispose() {
+    _interstitialAdService.dispose();
+    super.dispose();
   }
 
   /// 저장소에서 추천 음식 목록을 받아오며 화면에는 최대 10개까지만 사용합니다.
@@ -148,6 +158,14 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
 
     if (!mounted) {
       return;
+    }
+
+    _recommendationResetCount += 1;
+    if (_recommendationResetCount % 3 == 0) {
+      await _interstitialAdService.showIfReady();
+      if (!mounted) {
+        return;
+      }
     }
 
     _loadRecommendedFoods();
