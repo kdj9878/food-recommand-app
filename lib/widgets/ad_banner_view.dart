@@ -72,7 +72,8 @@ class _AdBannerViewState extends State<AdBannerView> {
             _isLoaded = true;
           });
         },
-        onAdFailedToLoad: (ad, _) {
+        onAdFailedToLoad: (ad, error) {
+          debugPrint('AdMob banner failed to load: $error');
           ad.dispose();
         },
       ),

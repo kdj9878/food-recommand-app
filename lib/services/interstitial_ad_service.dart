@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../config/ad_unit_ids.dart';
@@ -23,7 +24,8 @@ class InterstitialAdService {
           _isLoading = false;
           _ad = ad;
         },
-        onAdFailedToLoad: (_) {
+        onAdFailedToLoad: (error) {
+          debugPrint('AdMob interstitial failed to load: $error');
           _isLoading = false;
           _ad = null;
         },
@@ -48,7 +50,8 @@ class InterstitialAdService {
         }
         load();
       },
-      onAdFailedToShowFullScreenContent: (ad, _) {
+      onAdFailedToShowFullScreenContent: (ad, error) {
+        debugPrint('AdMob interstitial failed to show: $error');
         ad.dispose();
         if (!closed.isCompleted) {
           closed.complete();
