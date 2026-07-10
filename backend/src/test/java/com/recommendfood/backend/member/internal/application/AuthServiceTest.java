@@ -1,6 +1,7 @@
 package com.recommendfood.backend.member.internal.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
@@ -42,23 +43,21 @@ class AuthServiceTest {
         assertThat(result).contains(profile);
     }
 
-    @DisplayName("기존 SSO 계정 회원가입은 프로필만 갱신하고 새로 저장하지 않는다")
+    @DisplayName("기존 SSO 계정 회원가입은 예외를 던지고 저장하지 않는다")
     @Test
-    void signUpUpdatesExistingMemberProfile() {
+    void signUpThrowsExceptionWhenMemberAlreadyExists() {
         MemberProfile profile = memberProfile("기존", "M", 1990);
         given(memberProfileRepository.findBySsoProviderAndSsoExternalId("google", "external-1"))
                 .willReturn(Optional.of(profile));
 
-        MemberProfile result = authService.signUp(
-                "google",
-                new SsoAccount("external-1", "user@example.com", "Google User"),
-                new MemberProfileCommand("민지", "F", 1995)
-        );
+        assertThatThrownBy(() -> authService.signUp(
+                        "google",
+                        new SsoAccount("external-1", "user@example.com", "Google User"),
+                        new MemberProfileCommand("민지", "F", 1995)
+                ))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("이미 가입된 회원입니다.");
 
-        assertThat(result).isSameAs(profile);
-        assertThat(result.getName()).isEqualTo("민지");
-        assertThat(result.getGender()).isEqualTo("F");
-        assertThat(result.getBirthYear()).isEqualTo(1995);
         verify(memberProfileRepository, never()).save(any());
     }
 

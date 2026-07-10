@@ -78,15 +78,13 @@ class AuthController {
     /**
      * SSO 회원가입 요청을 처리하는 메서드.
      *
-     * <p>제공된 SSO 제공자 정보와 회원 가입 요청 데이터를 사용해
-     * 새로운 회원을 등록하거나 기존 회원 정보를 업데이트한다.</p>
+     * <p>제공된 SSO 제공자 이름과 회원가입 데이터를 기반으로 신규 회원을 생성하고,
+     * 생성된 프로필 정보를 반환한다.</p>
      *
      * @param provider SSO 제공자 이름 (예: google, facebook 등).
-     * @param request 회원가입 요청 데이터.
-     *                SSO 계정 정보(외부 ID, 이메일, 표시 이름)와 추가 회원 정보(이름, 성별, 출생연도)를 포함.
-     *
-     * @return {@code SsoProfileResponse} 객체.
-     *         저장된 회원 정보(이름, 성별, 출생연도)와 발급된 액세스 토큰을 반환.
+     * @param request 회원가입 요청 데이터. 외부 계정 정보 및 회원 이름, 성별, 출생연도를 포함한다.
+     * @return {@code SsoProfileResponse} 객체. 생성된 회원의 이름, 성별, 출생연도,
+     *         그리고 액세스 토큰을 포함한다.
      */
     @PostMapping("/{provider}/signup")
     SsoProfileResponse signUp(@PathVariable String provider, @Valid @RequestBody SsoSignUpRequest request) {

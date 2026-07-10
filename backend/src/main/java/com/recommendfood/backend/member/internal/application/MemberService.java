@@ -13,12 +13,14 @@ import com.recommendfood.backend.member.internal.records.MemberRecommendationPre
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * 회원 프로필 관련 비즈니스 로직을 처리하는 서비스 클래스.
  *
  * <p>이 클래스는 회원의 프로필 정보를 조회하거나, 특정 조건에 따라 프로필을 업데이트하는 역할을 한다.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MemberService {
@@ -41,6 +43,7 @@ public class MemberService {
     public MemberProfile updateProfile(String provider, String externalId, MemberProfileCommand profile) {
         MemberProfile member = findMember(provider, externalId);
         member.updateProfile(profile.name(), profile.gender(), profile.birthYear());
+        log.info("Updated member profile. provider={}, memberId={}", provider, member.getId());
         return member;
     }
 
@@ -83,9 +86,14 @@ public class MemberService {
             MemberRecommendationPreferencesCommand preferences
     ) {
         MemberProfile member = findMember(provider, externalId);
-        member.updateRecommendationPreferences(
-                preferences.cuisineTypeCodes() == null ? Set.of() : preferences.cuisineTypeCodes(),
-                preferences.categoryCodes() == null ? Set.of() : preferences.categoryCodes()
+        Set<String> cuisineTypeCodes = preferences.cuisineTypeCodes() == null ? Set.of() : preferences.cuisineTypeCodes();
+        Set<String> categoryCodes = preferences.categoryCodes() == null ? Set.of() : preferences.categoryCodes();
+        member.updateRecommendationPreferences(cuisineTypeCodes, categoryCodes);
+        log.info("Updated member recommendation preferences. provider={}, memberId={}, cuisineTypeCount={}, categoryCount={}",
+                provider,
+                member.getId(),
+                cuisineTypeCodes.size(),
+                categoryCodes.size()
         );
         return new MemberRecommendationPreferencesCommand(
                 Set.copyOf(member.getRecommendationCuisineTypeCodes()),
@@ -105,6 +113,7 @@ public class MemberService {
                 .ifPresent(member -> {
                     memberProfileRepository.delete(member);
                     eventPublisher.publishEvent(new MemberDeletedEvent(member.getId()));
+                    log.info("Deleted member account. provider={}, memberId={}", provider, member.getId());
                 });
     }
 
