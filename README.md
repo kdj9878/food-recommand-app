@@ -135,6 +135,17 @@ cd common-module
 ./gradlew check
 ```
 
+## 로그
+
+백엔드와 배치는 루트 `logs/` 디렉터리 아래에 파일 로그를 남깁니다.
+
+- API 서버: `logs/backend/recommend-food-backend.log`
+- 배치: `logs/batch/recommend-food-batch.log`
+
+API 서버는 요청마다 `X-Request-Id`를 응답 헤더로 반환하고, 같은 값이 로그 MDC의 `requestId`에 기록됩니다. 클라이언트가 `X-Request-Id` 요청 헤더를 전달하면 해당 값을 재사용하고, 없거나 안전하지 않은 값이면 서버가 새 UUID를 생성합니다.
+
+API access log는 요청 시작과 완료 시점에 각각 출력됩니다. 완료 로그에는 HTTP method, URI, status, 처리 시간, client IP, user-agent가 포함됩니다. 인증 토큰, request body, email, SSO external ID 같은 민감한 값은 로그에 남기지 않습니다.
+
 ## 관련 문서
 
 - 백엔드: [backend/README.md](backend/README.md)

@@ -41,6 +41,57 @@ cd backend
 
 디버거는 기본적으로 `localhost:5005`에 attach합니다.
 
+## 로그
+
+API 서버는 파일 로그를 `../logs/backend/recommend-food-backend.log`에 남깁니다. 로그 파일은 날짜와 크기 기준으로 롤링됩니다.
+
+```bash
+cd /Users/dongjun/recommand-food-app/backend
+mkdir -p ../logs/backend
+./gradlew bootRun
+```
+
+로그 확인:
+
+```bash
+tail -f /Users/dongjun/recommand-food-app/logs/backend/recommend-food-backend.log
+```
+
+### Request ID와 Access Log
+
+모든 API 요청은 `ApiAccessLogFilter`를 거치며 요청 추적용 request id를 갖습니다.
+
+- 요청 헤더 `X-Request-Id`가 있으면 해당 값을 재사용
+- 값이 없거나 공백, 줄 바꿈 포함, 길이 초과 등 안전하지 않은 값이면 서버가 UUID 생성
+- 결정된 request id는 응답 헤더 `X-Request-Id`로 반환
+- 같은 요청에서 발생한 애플리케이션 로그에는 MDC 값 `requestId`가 함께 출력
+
+access log는 요청 시작과 완료 시점에 각각 출력합니다.
+
+```text
+API request started. requestId=..., method=GET, uri=/api/foods/search, clientIp=..., userAgent=...
+API request completed. requestId=..., method=GET, uri=/api/foods/search, status=200, durationMs=..., clientIp=..., userAgent=...
+```
+
+로그 패턴에는 `requestId`가 포함됩니다.
+
+```yaml
+logging:
+  pattern:
+    level: "%5p [requestId:%X{requestId:-}]"
+```
+
+### 애플리케이션 로그 정책
+
+- `ERROR`: 처리되지 않은 서버 예외, JWT 발급/서명 실패
+- `WARN`: 기존 회원이 signup 경로에서 발견되는 비정상 상태, 인증 실패, 좋아요 데이터 정합성 이상
+- `INFO`: 회원 생성/수정/삭제, 추천 선호도 변경, 좋아요 추가/삭제, 버그 제보 접수
+- `DEBUG`: 음식 추천/검색/먹방 조회 결과 수, 중복 좋아요 무시, 유효하지 않은 먹방 정렬값 fallback
+
+민감 정보는 로그에 남기지 않습니다. 특히 `Authorization` 헤더, JWT, idToken, request body 전문, email, SSO external ID, 사용자 이름/생년 정보는 기록 대상에서 제외합니다.
+
+개발 기본 설정은 Hibernate SQL 로그를 출력합니다. 부하 테스트나 운영에 가까운 성능 확인을 할 때는 SQL 로그와 바인딩 파라미터 TRACE 로그를 끄는 편이 안전합니다.
+
 ## 데이터베이스
 
 MySQL을 사용합니다.
