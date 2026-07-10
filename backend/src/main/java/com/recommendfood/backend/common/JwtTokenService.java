@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import lombok.extern.slf4j.Slf4j;
+
 /**
  * JWT 토큰 생성 및 검증을 수행하는 서비스 클래스.
  * <p>
@@ -24,6 +26,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * 발급된 토큰이 유효한지 확인하는 기능을 제공한다.
  * </p>
  */
+@Slf4j
 @Service
 public class JwtTokenService {
 
@@ -71,6 +74,7 @@ public class JwtTokenService {
             String unsignedToken = header + "." + payload;
             return unsignedToken + "." + sign(unsignedToken);
         } catch (Exception exception) {
+            log.error("Failed to issue JWT access token. memberId={}", memberId, exception);
             throw new IllegalStateException("JWT 토큰을 발급할 수 없습니다.", exception);
         }
     }
@@ -88,35 +92,35 @@ public class JwtTokenService {
      */
     public UUID extractMemberId(String authorizationHeader) {
         if (authorizationHeader == null || !authorizationHeader.startsWith(BEARER_PREFIX)) {
-            throw new IllegalArgumentException("인증 토큰이 없습니다.");
+            throw invalidToken("missing_or_invalid_authorization_header", "인증 토큰이 없습니다.");
         }
 
         String token = authorizationHeader.substring(BEARER_PREFIX.length());
         String[] parts = token.split("\\.");
         if (parts.length != 3) {
-            throw new IllegalArgumentException("인증 토큰 형식이 올바르지 않습니다.");
+            throw invalidToken("invalid_token_format", "인증 토큰 형식이 올바르지 않습니다.");
         }
 
         String unsignedToken = parts[0] + "." + parts[1];
         if (!constantTimeEquals(sign(unsignedToken), parts[2])) {
-            throw new IllegalArgumentException("인증 토큰 서명이 올바르지 않습니다.");
+            throw invalidToken("invalid_signature", "인증 토큰 서명이 올바르지 않습니다.");
         }
 
         Map<String, Object> claims = decodeJson(parts[1]);
         Object expiresAt = claims.get("exp");
         if (!(expiresAt instanceof Number number) || number.longValue() < Instant.now(clock).getEpochSecond()) {
-            throw new IllegalArgumentException("인증 토큰이 만료되었습니다.");
+            throw invalidToken("expired_or_invalid_expiration", "인증 토큰이 만료되었습니다.");
         }
 
         Object subject = claims.get("sub");
         if (!(subject instanceof String memberId)) {
-            throw new IllegalArgumentException("인증 토큰에 회원 정보가 없습니다.");
+            throw invalidToken("missing_subject", "인증 토큰에 회원 정보가 없습니다.");
         }
 
         try {
             return UUID.fromString(memberId);
         } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("인증 토큰의 회원 정보가 올바르지 않습니다.");
+            throw invalidToken("invalid_subject", "인증 토큰의 회원 정보가 올바르지 않습니다.");
         }
     }
 
@@ -149,6 +153,7 @@ public class JwtTokenService {
             byte[] decoded = Base64.getUrlDecoder().decode(value);
             return objectMapper.readValue(decoded, new TypeReference<>() {});
         } catch (Exception exception) {
+            log.warn("JWT authentication failed. reason=unreadable_payload");
             throw new IllegalArgumentException("인증 토큰 내용을 읽을 수 없습니다.");
         }
     }
@@ -169,8 +174,23 @@ public class JwtTokenService {
             mac.init(new SecretKeySpec(secret, HMAC_SHA256));
             return base64UrlEncode(mac.doFinal(value.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception exception) {
+            log.error("Failed to sign JWT token.", exception);
             throw new IllegalStateException("JWT 토큰 서명을 생성할 수 없습니다.", exception);
         }
+    }
+
+    /**
+     * JWT 인증 실패 시 IllegalArgumentException을 생성하는 메서드.
+     *
+     * <p>주어진 이유와 메시지를 로그로 남기고, 해당 정보를 포함한 예외를 반환한다.</p>
+     *
+     * @param reason JWT 인증 실패의 이유를 나타내는 문자열.
+     * @param message 예외와 함께 제공할 설명 메시지.
+     * @return 주어진 메시지를 포함한 IllegalArgumentException 객체.
+     */
+    private IllegalArgumentException invalidToken(String reason, String message) {
+        log.warn("JWT authentication failed. reason={}", reason);
+        return new IllegalArgumentException(message);
     }
 
     /**
