@@ -16,12 +16,14 @@ import com.recommendfood.backend.food.internal.repository.FoodRepository;
 import com.recommendfood.backend.food.internal.repository.MukbangVideoRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * 음식 데이터를 처리하는 서비스 클래스.
  * <p>
  * FoodCatalog 인터페이스를 구현하며, 음식 추천 및 특정 ID 리스트에 해당하는 음식을 조회하는 기능을 제공한다.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FoodService implements FoodCatalog {
@@ -41,9 +43,11 @@ public class FoodService implements FoodCatalog {
      */
     @Transactional(readOnly = true)
     public List<FoodRecommendationSummary> getRecommendedFoods(int limit) {
-        return foodRepository.findRandomFoods(PageRequest.of(0, limit)).stream()
+        List<FoodRecommendationSummary> foods = foodRepository.findRandomFoods(PageRequest.of(0, limit)).stream()
                 .map(foodSummaryMapper::toRecommendationSummary)
                 .toList();
+        log.debug("Fetched recommended foods. limit={}, resultCount={}", limit, foods.size());
+        return foods;
     }
 
     /**
@@ -146,7 +150,7 @@ public class FoodService implements FoodCatalog {
         List<String> queryCategoryCodes = categoryCount == 0 ? List.of("__NO_CATEGORY_FILTER__") : normalizedCategoryCodes;
         List<String> queryTagCodes = tagCount == 0 ? List.of("__NO_TAG_FILTER__") : normalizedTagCodes;
 
-        return foodRepository.searchFoods(
+        List<FoodRecommendationSummary> foods = foodRepository.searchFoods(
                         keyword,
                         queryCuisineTypeCodes,
                         cuisineTypeCount,
@@ -159,6 +163,14 @@ public class FoodService implements FoodCatalog {
                 .stream()
                 .map(foodSummaryMapper::toRecommendationSummary)
                 .toList();
+        log.debug("Searched foods. keywordLength={}, cuisineTypeCount={}, categoryCount={}, tagCount={}, resultCount={}",
+                keyword.length(),
+                cuisineTypeCount,
+                categoryCount,
+                tagCount,
+                foods.size()
+        );
+        return foods;
     }
 
     private String normalizeSearchCondition(String value) {
@@ -214,10 +226,22 @@ public class FoodService implements FoodCatalog {
      */
     @Transactional(readOnly = true)
     public List<MukbangVideoSummary> getMukbangVideos(long foodId, String sort, int page, int size) {
-        PageRequest pageRequest = PageRequest.of(page, size, MukbangVideoSort.from(sort).toSort());
-        return mukbangVideoRepository.findByFood_Id(foodId, pageRequest).stream()
+        MukbangVideoSort videoSort = MukbangVideoSort.from(sort);
+        if (MukbangVideoSort.isInvalid(sort)) {
+            log.debug("Invalid mukbang video sort fallback. foodId={}, sort={}", foodId, sort);
+        }
+        PageRequest pageRequest = PageRequest.of(page, size, videoSort.toSort());
+        List<MukbangVideoSummary> videos = mukbangVideoRepository.findByFood_Id(foodId, pageRequest).stream()
                 .map(foodSummaryMapper::toMukbangVideoSummary)
                 .toList();
+        log.debug("Fetched mukbang videos. foodId={}, sort={}, page={}, size={}, resultCount={}",
+                foodId,
+                videoSort,
+                page,
+                size,
+                videos.size()
+        );
+        return videos;
     }
 
     /**
@@ -253,6 +277,19 @@ public class FoodService implements FoodCatalog {
                 return MukbangVideoSort.valueOf(value.toUpperCase());
             } catch (IllegalArgumentException ignored) {
                 return LATEST;
+            }
+        }
+
+        private static boolean isInvalid(String value) {
+            if (value == null || value.isBlank()) {
+                return false;
+            }
+
+            try {
+                MukbangVideoSort.valueOf(value.toUpperCase());
+                return false;
+            } catch (IllegalArgumentException ignored) {
+                return true;
             }
         }
 

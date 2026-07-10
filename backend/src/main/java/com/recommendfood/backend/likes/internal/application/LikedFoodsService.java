@@ -19,7 +19,9 @@ import com.recommendfood.backend.likes.internal.repository.LikedFoodRepository;
 import com.recommendfood.backend.member.MemberDeletedEvent;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LikedFoodsService {
@@ -44,10 +46,18 @@ public class LikedFoodsService {
                 .toList();
         Map<Long, FoodSummary> foodsById = foodCatalog.findFoodsByIds(likedFoodIds).stream()
                 .collect(Collectors.toMap(FoodSummary::id, Function.identity()));
-        return likedFoodIds.stream()
+        List<FoodSummary> likedFoods = likedFoodIds.stream()
                 .map(foodsById::get)
                 .filter(Objects::nonNull)
                 .toList();
+        if (likedFoods.size() != likedFoodIds.size()) {
+            log.warn("Some liked foods were not found in food catalog. memberId={}, requestedCount={}, foundCount={}",
+                    memberId,
+                    likedFoodIds.size(),
+                    likedFoods.size()
+            );
+        }
+        return likedFoods;
     }
 
     /**
@@ -63,10 +73,12 @@ public class LikedFoodsService {
     @Transactional
     public void addLikedFood(UUID memberId, long foodId) {
         if (likedFoodRepository.existsByMemberIdAndFoodId(memberId, foodId)) {
+            log.debug("Skipped duplicate liked food. memberId={}, foodId={}", memberId, foodId);
             return;
         }
 
         likedFoodRepository.save(LikedFood.create(memberId, foodId));
+        log.info("Added liked food. memberId={}, foodId={}", memberId, foodId);
     }
 
     /**
@@ -81,6 +93,7 @@ public class LikedFoodsService {
     @Transactional
     public void removeLikedFood(UUID memberId, long foodId) {
         likedFoodRepository.deleteByMemberIdAndFoodId(memberId, foodId);
+        log.info("Removed liked food. memberId={}, foodId={}", memberId, foodId);
     }
 
     /**
@@ -95,6 +108,7 @@ public class LikedFoodsService {
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void deleteLikedFoods(MemberDeletedEvent event) {
         likedFoodRepository.deleteByMemberId(event.memberId());
+        log.info("Deleted liked foods for deleted member. memberId={}", event.memberId());
     }
 
 }
