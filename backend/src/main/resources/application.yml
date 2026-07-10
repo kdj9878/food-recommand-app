@@ -21,6 +21,24 @@ spring:
 server:
   port: 8080
 
+logging:
+  file:
+    name: ../logs/backend/recommend-food-backend.log
+  pattern:
+    level: "%5p [requestId:%X{requestId:-}]"
+  logback:
+    rollingpolicy:
+      file-name-pattern: ../logs/backend/recommend-food-backend.%d{yyyy-MM-dd}.%i.log
+      max-file-size: 10MB
+      max-history: 30
+      total-size-cap: 1GB
+  level:
+    root: INFO
+    # DDL 생성/수정 로그 출력
+    org.hibernate.SQL: DEBUG
+    # 바인딩 파라미터 출력
+    org.hibernate.type.descriptor.sql: TRACE
+
 management:
   endpoints:
     web:
