@@ -105,6 +105,36 @@ cd ../batch
 ./gradlew test
 ```
 
+### JaCoCo 커버리지
+
+Java 모듈(`backend`, `batch`, `common-module`)은 JaCoCo로 테스트 커버리지 리포트를 생성합니다. 각 모듈의 `test` task가 끝나면 `jacocoTestReport`가 자동으로 실행되어 HTML/XML 리포트를 만듭니다.
+
+```bash
+cd backend
+./gradlew test jacocoTestReport
+
+cd ../batch
+./gradlew test jacocoTestReport
+
+cd ../common-module
+./gradlew test jacocoTestReport
+```
+
+리포트 위치:
+
+- `backend/build/reports/jacoco/test/html/index.html`
+- `batch/build/reports/jacoco/test/html/index.html`
+- `common-module/build/reports/jacoco/test/html/index.html`
+
+커버리지 산정에서는 애플리케이션 시작 클래스, 설정/프로퍼티, DTO/record/request/response, JPA 엔티티/domain/repository, QueryDSL 생성 클래스 등 단순 구조 또는 프레임워크 연결 성격의 코드를 제외합니다. `batch`는 추가로 scheduler/launcher/runner와 YouTube client adapter를 제외하고 서비스 로직 중심으로 측정합니다.
+
+현재 커버리지 실패 기준은 `common-module`의 `check` task에만 적용되어 있으며, 라인 커버리지 최소 기준은 `80%`입니다.
+
+```bash
+cd common-module
+./gradlew check
+```
+
 ## 관련 문서
 
 - 백엔드: [backend/README.md](backend/README.md)

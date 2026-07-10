@@ -169,6 +169,17 @@ cd batch
 ./gradlew test
 ```
 
+JaCoCo 커버리지 리포트:
+
+```bash
+cd batch
+./gradlew test jacocoTestReport
+```
+
+HTML 리포트는 `batch/build/reports/jacoco/test/html/index.html`에서 확인합니다. `test` task 이후 `jacocoTestReport`가 자동 실행되도록 설정되어 있어 일반 테스트 실행만으로도 리포트가 갱신됩니다.
+
+커버리지 산정에서는 애플리케이션 시작 클래스, 설정/프로퍼티, DTO/record/request/response, JPA entity/domain/repository, scheduler/launcher/runner, YouTube client adapter, QueryDSL 생성 클래스 등을 제외하고 서비스 로직 중심으로 측정합니다.
+
 ## 개발 메모
 
 - 음식 분류는 `country`가 아니라 `cuisineType`/`cuisine_type` 명칭을 사용합니다.

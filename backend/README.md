@@ -132,6 +132,17 @@ cd backend
 ./gradlew test
 ```
 
+JaCoCo 커버리지 리포트:
+
+```bash
+cd backend
+./gradlew test jacocoTestReport
+```
+
+HTML 리포트는 `backend/build/reports/jacoco/test/html/index.html`에서 확인합니다. `test` task 이후 `jacocoTestReport`가 자동 실행되도록 설정되어 있어 일반 테스트 실행만으로도 리포트가 갱신됩니다.
+
+커버리지 산정에서는 애플리케이션 시작 클래스, 설정/프로퍼티, DTO/record/request/response, JPA entity/domain/repository, QueryDSL 생성 클래스 등을 제외합니다.
+
 ## 개발 메모
 
 - API에는 음식 영문명 `englishName`을 노출하지 않습니다. 영문명은 DB 내부 값과 이미지 URL 생성에 사용합니다.
