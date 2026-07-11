@@ -13,6 +13,7 @@ import 'repositories/api_food_repository.dart';
 import 'repositories/auth_session_store.dart';
 import 'repositories/google_sign_in_authenticator.dart';
 import 'services/advertising_identifier_service.dart';
+import 'models/user_profile.dart';
 
 /// 음식 추천 Flutter 앱을 시작합니다.
 Future<void> main() async {
@@ -26,6 +27,17 @@ Future<void> main() async {
   final apiConfig = ApiConfig(baseUrl: env.apiBaseUrl);
   final sessionStore = SecureAuthSessionStore();
   final deviceId = await sessionStore.getOrCreateDeviceId();
+  final authRepository = ApiAuthRepository(
+    apiConfig: apiConfig,
+    sessionStore: sessionStore,
+    deviceId: deviceId,
+    platform: Platform.operatingSystem,
+    authenticator: GoogleSignInAuthenticator(
+      clientId: env.googleClientId,
+      serverClientId: env.googleServerClientId,
+    ),
+  );
+  final restoredProfile = await authRepository.restoreSession();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(
     RecommendFoodApp(
@@ -33,16 +45,8 @@ Future<void> main() async {
         apiConfig: apiConfig,
         sessionStore: sessionStore,
       ),
-      authRepository: ApiAuthRepository(
-        apiConfig: apiConfig,
-        sessionStore: sessionStore,
-        deviceId: deviceId,
-        platform: Platform.operatingSystem,
-        authenticator: GoogleSignInAuthenticator(
-          clientId: env.googleClientId,
-          serverClientId: env.googleServerClientId,
-        ),
-      ),
+      authRepository: authRepository,
+      userProfile: restoredProfile ?? const UserProfile.guest(),
     ),
   );
 }

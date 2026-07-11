@@ -985,6 +985,9 @@ class _CapturingAuthRepository implements AuthRepository {
   UpdateUserProfile? lastUpdatedProfile;
 
   @override
+  Future<UserProfile?> restoreSession() async => null;
+
+  @override
   Future<AuthSession> signInWithProvider(AuthProvider provider) {
     throw UnimplementedError();
   }

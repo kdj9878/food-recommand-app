@@ -36,6 +36,28 @@ class ApiAuthRepository implements AuthRepository {
   final String platform;
 
   @override
+  Future<UserProfile?> restoreSession() async {
+    final refreshToken = await _sessionStore.readRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) {
+      return null;
+    }
+
+    try {
+      final tokens = await _postJson('/api/auth/sso/token/refresh', {
+        'refreshToken': refreshToken,
+      });
+      _sessionStore.saveAccessToken(_accessTokenFromJson(tokens));
+      await _sessionStore.saveRefreshToken(_refreshTokenFromJson(tokens));
+      final profile = await _getJson('/api/me/profile');
+      return _userProfileFromJson(profile);
+    } on AuthException {
+      _sessionStore.clear();
+      await _sessionStore.deleteRefreshToken();
+      return null;
+    }
+  }
+
+  @override
   Future<AuthSession> signInWithProvider(AuthProvider provider) async {
     final account = await _authenticator.authenticate(provider);
     if (account == null) {

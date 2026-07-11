@@ -7,6 +7,9 @@ import '../models/user_profile.dart';
 
 /// SSO 로그인과 회원가입을 처리하는 저장소입니다.
 abstract interface class AuthRepository {
+  /// 저장된 Refresh Token으로 로그인 상태를 복원합니다.
+  Future<UserProfile?> restoreSession();
+
   /// SSO provider로 로그인하고 서버 회원 여부를 조회합니다.
   Future<AuthSession> signInWithProvider(AuthProvider provider);
 

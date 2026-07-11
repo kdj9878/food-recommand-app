@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,7 @@ import com.recommendfood.backend.member.internal.repository.MemberProfileReposit
 
 @ExtendWith(MockitoExtension.class)
 class MemberServiceTest {
+    private static final UUID MEMBER_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
 
     @Mock
     private MemberProfileRepository memberProfileRepository;
@@ -42,16 +44,14 @@ class MemberServiceTest {
     @InjectMocks
     private MemberService memberService;
 
-    @DisplayName("프로필 수정은 SSO 계정 회원을 찾아 프로필 정보를 갱신한다")
+    @DisplayName("프로필 수정은 JWT 회원 ID로 프로필 정보를 갱신한다")
     @Test
     void updateProfileUpdatesExistingMember() {
         MemberProfile member = memberProfile();
-        given(memberProfileRepository.findBySsoProviderAndSsoExternalId("google", "external-1"))
-                .willReturn(Optional.of(member));
+        given(memberProfileRepository.findById(MEMBER_ID)).willReturn(Optional.of(member));
 
         MemberProfile result = memberService.updateProfile(
-                "google",
-                "external-1",
+                MEMBER_ID,
                 new MemberProfileCommand("준", "M", 1990)
         );
 
@@ -64,12 +64,10 @@ class MemberServiceTest {
     @DisplayName("프로필 수정 대상 회원이 없으면 예외를 던진다")
     @Test
     void updateProfileThrowsExceptionWhenMemberDoesNotExist() {
-        given(memberProfileRepository.findBySsoProviderAndSsoExternalId("google", "missing"))
-                .willReturn(Optional.empty());
+        given(memberProfileRepository.findById(MEMBER_ID)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> memberService.updateProfile(
-                "google",
-                "missing",
+                MEMBER_ID,
                 new MemberProfileCommand("준", "M", 1990)
         ))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -81,11 +79,10 @@ class MemberServiceTest {
     void getRecommendationPreferencesReturnsStoredCodes() {
         MemberProfile member = memberProfile();
         member.updateRecommendationPreferences(Set.of("KR", "JP"), Set.of("SOUP"));
-        given(memberProfileRepository.findBySsoProviderAndSsoExternalId("google", "external-1"))
-                .willReturn(Optional.of(member));
+        given(memberProfileRepository.findById(MEMBER_ID)).willReturn(Optional.of(member));
 
         MemberRecommendationPreferencesCommand result =
-                memberService.getRecommendationPreferences("google", "external-1");
+                memberService.getRecommendationPreferences(MEMBER_ID);
 
         assertThat(result.cuisineTypeCodes()).containsExactlyInAnyOrder("KR", "JP");
         assertThat(result.categoryCodes()).containsExactly("SOUP");
@@ -96,12 +93,10 @@ class MemberServiceTest {
     void updateRecommendationPreferencesTreatsNullCodesAsEmptySets() {
         MemberProfile member = memberProfile();
         member.updateRecommendationPreferences(Set.of("KR"), Set.of("SOUP"));
-        given(memberProfileRepository.findBySsoProviderAndSsoExternalId("google", "external-1"))
-                .willReturn(Optional.of(member));
+        given(memberProfileRepository.findById(MEMBER_ID)).willReturn(Optional.of(member));
 
         MemberRecommendationPreferencesCommand result = memberService.updateRecommendationPreferences(
-                "google",
-                "external-1",
+                MEMBER_ID,
                 new MemberRecommendationPreferencesCommand(null, null)
         );
 
@@ -115,10 +110,9 @@ class MemberServiceTest {
     @Test
     void deleteAccountDeletesMemberAndPublishesEvent() {
         MemberProfile member = memberProfile();
-        given(memberProfileRepository.findBySsoProviderAndSsoExternalId("google", "external-1"))
-                .willReturn(Optional.of(member));
+        given(memberProfileRepository.findById(MEMBER_ID)).willReturn(Optional.of(member));
 
-        memberService.deleteAccount("google", "external-1");
+        memberService.deleteAccount(MEMBER_ID);
 
         assertThat(member.getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
         verify(memberProfileRepository, never()).delete(any());
@@ -128,13 +122,14 @@ class MemberServiceTest {
         assertThat(eventCaptor.getValue().memberId()).isEqualTo(member.getId());
     }
 
-    @DisplayName("계정 삭제 대상 회원이 없으면 아무 작업도 수행하지 않는다")
+    @DisplayName("계정 삭제 대상 회원이 없으면 예외를 던진다")
     @Test
     void deleteAccountDoesNothingWhenMemberDoesNotExist() {
-        given(memberProfileRepository.findBySsoProviderAndSsoExternalId("google", "missing"))
-                .willReturn(Optional.empty());
+        given(memberProfileRepository.findById(MEMBER_ID)).willReturn(Optional.empty());
 
-        memberService.deleteAccount("google", "missing");
+        assertThatThrownBy(() -> memberService.deleteAccount(MEMBER_ID))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("회원 정보를 찾을 수 없습니다.");
 
         verify(memberProfileRepository, never()).delete(any());
         verify(eventPublisher, never()).publishEvent(any());

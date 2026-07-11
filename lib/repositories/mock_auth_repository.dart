@@ -22,6 +22,9 @@ class MockAuthRepository implements AuthRepository {
       );
 
   @override
+  Future<UserProfile?> restoreSession() async => null;
+
+  @override
   Future<AuthSession> signInWithProvider(AuthProvider provider) async {
     final account = SsoAccount(
       provider: provider,

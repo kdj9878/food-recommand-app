@@ -160,10 +160,11 @@ app:
 
 - `POST /api/auth/sso/{provider}/login`
 - `POST /api/auth/sso/{provider}/signup`
-- `DELETE /api/auth/sso/{provider}/me`
+- `GET /api/me/profile`
 - `PATCH /api/me/profile`
-- `POST /api/me/profile/recommendation-preferences`
+- `GET /api/me/profile/recommendation-preferences`
 - `PATCH /api/me/profile/recommendation-preferences`
+- `DELETE /api/me`
 
 ### 좋아요
 

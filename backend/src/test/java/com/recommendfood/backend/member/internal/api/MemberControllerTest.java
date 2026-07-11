@@ -34,6 +34,17 @@ class MemberControllerTest {
     @MockitoBean JwtTokenService jwtTokenService;
 
     @Test
+    void profileUsesMemberIdFromJwt() throws Exception {
+        MemberProfile profile = MemberProfile.create("google", "external", "user@example.com", null, "회원", null, null);
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+        given(memberService.getProfile(MEMBER_ID)).willReturn(profile);
+
+        mockMvc.perform(get("/api/me/profile").header(HttpHeaders.AUTHORIZATION, AUTHORIZATION))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("회원"));
+    }
+
+    @Test
     void updateProfileUsesMemberIdFromJwt() throws Exception {
         MemberProfile profile = MemberProfile.create("google", "external", "user@example.com", null, "준", "M", 1990);
         given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);

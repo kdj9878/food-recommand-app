@@ -34,6 +34,23 @@ class MemberController {
     }
 
     /**
+     * 회원 프로필 정보를 조회하는 메서드.
+     *
+     * <p>요청 헤더에 포함된 인증 토큰을 통해 회원 ID를 추출한 후, 해당 회원의 프로필 정보를 조회하여 반환합니다.
+     * 반환되는 프로필 정보는 이름, 성별, 출생 연도로 구성됩니다.</p>
+     *
+     * @param authorization 요청 헤더에 포함된 인증 토큰. 회원 식별자를 추출하는 데 사용됩니다.
+     * @return 조회된 회원의 프로필 정보를 담고 있는 응답 객체. 이름, 성별, 출생 연도를 포함합니다.
+     */
+    @GetMapping("/profile")
+    MemberProfileResponse profile(
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization
+    ) {
+        MemberProfile member = memberService.getProfile(jwtTokenService.extractMemberId(authorization));
+        return new MemberProfileResponse(member.getName(), member.getGender(), member.getBirthYear());
+    }
+
+    /**
      * 회원 프로필 정보를 업데이트하는 메서드.
      *
      * @param authorization 인증 토큰 헤더 값. 회원의 식별자를 추출하기 위해 사용됨.
