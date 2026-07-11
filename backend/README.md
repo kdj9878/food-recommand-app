@@ -21,7 +21,16 @@ DB_USERNAME=root
 DB_PASSWORD=
 JWT_SECRET=...
 FOOD_IMAGES_DIRECTORY=../assets/images/foods
+SPRING_PROFILES_ACTIVE=prod
 ```
+
+운영 환경에서는 `SPRING_PROFILES_ACTIVE=prod`를 지정합니다. `prod` 프로파일은
+`application-prod.yml`을 추가로 로드하며, Hibernate의 `ddl-auto`를 `validate`로
+설정합니다. 따라서 애플리케이션이 운영 DB 스키마를 자동으로 변경하지 않고,
+엔티티와 스키마가 일치하지 않으면 기동에 실패합니다. 운영 스키마 변경은
+애플리케이션 실행 전에 별도 마이그레이션으로 반영해야 합니다.
+
+로컬 개발에서는 이 환경변수를 생략하며 기본값인 `ddl-auto=update`를 사용합니다.
 
 실행:
 
@@ -90,7 +99,7 @@ logging:
 
 민감 정보는 로그에 남기지 않습니다. 특히 `Authorization` 헤더, JWT, idToken, request body 전문, email, SSO external ID, 사용자 이름/생년 정보는 기록 대상에서 제외합니다.
 
-개발 기본 설정은 Hibernate SQL 로그를 출력합니다. 부하 테스트나 운영에 가까운 성능 확인을 할 때는 SQL 로그와 바인딩 파라미터 TRACE 로그를 끄는 편이 안전합니다.
+개발 기본 설정은 Hibernate SQL 로그를 출력합니다. `SPRING_PROFILES_ACTIVE=prod`로 실행하면 `application-prod.yml`이 SQL 로그와 바인딩 파라미터 로그를 `OFF`로 덮어써서 운영 로그에 쿼리와 파라미터 값이 남지 않도록 합니다.
 
 ## 데이터베이스
 
@@ -102,7 +111,7 @@ CREATE DATABASE `food-recommend-service`
   DEFAULT COLLATE utf8mb4_unicode_ci;
 ```
 
-개발 환경은 `spring.jpa.hibernate.ddl-auto=update`로 엔티티 변경을 반영합니다. 운영에 가까운 환경에서는 별도 마이그레이션 SQL로 변경을 관리하는 편이 안전합니다.
+개발 환경은 `spring.jpa.hibernate.ddl-auto=update`로 엔티티 변경을 반영합니다. 운영 환경은 `SPRING_PROFILES_ACTIVE=prod`를 지정하여 `ddl-auto=validate`를 사용하고, 별도 마이그레이션으로 스키마 변경을 관리합니다.
 
 주요 테이블:
 

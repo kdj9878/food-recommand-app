@@ -32,7 +32,18 @@ DB_URL=jdbc:mysql://localhost:3306/food-recommend-service?serverTimezone=Asia/Se
 DB_USERNAME=root
 DB_PASSWORD=
 YOUTUBE_API_KEY=...
+SPRING_PROFILES_ACTIVE=prod
 ```
+
+운영 환경에서는 `SPRING_PROFILES_ACTIVE=prod`를 지정합니다. `prod` 프로파일은
+`application-prod.yml`을 추가로 로드하고 다음 정책을 적용합니다.
+
+- Hibernate는 `ddl-auto=validate`로 DB 스키마를 검증하며 자동 변경하지 않음
+- Spring Batch 메타데이터 테이블은 `initialize-schema=never`로 자동 생성하지 않음
+- Hibernate SQL과 바인딩 파라미터 로그를 비활성화함
+
+따라서 운영 배포 전에 엔티티용 스키마와 Spring Batch 메타데이터 테이블을 별도
+마이그레이션으로 준비해야 합니다. 로컬 개발에서는 이 환경변수를 생략합니다.
 
 `.env`나 환경변수에 DB 접속 정보가 없으면 애플리케이션은 시작하지 않습니다.
 
@@ -134,6 +145,12 @@ cd /Users/dongjun/recommand-food-app/batch
 cd /Users/dongjun/recommand-food-app/batch
 mkdir -p ../logs/batch
 nohup java -jar build/libs/recommend-food-batch-0.0.1-SNAPSHOT.jar > /dev/null 2>&1 &
+```
+
+운영 프로파일로 실행할 때는 환경변수를 지정합니다.
+
+```bash
+SPRING_PROFILES_ACTIVE=prod nohup java -jar build/libs/recommend-food-batch-0.0.1-SNAPSHOT.jar > /dev/null 2>&1 &
 ```
 
 로그 확인:
