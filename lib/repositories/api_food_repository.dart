@@ -14,6 +14,7 @@ import '../models/recommendation_preferences.dart';
 import '../models/sort_option.dart';
 import 'api_response_parser.dart';
 import 'auth_session_store.dart';
+import 'authenticated_request_executor.dart';
 import 'food_repository.dart';
 
 /// 백엔드 추천 음식 API에서 음식 데이터를 가져오는 저장소입니다.
@@ -22,13 +23,22 @@ class ApiFoodRepository implements FoodRepository {
   ApiFoodRepository({
     ApiConfig apiConfig = const ApiConfig(),
     AuthSessionStore? sessionStore,
+    AuthenticatedRequestExecutor? authenticatedRequestExecutor,
   }) : _apiConfig = apiConfig,
-       _sessionStore = sessionStore ?? MemoryAuthSessionStore();
+       _sessionStore = sessionStore ?? MemoryAuthSessionStore(),
+       _authenticatedRequestExecutor = authenticatedRequestExecutor;
 
   static const _requestTimeout = Duration(seconds: 5);
 
   final ApiConfig _apiConfig;
   final AuthSessionStore _sessionStore;
+  AuthenticatedRequestExecutor? _authenticatedRequestExecutor;
+
+  AuthenticatedRequestExecutor get _executor =>
+      _authenticatedRequestExecutor ??= AuthenticatedRequestExecutor(
+        apiConfig: _apiConfig,
+        sessionStore: _sessionStore,
+      );
 
   @override
   Future<List<FoodItem>> getRecommendedFoods({
@@ -156,13 +166,17 @@ class ApiFoodRepository implements FoodRepository {
   @override
   Future<List<FoodItem>> getLikedFoods() async {
     final uri = _likedFoodsUri();
-    final decoded = await _getJsonList(
-      uri,
-      accessToken: _accessToken(),
-      requestFailureMessage: '좋아요 한 음식 정보를 불러오지 못했습니다.',
-      connectionFailureMessage: '좋아요 서버에 연결할 수 없습니다.',
-      timeoutMessage: '좋아요 서버 응답이 지연되고 있습니다.',
-      formatFailureMessage: '좋아요 음식 응답 형식이 올바르지 않습니다.',
+    final decoded = await _authorized(
+      () async => _executor.execute(
+        (accessToken) => _getJsonList(
+          uri,
+          accessToken: accessToken,
+          requestFailureMessage: '좋아요 한 음식 정보를 불러오지 못했습니다.',
+          connectionFailureMessage: '좋아요 서버에 연결할 수 없습니다.',
+          timeoutMessage: '좋아요 서버 응답이 지연되고 있습니다.',
+          formatFailureMessage: '좋아요 음식 응답 형식이 올바르지 않습니다.',
+        ),
+      ),
     );
 
     return decoded
@@ -173,23 +187,33 @@ class ApiFoodRepository implements FoodRepository {
 
   @override
   Future<void> addLikedFood(FoodItem food) {
-    return _sendEmptyRequest(
-      'POST',
-      _likedFoodUri(food),
-      requestFailureMessage: '음식 좋아요를 저장하지 못했습니다.',
-      connectionFailureMessage: '좋아요 서버에 연결할 수 없습니다.',
-      timeoutMessage: '좋아요 서버 응답이 지연되고 있습니다.',
+    return _authorized(
+      () => _executor.execute(
+        (accessToken) => _sendEmptyRequest(
+          'POST',
+          _likedFoodUri(food),
+          accessToken: accessToken,
+          requestFailureMessage: '음식 좋아요를 저장하지 못했습니다.',
+          connectionFailureMessage: '좋아요 서버에 연결할 수 없습니다.',
+          timeoutMessage: '좋아요 서버 응답이 지연되고 있습니다.',
+        ),
+      ),
     );
   }
 
   @override
   Future<void> removeLikedFood(FoodItem food) {
-    return _sendEmptyRequest(
-      'DELETE',
-      _likedFoodUri(food),
-      requestFailureMessage: '음식 좋아요를 해제하지 못했습니다.',
-      connectionFailureMessage: '좋아요 서버에 연결할 수 없습니다.',
-      timeoutMessage: '좋아요 서버 응답이 지연되고 있습니다.',
+    return _authorized(
+      () => _executor.execute(
+        (accessToken) => _sendEmptyRequest(
+          'DELETE',
+          _likedFoodUri(food),
+          accessToken: accessToken,
+          requestFailureMessage: '음식 좋아요를 해제하지 못했습니다.',
+          connectionFailureMessage: '좋아요 서버에 연결할 수 없습니다.',
+          timeoutMessage: '좋아요 서버 응답이 지연되고 있습니다.',
+        ),
+      ),
     );
   }
 
@@ -242,6 +266,10 @@ class ApiFoodRepository implements FoodRepository {
           .transform(utf8.decoder)
           .join()
           .timeout(_requestTimeout);
+      if (response.statusCode == HttpStatus.unauthorized &&
+          accessToken != null) {
+        throw const UnauthorizedRequestException();
+      }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw FoodApiException(requestFailureMessage);
       }
@@ -313,6 +341,7 @@ class ApiFoodRepository implements FoodRepository {
   Future<void> _sendEmptyRequest(
     String method,
     Uri uri, {
+    required String accessToken,
     required String requestFailureMessage,
     required String connectionFailureMessage,
     required String timeoutMessage,
@@ -323,9 +352,12 @@ class ApiFoodRepository implements FoodRepository {
       final request = await client
           .openUrl(method, uri)
           .timeout(_requestTimeout);
-      _authorize(request, _accessToken());
+      _authorize(request, accessToken);
       final response = await request.close().timeout(_requestTimeout);
       await response.drain<void>().timeout(_requestTimeout);
+      if (response.statusCode == HttpStatus.unauthorized) {
+        throw const UnauthorizedRequestException();
+      }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw FoodApiException(requestFailureMessage);
       }
@@ -532,11 +564,11 @@ class ApiFoodRepository implements FoodRepository {
     request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $accessToken');
   }
 
-  String _accessToken() {
-    final accessToken = _sessionStore.accessToken;
-    if (accessToken == null || accessToken.isEmpty) {
-      throw const FoodApiException('로그인 정보가 없습니다.');
+  Future<T> _authorized<T>(Future<T> Function() request) async {
+    try {
+      return await request();
+    } on SessionRefreshException {
+      throw const FoodApiException('로그인 세션이 만료되었습니다.');
     }
-    return accessToken;
   }
 }

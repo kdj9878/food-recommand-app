@@ -11,6 +11,7 @@ import 'config/api_config.dart';
 import 'repositories/api_auth_repository.dart';
 import 'repositories/api_food_repository.dart';
 import 'repositories/auth_session_store.dart';
+import 'repositories/authenticated_request_executor.dart';
 import 'repositories/google_sign_in_authenticator.dart';
 import 'services/advertising_identifier_service.dart';
 import 'models/user_profile.dart';
@@ -26,10 +27,15 @@ Future<void> main() async {
   final env = await AppEnv.load();
   final apiConfig = ApiConfig(baseUrl: env.apiBaseUrl);
   final sessionStore = SecureAuthSessionStore();
+  final authenticatedRequestExecutor = AuthenticatedRequestExecutor(
+    apiConfig: apiConfig,
+    sessionStore: sessionStore,
+  );
   final deviceId = await sessionStore.getOrCreateDeviceId();
   final authRepository = ApiAuthRepository(
     apiConfig: apiConfig,
     sessionStore: sessionStore,
+    authenticatedRequestExecutor: authenticatedRequestExecutor,
     deviceId: deviceId,
     platform: Platform.operatingSystem,
     authenticator: GoogleSignInAuthenticator(
@@ -44,6 +50,7 @@ Future<void> main() async {
       foodRepository: ApiFoodRepository(
         apiConfig: apiConfig,
         sessionStore: sessionStore,
+        authenticatedRequestExecutor: authenticatedRequestExecutor,
       ),
       authRepository: authRepository,
       userProfile: restoredProfile ?? const UserProfile.guest(),

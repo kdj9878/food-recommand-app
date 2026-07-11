@@ -14,6 +14,7 @@ import '../models/update_user_profile.dart';
 import '../models/user_profile.dart';
 import 'auth_repository.dart';
 import 'auth_session_store.dart';
+import 'authenticated_request_executor.dart';
 import 'sso_authenticator.dart';
 
 /// SSO SDK 인증 결과를 백엔드 회원 API와 연결하는 저장소입니다.
@@ -24,16 +25,24 @@ class ApiAuthRepository implements AuthRepository {
     required this.deviceId,
     required this.platform,
     ApiConfig apiConfig = const ApiConfig(),
-    AuthSessionStore? sessionStore,
+    required AuthSessionStore sessionStore,
+    AuthenticatedRequestExecutor? authenticatedRequestExecutor,
   }) : _authenticator = authenticator,
        _apiConfig = apiConfig,
-       _sessionStore = sessionStore ?? MemoryAuthSessionStore();
+       _sessionStore = sessionStore,
+       _authenticatedRequestExecutor =
+           authenticatedRequestExecutor ??
+           AuthenticatedRequestExecutor(
+             apiConfig: apiConfig,
+             sessionStore: sessionStore,
+           );
 
   static const _requestTimeout = Duration(seconds: 5);
 
   final SsoAuthenticator _authenticator;
   final ApiConfig _apiConfig;
   final AuthSessionStore _sessionStore;
+  final AuthenticatedRequestExecutor _authenticatedRequestExecutor;
   final String deviceId;
   final String platform;
 
@@ -272,15 +281,41 @@ class ApiAuthRepository implements AuthRepository {
     required String failureMessage,
     bool authorized = false,
   }) async {
+    if (authorized) {
+      try {
+        return await _authenticatedRequestExecutor.execute(
+          (accessToken) => _sendJsonAttempt(
+            method: method,
+            path: path,
+            body: body,
+            failureMessage: failureMessage,
+            accessToken: accessToken,
+          ),
+        );
+      } on SessionRefreshException {
+        throw const AuthException('로그인 세션이 만료되었습니다.');
+      }
+    }
+    return _sendJsonAttempt(
+      method: method,
+      path: path,
+      body: body,
+      failureMessage: failureMessage,
+    );
+  }
+
+  Future<String> _sendJsonAttempt({
+    required String method,
+    required String path,
+    Map<String, Object?>? body,
+    required String failureMessage,
+    String? accessToken,
+  }) async {
     final client = HttpClient();
     client.connectionTimeout = _requestTimeout;
     try {
       final request = await _openJsonRequest(client, method, path);
-      if (authorized) {
-        final accessToken = _sessionStore.accessToken;
-        if (accessToken == null || accessToken.isEmpty) {
-          throw const AuthException('로그인 정보가 없습니다.');
-        }
+      if (accessToken != null) {
         request.headers.set(
           HttpHeaders.authorizationHeader,
           'Bearer $accessToken',
@@ -297,6 +332,10 @@ class ApiAuthRepository implements AuthRepository {
           .join()
           .timeout(_requestTimeout);
 
+      if (response.statusCode == HttpStatus.unauthorized &&
+          accessToken != null) {
+        throw const UnauthorizedRequestException();
+      }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         final message = responseBody.trim().isEmpty
             ? '$failureMessage (${response.statusCode})'
