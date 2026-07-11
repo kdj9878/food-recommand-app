@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -21,6 +22,7 @@ class AuthSessionServiceTest {
     @Mock AuthService authService;
     @Mock RefreshTokenService refreshTokenService;
 
+    @DisplayName("로그인은 회원 조회와 토큰 발급을 하나의 유스케이스로 처리한다")
     @Test
     void loginFindsMemberAndIssuesTokensInOneUseCase() {
         AuthSessionService service = new AuthSessionService(authService, refreshTokenService);
@@ -37,6 +39,7 @@ class AuthSessionServiceTest {
         verify(refreshTokenService).issue(member, device);
     }
 
+    @DisplayName("회원가입은 회원 생성과 토큰 발급을 하나의 유스케이스로 처리한다")
     @Test
     void signUpCreatesMemberAndIssuesTokensInOneUseCase() {
         AuthSessionService service = new AuthSessionService(authService, refreshTokenService);

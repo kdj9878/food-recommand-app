@@ -5,11 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Clock;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 class JwtTokenServiceSpringTest {
 
+    @DisplayName("Spring은 JwtTokenService의 의존성 주입 생성자를 선택한다")
     @Test
     void springSelectsDependencyInjectionConstructor() {
         try (var context = new AnnotationConfigApplicationContext()) {

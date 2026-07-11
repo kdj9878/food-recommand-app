@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -40,6 +41,7 @@ class RefreshTokenServiceTest {
         );
     }
 
+    @DisplayName("토큰 회전은 비관적 잠금 조회만 사용한다")
     @Test
     void rotateUsesPessimisticLockLookupOnly() {
         MemberProfile member = MemberProfile.create("google", "external", "user@example.com", null, "회원", null, null);
@@ -54,6 +56,7 @@ class RefreshTokenServiceTest {
         verify(repository, never()).findByTokenHash(anyString());
     }
 
+    @DisplayName("로그아웃은 잠금 없는 일반 토큰 조회를 사용한다")
     @Test
     void logoutUsesRegularLookupOnly() {
         given(repository.findByTokenHash(anyString())).willReturn(Optional.empty());
@@ -64,6 +67,7 @@ class RefreshTokenServiceTest {
         verify(repository, never()).findByTokenHashForUpdate(anyString());
     }
 
+    @DisplayName("회전된 토큰 재사용 시 같은 패밀리의 활성 토큰을 모두 폐기한다")
     @Test
     void reusedRotatedTokenRevokesWholeTokenFamily() {
         MemberProfile member = MemberProfile.create("google", "external", "user@example.com", null, "회원", null, null);
