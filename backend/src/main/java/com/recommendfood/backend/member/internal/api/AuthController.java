@@ -5,7 +5,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,7 +16,6 @@ import com.recommendfood.backend.member.internal.application.RefreshTokenService
 import com.recommendfood.backend.member.internal.records.AuthTokenPair;
 import com.recommendfood.backend.member.internal.records.DeviceSessionInfo;
 import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
-import com.recommendfood.backend.member.internal.application.MemberService;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 
 /**
@@ -44,12 +42,10 @@ import com.recommendfood.backend.member.internal.domain.MemberProfile;
 class AuthController {
 
     private final AuthSessionService authSessionService;
-    private final MemberService memberService;
     private final RefreshTokenService refreshTokenService;
 
-    AuthController(AuthSessionService authSessionService, MemberService memberService, RefreshTokenService refreshTokenService) {
+    AuthController(AuthSessionService authSessionService, RefreshTokenService refreshTokenService) {
         this.authSessionService = authSessionService;
-        this.memberService = memberService;
         this.refreshTokenService = refreshTokenService;
     }
 
@@ -144,23 +140,6 @@ class AuthController {
         return ResponseEntity.noContent().build();
     }
 
-    /**
-     * 사용자의 계정을 삭제하는 메서드.
-     *
-     * <p>제공된 SSO 제공자 이름과 계정 삭제 요청 데이터(외부 계정 ID)를 기반으로
-     * 해당 사용자의 계정을 시스템에서 삭제한다. 삭제 후 204 No Content 상태를 반환한다.</p>
-     *
-     * @param provider SSO 제공자 이름 (예: google, facebook 등).
-     * @param request 계정 삭제 요청 데이터를 포함하는 객체.
-     *                외부 계정 ID, 이메일, 표시 이름, ID 토큰을 포함한다.
-     * @return {@code ResponseEntity<Void>} 객체로, 성공 시 204 No Content 상태를 반환한다.
-     */
-    @DeleteMapping("/{provider}/me")
-    ResponseEntity<Void> deleteAccount(@PathVariable String provider, @Valid @RequestBody SsoDeleteRequest request) {
-        memberService.deleteAccount(provider, request.externalId());
-        return ResponseEntity.noContent().build();
-    }
-
     record SsoLoginRequest(
             @NotBlank String externalId,
             @NotBlank String email,
@@ -184,14 +163,6 @@ class AuthController {
             @NotBlank @Pattern(regexp = "android|ios") String platform
     ) implements SsoAccountRequest {
         DeviceSessionInfo device() { return new DeviceSessionInfo(deviceId, platform); }
-    }
-
-    record SsoDeleteRequest(
-            @NotBlank String externalId,
-            @NotBlank String email,
-            String displayName,
-            String idToken
-    ) implements SsoAccountRequest {
     }
 
     record SsoLoginResponse(

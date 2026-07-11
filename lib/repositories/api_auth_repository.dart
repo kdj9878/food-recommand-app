@@ -52,10 +52,8 @@ class ApiAuthRepository implements AuthRepository {
       throw const AuthException('로그인 응답 형식이 올바르지 않습니다.');
     }
     final accessToken = isRegistered ? _accessTokenFromJson(response) : null;
-    if (accessToken == null) {
-      _sessionStore.saveAccount(account);
-    } else {
-      _sessionStore.saveSession(account, accessToken);
+    if (accessToken != null) {
+      _sessionStore.saveAccessToken(accessToken);
       await _sessionStore.saveRefreshToken(_refreshTokenFromJson(response));
     }
 
@@ -85,7 +83,7 @@ class ApiAuthRepository implements AuthRepository {
       '/api/auth/sso/${profile.account.provider.id}/signup',
       body,
     );
-    _sessionStore.saveSession(profile.account, _accessTokenFromJson(response));
+    _sessionStore.saveAccessToken(_accessTokenFromJson(response));
     await _sessionStore.saveRefreshToken(_refreshTokenFromJson(response));
 
     return _userProfileFromJson(response);
@@ -93,29 +91,15 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<UserProfile> updateProfile(UpdateUserProfile profile) async {
-    final account = _sessionStore.currentAccount;
-    if (account == null) {
-      throw const AuthException('로그인 정보가 없습니다.');
-    }
-
-    final response = await _patchJson('/api/me/profile', {
-      ..._memberAccountJson(account),
-      ..._profileJson(profile),
-    });
+    final response = await _patchJson('/api/me/profile', _profileJson(profile));
 
     return _userProfileFromJson(response);
   }
 
   @override
   Future<MemberRecommendationPreferences> getRecommendationPreferences() async {
-    final account = _sessionStore.currentAccount;
-    if (account == null) {
-      throw const AuthException('로그인 정보가 없습니다.');
-    }
-
-    final response = await _postJson(
+    final response = await _getJson(
       '/api/me/profile/recommendation-preferences',
-      _memberAccountJson(account),
     );
 
     return _recommendationPreferencesFromJson(response);
@@ -125,14 +109,8 @@ class ApiAuthRepository implements AuthRepository {
   Future<MemberRecommendationPreferences> updateRecommendationPreferences(
     MemberRecommendationPreferences preferences,
   ) async {
-    final account = _sessionStore.currentAccount;
-    if (account == null) {
-      throw const AuthException('로그인 정보가 없습니다.');
-    }
-
     final response =
         await _patchJson('/api/me/profile/recommendation-preferences', {
-          ..._memberAccountJson(account),
           'cuisineTypeCodes': preferences.cuisineTypeCodes,
           'categoryCodes': preferences.categoryCodes,
         });
@@ -142,15 +120,7 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<void> deleteAccount() async {
-    final account = _sessionStore.currentAccount;
-    if (account == null) {
-      throw const AuthException('로그인 정보가 없습니다.');
-    }
-
-    await _deleteJson(
-      '/api/auth/sso/${account.provider.id}/me',
-      _accountJson(account),
-    );
+    await _delete('/api/me');
     _sessionStore.clear();
     await _sessionStore.deleteRefreshToken();
     await _authenticator.signOut();
@@ -180,10 +150,6 @@ class ApiAuthRepository implements AuthRepository {
       'deviceId': deviceId,
       'platform': platform,
     };
-  }
-
-  Map<String, Object?> _memberAccountJson(SsoAccount account) {
-    return {'provider': account.provider.id, ..._accountJson(account)};
   }
 
   Map<String, Object?> _profileJson(UpdateUserProfile profile) {
@@ -222,30 +188,43 @@ class ApiAuthRepository implements AuthRepository {
       body: body,
       failureMessage: '프로필 변경 요청에 실패했습니다.',
       invalidResponseMessage: '프로필 변경 응답 형식이 올바르지 않습니다.',
+      authorized: true,
     );
   }
 
-  Future<void> _deleteJson(String path, Map<String, Object?> body) async {
+  Future<Map<String, Object?>> _getJson(String path) {
+    return _sendJsonObject(
+      method: 'GET',
+      path: path,
+      failureMessage: '프로필 정보를 불러오지 못했습니다.',
+      invalidResponseMessage: '프로필 응답 형식이 올바르지 않습니다.',
+      authorized: true,
+    );
+  }
+
+  Future<void> _delete(String path) async {
     await _sendJson(
       method: 'DELETE',
       path: path,
-      body: body,
       failureMessage: '회원 탈퇴 요청에 실패했습니다.',
+      authorized: true,
     );
   }
 
   Future<Map<String, Object?>> _sendJsonObject({
     required String method,
     required String path,
-    required Map<String, Object?> body,
+    Map<String, Object?>? body,
     required String failureMessage,
     required String invalidResponseMessage,
+    bool authorized = false,
   }) async {
     final responseBody = await _sendJson(
       method: method,
       path: path,
       body: body,
       failureMessage: failureMessage,
+      authorized: authorized,
     );
     try {
       final decoded = jsonDecode(responseBody);
@@ -261,15 +240,28 @@ class ApiAuthRepository implements AuthRepository {
   Future<String> _sendJson({
     required String method,
     required String path,
-    required Map<String, Object?> body,
+    Map<String, Object?>? body,
     required String failureMessage,
+    bool authorized = false,
   }) async {
     final client = HttpClient();
     client.connectionTimeout = _requestTimeout;
     try {
       final request = await _openJsonRequest(client, method, path);
-      request.headers.contentType = ContentType.json;
-      request.write(jsonEncode(body));
+      if (authorized) {
+        final accessToken = _sessionStore.accessToken;
+        if (accessToken == null || accessToken.isEmpty) {
+          throw const AuthException('로그인 정보가 없습니다.');
+        }
+        request.headers.set(
+          HttpHeaders.authorizationHeader,
+          'Bearer $accessToken',
+        );
+      }
+      if (body != null) {
+        request.headers.contentType = ContentType.json;
+        request.write(jsonEncode(body));
+      }
 
       final response = await request.close().timeout(_requestTimeout);
       final responseBody = await response
@@ -300,6 +292,7 @@ class ApiAuthRepository implements AuthRepository {
   ) {
     final uri = Uri.parse('${_apiConfig.baseUrl}$path');
     return switch (method) {
+      'GET' => client.getUrl(uri).timeout(_requestTimeout),
       'POST' => client.postUrl(uri).timeout(_requestTimeout),
       'PATCH' => client.patchUrl(uri).timeout(_requestTimeout),
       'DELETE' => client.deleteUrl(uri).timeout(_requestTimeout),

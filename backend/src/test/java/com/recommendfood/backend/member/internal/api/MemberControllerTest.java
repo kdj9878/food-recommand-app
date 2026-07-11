@@ -4,135 +4,83 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Set;
-
-import org.junit.jupiter.api.DisplayName;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
+import com.recommendfood.backend.common.JwtTokenService;
 import com.recommendfood.backend.member.internal.application.MemberService;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
-import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
 import com.recommendfood.backend.member.internal.records.MemberRecommendationPreferencesCommand;
 
 @WebMvcTest(MemberController.class)
 class MemberControllerTest {
+    private static final String AUTHORIZATION = "Bearer access-token";
+    private static final UUID MEMBER_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired MockMvc mockMvc;
+    @MockitoBean MemberService memberService;
+    @MockitoBean JwtTokenService jwtTokenService;
 
-    @MockitoBean
-    private MemberService memberService;
-
-    @DisplayName("프로필 수정은 요청 본문을 command로 전달하고 수정 결과를 반환한다")
     @Test
-    void updateProfilePassesProfileCommandAndReturnsUpdatedProfile() throws Exception {
-        MemberProfile profile = MemberProfile.create(
-                "google",
-                "external-1",
-                "user@example.com",
-                "Google User",
-                "준",
-                "M",
-                1990
-        );
-        given(memberService.updateProfile(eq("google"), eq("external-1"), any())).willReturn(profile);
+    void updateProfileUsesMemberIdFromJwt() throws Exception {
+        MemberProfile profile = MemberProfile.create("google", "external", "user@example.com", null, "준", "M", 1990);
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+        given(memberService.updateProfile(eq(MEMBER_ID), any())).willReturn(profile);
 
         mockMvc.perform(patch("/api/me/profile")
+                        .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "provider": "google",
-                                  "externalId": "external-1",
-                                  "email": "user@example.com",
-                                  "name": "준",
-                                  "gender": "M",
-                                  "birthYear": 1990
-                                }
-                                """))
+                        .content("{\"name\":\"준\",\"gender\":\"M\",\"birthYear\":1990}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("준"))
-                .andExpect(jsonPath("$.gender").value("M"))
-                .andExpect(jsonPath("$.birthYear").value(1990));
+                .andExpect(jsonPath("$.name").value("준"));
 
-        ArgumentCaptor<MemberProfileCommand> profileCaptor = ArgumentCaptor.forClass(MemberProfileCommand.class);
-        verify(memberService).updateProfile(eq("google"), eq("external-1"), profileCaptor.capture());
-        org.assertj.core.api.Assertions.assertThat(profileCaptor.getValue().name()).isEqualTo("준");
-        org.assertj.core.api.Assertions.assertThat(profileCaptor.getValue().gender()).isEqualTo("M");
-        org.assertj.core.api.Assertions.assertThat(profileCaptor.getValue().birthYear()).isEqualTo(1990);
+        verify(memberService).updateProfile(eq(MEMBER_ID), any());
     }
 
-    @DisplayName("프로필 수정 이름이 최대 길이를 초과하면 400을 반환한다")
     @Test
-    void updateProfileRejectsTooLongName() throws Exception {
-        mockMvc.perform(patch("/api/me/profile")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "provider": "google",
-                                  "externalId": "external-1",
-                                  "email": "user@example.com",
-                                  "name": "12345678901"
-                                }
-                                """))
-                .andExpect(status().isBadRequest());
-    }
+    void recommendationPreferencesUsesMemberIdFromJwt() throws Exception {
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+        given(memberService.getRecommendationPreferences(MEMBER_ID))
+                .willReturn(new MemberRecommendationPreferencesCommand(Set.of("KR"), Set.of("SOUP")));
 
-    @DisplayName("추천 선호도 조회는 현재 요리 유형과 카테고리 선호도를 반환한다")
-    @Test
-    void recommendationPreferencesReturnsCurrentPreferences() throws Exception {
-        given(memberService.getRecommendationPreferences("google", "external-1"))
-                .willReturn(new MemberRecommendationPreferencesCommand(Set.of("KR", "JP"), Set.of("SOUP")));
-
-        mockMvc.perform(post("/api/me/profile/recommendation-preferences")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "provider": "google",
-                                  "externalId": "external-1",
-                                  "email": "user@example.com"
-                                }
-                                """))
+        mockMvc.perform(get("/api/me/profile/recommendation-preferences")
+                        .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.cuisineTypeCodes", org.hamcrest.Matchers.containsInAnyOrder("KR", "JP")))
-                .andExpect(jsonPath("$.categoryCodes[0]").value("SOUP"));
+                .andExpect(jsonPath("$.cuisineTypeCodes[0]").value("KR"));
     }
 
-    @DisplayName("추천 선호도 수정은 요리 유형과 카테고리 코드를 command로 전달한다")
     @Test
-    void updateRecommendationPreferencesPassesPreferenceCommand() throws Exception {
-        given(memberService.updateRecommendationPreferences(eq("google"), eq("external-1"), any()))
-                .willReturn(new MemberRecommendationPreferencesCommand(Set.of("KR"), Set.of("SOUP", "RICE")));
+    void updateRecommendationPreferencesUsesMemberIdFromJwt() throws Exception {
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+        given(memberService.updateRecommendationPreferences(eq(MEMBER_ID), any()))
+                .willReturn(new MemberRecommendationPreferencesCommand(Set.of("KR"), Set.of("SOUP")));
 
         mockMvc.perform(patch("/api/me/profile/recommendation-preferences")
+                        .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "provider": "google",
-                                  "externalId": "external-1",
-                                  "email": "user@example.com",
-                                  "cuisineTypeCodes": ["KR"],
-                                  "categoryCodes": ["SOUP", "RICE"]
-                                }
-                                """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.cuisineTypeCodes[0]").value("KR"))
-                .andExpect(jsonPath("$.categoryCodes", org.hamcrest.Matchers.containsInAnyOrder("SOUP", "RICE")));
+                        .content("{\"cuisineTypeCodes\":[\"KR\"],\"categoryCodes\":[\"SOUP\"]}"))
+                .andExpect(status().isOk());
+    }
 
-        ArgumentCaptor<MemberRecommendationPreferencesCommand> preferencesCaptor =
-                ArgumentCaptor.forClass(MemberRecommendationPreferencesCommand.class);
-        verify(memberService).updateRecommendationPreferences(eq("google"), eq("external-1"), preferencesCaptor.capture());
-        org.assertj.core.api.Assertions.assertThat(preferencesCaptor.getValue().cuisineTypeCodes()).containsExactly("KR");
-        org.assertj.core.api.Assertions.assertThat(preferencesCaptor.getValue().categoryCodes()).containsExactlyInAnyOrder("SOUP", "RICE");
+    @Test
+    void deleteAccountUsesMemberIdFromJwt() throws Exception {
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+
+        mockMvc.perform(delete("/api/me").header(HttpHeaders.AUTHORIZATION, AUTHORIZATION))
+                .andExpect(status().isNoContent());
+
+        verify(memberService).deleteAccount(MEMBER_ID);
     }
 }

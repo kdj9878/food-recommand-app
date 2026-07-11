@@ -4,7 +4,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -22,7 +21,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.member.internal.application.AuthSessionService;
-import com.recommendfood.backend.member.internal.application.MemberService;
 import com.recommendfood.backend.member.internal.application.RefreshTokenService;
 import com.recommendfood.backend.member.internal.records.AuthTokenPair;
 import com.recommendfood.backend.member.internal.records.AuthSessionResult;
@@ -38,9 +36,6 @@ class AuthControllerTest {
 
     @MockitoBean
     private AuthSessionService authSessionService;
-
-    @MockitoBean
-    private MemberService memberService;
 
     @MockitoBean
     private RefreshTokenService refreshTokenService;
@@ -230,19 +225,4 @@ class AuthControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
-    @DisplayName("SSO 계정 삭제는 provider와 externalId로 처리하고 204를 반환한다")
-    @Test
-    void deleteAccountReturnsNoContent() throws Exception {
-        mockMvc.perform(delete("/api/auth/sso/google/me")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "externalId": "external-1",
-                                  "email": "user@example.com"
-                                }
-                                """))
-                .andExpect(status().isNoContent());
-
-        verify(memberService).deleteAccount("google", "external-1");
-    }
 }
