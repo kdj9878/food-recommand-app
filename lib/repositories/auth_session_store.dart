@@ -1,4 +1,5 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -64,11 +65,15 @@ class SecureAuthSessionStore extends MemoryAuthSessionStore {
   Future<void> deleteRefreshToken() => _storage.delete(key: _refreshTokenKey);
 
   Future<String> getOrCreateDeviceId() async {
-    final existing = await _storage.read(key: _deviceIdKey);
-    if (existing != null && existing.isNotEmpty) return existing;
     final bytes = List<int>.generate(16, (_) => Random.secure().nextInt(256));
     final generated = base64UrlEncode(bytes).replaceAll('=', '');
-    await _storage.write(key: _deviceIdKey, value: generated);
+    try {
+      final existing = await _storage.read(key: _deviceIdKey);
+      if (existing != null && existing.isNotEmpty) return existing;
+      await _storage.write(key: _deviceIdKey, value: generated);
+    } on PlatformException {
+      return generated;
+    }
     return generated;
   }
 }

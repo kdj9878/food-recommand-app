@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+
 import '../config/api_config.dart';
 import '../models/auth_provider.dart';
 import '../models/auth_session.dart';
@@ -37,22 +39,23 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<UserProfile?> restoreSession() async {
-    final refreshToken = await _sessionStore.readRefreshToken();
-    if (refreshToken == null || refreshToken.isEmpty) {
-      return null;
-    }
-
     try {
+      final refreshToken = await _sessionStore.readRefreshToken();
+      if (refreshToken == null || refreshToken.isEmpty) {
+        return null;
+      }
       final tokens = await _postJson('/api/auth/sso/token/refresh', {
         'refreshToken': refreshToken,
       });
       _sessionStore.saveAccessToken(_accessTokenFromJson(tokens));
-      await _sessionStore.saveRefreshToken(_refreshTokenFromJson(tokens));
+      await _saveRefreshToken(_refreshTokenFromJson(tokens));
       final profile = await _getJson('/api/me/profile');
       return _userProfileFromJson(profile);
     } on AuthException {
-      _sessionStore.clear();
-      await _sessionStore.deleteRefreshToken();
+      await _clearSessionSafely();
+      return null;
+    } on PlatformException {
+      await _clearSessionSafely();
       return null;
     }
   }
@@ -76,7 +79,7 @@ class ApiAuthRepository implements AuthRepository {
     final accessToken = isRegistered ? _accessTokenFromJson(response) : null;
     if (accessToken != null) {
       _sessionStore.saveAccessToken(accessToken);
-      await _sessionStore.saveRefreshToken(_refreshTokenFromJson(response));
+      await _saveRefreshToken(_refreshTokenFromJson(response));
     }
 
     return AuthSession(
@@ -106,7 +109,7 @@ class ApiAuthRepository implements AuthRepository {
       body,
     );
     _sessionStore.saveAccessToken(_accessTokenFromJson(response));
-    await _sessionStore.saveRefreshToken(_refreshTokenFromJson(response));
+    await _saveRefreshToken(_refreshTokenFromJson(response));
 
     return _userProfileFromJson(response);
   }
@@ -143,14 +146,18 @@ class ApiAuthRepository implements AuthRepository {
   @override
   Future<void> deleteAccount() async {
     await _delete('/api/me');
-    _sessionStore.clear();
-    await _sessionStore.deleteRefreshToken();
+    await _clearSessionSafely();
     await _authenticator.signOut();
   }
 
   @override
   Future<void> signOut() async {
-    final refreshToken = await _sessionStore.readRefreshToken();
+    String? refreshToken;
+    try {
+      refreshToken = await _sessionStore.readRefreshToken();
+    } on PlatformException {
+      refreshToken = null;
+    }
     if (refreshToken != null) {
       try {
         await _postJson('/api/auth/sso/logout', {'refreshToken': refreshToken});
@@ -158,8 +165,7 @@ class ApiAuthRepository implements AuthRepository {
         // 로컬 로그아웃은 서버 연결 실패와 관계없이 완료합니다.
       }
     }
-    _sessionStore.clear();
-    await _sessionStore.deleteRefreshToken();
+    await _clearSessionSafely();
     await _authenticator.signOut();
   }
 
@@ -374,5 +380,22 @@ class ApiAuthRepository implements AuthRepository {
       throw const AuthException('Refresh token 응답 형식이 올바르지 않습니다.');
     }
     return token;
+  }
+
+  Future<void> _saveRefreshToken(String token) async {
+    try {
+      await _sessionStore.saveRefreshToken(token);
+    } on PlatformException {
+      throw const AuthException('로그인 정보를 안전하게 저장할 수 없습니다.');
+    }
+  }
+
+  Future<void> _clearSessionSafely() async {
+    _sessionStore.clear();
+    try {
+      await _sessionStore.deleteRefreshToken();
+    } on PlatformException {
+      // 보안 저장소 오류가 앱 시작을 막지 않도록 메모리 세션만 정리합니다.
+    }
   }
 }
