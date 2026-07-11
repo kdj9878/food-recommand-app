@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.recommendfood.backend.member.MemberDeletedEvent;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
+import com.recommendfood.backend.member.internal.domain.RefreshTokenRevocationReason;
 import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
 import com.recommendfood.backend.member.internal.records.MemberRecommendationPreferencesCommand;
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
@@ -27,6 +28,7 @@ public class MemberService {
 
     private final MemberProfileRepository memberProfileRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final RefreshTokenService refreshTokenService;
 
     /**
      * 주어진 SSO 제공자와 외부 계정 ID에 해당하는 회원 프로필을 업데이트하는 메서드.
@@ -111,7 +113,8 @@ public class MemberService {
     public void deleteAccount(String provider, String externalId) {
         memberProfileRepository.findBySsoProviderAndSsoExternalId(provider, externalId)
                 .ifPresent(member -> {
-                    memberProfileRepository.delete(member);
+                    member.withdraw();
+                    refreshTokenService.revokeAllForMember(member.getId(), RefreshTokenRevocationReason.ACCOUNT_DELETED);
                     eventPublisher.publishEvent(new MemberDeletedEvent(member.getId()));
                     log.info("Deleted member account. provider={}, memberId={}", provider, member.getId());
                 });

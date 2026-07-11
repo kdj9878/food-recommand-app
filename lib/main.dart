@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -23,7 +24,8 @@ Future<void> main() async {
   }());
   final env = await AppEnv.load();
   final apiConfig = ApiConfig(baseUrl: env.apiBaseUrl);
-  final sessionStore = MemoryAuthSessionStore();
+  final sessionStore = SecureAuthSessionStore();
+  final deviceId = await sessionStore.getOrCreateDeviceId();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(
     RecommendFoodApp(
@@ -34,6 +36,8 @@ Future<void> main() async {
       authRepository: ApiAuthRepository(
         apiConfig: apiConfig,
         sessionStore: sessionStore,
+        deviceId: deviceId,
+        platform: Platform.operatingSystem,
         authenticator: GoogleSignInAuthenticator(
           clientId: env.googleClientId,
           serverClientId: env.googleServerClientId,

@@ -13,6 +13,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
+import com.recommendfood.backend.common.ApiAuthenticationException;
 
 /**
  * 애플리케이션 전역에서 발생하는 예외를 처리하기 위한 핸들러 클래스.
@@ -22,6 +23,25 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @RestControllerAdvice
 class GlobalExceptionHandler {
+
+    /**
+     * API 인증 관련 예외를 처리하고 클라이언트에게 적절한 응답을 반환한다.
+     *
+     * @param exception 처리할 {@code ApiAuthenticationException} 객체.
+     *                  인증 실패와 관련된 메시지를 포함한다.
+     * @return HTTP 상태 코드 401(UNAUTHORIZED)와 함께 {@code ApiErrorResponse}를 포함한 {@code ResponseEntity} 객체.
+     *         응답 메시지는 예외의 메시지를 기반으로 제공되며, 필드 오류 목록은 비어 있다.
+     */
+    @ExceptionHandler(ApiAuthenticationException.class)
+    ResponseEntity<ApiErrorResponse> handleAuthentication(ApiAuthenticationException exception) {
+        HttpStatus status = HttpStatus.UNAUTHORIZED;
+        return ResponseEntity.status(status).body(ApiErrorResponse.of(
+                status.value(),
+                status.getReasonPhrase(),
+                exception.getMessage(),
+                List.of()
+        ));
+    }
 
     /**
      * MethodArgumentNotValidException이 발생했을 때 유효성 검증 실패 정보를 처리하고 클라이언트에게 적절한 응답을 반환한다.

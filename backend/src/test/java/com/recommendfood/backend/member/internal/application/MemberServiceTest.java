@@ -21,6 +21,8 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import com.recommendfood.backend.member.MemberDeletedEvent;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
+import com.recommendfood.backend.member.internal.domain.MemberStatus;
+import com.recommendfood.backend.member.internal.domain.RefreshTokenRevocationReason;
 import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
 import com.recommendfood.backend.member.internal.records.MemberRecommendationPreferencesCommand;
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
@@ -33,6 +35,9 @@ class MemberServiceTest {
 
     @Mock
     private ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    private RefreshTokenService refreshTokenService;
 
     @InjectMocks
     private MemberService memberService;
@@ -106,7 +111,7 @@ class MemberServiceTest {
         assertThat(member.getRecommendationCategoryCodes()).isEmpty();
     }
 
-    @DisplayName("계정 삭제 대상 회원이 있으면 삭제하고 회원 삭제 이벤트를 발행한다")
+    @DisplayName("계정 삭제 대상 회원이 있으면 탈퇴 상태로 변경하고 토큰 폐기 및 이벤트를 발행한다")
     @Test
     void deleteAccountDeletesMemberAndPublishesEvent() {
         MemberProfile member = memberProfile();
@@ -115,7 +120,9 @@ class MemberServiceTest {
 
         memberService.deleteAccount("google", "external-1");
 
-        verify(memberProfileRepository).delete(member);
+        assertThat(member.getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
+        verify(memberProfileRepository, never()).delete(any());
+        verify(refreshTokenService).revokeAllForMember(member.getId(), RefreshTokenRevocationReason.ACCOUNT_DELETED);
         ArgumentCaptor<MemberDeletedEvent> eventCaptor = ArgumentCaptor.forClass(MemberDeletedEvent.class);
         verify(eventPublisher).publishEvent(eventCaptor.capture());
         assertThat(eventCaptor.getValue().memberId()).isEqualTo(member.getId());

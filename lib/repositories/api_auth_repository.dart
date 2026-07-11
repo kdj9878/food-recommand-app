@@ -19,6 +19,8 @@ class ApiAuthRepository implements AuthRepository {
   /// API 인증 저장소를 만듭니다.
   ApiAuthRepository({
     required SsoAuthenticator authenticator,
+    required this.deviceId,
+    required this.platform,
     ApiConfig apiConfig = const ApiConfig(),
     AuthSessionStore? sessionStore,
   }) : _authenticator = authenticator,
@@ -30,6 +32,8 @@ class ApiAuthRepository implements AuthRepository {
   final SsoAuthenticator _authenticator;
   final ApiConfig _apiConfig;
   final AuthSessionStore _sessionStore;
+  final String deviceId;
+  final String platform;
 
   @override
   Future<AuthSession> signInWithProvider(AuthProvider provider) async {
@@ -52,6 +56,7 @@ class ApiAuthRepository implements AuthRepository {
       _sessionStore.saveAccount(account);
     } else {
       _sessionStore.saveSession(account, accessToken);
+      await _sessionStore.saveRefreshToken(_refreshTokenFromJson(response));
     }
 
     return AuthSession(
@@ -81,6 +86,7 @@ class ApiAuthRepository implements AuthRepository {
       body,
     );
     _sessionStore.saveSession(profile.account, _accessTokenFromJson(response));
+    await _sessionStore.saveRefreshToken(_refreshTokenFromJson(response));
 
     return _userProfileFromJson(response);
   }
@@ -146,12 +152,22 @@ class ApiAuthRepository implements AuthRepository {
       _accountJson(account),
     );
     _sessionStore.clear();
+    await _sessionStore.deleteRefreshToken();
     await _authenticator.signOut();
   }
 
   @override
   Future<void> signOut() async {
+    final refreshToken = await _sessionStore.readRefreshToken();
+    if (refreshToken != null) {
+      try {
+        await _postJson('/api/auth/sso/logout', {'refreshToken': refreshToken});
+      } on AuthException {
+        // 로컬 로그아웃은 서버 연결 실패와 관계없이 완료합니다.
+      }
+    }
     _sessionStore.clear();
+    await _sessionStore.deleteRefreshToken();
     await _authenticator.signOut();
   }
 
@@ -161,6 +177,8 @@ class ApiAuthRepository implements AuthRepository {
       'email': account.email,
       'displayName': account.displayName,
       'idToken': account.idToken,
+      'deviceId': deviceId,
+      'platform': platform,
     };
   }
 
@@ -333,5 +351,13 @@ class ApiAuthRepository implements AuthRepository {
       throw const AuthException('인증 토큰 응답 형식이 올바르지 않습니다.');
     }
     return accessToken;
+  }
+
+  String _refreshTokenFromJson(Map<String, Object?> json) {
+    final token = json['refreshToken'];
+    if (token is! String || token.trim().isEmpty) {
+      throw const AuthException('Refresh token 응답 형식이 올바르지 않습니다.');
+    }
+    return token;
   }
 }

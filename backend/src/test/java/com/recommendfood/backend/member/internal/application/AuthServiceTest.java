@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
+import com.recommendfood.backend.member.internal.domain.MemberStatus;
 import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
 import com.recommendfood.backend.member.internal.records.SsoAccount;
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
@@ -41,6 +42,38 @@ class AuthServiceTest {
         Optional<MemberProfile> result = authService.findMember("google", "external-1");
 
         assertThat(result).contains(profile);
+    }
+
+    @DisplayName("탈퇴 회원은 로그인 조회 결과에서 제외한다")
+    @Test
+    void findMemberExcludesWithdrawnMember() {
+        MemberProfile profile = memberProfile("기존", "M", 1990);
+        profile.withdraw();
+        given(memberProfileRepository.findBySsoProviderAndSsoExternalId("google", "external-1"))
+                .willReturn(Optional.of(profile));
+
+        assertThat(authService.findMember("google", "external-1")).isEmpty();
+    }
+
+    @DisplayName("탈퇴한 SSO 계정은 기존 회원 행을 활성화하여 재가입한다")
+    @Test
+    void signUpReactivatesWithdrawnMember() {
+        MemberProfile profile = memberProfile("기존", "M", 1990);
+        profile.withdraw();
+        given(memberProfileRepository.findBySsoProviderAndSsoExternalId("google", "external-1"))
+                .willReturn(Optional.of(profile));
+
+        MemberProfile result = authService.signUp(
+                "google",
+                new SsoAccount("external-1", "new@example.com", "New User"),
+                new MemberProfileCommand("재가입", "F", 2000)
+        );
+
+        assertThat(result).isSameAs(profile);
+        assertThat(result.getStatus()).isEqualTo(MemberStatus.ACTIVE);
+        assertThat(result.getEmail()).isEqualTo("new@example.com");
+        assertThat(result.getName()).isEqualTo("재가입");
+        verify(memberProfileRepository, never()).save(any());
     }
 
     @DisplayName("기존 SSO 계정 회원가입은 예외를 던지고 저장하지 않는다")

@@ -3,6 +3,7 @@ package com.recommendfood.backend.member.internal.domain;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.time.Instant;
 
 import org.hibernate.annotations.UuidGenerator;
 
@@ -14,6 +15,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumType;
 import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -88,6 +93,16 @@ public class MemberProfile {
     @Column(name = "birth_year")
     private Integer birthYear;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private MemberStatus status;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
     /**
      * 추천받을 음식 요리 유형 코드
      */
@@ -120,6 +135,7 @@ public class MemberProfile {
         this.name = name;
         this.gender = gender;
         this.birthYear = birthYear;
+        this.status = MemberStatus.ACTIVE;
     }
 
     /**
@@ -177,5 +193,34 @@ public class MemberProfile {
         this.recommendationCuisineTypeCodes.addAll(cuisineTypeCodes);
         this.recommendationCategoryCodes.clear();
         this.recommendationCategoryCodes.addAll(categoryCodes);
+    }
+
+    public boolean isActive() {
+        return status == MemberStatus.ACTIVE;
+    }
+
+    public void withdraw() {
+        status = MemberStatus.WITHDRAWN;
+    }
+
+    public void reactivate(String email, String displayName, String name, String gender, Integer birthYear) {
+        this.email = email;
+        this.ssoDisplayName = displayName;
+        this.name = name;
+        this.gender = gender;
+        this.birthYear = birthYear;
+        this.status = MemberStatus.ACTIVE;
+    }
+
+    @PrePersist
+    private void onCreate() {
+        Instant now = Instant.now();
+        createdAt = now;
+        updatedAt = now;
+    }
+
+    @PreUpdate
+    private void onUpdate() {
+        updatedAt = Instant.now();
     }
 }

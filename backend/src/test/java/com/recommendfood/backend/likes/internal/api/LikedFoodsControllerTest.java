@@ -21,6 +21,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.recommendfood.backend.common.JwtTokenService;
+import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.food.FoodSummary;
 import com.recommendfood.backend.likes.internal.application.LikedFoodResponseMapper;
 import com.recommendfood.backend.likes.internal.application.LikedFoodsService;
@@ -91,13 +92,13 @@ class LikedFoodsControllerTest {
         verify(likedFoodsService).removeLikedFood(MEMBER_ID, 7L);
     }
 
-    @DisplayName("좋아요 목록 조회에서 인증 헤더가 유효하지 않으면 400을 반환한다")
+    @DisplayName("좋아요 목록 조회에서 인증 헤더가 유효하지 않으면 401을 반환한다")
     @Test
     void likedFoodsRejectsInvalidAuthorizationHeader() throws Exception {
-        given(jwtTokenService.extractMemberId("invalid")).willThrow(new IllegalArgumentException("인증 토큰이 없습니다."));
+        given(jwtTokenService.extractMemberId("invalid")).willThrow(new ApiAuthenticationException("인증 토큰이 없습니다."));
 
         mockMvc.perform(get("/api/me/liked-foods").header(HttpHeaders.AUTHORIZATION, "invalid"))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("인증 토큰이 없습니다."));
     }
 }

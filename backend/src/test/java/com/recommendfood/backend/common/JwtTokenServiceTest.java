@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.time.Duration;
 import java.util.Base64;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -41,7 +42,11 @@ class JwtTokenServiceTest {
     @DisplayName("public 생성자로 만든 서비스도 액세스 토큰을 발급한다")
     @Test
     void issueAccessTokenWithPublicConstructor() {
-        JwtTokenService service = new JwtTokenService(new ObjectMapper(), "test-secret", 60_000);
+        JwtTokenService service = new JwtTokenService(
+                new ObjectMapper(),
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                new AuthProperties("test-secret", Duration.ofMinutes(1), Duration.ofDays(30))
+        );
 
         String token = service.issueAccessToken(MEMBER_ID);
 

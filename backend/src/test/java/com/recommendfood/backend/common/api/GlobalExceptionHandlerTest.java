@@ -9,10 +9,24 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import com.recommendfood.backend.common.ApiAuthenticationException;
 
 class GlobalExceptionHandlerTest {
 
     private final GlobalExceptionHandler exceptionHandler = new GlobalExceptionHandler();
+
+    @DisplayName("인증 예외를 401 응답으로 변환한다")
+    @Test
+    void handleAuthenticationReturnsUnauthorized() {
+        ResponseEntity<ApiErrorResponse> response = exceptionHandler.handleAuthentication(
+                new ApiAuthenticationException("인증 토큰이 만료되었습니다.")
+        );
+
+        assertThat(response.getStatusCode().value()).isEqualTo(401);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().message()).isEqualTo("인증 토큰이 만료되었습니다.");
+        assertThat(response.getBody().fields()).isEmpty();
+    }
 
     @DisplayName("핸들러 메서드 validation 예외를 400 응답으로 변환한다")
     @Test

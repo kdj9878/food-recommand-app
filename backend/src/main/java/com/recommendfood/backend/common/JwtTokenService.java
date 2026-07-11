@@ -10,9 +10,8 @@ import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -41,10 +40,10 @@ public class JwtTokenService {
     @Autowired
     public JwtTokenService(
             ObjectMapper objectMapper,
-            @Value("${app.auth.jwt-secret}") String secret,
-            @Value("${app.auth.access-token-expire-time}") long accessTokenExpireTimeMillis
+            Clock clock,
+            AuthProperties properties
     ) {
-        this(objectMapper, Clock.systemUTC(), secret, accessTokenExpireTimeMillis);
+        this(objectMapper, clock, properties.jwtSecret(), properties.accessTokenExpireTime().toMillis());
     }
 
     JwtTokenService(ObjectMapper objectMapper, Clock clock, String secret, long accessTokenExpireTimeMillis) {
@@ -154,7 +153,7 @@ public class JwtTokenService {
             return objectMapper.readValue(decoded, new TypeReference<>() {});
         } catch (Exception exception) {
             log.warn("JWT authentication failed. reason=unreadable_payload");
-            throw new IllegalArgumentException("인증 토큰 내용을 읽을 수 없습니다.");
+            throw new ApiAuthenticationException("인증 토큰 내용을 읽을 수 없습니다.");
         }
     }
 
@@ -188,9 +187,9 @@ public class JwtTokenService {
      * @param message 예외와 함께 제공할 설명 메시지.
      * @return 주어진 메시지를 포함한 IllegalArgumentException 객체.
      */
-    private IllegalArgumentException invalidToken(String reason, String message) {
+    private ApiAuthenticationException invalidToken(String reason, String message) {
         log.warn("JWT authentication failed. reason={}", reason);
-        return new IllegalArgumentException(message);
+        return new ApiAuthenticationException(message);
     }
 
     /**

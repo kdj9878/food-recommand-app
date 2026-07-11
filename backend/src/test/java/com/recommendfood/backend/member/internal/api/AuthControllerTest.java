@@ -20,9 +20,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.recommendfood.backend.common.JwtTokenService;
-import com.recommendfood.backend.member.internal.application.AuthService;
+import com.recommendfood.backend.common.ApiAuthenticationException;
+import com.recommendfood.backend.member.internal.application.AuthSessionService;
 import com.recommendfood.backend.member.internal.application.MemberService;
+import com.recommendfood.backend.member.internal.application.RefreshTokenService;
+import com.recommendfood.backend.member.internal.records.AuthTokenPair;
+import com.recommendfood.backend.member.internal.records.AuthSessionResult;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
 import com.recommendfood.backend.member.internal.records.SsoAccount;
@@ -34,13 +37,13 @@ class AuthControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private AuthService authService;
+    private AuthSessionService authSessionService;
 
     @MockitoBean
     private MemberService memberService;
 
     @MockitoBean
-    private JwtTokenService jwtTokenService;
+    private RefreshTokenService refreshTokenService;
 
     @DisplayName("기존 SSO 회원 로그인은 프로필과 액세스 토큰을 반환한다")
     @Test
@@ -54,8 +57,11 @@ class AuthControllerTest {
                 "F",
                 1995
         );
-        given(authService.findMember("google", "external-1")).willReturn(Optional.of(profile));
-        given(jwtTokenService.issueAccessToken(profile.getId())).willReturn("access-token");
+        given(authSessionService.login(eq("google"), eq("external-1"), any()))
+                .willReturn(Optional.of(new AuthSessionResult(
+                        profile,
+                        new AuthTokenPair("access-token", "refresh-token", 1800, 2592000)
+                )));
 
         mockMvc.perform(post("/api/auth/sso/google/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -64,7 +70,9 @@ class AuthControllerTest {
                                   "externalId": "external-1",
                                   "email": "user@example.com",
                                   "displayName": "Google User",
-                                  "idToken": "id-token"
+                                  "idToken": "id-token",
+                                  "deviceId": "device-1",
+                                  "platform": "android"
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -72,20 +80,23 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.name").value("민지"))
                 .andExpect(jsonPath("$.gender").value("F"))
                 .andExpect(jsonPath("$.birthYear").value(1995))
-                .andExpect(jsonPath("$.accessToken").value("access-token"));
+                .andExpect(jsonPath("$.accessToken").value("access-token"))
+                .andExpect(jsonPath("$.refreshToken").value("refresh-token"));
     }
 
     @DisplayName("미가입 SSO 계정 로그인은 미등록 상태를 반환한다")
     @Test
     void loginReturnsUnregisteredWhenMemberDoesNotExist() throws Exception {
-        given(authService.findMember("google", "external-1")).willReturn(Optional.empty());
+        given(authSessionService.login(eq("google"), eq("external-1"), any())).willReturn(Optional.empty());
 
         mockMvc.perform(post("/api/auth/sso/google/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "externalId": "external-1",
-                                  "email": "user@example.com"
+                                  "email": "user@example.com",
+                                  "deviceId": "device-1",
+                                  "platform": "ios"
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -107,6 +118,52 @@ class AuthControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @DisplayName("SSO 로그인 deviceId가 누락되면 400을 반환한다")
+    @Test
+    void loginRejectsMissingDeviceId() throws Exception {
+        mockMvc.perform(post("/api/auth/sso/google/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "externalId": "external-1",
+                                  "email": "user@example.com",
+                                  "platform": "android"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @DisplayName("SSO 로그인 platform이 허용값이 아니면 400을 반환한다")
+    @Test
+    void loginRejectsUnsupportedPlatform() throws Exception {
+        mockMvc.perform(post("/api/auth/sso/google/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "externalId": "external-1",
+                                  "email": "user@example.com",
+                                  "deviceId": "device-1",
+                                  "platform": "windows"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @DisplayName("유효하지 않은 Refresh Token 갱신은 401을 반환한다")
+    @Test
+    void refreshRejectsInvalidTokenAsUnauthorized() throws Exception {
+        given(refreshTokenService.rotate("invalid-refresh-token"))
+                .willThrow(new ApiAuthenticationException("Refresh token이 올바르지 않습니다."));
+
+        mockMvc.perform(post("/api/auth/sso/token/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"refreshToken":"invalid-refresh-token"}
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Refresh token이 올바르지 않습니다."));
+    }
+
     @DisplayName("SSO 회원가입은 계정 정보와 프로필 command를 서비스에 전달한다")
     @Test
     void signUpPassesSsoAccountAndProfileCommand() throws Exception {
@@ -119,8 +176,11 @@ class AuthControllerTest {
                 "F",
                 1995
         );
-        given(authService.signUp(eq("google"), any(), any())).willReturn(profile);
-        given(jwtTokenService.issueAccessToken(profile.getId())).willReturn("access-token");
+        given(authSessionService.signUp(eq("google"), any(), any(), any()))
+                .willReturn(new AuthSessionResult(
+                        profile,
+                        new AuthTokenPair("access-token", "refresh-token", 1800, 2592000)
+                ));
 
         mockMvc.perform(post("/api/auth/sso/google/signup")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -132,18 +192,21 @@ class AuthControllerTest {
                                   "idToken": "id-token",
                                   "name": "민지",
                                   "gender": "F",
-                                  "birthYear": 1995
+                                  "birthYear": 1995,
+                                  "deviceId": "device-1",
+                                  "platform": "android"
                                 }
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("민지"))
                 .andExpect(jsonPath("$.gender").value("F"))
                 .andExpect(jsonPath("$.birthYear").value(1995))
-                .andExpect(jsonPath("$.accessToken").value("access-token"));
+                .andExpect(jsonPath("$.accessToken").value("access-token"))
+                .andExpect(jsonPath("$.refreshToken").value("refresh-token"));
 
         ArgumentCaptor<SsoAccount> accountCaptor = ArgumentCaptor.forClass(SsoAccount.class);
         ArgumentCaptor<MemberProfileCommand> profileCaptor = ArgumentCaptor.forClass(MemberProfileCommand.class);
-        verify(authService).signUp(eq("google"), accountCaptor.capture(), profileCaptor.capture());
+        verify(authSessionService).signUp(eq("google"), accountCaptor.capture(), profileCaptor.capture(), any());
         org.assertj.core.api.Assertions.assertThat(accountCaptor.getValue().externalId()).isEqualTo("external-1");
         org.assertj.core.api.Assertions.assertThat(accountCaptor.getValue().email()).isEqualTo("user@example.com");
         org.assertj.core.api.Assertions.assertThat(profileCaptor.getValue().name()).isEqualTo("민지");
