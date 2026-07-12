@@ -290,12 +290,13 @@ class _BirthYearDropdown extends StatelessWidget {
         ),
         if (isOpen) ...[
           const SizedBox(height: 6),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: AppColors.border),
+          Material(
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              side: const BorderSide(color: AppColors.border),
               borderRadius: BorderRadius.circular(8),
             ),
+            clipBehavior: Clip.antiAlias,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 220),
               child: ListView.separated(
