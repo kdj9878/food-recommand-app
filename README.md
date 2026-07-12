@@ -66,6 +66,12 @@ API_BASE_URL=http://<Mac-IP>:8080
 
 ## 실행
 
+백엔드는 Google ID Token의 audience 검증을 위해 앱의 서버 클라이언트 ID와 같은 값을 사용합니다.
+
+```properties
+GOOGLE_SERVER_CLIENT_ID=...
+```
+
 백엔드를 먼저 실행합니다.
 
 ```bash

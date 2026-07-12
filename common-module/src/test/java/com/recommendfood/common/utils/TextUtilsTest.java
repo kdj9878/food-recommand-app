@@ -8,6 +8,15 @@ import org.junit.jupiter.api.Test;
 
 class TextUtilsTest {
 
+    @DisplayName("null, 빈 문자열과 공백 문자열은 blank로 판단한다")
+    @Test
+    void detectsBlankText() {
+        assertThat(TextUtils.isBlank(null)).isTrue();
+        assertThat(TextUtils.isBlank("")).isTrue();
+        assertThat(TextUtils.isBlank("  \t\n")).isTrue();
+        assertThat(TextUtils.isBlank(" text ")).isFalse();
+    }
+
     @Test
 
     @DisplayName("텍스트 앞뒤 공백을 제거해 반환한다")

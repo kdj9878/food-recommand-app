@@ -1,12 +1,13 @@
 package com.recommendfood.batch.client;
 
+import static com.recommendfood.common.utils.TextUtils.isBlank;
+
 import com.recommendfood.batch.config.MukbangCollectionProperties;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 
 @Component
@@ -57,7 +58,7 @@ public class YoutubeMukbangClient {
 
         return response.items().stream()
                 .map(SearchItem::id)
-                .filter(id -> id != null && StringUtils.hasText(id.videoId()))
+                .filter(id -> id != null && !isBlank(id.videoId()))
                 .map(SearchItemId::videoId)
                 .toList();
     }
@@ -131,7 +132,7 @@ public class YoutubeMukbangClient {
      * @return 변환된 Long 값. 입력 값이 null 또는 유효하지 않을 경우 null을 반환.
      */
     private static Long parseLong(String value) {
-        if (!StringUtils.hasText(value)) {
+        if (isBlank(value)) {
             return null;
         }
         return Long.parseLong(value);
@@ -151,7 +152,7 @@ public class YoutubeMukbangClient {
         }
         for (String key : List.of("maxres", "standard", "high", "medium", "default")) {
             Thumbnail thumbnail = thumbnails.get(key);
-            if (thumbnail != null && StringUtils.hasText(thumbnail.url())) {
+            if (thumbnail != null && !isBlank(thumbnail.url())) {
                 return thumbnail.url();
             }
         }

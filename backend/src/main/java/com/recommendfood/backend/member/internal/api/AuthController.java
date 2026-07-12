@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.recommendfood.backend.member.internal.application.AuthSessionService;
 import com.recommendfood.backend.member.internal.application.RefreshTokenService;
+import com.recommendfood.backend.member.internal.application.SsoIdentityVerifier;
 import com.recommendfood.backend.member.internal.records.AuthTokenPair;
 import com.recommendfood.backend.member.internal.records.DeviceSessionInfo;
 import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
@@ -43,10 +44,13 @@ class AuthController {
 
     private final AuthSessionService authSessionService;
     private final RefreshTokenService refreshTokenService;
+    private final SsoIdentityVerifier ssoIdentityVerifier;
 
-    AuthController(AuthSessionService authSessionService, RefreshTokenService refreshTokenService) {
+    AuthController(AuthSessionService authSessionService, RefreshTokenService refreshTokenService,
+                   SsoIdentityVerifier ssoIdentityVerifier) {
         this.authSessionService = authSessionService;
         this.refreshTokenService = refreshTokenService;
+        this.ssoIdentityVerifier = ssoIdentityVerifier;
     }
 
     /**
@@ -62,7 +66,8 @@ class AuthController {
      */
     @PostMapping("/{provider}/login")
     SsoLoginResponse login(@PathVariable String provider, @Valid @RequestBody SsoLoginRequest request) {
-        return authSessionService.login(provider, request.externalId(), request.device())
+        var verifiedAccount = ssoIdentityVerifier.verify(provider, request.idToken());
+        return authSessionService.login(provider, verifiedAccount.externalId(), request.device())
                 .map(session -> {
                     MemberProfile member = session.member();
                     AuthTokenPair tokens = session.tokens();
@@ -90,9 +95,10 @@ class AuthController {
      */
     @PostMapping("/{provider}/signup")
     SsoProfileResponse signUp(@PathVariable String provider, @Valid @RequestBody SsoSignUpRequest request) {
+        var verifiedAccount = ssoIdentityVerifier.verify(provider, request.idToken());
         var session = authSessionService.signUp(
                 provider,
-                request.toSsoAccount(),
+                verifiedAccount,
                 new MemberProfileCommand(
                         request.name(),
                         request.gender(),
@@ -141,27 +147,27 @@ class AuthController {
     }
 
     record SsoLoginRequest(
-            @NotBlank String externalId,
-            @NotBlank String email,
+            String externalId,
+            String email,
             String displayName,
-            String idToken,
+            @NotBlank String idToken,
             @NotBlank @Size(max = 100) String deviceId,
             @NotBlank @Pattern(regexp = "android|ios") String platform
-    ) implements SsoAccountRequest {
+    ) {
         DeviceSessionInfo device() { return new DeviceSessionInfo(deviceId, platform); }
     }
 
     record SsoSignUpRequest(
-            @NotBlank String externalId,
-            @NotBlank String email,
+            String externalId,
+            String email,
             String displayName,
-            String idToken,
+            @NotBlank String idToken,
             @NotBlank @Size(max = 10) String name,
             @Pattern(regexp = "M|F") String gender,
             Integer birthYear,
             @NotBlank @Size(max = 100) String deviceId,
             @NotBlank @Pattern(regexp = "android|ios") String platform
-    ) implements SsoAccountRequest {
+    ) {
         DeviceSessionInfo device() { return new DeviceSessionInfo(deviceId, platform); }
     }
 

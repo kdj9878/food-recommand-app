@@ -10,6 +10,16 @@ public final class TextUtils {
     }
 
     /**
+     * 주어진 문자열이 {@code null}, 빈 문자열 또는 공백으로만 구성되어 있는지 확인한다.
+     *
+     * @param value 확인할 문자열
+     * @return 문자열에 유효한 문자가 없으면 {@code true}
+     */
+    public static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    /**
      * 주어진 텍스트 값이 null이 아니며 비어있지 않은지 확인하고,
      * 유효한 경우 공백을 제거한 상태로 반환하는 메서드.
      *
@@ -19,7 +29,7 @@ public final class TextUtils {
      * @throws IllegalArgumentException 텍스트 값이 null이거나 비어 있는 경우
      */
     public static String requireText(String value, String fieldName) {
-        if (value == null || value.isBlank()) {
+        if (isBlank(value)) {
             throw new IllegalArgumentException(fieldName + " must not be blank");
         }
         return value.trim();

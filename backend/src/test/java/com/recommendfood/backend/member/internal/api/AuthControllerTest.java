@@ -4,12 +4,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Optional;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -22,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.member.internal.application.AuthSessionService;
 import com.recommendfood.backend.member.internal.application.RefreshTokenService;
+import com.recommendfood.backend.member.internal.application.SsoIdentityVerifier;
 import com.recommendfood.backend.member.internal.records.AuthTokenPair;
 import com.recommendfood.backend.member.internal.records.AuthSessionResult;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
@@ -40,6 +43,15 @@ class AuthControllerTest {
     @MockitoBean
     private RefreshTokenService refreshTokenService;
 
+    @MockitoBean
+    private SsoIdentityVerifier ssoIdentityVerifier;
+
+    @BeforeEach
+    void setUpIdentityVerifier() {
+        given(ssoIdentityVerifier.verify(eq("google"), any()))
+                .willReturn(new SsoAccount("verified-subject", "verified@example.com", "Verified User"));
+    }
+
     @DisplayName("기존 SSO 회원 로그인은 프로필과 액세스 토큰을 반환한다")
     @Test
     void loginReturnsRegisteredProfileWithAccessToken() throws Exception {
@@ -52,7 +64,7 @@ class AuthControllerTest {
                 "F",
                 1995
         );
-        given(authSessionService.login(eq("google"), eq("external-1"), any()))
+        given(authSessionService.login(eq("google"), eq("verified-subject"), any()))
                 .willReturn(Optional.of(new AuthSessionResult(
                         profile,
                         new AuthTokenPair("access-token", "refresh-token", 1800, 2592000)
@@ -82,7 +94,7 @@ class AuthControllerTest {
     @DisplayName("미가입 SSO 계정 로그인은 미등록 상태를 반환한다")
     @Test
     void loginReturnsUnregisteredWhenMemberDoesNotExist() throws Exception {
-        given(authSessionService.login(eq("google"), eq("external-1"), any())).willReturn(Optional.empty());
+        given(authSessionService.login(eq("google"), eq("verified-subject"), any())).willReturn(Optional.empty());
 
         mockMvc.perform(post("/api/auth/sso/google/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -90,6 +102,7 @@ class AuthControllerTest {
                                 {
                                   "externalId": "external-1",
                                   "email": "user@example.com",
+                                  "idToken": "id-token",
                                   "deviceId": "device-1",
                                   "platform": "ios"
                                 }
@@ -99,9 +112,32 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.accessToken").doesNotExist());
     }
 
-    @DisplayName("SSO 로그인 externalId가 비어 있으면 400을 반환한다")
+    @DisplayName("검증되지 않은 SSO ID Token으로는 로그인 토큰을 발급하지 않는다")
     @Test
-    void loginRejectsBlankExternalId() throws Exception {
+    void loginRejectsInvalidIdToken() throws Exception {
+        given(ssoIdentityVerifier.verify("google", "invalid-token"))
+                .willThrow(new ApiAuthenticationException("SSO ID Token이 올바르지 않습니다."));
+
+        mockMvc.perform(post("/api/auth/sso/google/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "externalId": "spoofed-member",
+                                  "email": "spoofed@example.com",
+                                  "idToken": "invalid-token",
+                                  "deviceId": "device-1",
+                                  "platform": "android"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("SSO ID Token이 올바르지 않습니다."));
+
+        verifyNoInteractions(authSessionService);
+    }
+
+    @DisplayName("SSO 로그인 ID Token이 누락되면 400을 반환한다")
+    @Test
+    void loginRejectsMissingIdToken() throws Exception {
         mockMvc.perform(post("/api/auth/sso/google/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -202,8 +238,8 @@ class AuthControllerTest {
         ArgumentCaptor<SsoAccount> accountCaptor = ArgumentCaptor.forClass(SsoAccount.class);
         ArgumentCaptor<MemberProfileCommand> profileCaptor = ArgumentCaptor.forClass(MemberProfileCommand.class);
         verify(authSessionService).signUp(eq("google"), accountCaptor.capture(), profileCaptor.capture(), any());
-        org.assertj.core.api.Assertions.assertThat(accountCaptor.getValue().externalId()).isEqualTo("external-1");
-        org.assertj.core.api.Assertions.assertThat(accountCaptor.getValue().email()).isEqualTo("user@example.com");
+        org.assertj.core.api.Assertions.assertThat(accountCaptor.getValue().externalId()).isEqualTo("verified-subject");
+        org.assertj.core.api.Assertions.assertThat(accountCaptor.getValue().email()).isEqualTo("verified@example.com");
         org.assertj.core.api.Assertions.assertThat(profileCaptor.getValue().name()).isEqualTo("민지");
         org.assertj.core.api.Assertions.assertThat(profileCaptor.getValue().gender()).isEqualTo("F");
         org.assertj.core.api.Assertions.assertThat(profileCaptor.getValue().birthYear()).isEqualTo(1995);

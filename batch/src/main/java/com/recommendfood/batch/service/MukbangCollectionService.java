@@ -1,5 +1,7 @@
 package com.recommendfood.batch.service;
 
+import static com.recommendfood.common.utils.TextUtils.isBlank;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,7 +17,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -145,7 +146,7 @@ public class MukbangCollectionService {
      * @throws IllegalStateException 설정값이 유효하지 않은 경우 발생.
      */
     private void validateConfiguration() {
-        if (!StringUtils.hasText(properties.youtubeApiKey())) {
+        if (isBlank(properties.youtubeApiKey())) {
             throw new IllegalStateException("YOUTUBE_API_KEY is required for mukbang collection batch.");
         }
         if (properties.quotaLimitUnits() > 4000) {
@@ -202,7 +203,7 @@ public class MukbangCollectionService {
      *         키는 레시피 시드의 요리 유형, 카테고리, 이름 조합이며, 값은 연결된 레시피 데이터이다.
      */
     private Map<FoodRecipeSeedKey, AiRecipeSeed> loadFoodRecipeSeeds() {
-        if (!StringUtils.hasText(properties.recipeSeedFile())) {
+        if (isBlank(properties.recipeSeedFile())) {
             throw new IllegalStateException("Recipe seed file is not configured.");
         }
         Path seedPath = Path.of(properties.recipeSeedFile());

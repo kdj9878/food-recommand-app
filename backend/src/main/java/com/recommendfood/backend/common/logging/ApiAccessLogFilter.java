@@ -1,5 +1,7 @@
 package com.recommendfood.backend.common.logging;
 
+import static com.recommendfood.common.utils.TextUtils.isBlank;
+
 import java.io.IOException;
 import java.util.UUID;
 
@@ -85,7 +87,7 @@ public class ApiAccessLogFilter extends OncePerRequestFilter {
      */
     private String resolveRequestId(HttpServletRequest request) {
         String requestId = request.getHeader(REQUEST_ID_HEADER);
-        if (requestId == null || requestId.isBlank()) {
+        if (isBlank(requestId)) {
             return UUID.randomUUID().toString();
         }
 
@@ -119,7 +121,7 @@ public class ApiAccessLogFilter extends OncePerRequestFilter {
      */
     private String clientIp(HttpServletRequest request) {
         String forwardedFor = request.getHeader("X-Forwarded-For");
-        if (forwardedFor != null && !forwardedFor.isBlank()) {
+        if (!isBlank(forwardedFor)) {
             return forwardedFor.split(",")[0].trim();
         }
         return request.getRemoteAddr();

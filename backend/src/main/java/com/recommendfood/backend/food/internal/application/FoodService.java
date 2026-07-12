@@ -1,5 +1,7 @@
 package com.recommendfood.backend.food.internal.application;
 
+import static com.recommendfood.common.utils.TextUtils.isBlank;
+
 import java.util.List;
 import java.util.Set;
 
@@ -269,7 +271,7 @@ public class FoodService implements FoodCatalog {
          *         유효하지 않은 값의 경우 기본값 {@code LATEST}를 반환한다.
          */
         private static MukbangVideoSort from(String value) {
-            if (value == null || value.isBlank()) {
+            if (isBlank(value)) {
                 return LATEST;
             }
 
@@ -281,7 +283,7 @@ public class FoodService implements FoodCatalog {
         }
 
         private static boolean isInvalid(String value) {
-            if (value == null || value.isBlank()) {
+            if (isBlank(value)) {
                 return false;
             }
 
