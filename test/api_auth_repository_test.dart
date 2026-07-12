@@ -7,6 +7,7 @@ import 'package:recommend_food_app/config/api_config.dart';
 import 'package:recommend_food_app/models/auth_provider.dart';
 import 'package:recommend_food_app/models/sso_account.dart';
 import 'package:recommend_food_app/repositories/api_auth_repository.dart';
+import 'package:recommend_food_app/repositories/auth_repository.dart';
 import 'package:recommend_food_app/repositories/auth_session_store.dart';
 import 'package:recommend_food_app/repositories/sso_authenticator.dart';
 
@@ -101,6 +102,42 @@ void main() {
     expect(profile, isNull);
     expect(store.accessToken, isNull);
   });
+
+  test('로그인 중 Secure Storage 저장이 실패하면 Access Token을 남기지 않는다', () async {
+    final store = _FailingWriteSecureStore()
+      ..saveAccessToken('stale-access-token');
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode({
+          'registered': true,
+          'name': '민지',
+          'gender': 'F',
+          'birthYear': 1995,
+          'accessToken': 'new-access-token',
+          'refreshToken': 'new-refresh-token',
+        }),
+      );
+      await request.response.close();
+    });
+    final repository = ApiAuthRepository(
+      authenticator: const _SuccessfulAuthenticator(),
+      deviceId: 'device-1',
+      platform: 'android',
+      apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
+      sessionStore: store,
+    );
+
+    await expectLater(
+      repository.signInWithProvider(AuthProvider.google),
+      throwsA(isA<AuthException>()),
+    );
+
+    expect(store.accessToken, isNull);
+    expect(await store.readRefreshToken(), isNull);
+  });
 }
 
 ApiAuthRepository _repository(AuthSessionStore store, String baseUrl) {
@@ -123,6 +160,31 @@ class _FailingSecureStore extends MemoryAuthSessionStore {
   Future<void> deleteRefreshToken() {
     throw PlatformException(code: 'secure_storage_unavailable');
   }
+}
+
+class _FailingWriteSecureStore extends MemoryAuthSessionStore {
+  @override
+  Future<void> saveRefreshToken(String token) {
+    throw PlatformException(code: 'secure_storage_unavailable');
+  }
+}
+
+class _SuccessfulAuthenticator implements SsoAuthenticator {
+  const _SuccessfulAuthenticator();
+
+  @override
+  Future<SsoAccount?> authenticate(AuthProvider provider) async {
+    return SsoAccount(
+      provider: provider,
+      externalId: 'external-1',
+      email: 'user@example.com',
+      displayName: 'Google User',
+      idToken: 'id-token',
+    );
+  }
+
+  @override
+  Future<void> signOut() async {}
 }
 
 class _UnusedAuthenticator implements SsoAuthenticator {

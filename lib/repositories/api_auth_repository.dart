@@ -56,8 +56,10 @@ class ApiAuthRepository implements AuthRepository {
       final tokens = await _postJson('/api/auth/sso/token/refresh', {
         'refreshToken': refreshToken,
       });
-      _sessionStore.saveAccessToken(_accessTokenFromJson(tokens));
-      await _saveRefreshToken(_refreshTokenFromJson(tokens));
+      await _saveSessionTokens(
+        accessToken: _accessTokenFromJson(tokens),
+        refreshToken: _refreshTokenFromJson(tokens),
+      );
       final profile = await _getJson('/api/me/profile');
       return _userProfileFromJson(profile);
     } on AuthException {
@@ -87,8 +89,10 @@ class ApiAuthRepository implements AuthRepository {
     }
     final accessToken = isRegistered ? _accessTokenFromJson(response) : null;
     if (accessToken != null) {
-      _sessionStore.saveAccessToken(accessToken);
-      await _saveRefreshToken(_refreshTokenFromJson(response));
+      await _saveSessionTokens(
+        accessToken: accessToken,
+        refreshToken: _refreshTokenFromJson(response),
+      );
     }
 
     return AuthSession(
@@ -117,8 +121,10 @@ class ApiAuthRepository implements AuthRepository {
       '/api/auth/sso/${profile.account.provider.id}/signup',
       body,
     );
-    _sessionStore.saveAccessToken(_accessTokenFromJson(response));
-    await _saveRefreshToken(_refreshTokenFromJson(response));
+    await _saveSessionTokens(
+      accessToken: _accessTokenFromJson(response),
+      refreshToken: _refreshTokenFromJson(response),
+    );
 
     return _userProfileFromJson(response);
   }
@@ -421,10 +427,16 @@ class ApiAuthRepository implements AuthRepository {
     return token;
   }
 
-  Future<void> _saveRefreshToken(String token) async {
+  Future<void> _saveSessionTokens({
+    required String accessToken,
+    required String refreshToken,
+  }) async {
     try {
-      await _sessionStore.saveRefreshToken(token);
+      // 실패할 수 있는 보안 저장소 기록을 먼저 완료한 뒤 메모리 세션을 공개합니다.
+      await _sessionStore.saveRefreshToken(refreshToken);
+      _sessionStore.saveAccessToken(accessToken);
     } on PlatformException {
+      await _clearSessionSafely();
       throw const AuthException('로그인 정보를 안전하게 저장할 수 없습니다.');
     }
   }
