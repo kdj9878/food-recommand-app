@@ -90,6 +90,51 @@ void main() {
     expect(await store.readRefreshToken(), isNull);
   });
 
+  test('refresh API가 실패하면 Access Token과 Refresh Token을 삭제한다', () async {
+    final store = MemoryAuthSessionStore()..saveAccessToken('expired-access');
+    await store.saveRefreshToken('invalid-refresh');
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      request.response.statusCode = HttpStatus.unauthorized;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write('{}');
+      await request.response.close();
+    });
+    final executor = AuthenticatedRequestExecutor(
+      apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
+      sessionStore: store,
+    );
+
+    await expectLater(
+      executor.execute<void>((_) async {
+        throw const UnauthorizedRequestException();
+      }),
+      throwsA(isA<SessionRefreshException>()),
+    );
+
+    expect(store.accessToken, isNull);
+    expect(await store.readRefreshToken(), isNull);
+  });
+
+  test('Refresh Token이 없으면 남아 있는 Access Token을 삭제한다', () async {
+    final store = MemoryAuthSessionStore()..saveAccessToken('expired-access');
+    final executor = AuthenticatedRequestExecutor(
+      apiConfig: const ApiConfig(baseUrl: 'http://127.0.0.1:1'),
+      sessionStore: store,
+    );
+
+    await expectLater(
+      executor.execute<void>((_) async {
+        throw const UnauthorizedRequestException();
+      }),
+      throwsA(isA<SessionRefreshException>()),
+    );
+
+    expect(store.accessToken, isNull);
+    expect(await store.readRefreshToken(), isNull);
+  });
+
   test('좋아요 API는 refresh 후 새 Bearer 토큰으로 원 요청을 재시도한다', () async {
     final store = MemoryAuthSessionStore()..saveAccessToken('expired-access');
     await store.saveRefreshToken('refresh-token');

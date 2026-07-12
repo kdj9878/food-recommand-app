@@ -59,7 +59,9 @@ class AuthenticatedRequestExecutor {
   Future<bool> _refreshTokens() async {
     try {
       final refreshToken = await _sessionStore.readRefreshToken();
-      if (refreshToken == null || refreshToken.isEmpty) return false;
+      if (refreshToken == null || refreshToken.isEmpty) {
+        return _clearFailedSession();
+      }
       final client = HttpClient()..connectionTimeout = _timeout;
       try {
         final request = await client
@@ -75,11 +77,11 @@ class AuthenticatedRequestExecutor {
             .join()
             .timeout(_timeout);
         if (response.statusCode < 200 || response.statusCode >= 300) {
-          return false;
+          return _clearFailedSession();
         }
         final decoded = jsonDecode(body);
         if (decoded is! Map<String, Object?>) {
-          return false;
+          return _clearFailedSession();
         }
         final accessToken = decoded['accessToken'];
         final rotatedRefreshToken = decoded['refreshToken'];
@@ -87,7 +89,7 @@ class AuthenticatedRequestExecutor {
             accessToken.isEmpty ||
             rotatedRefreshToken is! String ||
             rotatedRefreshToken.isEmpty) {
-          return false;
+          return _clearFailedSession();
         }
         _sessionStore.saveAccessToken(accessToken);
         await _sessionStore.saveRefreshToken(rotatedRefreshToken);
@@ -99,6 +101,11 @@ class AuthenticatedRequestExecutor {
       await _clearSessionSafely();
       return false;
     }
+  }
+
+  Future<bool> _clearFailedSession() async {
+    await _clearSessionSafely();
+    return false;
   }
 
   String _accessToken() {
