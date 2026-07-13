@@ -4,51 +4,31 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/config/api_config.dart';
 import 'package:recommend_food_app/repositories/auth_session_store.dart';
+import 'package:recommend_food_app/repositories/auth_token_refresh_service.dart';
 import 'package:recommend_food_app/repositories/authenticated_request_executor.dart';
 import 'package:recommend_food_app/repositories/api_food_repository.dart';
 
 void main() {
-  test('동시 401은 한 번만 refresh하고 각 요청을 한 번 재시도한다', () async {
+  test('401이면 refresh 후 새 Access Token으로 한 번 재시도한다', () async {
     final store = MemoryAuthSessionStore()..saveAccessToken('expired-access');
     await store.saveRefreshToken('refresh-token');
-    var refreshCount = 0;
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    addTearDown(() => server.close(force: true));
-    server.listen((request) async {
-      refreshCount++;
-      await Future<void>.delayed(const Duration(milliseconds: 30));
-      request.response.headers.contentType = ContentType.json;
-      request.response.write(
-        jsonEncode({
-          'accessToken': 'new-access',
-          'refreshToken': 'new-refresh',
-        }),
-      );
-      await request.response.close();
-    });
+    final refresher = _FakeTokenRefresher(store: store, succeeds: true);
     final executor = AuthenticatedRequestExecutor(
-      apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
       sessionStore: store,
+      tokenRefresher: refresher,
     );
-    var firstAttempts = 0;
-    var secondAttempts = 0;
-
-    Future<String> request(int id, String token) async {
-      if (id == 1) firstAttempts++;
-      if (id == 2) secondAttempts++;
+    var attempts = 0;
+    Future<String> request(String token) async {
+      attempts++;
       if (token == 'expired-access') throw const UnauthorizedRequestException();
       return token;
     }
 
-    final results = await Future.wait([
-      executor.execute((token) => request(1, token)),
-      executor.execute((token) => request(2, token)),
-    ]);
+    final result = await executor.execute(request);
 
-    expect(refreshCount, 1);
-    expect(firstAttempts, 2);
-    expect(secondAttempts, 2);
-    expect(results, ['new-access', 'new-access']);
+    expect(refresher.callCount, 1);
+    expect(attempts, 2);
+    expect(result, 'new-access');
     expect(store.accessToken, 'new-access');
     expect(await store.readRefreshToken(), 'new-refresh');
   });
@@ -56,23 +36,10 @@ void main() {
   test('재시도도 401이면 추가 refresh 없이 세션을 삭제한다', () async {
     final store = MemoryAuthSessionStore()..saveAccessToken('expired-access');
     await store.saveRefreshToken('refresh-token');
-    var refreshCount = 0;
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    addTearDown(() => server.close(force: true));
-    server.listen((request) async {
-      refreshCount++;
-      request.response.headers.contentType = ContentType.json;
-      request.response.write(
-        jsonEncode({
-          'accessToken': 'still-invalid-access',
-          'refreshToken': 'new-refresh',
-        }),
-      );
-      await request.response.close();
-    });
+    final refresher = _FakeTokenRefresher(store: store, succeeds: true);
     final executor = AuthenticatedRequestExecutor(
-      apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
       sessionStore: store,
+      tokenRefresher: refresher,
     );
     var attempts = 0;
 
@@ -84,7 +51,7 @@ void main() {
       throwsA(isA<SessionRefreshException>()),
     );
 
-    expect(refreshCount, 1);
+    expect(refresher.callCount, 1);
     expect(attempts, 2);
     expect(store.accessToken, isNull);
     expect(await store.readRefreshToken(), isNull);
@@ -93,17 +60,10 @@ void main() {
   test('refresh API가 실패하면 Access Token과 Refresh Token을 삭제한다', () async {
     final store = MemoryAuthSessionStore()..saveAccessToken('expired-access');
     await store.saveRefreshToken('invalid-refresh');
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    addTearDown(() => server.close(force: true));
-    server.listen((request) async {
-      request.response.statusCode = HttpStatus.unauthorized;
-      request.response.headers.contentType = ContentType.json;
-      request.response.write('{}');
-      await request.response.close();
-    });
+    final refresher = _FakeTokenRefresher(store: store, succeeds: false);
     final executor = AuthenticatedRequestExecutor(
-      apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
       sessionStore: store,
+      tokenRefresher: refresher,
     );
 
     await expectLater(
@@ -119,9 +79,10 @@ void main() {
 
   test('Refresh Token이 없으면 남아 있는 Access Token을 삭제한다', () async {
     final store = MemoryAuthSessionStore()..saveAccessToken('expired-access');
+    final refresher = _FakeTokenRefresher(store: store, succeeds: false);
     final executor = AuthenticatedRequestExecutor(
-      apiConfig: const ApiConfig(baseUrl: 'http://127.0.0.1:1'),
       sessionStore: store,
+      tokenRefresher: refresher,
     );
 
     await expectLater(
@@ -184,4 +145,30 @@ void main() {
     expect(likedRequestCount, 2);
     expect(refreshCount, 1);
   });
+}
+
+class _FakeTokenRefresher implements AuthTokenRefresher {
+  _FakeTokenRefresher({required this.store, required this.succeeds});
+
+  final AuthSessionStore store;
+  final bool succeeds;
+  int callCount = 0;
+
+  @override
+  Future<bool> refresh() async {
+    callCount++;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    if (!succeeds) {
+      await store.clearSession();
+      return false;
+    }
+    await store.saveSession(
+      accessToken: 'new-access',
+      refreshToken: 'new-refresh',
+    );
+    return true;
+  }
+
+  @override
+  Future<void> invalidate() async {}
 }

@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/services.dart';
 import 'package:recommend_food_app/config/api_config.dart';
 import 'package:recommend_food_app/models/auth_provider.dart';
 import 'package:recommend_food_app/models/sso_account.dart';
@@ -92,6 +91,35 @@ void main() {
     expect(await store.readRefreshToken(), isNull);
   });
 
+  test('Refresh 성공 후 프로필 API 장애가 발생해도 갱신된 세션은 유지한다', () async {
+    final store = MemoryAuthSessionStore();
+    await store.saveRefreshToken('old-refresh-token');
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      request.response.headers.contentType = ContentType.json;
+      if (request.uri.path == '/api/auth/sso/token/refresh') {
+        request.response.write(
+          jsonEncode({
+            'accessToken': 'new-access-token',
+            'refreshToken': 'new-refresh-token',
+          }),
+        );
+      } else {
+        request.response.statusCode = HttpStatus.internalServerError;
+        request.response.write('{}');
+      }
+      await request.response.close();
+    });
+
+    await expectLater(
+      _repository(store, 'http://127.0.0.1:${server.port}').restoreSession(),
+      throwsA(isA<SessionRestoreException>()),
+    );
+    expect(store.accessToken, 'new-access-token');
+    expect(await store.readRefreshToken(), 'new-refresh-token');
+  });
+
   test('Secure Storage 읽기 예외가 발생해도 게스트 상태로 복원한다', () async {
     final store = _FailingSecureStore();
     store.saveAccessToken('stale-access-token');
@@ -153,19 +181,40 @@ ApiAuthRepository _repository(AuthSessionStore store, String baseUrl) {
 class _FailingSecureStore extends MemoryAuthSessionStore {
   @override
   Future<String?> readRefreshToken() {
-    throw PlatformException(code: 'secure_storage_unavailable');
+    throw SessionStorageException(
+      SessionStorageOperation.read,
+      StateError('secure storage unavailable'),
+      StackTrace.current,
+    );
   }
 
   @override
   Future<void> deleteRefreshToken() {
-    throw PlatformException(code: 'secure_storage_unavailable');
+    throw SessionStorageException(
+      SessionStorageOperation.delete,
+      StateError('secure storage unavailable'),
+      StackTrace.current,
+    );
+  }
+
+  @override
+  Future<void> clearSession() async {
+    clearAccessToken();
   }
 }
 
 class _FailingWriteSecureStore extends MemoryAuthSessionStore {
   @override
-  Future<void> saveRefreshToken(String token) {
-    throw PlatformException(code: 'secure_storage_unavailable');
+  Future<void> saveSession({
+    required String accessToken,
+    required String refreshToken,
+  }) async {
+    await clearSession();
+    throw SessionStorageException(
+      SessionStorageOperation.write,
+      StateError('secure storage unavailable'),
+      StackTrace.current,
+    );
   }
 }
 

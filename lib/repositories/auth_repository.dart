@@ -45,3 +45,12 @@ class AuthException implements Exception {
   @override
   String toString() => message;
 }
+
+class SessionExpiredAuthException extends AuthException {
+  const SessionExpiredAuthException() : super('로그인 세션이 만료되었습니다.');
+}
+
+class SessionRestoreException implements Exception {
+  const SessionRestoreException(this.message);
+  final String message;
+}
