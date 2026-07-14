@@ -28,16 +28,68 @@ void main() {
     expect(platform.values['auth.refresh_token'], 'refresh-token');
     expect(platform.values['auth.session_invalidated'], 'true');
   });
+
+  test('tombstone 기록 실패 시에도 Refresh Token 삭제를 시도한다', () async {
+    final platform = _TestSecureStoragePlatform(
+      values: {'auth.refresh_token': 'refresh-token'},
+      failInvalidatedMarkerWrite: true,
+    );
+    FlutterSecureStoragePlatform.instance = platform;
+    final store = SecureAuthSessionStore()..saveAccessToken('access-token');
+
+    await expectLater(
+      store.clearSession(),
+      throwsA(
+        isA<SessionStorageException>().having(
+          (exception) => exception.operation,
+          'operation',
+          SessionStorageOperation.write,
+        ),
+      ),
+    );
+
+    expect(store.accessToken, isNull);
+    expect(platform.refreshTokenDeleteAttempts, 1);
+    expect(platform.values['auth.refresh_token'], isNull);
+  });
+
+  test('tombstone 기록과 Refresh Token 삭제가 모두 실패해도 삭제를 시도한다', () async {
+    final platform = _TestSecureStoragePlatform(
+      values: {'auth.refresh_token': 'refresh-token'},
+      failInvalidatedMarkerWrite: true,
+      failRefreshTokenDelete: true,
+    );
+    FlutterSecureStoragePlatform.instance = platform;
+    final store = SecureAuthSessionStore()..saveAccessToken('access-token');
+
+    await expectLater(
+      store.clearSession(),
+      throwsA(
+        isA<SessionStorageException>().having(
+          (exception) => exception.operation,
+          'first operation',
+          SessionStorageOperation.write,
+        ),
+      ),
+    );
+
+    expect(store.accessToken, isNull);
+    expect(platform.refreshTokenDeleteAttempts, 1);
+    expect(platform.values['auth.refresh_token'], 'refresh-token');
+  });
 }
 
 class _TestSecureStoragePlatform extends FlutterSecureStoragePlatform {
   _TestSecureStoragePlatform({
     required Map<String, String> values,
+    this.failInvalidatedMarkerWrite = false,
     this.failRefreshTokenDelete = false,
   }) : values = Map.of(values);
 
   final Map<String, String> values;
+  final bool failInvalidatedMarkerWrite;
   final bool failRefreshTokenDelete;
+  int refreshTokenDeleteAttempts = 0;
 
   @override
   Future<String?> read({
@@ -51,6 +103,9 @@ class _TestSecureStoragePlatform extends FlutterSecureStoragePlatform {
     required String value,
     required Map<String, String> options,
   }) async {
+    if (failInvalidatedMarkerWrite && key == 'auth.session_invalidated') {
+      throw PlatformException(code: 'write_failed');
+    }
     values[key] = value;
   }
 
@@ -59,8 +114,11 @@ class _TestSecureStoragePlatform extends FlutterSecureStoragePlatform {
     required String key,
     required Map<String, String> options,
   }) async {
-    if (failRefreshTokenDelete && key == 'auth.refresh_token') {
-      throw PlatformException(code: 'delete_failed');
+    if (key == 'auth.refresh_token') {
+      refreshTokenDeleteAttempts += 1;
+      if (failRefreshTokenDelete) {
+        throw PlatformException(code: 'delete_failed');
+      }
     }
     values.remove(key);
   }

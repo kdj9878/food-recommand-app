@@ -151,21 +151,29 @@ class SecureAuthSessionStore extends MemoryAuthSessionStore {
   @override
   Future<void> clearSession() async {
     clearAccessToken();
+
+    SessionStorageException? failure;
     try {
       await _storage.write(key: _sessionInvalidatedKey, value: 'true');
     } on PlatformException catch (exception, stackTrace) {
-      throw SessionStorageException(
+      failure = SessionStorageException(
         SessionStorageOperation.write,
         exception,
         stackTrace,
       );
     }
-    await deleteRefreshToken();
+
     try {
-      await _deleteInvalidatedMarker();
-    } on SessionStorageException {
-      rethrow;
+      await deleteRefreshToken();
+    } on SessionStorageException catch (exception) {
+      failure ??= exception;
     }
+
+    if (failure != null) {
+      throw failure;
+    }
+
+    await _deleteInvalidatedMarker();
   }
 
   Future<void> _deleteInvalidatedMarker() async {

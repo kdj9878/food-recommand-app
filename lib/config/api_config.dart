@@ -31,7 +31,7 @@ class ApiConfig {
     String value, {
     bool releaseMode = kReleaseMode,
   }) {
-    if (!kReleaseMode) {
+    if (!releaseMode) {
       return value;
     }
 
