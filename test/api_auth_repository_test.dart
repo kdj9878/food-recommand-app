@@ -168,6 +168,39 @@ void main() {
     expect(await store.readRefreshToken(), isNull);
   });
 
+  test('로그아웃 시 공통 로컬 정리를 수행하고 서버 Refresh 세션을 폐기한다', () async {
+    final store = MemoryAuthSessionStore()..saveAccessToken('access-token');
+    await store.saveRefreshToken('refresh-token');
+    final tokenRefresher = _TrackingTokenRefresher();
+    final authenticator = _TrackingAuthenticator();
+    String? receivedRefreshToken;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      final body = jsonDecode(await utf8.decoder.bind(request).join());
+      receivedRefreshToken =
+          (body as Map<String, Object?>)['refreshToken'] as String?;
+      request.response.statusCode = HttpStatus.noContent;
+      await request.response.close();
+    });
+    final repository = ApiAuthRepository(
+      authenticator: authenticator,
+      deviceId: 'device-1',
+      platform: 'ios',
+      apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
+      sessionStore: store,
+      tokenRefresher: tokenRefresher,
+    );
+
+    await repository.signOut();
+
+    expect(tokenRefresher.invalidateCalled, isTrue);
+    expect(store.accessToken, isNull);
+    expect(await store.readRefreshToken(), isNull);
+    expect(authenticator.signOutCalled, isTrue);
+    expect(receivedRefreshToken, 'refresh-token');
+  });
+
   test('회원 탈퇴 후 로컬 정리가 실패해도 정상 완료하고 나머지 정리를 시도한다', () async {
     final store = _FailingClearSessionStore()..saveAccessToken('access-token');
     await store.saveRefreshToken('refresh-token');
@@ -273,6 +306,18 @@ class _FailingInvalidateTokenRefresher implements AuthTokenRefresher {
   Future<void> invalidate() async {
     invalidateCalled = true;
     throw StateError('refresh invalidation failed');
+  }
+
+  @override
+  Future<bool> refresh() async => false;
+}
+
+class _TrackingTokenRefresher implements AuthTokenRefresher {
+  bool invalidateCalled = false;
+
+  @override
+  Future<void> invalidate() async {
+    invalidateCalled = true;
   }
 
   @override

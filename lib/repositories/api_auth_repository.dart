@@ -157,22 +157,30 @@ class ApiAuthRepository implements AuthRepository {
   @override
   Future<void> deleteAccount() async {
     await _delete('/api/me');
+    await _clearLocalAuthentication('account deletion');
+  }
+
+  Future<void> _clearLocalAuthentication(String reason) async {
     _sessionStore.clearAccessToken();
     await _runBestEffortCleanup(
+      reason,
       'invalidate refresh session',
       _tokenRefresher.invalidate,
     );
     await _runBestEffortCleanup(
+      reason,
       'clear local session',
       _sessionStore.clearSession,
     );
     await _runBestEffortCleanup(
+      reason,
       'sign out SSO provider',
       _authenticator.signOut,
     );
   }
 
   Future<void> _runBestEffortCleanup(
+    String reason,
     String operation,
     Future<void> Function() cleanup,
   ) async {
@@ -180,7 +188,7 @@ class ApiAuthRepository implements AuthRepository {
       await cleanup();
     } on Object catch (error, stackTrace) {
       developer.log(
-        'Account deletion cleanup failed: $operation',
+        'Authentication cleanup failed ($reason): $operation',
         name: 'ApiAuthRepository',
         level: 900,
         error: error,
@@ -197,26 +205,14 @@ class ApiAuthRepository implements AuthRepository {
     } on SessionStorageException {
       refreshToken = null;
     }
-    _sessionStore.clearAccessToken();
-    try {
-      await _tokenRefresher.invalidate();
-      try {
-        await _sessionStore.clearSession();
-      } on SessionStorageException {
-        // tombstone이 기록된 경우 다음 자동 복원은 차단됩니다.
-      }
-      if (refreshToken != null) {
-        await _postJson('/api/auth/sso/logout', {'refreshToken': refreshToken});
-      }
-    } on AuthException {
-      // 로컬 로그아웃은 서버 연결 실패와 관계없이 완료합니다.
-    } finally {
-      try {
-        await _sessionStore.clearSession();
-      } on SessionStorageException {
-        // Access Token 제거 및 tombstone 기록을 우선 보장합니다.
-      }
-      await _authenticator.signOut();
+
+    await _clearLocalAuthentication('sign out');
+    if (refreshToken != null) {
+      await _runBestEffortCleanup(
+        'sign out',
+        'revoke server refresh session',
+        () => _postJson('/api/auth/sso/logout', {'refreshToken': refreshToken}),
+      );
     }
   }
 
