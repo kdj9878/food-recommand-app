@@ -122,7 +122,7 @@ void main() {
   });
 
   test('Secure Storage 읽기 예외가 발생해도 게스트 상태로 복원한다', () async {
-    final store = _FailingSecureStore();
+    final store = _TestSessionStore(failReadRefreshToken: true);
     store.saveAccessToken('stale-access-token');
     final repository = _repository(store, 'http://127.0.0.1:1');
 
@@ -133,7 +133,7 @@ void main() {
   });
 
   test('로그인 중 Secure Storage 저장이 실패하면 Access Token을 남기지 않는다', () async {
-    final store = _FailingWriteSecureStore()
+    final store = _TestSessionStore(failSaveSession: true)
       ..saveAccessToken('stale-access-token');
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
@@ -152,7 +152,15 @@ void main() {
       await request.response.close();
     });
     final repository = ApiAuthRepository(
-      authenticator: const _SuccessfulAuthenticator(),
+      authenticator: _TestAuthenticator(
+        account: SsoAccount(
+          provider: AuthProvider.google,
+          externalId: 'external-1',
+          email: 'user@example.com',
+          displayName: 'Google User',
+          idToken: 'id-token',
+        ),
+      ),
       deviceId: 'device-1',
       platform: 'android',
       apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
@@ -171,8 +179,8 @@ void main() {
   test('로그아웃 시 공통 로컬 정리를 수행하고 서버 Refresh 세션을 폐기한다', () async {
     final store = MemoryAuthSessionStore()..saveAccessToken('access-token');
     await store.saveRefreshToken('refresh-token');
-    final tokenRefresher = _TrackingTokenRefresher();
-    final authenticator = _TrackingAuthenticator();
+    final tokenRefresher = _TestTokenRefresher();
+    final authenticator = _TestAuthenticator();
     String? receivedRefreshToken;
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
@@ -202,10 +210,11 @@ void main() {
   });
 
   test('회원 탈퇴 후 로컬 정리가 실패해도 정상 완료하고 나머지 정리를 시도한다', () async {
-    final store = _FailingClearSessionStore()..saveAccessToken('access-token');
+    final store = _TestSessionStore(failClearSession: true)
+      ..saveAccessToken('access-token');
     await store.saveRefreshToken('refresh-token');
-    final tokenRefresher = _FailingInvalidateTokenRefresher();
-    final authenticator = _TrackingAuthenticator(failSignOut: true);
+    final tokenRefresher = _TestTokenRefresher(failInvalidate: true);
+    final authenticator = _TestAuthenticator(failSignOut: true);
     var accountDeleted = false;
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
@@ -236,7 +245,7 @@ void main() {
 
 ApiAuthRepository _repository(AuthSessionStore store, String baseUrl) {
   return ApiAuthRepository(
-    authenticator: const _UnusedAuthenticator(),
+    authenticator: _TestAuthenticator(),
     deviceId: 'device-1',
     platform: 'android',
     apiConfig: ApiConfig(baseUrl: baseUrl),
@@ -244,95 +253,92 @@ ApiAuthRepository _repository(AuthSessionStore store, String baseUrl) {
   );
 }
 
-class _FailingSecureStore extends MemoryAuthSessionStore {
-  @override
-  Future<String?> readRefreshToken() {
-    throw SessionStorageException(
-      SessionStorageOperation.read,
-      StateError('secure storage unavailable'),
-      StackTrace.current,
-    );
-  }
+class _TestSessionStore extends MemoryAuthSessionStore {
+  _TestSessionStore({
+    this.failReadRefreshToken = false,
+    this.failSaveSession = false,
+    this.failClearSession = false,
+  });
+
+  final bool failReadRefreshToken;
+  final bool failSaveSession;
+  final bool failClearSession;
+  bool clearSessionCalled = false;
 
   @override
-  Future<void> deleteRefreshToken() {
-    throw SessionStorageException(
-      SessionStorageOperation.delete,
-      StateError('secure storage unavailable'),
-      StackTrace.current,
-    );
+  Future<String?> readRefreshToken() {
+    if (failReadRefreshToken) {
+      throw _storageException(SessionStorageOperation.read);
+    }
+    return super.readRefreshToken();
   }
 
   @override
   Future<void> clearSession() async {
+    clearSessionCalled = true;
+    if (!failClearSession) {
+      return super.clearSession();
+    }
     clearAccessToken();
+    throw _storageException(SessionStorageOperation.delete);
   }
-}
 
-class _FailingWriteSecureStore extends MemoryAuthSessionStore {
   @override
   Future<void> saveSession({
     required String accessToken,
     required String refreshToken,
   }) async {
-    await clearSession();
-    throw SessionStorageException(
-      SessionStorageOperation.write,
-      StateError('secure storage unavailable'),
-      StackTrace.current,
-    );
+    if (!failSaveSession) {
+      return super.saveSession(
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+      );
+    }
+    await super.clearSession();
+    throw _storageException(SessionStorageOperation.write);
   }
+
+  SessionStorageException _storageException(
+    SessionStorageOperation operation,
+  ) => SessionStorageException(
+    operation,
+    StateError('secure storage unavailable'),
+    StackTrace.current,
+  );
 }
 
-class _FailingClearSessionStore extends MemoryAuthSessionStore {
-  bool clearSessionCalled = false;
+class _TestTokenRefresher implements AuthTokenRefresher {
+  _TestTokenRefresher({this.failInvalidate = false});
 
-  @override
-  Future<void> clearSession() async {
-    clearSessionCalled = true;
-    clearAccessToken();
-    throw SessionStorageException(
-      SessionStorageOperation.delete,
-      StateError('secure storage unavailable'),
-      StackTrace.current,
-    );
-  }
-}
-
-class _FailingInvalidateTokenRefresher implements AuthTokenRefresher {
+  final bool failInvalidate;
   bool invalidateCalled = false;
 
   @override
   Future<void> invalidate() async {
     invalidateCalled = true;
-    throw StateError('refresh invalidation failed');
+    if (failInvalidate) {
+      throw StateError('refresh invalidation failed');
+    }
   }
 
   @override
   Future<bool> refresh() async => false;
 }
 
-class _TrackingTokenRefresher implements AuthTokenRefresher {
-  bool invalidateCalled = false;
+class _TestAuthenticator implements SsoAuthenticator {
+  _TestAuthenticator({this.account, this.failSignOut = false});
 
-  @override
-  Future<void> invalidate() async {
-    invalidateCalled = true;
-  }
-
-  @override
-  Future<bool> refresh() async => false;
-}
-
-class _TrackingAuthenticator implements SsoAuthenticator {
-  _TrackingAuthenticator({this.failSignOut = false});
-
+  final SsoAccount? account;
   final bool failSignOut;
   bool signOutCalled = false;
 
   @override
   Future<SsoAccount?> authenticate(AuthProvider provider) {
-    throw UnsupportedError('회원 탈퇴에서는 SSO 인증기를 사용하지 않습니다.');
+    final result = account;
+    if (result == null) {
+      throw UnsupportedError('이 테스트에서는 SSO 인증기를 사용하지 않습니다.');
+    }
+    return Future.value(result);
   }
 
   @override
@@ -342,34 +348,4 @@ class _TrackingAuthenticator implements SsoAuthenticator {
       throw StateError('SSO sign-out failed');
     }
   }
-}
-
-class _SuccessfulAuthenticator implements SsoAuthenticator {
-  const _SuccessfulAuthenticator();
-
-  @override
-  Future<SsoAccount?> authenticate(AuthProvider provider) async {
-    return SsoAccount(
-      provider: provider,
-      externalId: 'external-1',
-      email: 'user@example.com',
-      displayName: 'Google User',
-      idToken: 'id-token',
-    );
-  }
-
-  @override
-  Future<void> signOut() async {}
-}
-
-class _UnusedAuthenticator implements SsoAuthenticator {
-  const _UnusedAuthenticator();
-
-  @override
-  Future<SsoAccount?> authenticate(AuthProvider provider) {
-    throw UnsupportedError('자동 복원에서는 SSO 인증기를 사용하지 않습니다.');
-  }
-
-  @override
-  Future<void> signOut() async {}
 }
