@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:io';
 
 import '../config/api_config.dart';
@@ -156,9 +157,36 @@ class ApiAuthRepository implements AuthRepository {
   @override
   Future<void> deleteAccount() async {
     await _delete('/api/me');
-    await _tokenRefresher.invalidate();
-    await _sessionStore.clearSession();
-    await _authenticator.signOut();
+    _sessionStore.clearAccessToken();
+    await _runBestEffortCleanup(
+      'invalidate refresh session',
+      _tokenRefresher.invalidate,
+    );
+    await _runBestEffortCleanup(
+      'clear local session',
+      _sessionStore.clearSession,
+    );
+    await _runBestEffortCleanup(
+      'sign out SSO provider',
+      _authenticator.signOut,
+    );
+  }
+
+  Future<void> _runBestEffortCleanup(
+    String operation,
+    Future<void> Function() cleanup,
+  ) async {
+    try {
+      await cleanup();
+    } on Object catch (error, stackTrace) {
+      developer.log(
+        'Account deletion cleanup failed: $operation',
+        name: 'ApiAuthRepository',
+        level: 900,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   @override

@@ -8,6 +8,7 @@ import 'package:recommend_food_app/models/sso_account.dart';
 import 'package:recommend_food_app/repositories/api_auth_repository.dart';
 import 'package:recommend_food_app/repositories/auth_repository.dart';
 import 'package:recommend_food_app/repositories/auth_session_store.dart';
+import 'package:recommend_food_app/repositories/auth_token_refresh_service.dart';
 import 'package:recommend_food_app/repositories/sso_authenticator.dart';
 
 void main() {
@@ -166,6 +167,38 @@ void main() {
     expect(store.accessToken, isNull);
     expect(await store.readRefreshToken(), isNull);
   });
+
+  test('회원 탈퇴 후 로컬 정리가 실패해도 정상 완료하고 나머지 정리를 시도한다', () async {
+    final store = _FailingClearSessionStore()..saveAccessToken('access-token');
+    await store.saveRefreshToken('refresh-token');
+    final tokenRefresher = _FailingInvalidateTokenRefresher();
+    final authenticator = _TrackingAuthenticator(failSignOut: true);
+    var accountDeleted = false;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      accountDeleted =
+          request.method == 'DELETE' && request.uri.path == '/api/me';
+      request.response.statusCode = HttpStatus.noContent;
+      await request.response.close();
+    });
+    final repository = ApiAuthRepository(
+      authenticator: authenticator,
+      deviceId: 'device-1',
+      platform: 'ios',
+      apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
+      sessionStore: store,
+      tokenRefresher: tokenRefresher,
+    );
+
+    await repository.deleteAccount();
+
+    expect(accountDeleted, isTrue);
+    expect(tokenRefresher.invalidateCalled, isTrue);
+    expect(store.clearSessionCalled, isTrue);
+    expect(store.accessToken, isNull);
+    expect(authenticator.signOutCalled, isTrue);
+  });
 }
 
 ApiAuthRepository _repository(AuthSessionStore store, String baseUrl) {
@@ -215,6 +248,54 @@ class _FailingWriteSecureStore extends MemoryAuthSessionStore {
       StateError('secure storage unavailable'),
       StackTrace.current,
     );
+  }
+}
+
+class _FailingClearSessionStore extends MemoryAuthSessionStore {
+  bool clearSessionCalled = false;
+
+  @override
+  Future<void> clearSession() async {
+    clearSessionCalled = true;
+    clearAccessToken();
+    throw SessionStorageException(
+      SessionStorageOperation.delete,
+      StateError('secure storage unavailable'),
+      StackTrace.current,
+    );
+  }
+}
+
+class _FailingInvalidateTokenRefresher implements AuthTokenRefresher {
+  bool invalidateCalled = false;
+
+  @override
+  Future<void> invalidate() async {
+    invalidateCalled = true;
+    throw StateError('refresh invalidation failed');
+  }
+
+  @override
+  Future<bool> refresh() async => false;
+}
+
+class _TrackingAuthenticator implements SsoAuthenticator {
+  _TrackingAuthenticator({this.failSignOut = false});
+
+  final bool failSignOut;
+  bool signOutCalled = false;
+
+  @override
+  Future<SsoAccount?> authenticate(AuthProvider provider) {
+    throw UnsupportedError('회원 탈퇴에서는 SSO 인증기를 사용하지 않습니다.');
+  }
+
+  @override
+  Future<void> signOut() async {
+    signOutCalled = true;
+    if (failSignOut) {
+      throw StateError('SSO sign-out failed');
+    }
   }
 }
 
