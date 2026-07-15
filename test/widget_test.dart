@@ -415,7 +415,28 @@ void main() {
     expect(find.text('좋아요 한 음식'), findsOneWidget);
     expect(find.text('설정'), findsOneWidget);
     expect(find.text('버그 리포트'), findsOneWidget);
+    expect(find.text('Crashlytics 테스트'), findsOneWidget);
     expect(find.text('로그아웃'), findsOneWidget);
+  });
+
+  testWidgets('shows a confirmation before the Crashlytics test crash', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
+    );
+
+    await tester.tap(find.byTooltip('프로필 메뉴'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Crashlytics 테스트'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('강제 종료'), findsOneWidget);
+
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
   });
 
   testWidgets('opens settings screen from profile menu', (tester) async {

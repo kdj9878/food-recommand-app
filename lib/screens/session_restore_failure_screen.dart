@@ -18,18 +18,14 @@ class SessionRestoreFailureScreen extends StatefulWidget {
 class _SessionRestoreFailureScreenState
     extends State<SessionRestoreFailureScreen> {
   bool _retrying = false;
-  String? _retryError;
 
   Future<void> _retry() async {
     if (_retrying) return;
     setState(() {
       _retrying = true;
-      _retryError = null;
     });
     try {
       await widget.onRetry();
-    } on Object {
-      if (mounted) setState(() => _retryError = '다시 시도하지 못했습니다.');
     } finally {
       if (mounted) setState(() => _retrying = false);
     }
@@ -43,10 +39,6 @@ class _SessionRestoreFailureScreenState
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(widget.message),
-            if (_retryError != null) ...[
-              const SizedBox(height: 8),
-              Text(_retryError!),
-            ],
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _retrying ? null : _retry,

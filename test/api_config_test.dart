@@ -17,14 +17,14 @@ void main() {
           'http://192.168.0.10:8080',
           releaseMode: true,
         ),
-        throwsA(isA<StateError>()),
+        throwsA(isA<AppConfigurationException>()),
       );
     });
 
     test('Release 모드에서는 호스트가 없는 HTTPS URL을 거부한다', () {
       expect(
         () => ApiConfig.validateBaseUrl('https:', releaseMode: true),
-        throwsA(isA<StateError>()),
+        throwsA(isA<AppConfigurationException>()),
       );
     });
 

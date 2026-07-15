@@ -13,6 +13,7 @@ import '../repositories/auth_session_store.dart';
 import '../repositories/auth_token_refresh_service.dart';
 import '../repositories/authenticated_request_executor.dart';
 import '../repositories/google_sign_in_authenticator.dart';
+import '../screens/app_configuration_failure_screen.dart';
 import '../screens/session_restore_failure_screen.dart';
 import 'recommend_food_app.dart';
 
@@ -22,14 +23,15 @@ class AppBootstrap {
       await _start();
     } on SessionRestoreException catch (exception) {
       _showFailure(exception.message);
-    } on Object {
-      _showFailure('앱을 시작할 수 없습니다.');
+    } on AppConfigurationException {
+      _showConfigurationFailure();
     }
   }
 
   Future<void> _start() async {
     final env = await AppEnv.load();
     final apiConfig = ApiConfig(baseUrl: env.apiBaseUrl);
+    apiConfig.validate();
     final sessionStore = SecureAuthSessionStore();
     final tokenRefresher = AuthTokenRefreshService(
       apiConfig: apiConfig,
@@ -71,6 +73,16 @@ class AppBootstrap {
     runApp(
       MaterialApp(
         home: SessionRestoreFailureScreen(message: message, onRetry: start),
+      ),
+    );
+  }
+
+  void _showConfigurationFailure() {
+    runApp(
+      const MaterialApp(
+        home: AppConfigurationFailureScreen(
+          message: '앱 설정을 확인할 수 없습니다. 관리자에게 문의해 주세요.',
+        ),
       ),
     );
   }

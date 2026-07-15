@@ -12,6 +12,7 @@ class ProfileMenuSheet extends StatelessWidget {
     required this.onSettingsPressed,
     required this.onBugReportPressed,
     required this.onLogoutPressed,
+    this.onCrashlyticsTestPressed,
     super.key,
   });
 
@@ -29,6 +30,9 @@ class ProfileMenuSheet extends StatelessWidget {
 
   /// 로그아웃 메뉴를 눌렀을 때 실행할 동작입니다.
   final VoidCallback onLogoutPressed;
+
+  /// Debug 빌드에서 Crashlytics 테스트 충돌을 실행할 때 호출됩니다.
+  final VoidCallback? onCrashlyticsTestPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +85,12 @@ class ProfileMenuSheet extends StatelessWidget {
                 icon: Icons.bug_report_rounded,
                 onPressed: onBugReportPressed,
               ),
+              if (onCrashlyticsTestPressed case final onPressed?)
+                _ProfileMenuItem(
+                  label: 'Crashlytics 테스트',
+                  icon: Icons.warning_amber_rounded,
+                  onPressed: onPressed,
+                ),
               _ProfileMenuItem(
                 label: '로그아웃',
                 icon: Icons.logout_rounded,

@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
+import '../config/build_features.dart';
 import '../models/auth_provider.dart';
 import '../models/food_item.dart';
 import '../models/recommendation_filter.dart';
@@ -281,6 +284,10 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
           onLikedFoodsPressed: _openLikedFoodsScreen,
           onSettingsPressed: _openSettingsScreen,
           onBugReportPressed: _openBugReportScreen,
+          onCrashlyticsTestPressed:
+              (kDebugMode || BuildFeatures.crashlyticsTestEnabled)
+              ? _showCrashlyticsTestDialog
+              : null,
           onLogoutPressed: () {
             Navigator.of(context).pop();
             unawaited(widget.authRepository.signOut());
@@ -292,6 +299,33 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
         );
       },
     );
+  }
+
+  /// Debug 빌드에서 Crashlytics 수집 확인을 위한 강제 충돌을 실행합니다.
+  Future<void> _showCrashlyticsTestDialog() async {
+    Navigator.of(context).pop();
+    final shouldCrash = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Crashlytics 테스트'),
+          content: const Text('테스트 충돌을 전송하기 위해 앱이 강제 종료됩니다. 계속하시겠습니까?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('취소'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('강제 종료'),
+            ),
+          ],
+        );
+      },
+    );
+    if (shouldCrash == true) {
+      FirebaseCrashlytics.instance.crash();
+    }
   }
 
   /// 프로필 메뉴를 닫고 좋아요 한 음식 화면으로 이동합니다.
