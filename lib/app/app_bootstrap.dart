@@ -16,6 +16,7 @@ import '../repositories/google_sign_in_authenticator.dart';
 import '../screens/app_configuration_failure_screen.dart';
 import '../screens/session_restore_failure_screen.dart';
 import 'recommend_food_app.dart';
+import 'global_error_handler.dart';
 
 class AppBootstrap {
   Future<void> start() async {
@@ -23,6 +24,13 @@ class AppBootstrap {
       await _start();
     } on SessionRestoreException catch (exception) {
       _showFailure(exception.message);
+    } on DeviceIdStorageException catch (exception) {
+      await recordNonFatalError(
+        exception.cause,
+        exception.stackTrace,
+        reason: 'Failed to persist the authentication device ID.',
+      );
+      _showFailure('기기 인증 정보를 안전하게 저장할 수 없습니다. 다시 시도해 주세요.');
     } on AppConfigurationException {
       _showConfigurationFailure();
     }

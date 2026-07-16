@@ -77,6 +77,56 @@ void main() {
     expect(platform.refreshTokenDeleteAttempts, 1);
     expect(platform.values['auth.refresh_token'], 'refresh-token');
   });
+
+  test('저장된 Device ID가 있으면 그대로 반환한다', () async {
+    final platform = _TestSecureStoragePlatform(
+      values: {'auth.device_id': 'stored-device-id'},
+    );
+    FlutterSecureStoragePlatform.instance = platform;
+
+    final deviceId = await SecureAuthSessionStore().getOrCreateDeviceId();
+
+    expect(deviceId, 'stored-device-id');
+  });
+
+  test('Device ID 읽기 실패를 저장소 예외로 전달한다', () async {
+    final platform = _TestSecureStoragePlatform(
+      values: {},
+      failDeviceIdRead: true,
+    );
+    FlutterSecureStoragePlatform.instance = platform;
+
+    await expectLater(
+      SecureAuthSessionStore().getOrCreateDeviceId(),
+      throwsA(
+        isA<DeviceIdStorageException>().having(
+          (exception) => exception.operation,
+          'operation',
+          SessionStorageOperation.read,
+        ),
+      ),
+    );
+  });
+
+  test('Device ID 쓰기 실패 시 임시 ID를 반환하지 않고 저장소 예외를 전달한다', () async {
+    final platform = _TestSecureStoragePlatform(
+      values: {},
+      failDeviceIdWrite: true,
+    );
+    FlutterSecureStoragePlatform.instance = platform;
+
+    await expectLater(
+      SecureAuthSessionStore().getOrCreateDeviceId(),
+      throwsA(
+        isA<DeviceIdStorageException>().having(
+          (exception) => exception.operation,
+          'operation',
+          SessionStorageOperation.write,
+        ),
+      ),
+    );
+    expect(platform.values['auth.device_id'], isNull);
+  });
 }
 
 class _TestSecureStoragePlatform extends FlutterSecureStoragePlatform {
@@ -84,18 +134,27 @@ class _TestSecureStoragePlatform extends FlutterSecureStoragePlatform {
     required Map<String, String> values,
     this.failInvalidatedMarkerWrite = false,
     this.failRefreshTokenDelete = false,
+    this.failDeviceIdRead = false,
+    this.failDeviceIdWrite = false,
   }) : values = Map.of(values);
 
   final Map<String, String> values;
   final bool failInvalidatedMarkerWrite;
   final bool failRefreshTokenDelete;
+  final bool failDeviceIdRead;
+  final bool failDeviceIdWrite;
   int refreshTokenDeleteAttempts = 0;
 
   @override
   Future<String?> read({
     required String key,
     required Map<String, String> options,
-  }) async => values[key];
+  }) async {
+    if (failDeviceIdRead && key == 'auth.device_id') {
+      throw PlatformException(code: 'read_failed');
+    }
+    return values[key];
+  }
 
   @override
   Future<void> write({
@@ -104,6 +163,9 @@ class _TestSecureStoragePlatform extends FlutterSecureStoragePlatform {
     required Map<String, String> options,
   }) async {
     if (failInvalidatedMarkerWrite && key == 'auth.session_invalidated') {
+      throw PlatformException(code: 'write_failed');
+    }
+    if (failDeviceIdWrite && key == 'auth.device_id') {
       throw PlatformException(code: 'write_failed');
     }
     values[key] = value;

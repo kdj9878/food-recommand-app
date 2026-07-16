@@ -36,6 +36,15 @@ class SessionStorageException implements Exception {
   String toString() => 'SessionStorageException(operation: $operation)';
 }
 
+/// 인증 기기 ID를 보안 저장소에서 읽거나 저장하지 못한 오류입니다.
+class DeviceIdStorageException extends SessionStorageException {
+  const DeviceIdStorageException(
+    super.operation,
+    super.cause,
+    super.stackTrace,
+  );
+}
+
 /// 메모리에 현재 로그인 계정을 저장하는 세션 저장소입니다.
 class MemoryAuthSessionStore implements AuthSessionStore {
   String? _accessToken;
@@ -189,14 +198,30 @@ class SecureAuthSessionStore extends MemoryAuthSessionStore {
   }
 
   Future<String> getOrCreateDeviceId() async {
+    final String? existing;
+    try {
+      existing = await _storage.read(key: _deviceIdKey);
+    } on PlatformException catch (exception, stackTrace) {
+      throw DeviceIdStorageException(
+        SessionStorageOperation.read,
+        exception,
+        stackTrace,
+      );
+    }
+    if (existing != null && existing.isNotEmpty) {
+      return existing;
+    }
+
     final bytes = List<int>.generate(16, (_) => Random.secure().nextInt(256));
     final generated = base64UrlEncode(bytes).replaceAll('=', '');
     try {
-      final existing = await _storage.read(key: _deviceIdKey);
-      if (existing != null && existing.isNotEmpty) return existing;
       await _storage.write(key: _deviceIdKey, value: generated);
-    } on PlatformException {
-      return generated;
+    } on PlatformException catch (exception, stackTrace) {
+      throw DeviceIdStorageException(
+        SessionStorageOperation.write,
+        exception,
+        stackTrace,
+      );
     }
     return generated;
   }
