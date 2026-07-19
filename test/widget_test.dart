@@ -205,6 +205,35 @@ void main() {
     expect(find.text('테스트 상세 설명 1'), findsOneWidget);
   });
 
+  testWidgets('keeps recommendation position after returning from detail', (
+    tester,
+  ) async {
+    final foodRepository = _CountingFoodRepository();
+
+    await tester.pumpWidget(
+      RecommendFoodApp(
+        foodRepository: foodRepository,
+        authRepository: _CapturingAuthRepository(),
+        userProfile: const UserProfile.signedIn(name: '회원 이름'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.fling(find.byType(FoodHeroCard), const Offset(-320, 0), 1200);
+    await tester.pumpAndSettle();
+    expect(find.text('테스트 음식 2'), findsOneWidget);
+
+    await tester.tap(find.byType(FoodHeroCard));
+    await tester.pumpAndSettle();
+    final callsAfterOpeningDetail = foodRepository.callCount;
+
+    await tester.tap(find.byTooltip('뒤로가기'));
+    await tester.pumpAndSettle();
+
+    expect(foodRepository.callCount, callsAfterOpeningDetail);
+    expect(find.text('테스트 음식 2'), findsOneWidget);
+  });
+
   testWidgets('shows google login modal when guest taps food like button', (
     tester,
   ) async {

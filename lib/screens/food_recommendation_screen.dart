@@ -241,7 +241,6 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     setState(() {
       _userProfile = profile;
     });
-    _loadRecommendedFoods();
   }
 
   /// SSO 로그인 안내 모달을 엽니다.
