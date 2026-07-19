@@ -12,6 +12,7 @@ import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../services/auth_flow.dart';
 import '../widgets/ad_banner_view.dart';
+import '../widgets/feature_coach_overlay.dart';
 import '../widgets/login_prompt_sheet.dart';
 import '../widgets/network_image_view.dart';
 import 'tabs/food_info_tab.dart';
@@ -26,6 +27,11 @@ class FoodDetailScreen extends StatefulWidget {
     required this.userProfile,
     required this.foodRepository,
     required this.authRepository,
+    this.showCoreTabTutorial = false,
+    this.onCoreTabTutorialCompleted,
+    this.onCoreTutorialSkipped,
+    this.showLikeTutorial = false,
+    this.onLikeTutorialCompleted,
     super.key,
   });
 
@@ -40,6 +46,16 @@ class FoodDetailScreen extends StatefulWidget {
 
   /// 인증 기능을 제공하는 저장소입니다.
   final AuthRepository authRepository;
+
+  final bool showCoreTabTutorial;
+
+  final VoidCallback? onCoreTabTutorialCompleted;
+
+  final Future<void> Function()? onCoreTutorialSkipped;
+
+  final bool showLikeTutorial;
+
+  final VoidCallback? onLikeTutorialCompleted;
 
   @override
   State<FoodDetailScreen> createState() => _FoodDetailScreenState();
@@ -56,6 +72,14 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   bool _isLoadingDetail = false;
   bool _isLoadingLikeStatus = false;
   bool _isUpdatingLike = false;
+  late bool _showCoreTabTutorial;
+  late bool _showLikeTutorial;
+  final GlobalKey _detailTabBarKey = GlobalKey();
+  Rect? _detailTabBarRect;
+  bool _tabBarMeasurementScheduled = false;
+  final GlobalKey _likeButtonKey = GlobalKey();
+  Rect? _likeButtonRect;
+  bool _likeButtonMeasurementScheduled = false;
   List<MukbangVideo> _mukbangVideos = const [];
   SortOption _mukbangVideoSortOption = SortOption.latest;
   int _mukbangVideoPage = 0;
@@ -70,6 +94,8 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
     super.initState();
     _userProfile = widget.userProfile;
     _food = widget.food;
+    _showCoreTabTutorial = widget.showCoreTabTutorial;
+    _showLikeTutorial = widget.showLikeTutorial;
     _tabController = TabController(length: 3, vsync: this)
       ..addListener(_handleTabChanged);
     _loadFoodDetail();
@@ -86,87 +112,189 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   @override
   Widget build(BuildContext context) {
     final food = _food;
+    if (_showCoreTabTutorial) {
+      _scheduleDetailTabBarMeasurement();
+    } else if (_showLikeTutorial) {
+      _scheduleLikeButtonMeasurement();
+    }
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Column(
-        children: [
-          SafeArea(
-            bottom: false,
-            child: SizedBox(
-              height: 56,
-              width: double.infinity,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: IconButton(
-                    onPressed: _closeDetail,
-                    tooltip: '뒤로가기',
-                    icon: const Icon(Icons.arrow_back_rounded),
+    return FeatureCoachOverlay(
+      isVisible: _showCoreTabTutorial || _showLikeTutorial,
+      spotlightPadding: _showCoreTabTutorial ? 0 : 4,
+      spotlightBuilder: (size) {
+        if (_showCoreTabTutorial) {
+          return _detailTabBarRect ??
+              Rect.fromLTWH(16, size.height / 3 + 118, size.width - 32, 52);
+        }
+        return _likeButtonRect ??
+            Rect.fromLTWH(size.width - 86, size.height / 3 + 12, 56, 56);
+      },
+      message: _showCoreTabTutorial
+          ? '상세 탭을 직접 눌러보세요'
+          : '하트를 눌러 마음에 드는 음식을 저장해보세요',
+      instruction: _showCoreTabTutorial
+          ? '먹방 영상이나 AI 간단 레시피 탭을 선택해 주세요.'
+          : '로그인이 필요하면 기존 로그인 안내가 이어집니다.',
+      onSkip: () {
+        if (_showCoreTabTutorial) {
+          setState(() {
+            _showCoreTabTutorial = false;
+          });
+          widget.onCoreTutorialSkipped?.call();
+          return;
+        }
+        _completeLikeTutorial();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: Column(
+          children: [
+            SafeArea(
+              bottom: false,
+              child: SizedBox(
+                height: 56,
+                width: double.infinity,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: IconButton(
+                      onPressed: _closeDetail,
+                      tooltip: '뒤로가기',
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          SizedBox(
-            height: MediaQuery.sizeOf(context).height / 3,
-            width: double.infinity,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                NetworkImageView(url: food.imageUrl, semanticLabel: food.name),
-                Positioned(
-                  right: 18,
-                  bottom: 18,
-                  child: _FoodLikeButton(
-                    isLiked: _isLiked,
-                    isBusy: _isLoadingLikeStatus || _isUpdatingLike,
-                    onPressed: _handleLikePressed,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              child: Column(
+            SizedBox(
+              height: MediaQuery.sizeOf(context).height / 3,
+              width: double.infinity,
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  _FoodDetailTabBar(controller: _tabController),
-                  if (_isLoadingDetail) ...[
-                    const SizedBox(height: 8),
-                    const LinearProgressIndicator(minHeight: 2),
-                  ],
-                  const SizedBox(height: 14),
-                  Expanded(
-                    child: TabBarView(
-                      controller: _tabController,
-                      children: [
-                        FoodInfoTab(food: food),
-                        MukbangVideosTab(
-                          videos: _mukbangVideos,
-                          selectedSortOption: _mukbangVideoSortOption,
-                          isLoading: _isLoadingMukbangVideos,
-                          isLoadingMore: _isLoadingMoreMukbangVideos,
-                          hasMore: _hasMoreMukbangVideos,
-                          errorMessage: _mukbangVideosError,
-                          onSortChanged: _changeMukbangVideoSortOption,
-                          onLoadMore: _loadMoreMukbangVideos,
-                          onRetry: _retryMukbangVideos,
-                        ),
-                        RecipeTab(food: food),
-                      ],
+                  NetworkImageView(
+                    url: food.imageUrl,
+                    semanticLabel: food.name,
+                  ),
+                  Positioned(
+                    right: 18,
+                    bottom: 18,
+                    child: KeyedSubtree(
+                      key: _likeButtonKey,
+                      child: _FoodLikeButton(
+                        isLiked: _isLiked,
+                        isBusy: _isLoadingLikeStatus || _isUpdatingLike,
+                        onPressed: _handleLikePressed,
+                      ),
                     ),
                   ),
-                  const AdBannerView(),
                 ],
               ),
             ),
-          ),
-        ],
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                child: Column(
+                  children: [
+                    KeyedSubtree(
+                      key: _detailTabBarKey,
+                      child: _FoodDetailTabBar(controller: _tabController),
+                    ),
+                    if (_isLoadingDetail) ...[
+                      const SizedBox(height: 8),
+                      const LinearProgressIndicator(minHeight: 2),
+                    ],
+                    const SizedBox(height: 14),
+                    Expanded(
+                      child: TabBarView(
+                        controller: _tabController,
+                        children: [
+                          FoodInfoTab(food: food),
+                          MukbangVideosTab(
+                            videos: _mukbangVideos,
+                            selectedSortOption: _mukbangVideoSortOption,
+                            isLoading: _isLoadingMukbangVideos,
+                            isLoadingMore: _isLoadingMoreMukbangVideos,
+                            hasMore: _hasMoreMukbangVideos,
+                            errorMessage: _mukbangVideosError,
+                            onSortChanged: _changeMukbangVideoSortOption,
+                            onLoadMore: _loadMoreMukbangVideos,
+                            onRetry: _retryMukbangVideos,
+                          ),
+                          RecipeTab(food: food),
+                        ],
+                      ),
+                    ),
+                    const AdBannerView(),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  void _scheduleDetailTabBarMeasurement() {
+    if (_tabBarMeasurementScheduled) {
+      return;
+    }
+    _tabBarMeasurementScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _tabBarMeasurementScheduled = false;
+      final renderObject = _detailTabBarKey.currentContext?.findRenderObject();
+      if (!mounted || renderObject is! RenderBox || !renderObject.hasSize) {
+        return;
+      }
+      final overlayRenderObject = context.findRenderObject();
+      if (overlayRenderObject is! RenderBox) {
+        return;
+      }
+      final nextRect =
+          renderObject.localToGlobal(
+            Offset.zero,
+            ancestor: overlayRenderObject,
+          ) &
+          renderObject.size;
+      if (_detailTabBarRect == nextRect) {
+        return;
+      }
+      setState(() {
+        _detailTabBarRect = nextRect;
+      });
+    });
+  }
+
+  void _scheduleLikeButtonMeasurement() {
+    if (_likeButtonMeasurementScheduled) {
+      return;
+    }
+    _likeButtonMeasurementScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _likeButtonMeasurementScheduled = false;
+      final renderObject = _likeButtonKey.currentContext?.findRenderObject();
+      if (!mounted || renderObject is! RenderBox || !renderObject.hasSize) {
+        return;
+      }
+      final overlayRenderObject = context.findRenderObject();
+      if (overlayRenderObject is! RenderBox) {
+        return;
+      }
+      final nextRect =
+          renderObject.localToGlobal(
+            Offset.zero,
+            ancestor: overlayRenderObject,
+          ) &
+          renderObject.size;
+      if (_likeButtonRect == nextRect) {
+        return;
+      }
+      setState(() {
+        _likeButtonRect = nextRect;
+      });
+    });
   }
 
   void _loadFoodDetail() {
@@ -212,6 +340,12 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   }
 
   void _handleTabChanged() {
+    if (_showCoreTabTutorial && _tabController.index != 0) {
+      setState(() {
+        _showCoreTabTutorial = false;
+      });
+      widget.onCoreTabTutorialCompleted?.call();
+    }
     if (_tabController.index == 1) {
       _loadMukbangVideos();
     }
@@ -330,6 +464,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
 
   /// 좋아요 버튼 클릭을 처리합니다.
   void _handleLikePressed() {
+    _completeLikeTutorial();
     if (!_userProfile.isLoggedIn) {
       _openLoginPrompt();
       return;
@@ -355,6 +490,16 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
     setState(() {
       _isUpdatingLike = false;
     });
+  }
+
+  void _completeLikeTutorial() {
+    if (!_showLikeTutorial) {
+      return;
+    }
+    setState(() {
+      _showLikeTutorial = false;
+    });
+    widget.onLikeTutorialCompleted?.call();
   }
 
   Future<void> _applyLikeChange(

@@ -483,8 +483,26 @@ void main() {
 
     expect(find.text('프로필 변경'), findsOneWidget);
     expect(find.text('추천 음식 리스트 설정'), findsOneWidget);
+    expect(find.text('사용 방법 다시 보기'), findsOneWidget);
     expect(find.text('회원 탈퇴'), findsOneWidget);
 
+    await tester.tap(find.text('사용 방법 다시 보기'));
+    await tester.pumpAndSettle();
+    expect(find.text('다시 볼 사용 방법'), findsOneWidget);
+    expect(find.text('좋아요 사용법'), findsOneWidget);
+    expect(find.text('룰렛 사용법'), findsOneWidget);
+
+    await tester.tap(find.text('전체 안내'));
+    await tester.pumpAndSettle();
+    expect(find.text('카드를 좌우로 밀어보세요'), findsOneWidget);
+
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('프로필 메뉴'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('설정'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('추천 음식 리스트 설정'));
     await tester.pumpAndSettle();
 
@@ -590,7 +608,10 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
+      const RecommendFoodApp(
+        userProfile: UserProfile.signedIn(name: '회원 이름'),
+        showRouletteTutorial: true,
+      ),
     );
 
     await tester.tap(find.byTooltip('프로필 메뉴'));
@@ -603,12 +624,19 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('5개의 음식 중 하나를 골라드려요'), findsOneWidget);
+    expect(find.text('좋아요 음식으로 룰렛을 돌려보세요'), findsOneWidget);
+    await tester.pump();
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('featureCoachSpotlight'))),
+      tester.getCenter(find.byKey(const ValueKey('likedFoodsRouletteButton'))),
+    );
 
     await tester.tap(find.byKey(const ValueKey('likedFoodsRouletteButton')));
     await tester.pumpAndSettle();
 
     expect(find.text('좋아요 음식 룰렛'), findsOneWidget);
     expect(find.byTooltip('뒤로가기'), findsOneWidget);
+    expect(find.text('룰렛 돌리기 버튼을 눌러보세요'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('likedFoodsRouletteWheel')),
       findsOneWidget,
@@ -619,8 +647,20 @@ void main() {
     );
     await tester.ensureVisible(spinButton);
     await tester.pumpAndSettle();
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('featureCoachSpotlight'))),
+      tester.getCenter(spinButton),
+    );
+    final messageBottom = tester
+        .getBottomLeft(find.byKey(const ValueKey('featureCoachMessage')))
+        .dy;
+    final spotlightTop = tester
+        .getTopLeft(find.byKey(const ValueKey('featureCoachSpotlight')))
+        .dy;
+    expect(messageBottom, lessThan(spotlightTop));
     await tester.tap(spinButton);
     await tester.pump();
+    expect(find.text('룰렛 돌리기 버튼을 눌러보세요'), findsNothing);
     await tester.pump(const Duration(milliseconds: 3300));
     await tester.pumpAndSettle();
 
@@ -637,6 +677,15 @@ void main() {
     expect(find.text('설명'), findsOneWidget);
     expect(find.text('먹방 영상'), findsOneWidget);
     expect(find.text('AI 간단 레시피'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('뒤로가기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('뒤로가기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('좋아요 한 음식'), findsOneWidget);
+    expect(find.text('좋아요 음식으로 룰렛을 돌려보세요'), findsNothing);
+    expect(find.byKey(const ValueKey('featureCoachSpotlight')), findsNothing);
   });
 
   testWidgets(

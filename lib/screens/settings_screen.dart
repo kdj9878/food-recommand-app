@@ -63,6 +63,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SectionCard(
             child: ListTile(
               contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.help_outline_rounded),
+              title: const Text(
+                '사용 방법 다시 보기',
+                style: TextStyle(fontWeight: FontWeight.w900),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: _openOnboardingScreen,
+            ),
+          ),
+          const SizedBox(height: 14),
+          SectionCard(
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.tune_rounded),
               title: const Text(
                 '추천 음식 리스트 설정',
@@ -94,6 +107,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _openOnboardingScreen() async {
+    final scope = await showDialog<TutorialReplayScope>(
+      context: context,
+      builder: (context) {
+        return SimpleDialog(
+          title: const Text('다시 볼 사용 방법'),
+          children: [
+            for (final option in const [
+              (TutorialReplayScope.core, '기본 사용법'),
+              (TutorialReplayScope.like, '좋아요 사용법'),
+              (TutorialReplayScope.roulette, '룰렛 사용법'),
+              (TutorialReplayScope.all, '전체 안내'),
+            ])
+              SimpleDialogOption(
+                onPressed: () => Navigator.of(context).pop(option.$1),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    option.$2,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+    if (!mounted || scope == null) {
+      return;
+    }
+    Navigator.of(context).pop(TutorialReplayRequest(scope));
   }
 
   Future<void> _openProfileEditScreen() async {
@@ -181,3 +227,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 }
+
+/// 설정 화면에서 실제 화면 사용 안내를 다시 시작하도록 요청합니다.
+class TutorialReplayRequest {
+  const TutorialReplayRequest(this.scope);
+
+  final TutorialReplayScope scope;
+}
+
+enum TutorialReplayScope { core, like, roulette, all }

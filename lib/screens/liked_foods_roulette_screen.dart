@@ -8,6 +8,7 @@ import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../widgets/network_image_view.dart';
+import '../widgets/feature_coach_overlay.dart';
 import 'food_detail_screen.dart';
 
 /// 좋아요 한 음식을 후보로 사용하는 룰렛 화면입니다.
@@ -18,6 +19,8 @@ class LikedFoodsRouletteScreen extends StatefulWidget {
     required this.foodRepository,
     required this.authRepository,
     required this.userProfile,
+    this.showTutorial = false,
+    this.onTutorialCompleted,
     super.key,
   }) : assert(likedFoods.length >= 2, '룰렛 후보는 2개 이상이어야 합니다.');
 
@@ -32,6 +35,10 @@ class LikedFoodsRouletteScreen extends StatefulWidget {
 
   /// 상세 화면에 전달할 현재 사용자 정보입니다.
   final UserProfile userProfile;
+
+  final bool showTutorial;
+
+  final VoidCallback? onTutorialCompleted;
 
   @override
   State<LikedFoodsRouletteScreen> createState() =>
@@ -49,6 +56,10 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
   double _targetRotation = 0;
   FoodItem? _selectedFood;
   late UserProfile _userProfile;
+  late bool _showTutorial;
+  final GlobalKey _spinButtonKey = GlobalKey();
+  Rect? _spinButtonRect;
+  bool _spinButtonMeasurementScheduled = false;
 
   bool get _canSpin =>
       widget.likedFoods.length >= 2 && !_controller.isAnimating;
@@ -57,6 +68,7 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
   void initState() {
     super.initState();
     _userProfile = widget.userProfile;
+    _showTutorial = widget.showTutorial;
     _controller = AnimationController(vsync: this, duration: _spinDuration)
       ..addStatusListener(_handleAnimationStatus);
   }
@@ -71,192 +83,248 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
+    if (_showTutorial) {
+      _scheduleSpinButtonMeasurement();
+    }
+    return FeatureCoachOverlay(
+      isVisible: _showTutorial,
+      spotlightPadding: 0,
+      spotlightBuilder: (size) =>
+          _spinButtonRect ??
+          Rect.fromLTWH(20, size.height - 86, size.width - 40, 58),
+      message: '룰렛 돌리기 버튼을 눌러보세요',
+      instruction: '좋아요 한 음식 중 하나를 메추리가 골라드려요.',
+      onSkip: _completeTutorial,
+      child: Scaffold(
         backgroundColor: AppColors.background,
-        elevation: 0,
-        leading: IconButton(
-          tooltip: '뒤로가기',
-          onPressed: () => Navigator.of(context).pop(_userProfile),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          elevation: 0,
+          leading: IconButton(
+            tooltip: '뒤로가기',
+            onPressed: () => Navigator.of(context).pop(_userProfile),
+            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          ),
+          title: const Text(
+            '좋아요 음식 룰렛',
+            style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800),
+          ),
+          centerTitle: true,
         ),
-        title: const Text(
-          '좋아요 음식 룰렛',
-          style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800),
-        ),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        top: false,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final wheelSize = math.min(
-              math.min(constraints.maxWidth - 40, constraints.maxHeight * 0.5),
-              390.0,
-            );
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: Column(
-                children: [
-                  Semantics(
-                    label:
-                        '룰렛 후보: ${widget.likedFoods.map((food) => food.name).join(', ')}',
-                    child: SizedBox(
-                      key: const ValueKey('likedFoodsRouletteWheel'),
-                      width: wheelSize,
-                      height: wheelSize + 18,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          AnimatedBuilder(
-                            animation: _controller,
-                            builder: (context, child) {
-                              final progress = Curves.easeOutCubic.transform(
-                                _controller.value,
-                              );
-                              final rotation =
-                                  _startRotation +
-                                  (_targetRotation - _startRotation) * progress;
-                              return Transform.rotate(
-                                angle: rotation,
-                                child: child,
-                              );
-                            },
-                            child: CustomPaint(
-                              size: Size.square(wheelSize),
-                              painter: _FoodRoulettePainter(widget.likedFoods),
+        body: SafeArea(
+          top: false,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final wheelSize = math.min(
+                math.min(
+                  constraints.maxWidth - 40,
+                  constraints.maxHeight * 0.5,
+                ),
+                390.0,
+              );
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: Column(
+                  children: [
+                    Semantics(
+                      label:
+                          '룰렛 후보: ${widget.likedFoods.map((food) => food.name).join(', ')}',
+                      child: SizedBox(
+                        key: const ValueKey('likedFoodsRouletteWheel'),
+                        width: wheelSize,
+                        height: wheelSize + 18,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            AnimatedBuilder(
+                              animation: _controller,
+                              builder: (context, child) {
+                                final progress = Curves.easeOutCubic.transform(
+                                  _controller.value,
+                                );
+                                final rotation =
+                                    _startRotation +
+                                    (_targetRotation - _startRotation) *
+                                        progress;
+                                return Transform.rotate(
+                                  angle: rotation,
+                                  child: child,
+                                );
+                              },
+                              child: CustomPaint(
+                                size: Size.square(wheelSize),
+                                painter: _FoodRoulettePainter(
+                                  widget.likedFoods,
+                                ),
+                              ),
                             ),
-                          ),
-                          Positioned(
-                            top: 0,
-                            child: CustomPaint(
-                              size: const Size(38, 42),
-                              painter: const _RoulettePointerPainter(),
+                            Positioned(
+                              top: 0,
+                              child: CustomPaint(
+                                size: const Size(38, 42),
+                                painter: const _RoulettePointerPainter(),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 22),
-                  Expanded(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 250),
-                      layoutBuilder: (currentChild, previousChildren) {
-                        return Stack(
-                          fit: StackFit.expand,
-                          alignment: Alignment.center,
-                          children: [...previousChildren, ?currentChild],
-                        );
-                      },
-                      child: _selectedFood == null
-                          ? const Center(
-                              key: ValueKey('rouletteReadyMessage'),
-                              child: Text(
-                                '룰렛을 돌려 오늘의 음식을 정해보세요',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: AppColors.ink,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
+                    const SizedBox(height: 22),
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        layoutBuilder: (currentChild, previousChildren) {
+                          return Stack(
+                            fit: StackFit.expand,
+                            alignment: Alignment.center,
+                            children: [...previousChildren, ?currentChild],
+                          );
+                        },
+                        child: _selectedFood == null
+                            ? const Center(
+                                key: ValueKey('rouletteReadyMessage'),
+                                child: Text(
+                                  '룰렛을 돌려 오늘의 음식을 정해보세요',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppColors.ink,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              ),
-                            )
-                          : Material(
-                              key: const ValueKey('selectedFoodResult'),
-                              color: Colors.transparent,
-                              clipBehavior: Clip.antiAlias,
-                              shape: RoundedRectangleBorder(
-                                side: const BorderSide(
-                                  color: _RouletteColors.gold,
+                              )
+                            : Material(
+                                key: const ValueKey('selectedFoodResult'),
+                                color: Colors.transparent,
+                                clipBehavior: Clip.antiAlias,
+                                shape: RoundedRectangleBorder(
+                                  side: const BorderSide(
+                                    color: _RouletteColors.gold,
+                                  ),
+                                  borderRadius: BorderRadius.circular(16),
                                 ),
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: InkWell(
-                                key: const ValueKey('selectedFoodDetailButton'),
-                                onTap: _openSelectedFoodDetail,
-                                borderRadius: BorderRadius.circular(16),
-                                child: Semantics(
-                                  button: true,
-                                  label: '${_selectedFood!.name} 상세 보기',
-                                  child: Stack(
-                                    fit: StackFit.expand,
-                                    children: [
-                                      NetworkImageView(
-                                        url: _selectedFood!.imageUrl,
-                                        semanticLabel: _selectedFood!.name,
-                                      ),
-                                      const DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                            colors: [
-                                              Colors.transparent,
-                                              Color(0xB8000000),
-                                            ],
-                                            stops: [0.35, 1],
+                                child: InkWell(
+                                  key: const ValueKey(
+                                    'selectedFoodDetailButton',
+                                  ),
+                                  onTap: _openSelectedFoodDetail,
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: Semantics(
+                                    button: true,
+                                    label: '${_selectedFood!.name} 상세 보기',
+                                    child: Stack(
+                                      fit: StackFit.expand,
+                                      children: [
+                                        NetworkImageView(
+                                          url: _selectedFood!.imageUrl,
+                                          semanticLabel: _selectedFood!.name,
+                                        ),
+                                        const DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter,
+                                              colors: [
+                                                Colors.transparent,
+                                                Color(0xB8000000),
+                                              ],
+                                              stops: [0.35, 1],
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      Positioned(
-                                        left: 20,
-                                        right: 20,
-                                        bottom: 16,
-                                        child: Text(
-                                          _selectedFood!.name,
-                                          textAlign: TextAlign.center,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 25,
-                                            fontWeight: FontWeight.w900,
-                                            shadows: [
-                                              Shadow(
-                                                color: Colors.black54,
-                                                blurRadius: 6,
-                                              ),
-                                            ],
+                                        Positioned(
+                                          left: 20,
+                                          right: 20,
+                                          bottom: 16,
+                                          child: Text(
+                                            _selectedFood!.name,
+                                            textAlign: TextAlign.center,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 25,
+                                              fontWeight: FontWeight.w900,
+                                              shadows: [
+                                                Shadow(
+                                                  color: Colors.black54,
+                                                  blurRadius: 6,
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      key: const ValueKey('spinLikedFoodsRouletteButton'),
-                      onPressed: _canSpin ? _spin : null,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _RouletteColors.terracotta,
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor: AppColors.border,
-                        disabledForegroundColor: AppColors.muted,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: const StadiumBorder(),
-                        textStyle: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      child: KeyedSubtree(
+                        key: _spinButtonKey,
+                        child: FilledButton(
+                          key: const ValueKey('spinLikedFoodsRouletteButton'),
+                          onPressed: _canSpin ? _spin : null,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _RouletteColors.terracotta,
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor: AppColors.border,
+                            disabledForegroundColor: AppColors.muted,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: const StadiumBorder(),
+                            textStyle: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          child: Text(
+                            _selectedFood == null ? '룰렛 돌리기' : '다시 돌리기',
+                          ),
                         ),
                       ),
-                      child: Text(_selectedFood == null ? '룰렛 돌리기' : '다시 돌리기'),
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
+  }
+
+  void _scheduleSpinButtonMeasurement() {
+    if (_spinButtonMeasurementScheduled) {
+      return;
+    }
+    _spinButtonMeasurementScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _spinButtonMeasurementScheduled = false;
+      final renderObject = _spinButtonKey.currentContext?.findRenderObject();
+      if (!mounted || renderObject is! RenderBox || !renderObject.hasSize) {
+        return;
+      }
+      final overlayRenderObject = context.findRenderObject();
+      if (overlayRenderObject is! RenderBox) {
+        return;
+      }
+      final nextRect =
+          renderObject.localToGlobal(
+            Offset.zero,
+            ancestor: overlayRenderObject,
+          ) &
+          renderObject.size;
+      if (_spinButtonRect == nextRect) {
+        return;
+      }
+      setState(() {
+        _spinButtonRect = nextRect;
+      });
+    });
   }
 
   Future<void> _openSelectedFoodDetail() async {
@@ -288,6 +356,7 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
     if (!_canSpin) {
       return;
     }
+    _completeTutorial();
 
     final selectedIndex = _random.nextInt(widget.likedFoods.length);
     final segmentAngle = 2 * math.pi / widget.likedFoods.length;
@@ -302,6 +371,16 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
           currentRotation + _minimumTurns * 2 * math.pi + normalizedDelta;
     });
     _controller.forward(from: 0);
+  }
+
+  void _completeTutorial() {
+    if (!_showTutorial) {
+      return;
+    }
+    setState(() {
+      _showTutorial = false;
+    });
+    widget.onTutorialCompleted?.call();
   }
 
   void _handleAnimationStatus(AnimationStatus status) {

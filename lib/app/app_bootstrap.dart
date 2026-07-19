@@ -18,6 +18,7 @@ import '../repositories/google_sign_in_authenticator.dart';
 import '../screens/app_configuration_failure_screen.dart';
 import '../screens/session_restore_failure_screen.dart';
 import '../services/advertising_identifier_service.dart';
+import '../services/onboarding_progress_store.dart';
 import 'app_constants.dart';
 import 'global_error_handler.dart';
 import 'recommend_food_app.dart';
@@ -136,6 +137,13 @@ class _AppBootstrapState extends State<AppBootstrap> {
     );
 
     final restoredProfile = await authRepository.restoreSession();
+    final onboardingProgressStore = SharedPreferencesOnboardingProgressStore();
+    final onboardingResults = await Future.wait<bool>([
+      onboardingProgressStore.shouldShowOnboarding(),
+      onboardingProgressStore.shouldShowGestureHint(),
+      onboardingProgressStore.shouldShowLikeTutorial(),
+      onboardingProgressStore.shouldShowRouletteTutorial(),
+    ]);
 
     await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     return RecommendFoodApp(
@@ -147,6 +155,11 @@ class _AppBootstrapState extends State<AppBootstrap> {
       ),
       authRepository: authRepository,
       userProfile: restoredProfile ?? const UserProfile.guest(),
+      onboardingProgressStore: onboardingProgressStore,
+      showOnboarding: onboardingResults[0],
+      showGestureHint: onboardingResults[1],
+      showLikeTutorial: onboardingResults[2],
+      showRouletteTutorial: onboardingResults[3],
     );
   }
 
