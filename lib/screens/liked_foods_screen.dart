@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
 import '../models/food_item.dart';
+import '../navigation/slide_page_route.dart';
 import '../repositories/food_repository.dart';
 import '../widgets/network_image_view.dart';
+import '../widgets/roulette_icon.dart';
+import 'liked_foods_roulette_screen.dart';
 
 /// 사용자가 좋아요 한 음식 목록을 표시하고 삭제할 수 있는 화면입니다.
 class LikedFoodsScreen extends StatefulWidget {
@@ -71,37 +74,87 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
           const SizedBox(width: 8),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator.adaptive())
-          : _loadError != null
-          ? _LikedFoodsError(message: _loadError!, onRetry: _loadLikedFoods)
-          : _likedFoods.isEmpty
-          ? const _EmptyLikedFoods()
-          : ListView.separated(
-              key: const ValueKey('likedFoodList'),
-              controller: _scrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
-              itemCount: visibleFoods.length + (_isLoadingMore ? 1 : 0),
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                if (index >= visibleFoods.length) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 10),
-                    child: Center(child: CircularProgressIndicator.adaptive()),
-                  );
-                }
-
-                final food = visibleFoods[index];
-                return Dismissible(
-                  key: ValueKey('likedFood-${food.name}'),
-                  direction: DismissDirection.endToStart,
-                  background: const _DeleteSwipeBackground(),
-                  onDismissed: (_) => _removeLikedFood(food),
-                  child: _LikedFoodCard(food: food),
-                );
-              },
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+            child: _RouletteEntryButton(
+              likedFoodCount: _likedFoods.length,
+              onPressed: _openRoulette,
+              onEmptyPressed:
+                  !_isLoading && _loadError == null && _likedFoods.isEmpty
+                  ? _showEmptyRouletteGuide
+                  : null,
             ),
+          ),
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator.adaptive())
+                : _loadError != null
+                ? _LikedFoodsError(
+                    message: _loadError!,
+                    onRetry: _loadLikedFoods,
+                  )
+                : _likedFoods.isEmpty
+                ? const _EmptyLikedFoods()
+                : ListView.separated(
+                    key: const ValueKey('likedFoodList'),
+                    controller: _scrollController,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 28),
+                    itemCount: visibleFoods.length + (_isLoadingMore ? 1 : 0),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      if (index >= visibleFoods.length) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 10),
+                          child: Center(
+                            child: CircularProgressIndicator.adaptive(),
+                          ),
+                        );
+                      }
+
+                      final food = visibleFoods[index];
+                      return Dismissible(
+                        key: ValueKey('likedFood-${food.name}'),
+                        direction: DismissDirection.endToStart,
+                        background: const _DeleteSwipeBackground(),
+                        onDismissed: (_) => _removeLikedFood(food),
+                        child: _LikedFoodCard(food: food),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 좋아요 음식 룰렛 화면으로 이동합니다.
+  void _openRoulette() {
+    Navigator.of(context).push(
+      createSlidePageRoute<void>(
+        LikedFoodsRouletteScreen(likedFoods: List.unmodifiable(_likedFoods)),
+      ),
+    );
+  }
+
+  /// 룰렛 후보가 없을 때 좋아요 추가 안내를 표시합니다.
+  Future<void> _showEmptyRouletteGuide() {
+    return showDialog<void>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('좋아요 한 음식을 추가해 주세요'),
+          content: const Text('룰렛을 돌리려면 음식 상세 화면에서 좋아요를 먼저 추가해 주세요.'),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('확인'),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -302,6 +355,76 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
           : nextCount;
       _isLoadingMore = false;
     });
+  }
+}
+
+class _RouletteEntryButton extends StatelessWidget {
+  const _RouletteEntryButton({
+    required this.likedFoodCount,
+    required this.onPressed,
+    required this.onEmptyPressed,
+  });
+
+  final int likedFoodCount;
+  final VoidCallback onPressed;
+  final VoidCallback? onEmptyPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = likedFoodCount >= 2;
+    final foregroundColor = enabled ? Colors.white : AppColors.muted;
+    final backgroundColor = enabled ? AppColors.ink : AppColors.border;
+
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: '좋아요 음식 룰렛',
+      child: Material(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          key: const ValueKey('likedFoodsRouletteButton'),
+          onTap: enabled ? onPressed : onEmptyPressed,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+            child: Row(
+              children: [
+                RouletteIcon(color: foregroundColor),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '좋아요 음식 룰렛',
+                        style: TextStyle(
+                          color: foregroundColor,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        enabled
+                            ? '$likedFoodCount개의 음식 중 하나를 골라드려요'
+                            : '좋아요 한 음식이 2개 이상 필요해요',
+                        style: TextStyle(
+                          color: foregroundColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: foregroundColor),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

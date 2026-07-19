@@ -64,6 +64,7 @@ class LikedFoodsControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1))
                 .andExpect(jsonPath("$[0].name").value("Kimchi Jjigae"))
+                .andExpect(jsonPath("$[0].cuisineType").value("KR"))
                 .andExpect(jsonPath("$[0].category").value("SOUP"));
 
         verify(jwtTokenService).extractMemberId(AUTHORIZATION);

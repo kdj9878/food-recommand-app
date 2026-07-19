@@ -20,6 +20,7 @@ public class LikedFoodResponseMapper {
         return new LikedFoodResponse(
                 food.id(),
                 food.name(),
+                food.cuisineType(),
                 food.category(),
                 food.shortDescription(),
                 food.description(),

@@ -123,7 +123,21 @@ void main() {
           request.response.write('{}');
         } else {
           expect(authorization, 'Bearer new-access');
-          request.response.write('[]');
+          request.response.write(
+            jsonEncode([
+              {
+                'id': 1,
+                'name': '김치찌개',
+                'cuisineType': '한식',
+                'category': '국물',
+                'shortDescription': '매콤한 찌개',
+                'description': '김치로 끓인 찌개',
+                'imageUrl': 'https://example.com/kimchi.jpg',
+                'tags': ['매콤'],
+                'videos': [],
+              },
+            ]),
+          );
         }
       }
       await request.response.close();
@@ -141,7 +155,9 @@ void main() {
 
     final foods = await repository.getLikedFoods();
 
-    expect(foods, isEmpty);
+    expect(foods, hasLength(1));
+    expect(foods.single.name, '김치찌개');
+    expect(foods.single.cuisineType, '한식');
     expect(likedRequestCount, 2);
     expect(refreshCount, 1);
   });

@@ -21,6 +21,7 @@ import 'package:recommend_food_app/models/user_profile.dart';
 import 'package:recommend_food_app/repositories/auth_repository.dart';
 import 'package:recommend_food_app/repositories/food_repository.dart';
 import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
+import 'package:recommend_food_app/screens/liked_foods_screen.dart';
 import 'package:recommend_food_app/screens/sign_up_screen.dart';
 import 'package:recommend_food_app/widgets/auth_action_button.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
@@ -555,6 +556,51 @@ void main() {
 
     expect(find.text('좋아요 한 음식이 없습니다.'), findsOneWidget);
   });
+
+  testWidgets('opens roulette screen when at least two liked foods exist', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
+    );
+
+    await tester.tap(find.byTooltip('프로필 메뉴'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('좋아요 한 음식'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('likedFoodsRouletteButton')),
+      findsOneWidget,
+    );
+    expect(find.text('5개의 음식 중 하나를 골라드려요'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('likedFoodsRouletteButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('좋아요 음식 룰렛'), findsOneWidget);
+    expect(find.text('5개의 음식으로 룰렛을 준비했어요.'), findsOneWidget);
+  });
+
+  testWidgets(
+    'shows like guide when roulette is selected without liked foods',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LikedFoodsScreen(foodRepository: _WholeFoodSearchRepository()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('좋아요 한 음식이 2개 이상 필요해요'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('likedFoodsRouletteButton')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('좋아요 한 음식을 추가해 주세요'), findsOneWidget);
+      expect(find.text('룰렛을 돌리려면 음식 상세 화면에서 좋아요를 먼저 추가해 주세요.'), findsOneWidget);
+    },
+  );
 
   testWidgets('opens profile edit screen from settings', (tester) async {
     await tester.pumpWidget(
