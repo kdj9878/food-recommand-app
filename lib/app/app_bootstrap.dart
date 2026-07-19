@@ -262,7 +262,7 @@ class AppLaunchScreen extends StatelessWidget {
               ),
               SizedBox(height: 8),
               Text(
-                '오늘의 메뉴를 골라드릴게요',
+                'Menu Recommendation List',
                 style: TextStyle(
                   color: AppColors.muted,
                   fontSize: 15,
@@ -296,7 +296,7 @@ class _LaunchMark extends StatelessWidget {
       image: AssetImage(AppAssets.launchLogo),
       width: 156,
       fit: BoxFit.contain,
-      semanticLabel: '오늘 뭐 먹지 로고',
+      semanticLabel: '메추리 로고',
     );
   }
 }

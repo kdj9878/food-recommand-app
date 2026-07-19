@@ -34,7 +34,7 @@ void main() {
 
     expect(findAppLogo(), findsOneWidget);
     expect(find.text('추천 음식'), findsNothing);
-    expect(find.text('오늘 뭐 먹지'), findsNothing);
+    expect(find.text('메추리'), findsNothing);
     expect(find.text('김치찌개'), findsOneWidget);
 
     await tester.tap(find.byType(FoodHeroCard));
@@ -67,7 +67,7 @@ void main() {
 
     expect(findAppLogo(), findsOneWidget);
     expect(find.text('추천 음식'), findsNothing);
-    expect(find.text('오늘 뭐 먹지'), findsNothing);
+    expect(find.text('메추리'), findsNothing);
     expect(find.byType(TextField), findsNothing);
 
     await tester.tap(find.byTooltip('음식 검색'));
@@ -107,7 +107,7 @@ void main() {
 
     expect(findAppLogo(), findsOneWidget);
     expect(find.text('추천 음식'), findsNothing);
-    expect(find.text('오늘 뭐 먹지'), findsNothing);
+    expect(find.text('메추리'), findsNothing);
     expect(find.byType(TextField), findsNothing);
     expect(find.text('로그인'), findsOneWidget);
   });

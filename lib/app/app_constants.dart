@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// 앱 전역에서 공유하는 표시 문자열입니다.
 abstract final class AppStrings {
   /// 앱 이름과 메인 화면 제목입니다.
-  static const title = '오늘 뭐 먹지';
+  static const title = '메추리';
 
   /// 메인 화면의 추천 영역 라벨입니다.
   static const recommendationLabel = '추천 음식';

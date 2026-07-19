@@ -2,7 +2,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
-        android:label="recommend_food_app"
+        android:label="메추리"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
