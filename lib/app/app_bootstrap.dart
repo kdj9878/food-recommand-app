@@ -18,6 +18,7 @@ import '../repositories/google_sign_in_authenticator.dart';
 import '../screens/app_configuration_failure_screen.dart';
 import '../screens/session_restore_failure_screen.dart';
 import '../services/advertising_identifier_service.dart';
+import '../services/installation_session_reset_service.dart';
 import '../services/onboarding_progress_store.dart';
 import 'app_constants.dart';
 import 'global_error_handler.dart';
@@ -116,6 +117,10 @@ class _AppBootstrapState extends State<AppBootstrap> {
     final apiConfig = ApiConfig(baseUrl: env.apiBaseUrl);
     apiConfig.validate();
     final sessionStore = SecureAuthSessionStore();
+    await InstallationSessionResetService(
+      installationStateStore: SharedPreferencesInstallationStateStore(),
+      sessionStore: sessionStore,
+    ).resetSessionIfFirstLaunch();
     final tokenRefresher = AuthTokenRefreshService(
       apiConfig: apiConfig,
       sessionStore: sessionStore,
