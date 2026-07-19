@@ -608,7 +608,35 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('좋아요 음식 룰렛'), findsOneWidget);
-    expect(find.text('5개의 음식으로 룰렛을 준비했어요.'), findsOneWidget);
+    expect(find.byTooltip('뒤로가기'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('likedFoodsRouletteWheel')),
+      findsOneWidget,
+    );
+
+    final spinButton = find.byKey(
+      const ValueKey('spinLikedFoodsRouletteButton'),
+    );
+    await tester.ensureVisible(spinButton);
+    await tester.pumpAndSettle();
+    await tester.tap(spinButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 3300));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('selectedFoodResult')), findsOneWidget);
+    expect(find.text('오늘의 음식'), findsNothing);
+    expect(find.text('상세 보기'), findsNothing);
+    expect(find.text('다시 돌리기'), findsOneWidget);
+
+    final detailButton = find.byKey(const ValueKey('selectedFoodDetailButton'));
+    await tester.ensureVisible(detailButton);
+    await tester.tap(detailButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('설명'), findsOneWidget);
+    expect(find.text('먹방 영상'), findsOneWidget);
+    expect(find.text('AI 간단 레시피'), findsOneWidget);
   });
 
   testWidgets(
@@ -616,7 +644,11 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          home: LikedFoodsScreen(foodRepository: _WholeFoodSearchRepository()),
+          home: LikedFoodsScreen(
+            foodRepository: _WholeFoodSearchRepository(),
+            authRepository: const MockAuthRepository(isRegistered: true),
+            userProfile: const UserProfile.signedIn(name: '회원 이름'),
+          ),
         ),
       );
       await tester.pumpAndSettle();

@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
 import '../models/food_item.dart';
+import '../models/user_profile.dart';
 import '../navigation/slide_page_route.dart';
+import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../widgets/network_image_view.dart';
 import '../widgets/roulette_icon.dart';
@@ -13,10 +15,21 @@ import 'liked_foods_roulette_screen.dart';
 /// 사용자가 좋아요 한 음식 목록을 표시하고 삭제할 수 있는 화면입니다.
 class LikedFoodsScreen extends StatefulWidget {
   /// 좋아요 한 음식 목록 화면을 만듭니다.
-  const LikedFoodsScreen({required this.foodRepository, super.key});
+  const LikedFoodsScreen({
+    required this.foodRepository,
+    required this.authRepository,
+    required this.userProfile,
+    super.key,
+  });
 
   /// 좋아요 음식 데이터를 제공하는 저장소입니다.
   final FoodRepository foodRepository;
+
+  /// 음식 상세 화면의 인증 기능을 제공하는 저장소입니다.
+  final AuthRepository authRepository;
+
+  /// 음식 상세 화면에 전달할 현재 사용자 정보입니다.
+  final UserProfile userProfile;
 
   @override
   State<LikedFoodsScreen> createState() => _LikedFoodsScreenState();
@@ -133,8 +146,13 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
   /// 좋아요 음식 룰렛 화면으로 이동합니다.
   void _openRoulette() {
     Navigator.of(context).push(
-      createSlidePageRoute<void>(
-        LikedFoodsRouletteScreen(likedFoods: List.unmodifiable(_likedFoods)),
+      createSlidePageRoute<UserProfile?>(
+        LikedFoodsRouletteScreen(
+          likedFoods: List.unmodifiable(_likedFoods),
+          foodRepository: widget.foodRepository,
+          authRepository: widget.authRepository,
+          userProfile: widget.userProfile,
+        ),
       ),
     );
   }

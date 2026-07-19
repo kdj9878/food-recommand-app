@@ -326,13 +326,23 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   }
 
   /// 프로필 메뉴를 닫고 좋아요 한 음식 화면으로 이동합니다.
-  void _openLikedFoodsScreen() {
+  Future<void> _openLikedFoodsScreen() async {
     Navigator.of(context).pop();
-    Navigator.of(context).push(
-      createSlidePageRoute<void>(
-        LikedFoodsScreen(foodRepository: widget.foodRepository),
+    final profile = await Navigator.of(context).push<UserProfile?>(
+      createSlidePageRoute<UserProfile?>(
+        LikedFoodsScreen(
+          foodRepository: widget.foodRepository,
+          authRepository: widget.authRepository,
+          userProfile: _userProfile,
+        ),
       ),
     );
+    if (!mounted || profile == null) {
+      return;
+    }
+    setState(() {
+      _userProfile = profile;
+    });
   }
 
   /// 프로필 메뉴를 닫고 설정 화면으로 이동합니다.
