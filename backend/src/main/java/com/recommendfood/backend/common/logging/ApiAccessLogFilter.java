@@ -30,6 +30,7 @@ public class ApiAccessLogFilter extends OncePerRequestFilter {
     static final String REQUEST_ID_MDC_KEY = "requestId";
 
     private static final int MAX_REQUEST_ID_LENGTH = 100;
+    private static final long SLOW_REQUEST_THRESHOLD_MS = 1_000;
 
     /**
      * HTTP 요청에 대해 필터링 로직을 수행한다. 요청 단위로 request id를 생성 및 관리하며,
@@ -63,16 +64,45 @@ public class ApiAccessLogFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
         } finally {
             long durationMs = System.currentTimeMillis() - startedAt;
-            log.info("API request completed. requestId={}, method={}, uri={}, status={}, durationMs={}, clientIp={}, userAgent={}",
-                    requestId,
-                    request.getMethod(),
-                    request.getRequestURI(),
-                    response.getStatus(),
-                    durationMs,
-                    clientIp(request),
-                    request.getHeader("User-Agent")
-            );
+            logCompletedRequest(request, response, requestId, durationMs);
             MDC.remove(REQUEST_ID_MDC_KEY);
+        }
+    }
+
+    /**
+     * 완료된 API 요청을 상태 코드와 처리 시간에 맞는 로그 레벨로 기록한다.
+     *
+     * <p>5xx 응답은 ERROR, 4xx 응답과 기준 시간을 초과한 요청은 WARN,
+     * 그 외 요청은 INFO 레벨로 기록한다.</p>
+     *
+     * @param request 완료된 HTTP 요청.
+     * @param response 반환된 HTTP 응답.
+     * @param requestId 요청과 서버 로그를 연결하는 식별자.
+     * @param durationMs 요청 처리 시간(밀리초).
+     */
+    private void logCompletedRequest(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            String requestId,
+            long durationMs
+    ) {
+        int status = response.getStatus();
+        Object[] arguments = {
+                requestId,
+                request.getMethod(),
+                request.getRequestURI(),
+                status,
+                durationMs,
+                clientIp(request),
+                request.getHeader("User-Agent")
+        };
+        String message = "API request completed. requestId={}, method={}, uri={}, status={}, durationMs={}, clientIp={}, userAgent={}";
+        if (status >= 500) {
+            log.error(message, arguments);
+        } else if (status >= 400 || durationMs >= SLOW_REQUEST_THRESHOLD_MS) {
+            log.warn(message, arguments);
+        } else {
+            log.info(message, arguments);
         }
     }
 
