@@ -1,6 +1,6 @@
 # Recommend Food Backend
 
-음식 추천 앱을 지원하는 Spring Boot 백엔드입니다. Spring Modulith 기반 모듈러 모놀리스로 구성되어 있으며, 음식/먹방 영상/회원/좋아요/버그 리포트 API를 제공합니다.
+음식 추천 앱을 지원하는 Spring Boot 백엔드입니다. Spring Modulith 기반 모듈러 모놀리스로 구성되어 있으며, 음식/먹방 영상/회원/좋아요 API를 제공합니다.
 
 ## 기술 스택
 
@@ -94,7 +94,7 @@ logging:
 
 - `ERROR`: 처리되지 않은 서버 예외, JWT 발급/서명 실패
 - `WARN`: 기존 회원이 signup 경로에서 발견되는 비정상 상태, 인증 실패, 좋아요 데이터 정합성 이상
-- `INFO`: 회원 생성/수정/삭제, 추천 선호도 변경, 좋아요 추가/삭제, 버그 제보 접수
+- `INFO`: 회원 생성/수정/삭제, 추천 선호도 변경, 좋아요 추가/삭제
 - `DEBUG`: 음식 추천/검색/먹방 조회 결과 수, 중복 좋아요 무시, 유효하지 않은 먹방 정렬값 fallback
 
 민감 정보는 로그에 남기지 않습니다. 특히 `Authorization` 헤더, JWT, idToken, request body 전문, email, SSO external ID, 사용자 이름/생년 정보는 기록 대상에서 제외합니다.
@@ -124,7 +124,6 @@ CREATE DATABASE `food-recommend-service`
 - `member_recommendation_cuisine_types`: 회원 추천 요리 유형 조건
 - `member_recommendation_categories`: 회원 추천 카테고리 조건
 - `liked_foods`: 좋아요 음식
-- `bug_reports`: 버그 리포트
 
 공통 음식/먹방 영상/AI 레시피 엔티티는 루트의 `common-module`에서 공유합니다.
 
@@ -172,15 +171,10 @@ app:
 - `POST /api/me/liked-foods/{foodId}`
 - `DELETE /api/me/liked-foods/{foodId}`
 
-### 버그 리포트
-
-- `POST /api/bug-reports`
-
 ## 모듈
 
 - `food`: 추천 음식, 검색, 상세, 먹방 영상, AI 레시피, 요리 유형/카테고리/태그 옵션
 - `likes`: 좋아요 음식 조회/등록/삭제
-- `bugreport`: 버그 리포트 제출
 - `member`: SSO 인증, 회원 프로필, 추천 선호도
 - `settings`: 앱 설정
 

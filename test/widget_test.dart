@@ -414,7 +414,6 @@ void main() {
     expect(find.text('회원 이름'), findsOneWidget);
     expect(find.text('좋아요 한 음식'), findsOneWidget);
     expect(find.text('설정'), findsOneWidget);
-    expect(find.text('버그 리포트'), findsOneWidget);
     expect(find.text('Crashlytics 테스트'), findsOneWidget);
     expect(find.text('로그아웃'), findsOneWidget);
   });
@@ -555,51 +554,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('좋아요 한 음식이 없습니다.'), findsOneWidget);
-  });
-
-  testWidgets('opens bug report screen from profile menu', (tester) async {
-    await tester.pumpWidget(
-      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
-    );
-
-    await tester.tap(find.byTooltip('프로필 메뉴'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('버그 리포트'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('버그 리포트'), findsOneWidget);
-    expect(find.text('기종'), findsOneWidget);
-    expect(find.text('이슈 발생 일시'), findsOneWidget);
-    expect(find.text('이슈 내용'), findsOneWidget);
-    expect(find.text('재현 방법'), findsOneWidget);
-
-    final deviceField = find.byKey(const ValueKey('bugReportDeviceField'));
-    final occurredAtField = find.byKey(
-      const ValueKey('bugReportOccurredAtField'),
-    );
-    final issueField = find.byKey(const ValueKey('bugReportIssueField'));
-    final reproductionField = find.byKey(
-      const ValueKey('bugReportReproductionField'),
-    );
-
-    await tester.enterText(deviceField, 'iPhone 16e');
-    await tester.enterText(occurredAtField, '2026-06-25 14:30');
-    await tester.ensureVisible(issueField);
-    await tester.enterText(issueField, '추천 카드가 멈춥니다.');
-    await tester.drag(find.byType(ListView).last, const Offset(0, -500));
-    await tester.pumpAndSettle();
-    await tester.enterText(reproductionField, '음식 카드를 여러 번 스와이프합니다.');
-    await tester.ensureVisible(find.text('제출'));
-    await tester.tap(find.text('제출'));
-    await tester.pump();
-
-    expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text('소중한 제보 감사합니다. 🙇'), findsOneWidget);
-
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
-
-    expect(findAppLogo(), findsOneWidget);
   });
 
   testWidgets('opens profile edit screen from settings', (tester) async {

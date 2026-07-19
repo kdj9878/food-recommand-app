@@ -19,7 +19,6 @@ import '../widgets/food_hero_card.dart';
 import '../widgets/login_prompt_sheet.dart';
 import '../widgets/profile_menu_sheet.dart';
 import '../widgets/recommendation_header.dart';
-import 'bug_report_screen.dart';
 import 'food_detail_screen.dart';
 import 'food_search_screen.dart';
 import 'liked_foods_screen.dart';
@@ -283,7 +282,6 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
           userProfile: _userProfile,
           onLikedFoodsPressed: _openLikedFoodsScreen,
           onSettingsPressed: _openSettingsScreen,
-          onBugReportPressed: _openBugReportScreen,
           onCrashlyticsTestPressed:
               (kDebugMode || BuildFeatures.crashlyticsTestEnabled)
               ? _showCrashlyticsTestDialog
@@ -336,14 +334,6 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
         LikedFoodsScreen(foodRepository: widget.foodRepository),
       ),
     );
-  }
-
-  /// 프로필 메뉴를 닫고 버그 리포트 화면으로 이동합니다.
-  void _openBugReportScreen() {
-    Navigator.of(context).pop();
-    Navigator.of(
-      context,
-    ).push(createSlidePageRoute<void>(const BugReportScreen()));
   }
 
   /// 프로필 메뉴를 닫고 설정 화면으로 이동합니다.

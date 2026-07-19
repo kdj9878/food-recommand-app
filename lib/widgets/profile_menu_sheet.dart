@@ -10,7 +10,6 @@ class ProfileMenuSheet extends StatelessWidget {
     required this.userProfile,
     required this.onLikedFoodsPressed,
     required this.onSettingsPressed,
-    required this.onBugReportPressed,
     required this.onLogoutPressed,
     this.onCrashlyticsTestPressed,
     super.key,
@@ -24,9 +23,6 @@ class ProfileMenuSheet extends StatelessWidget {
 
   /// 설정 메뉴를 눌렀을 때 실행할 동작입니다.
   final VoidCallback onSettingsPressed;
-
-  /// 버그 리포트 메뉴를 눌렀을 때 실행할 동작입니다.
-  final VoidCallback onBugReportPressed;
 
   /// 로그아웃 메뉴를 눌렀을 때 실행할 동작입니다.
   final VoidCallback onLogoutPressed;
@@ -79,11 +75,6 @@ class ProfileMenuSheet extends StatelessWidget {
                 label: '설정',
                 icon: Icons.settings_rounded,
                 onPressed: onSettingsPressed,
-              ),
-              _ProfileMenuItem(
-                label: '버그 리포트',
-                icon: Icons.bug_report_rounded,
-                onPressed: onBugReportPressed,
               ),
               if (onCrashlyticsTestPressed case final onPressed?)
                 _ProfileMenuItem(
