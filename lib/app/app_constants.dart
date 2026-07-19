@@ -13,6 +13,9 @@ abstract final class AppStrings {
 abstract final class AppAssets {
   /// 추천 음식 앱 로고 이미지입니다.
   static const logo = 'assets/images/logo/logo.png';
+
+  /// 앱 구동 화면에 맞게 투명 여백을 정리한 로고 이미지입니다.
+  static const launchLogo = 'assets/images/logo/launch_logo.png';
 }
 
 /// 앱 전역에서 공유하는 색상 값입니다.

@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../config/api_config.dart';
 import '../config/app_env.dart';
@@ -15,28 +17,100 @@ import '../repositories/authenticated_request_executor.dart';
 import '../repositories/google_sign_in_authenticator.dart';
 import '../screens/app_configuration_failure_screen.dart';
 import '../screens/session_restore_failure_screen.dart';
-import 'recommend_food_app.dart';
+import '../services/advertising_identifier_service.dart';
+import 'app_constants.dart';
 import 'global_error_handler.dart';
+import 'recommend_food_app.dart';
 
-class AppBootstrap {
-  Future<void> start() async {
-    try {
-      await _start();
-    } on SessionRestoreException catch (exception) {
-      _showFailure(exception.message);
-    } on DeviceIdStorageException catch (exception) {
-      await recordNonFatalError(
-        exception.cause,
-        exception.stackTrace,
-        reason: 'Failed to persist the authentication device ID.',
-      );
-      _showFailure('기기 인증 정보를 안전하게 저장할 수 없습니다. 다시 시도해 주세요.');
-    } on AppConfigurationException {
-      _showConfigurationFailure();
-    }
+/// 앱 초기화 상태를 보여주고 준비가 끝나면 실제 앱으로 전환합니다.
+class AppBootstrap extends StatefulWidget {
+  const AppBootstrap({super.key});
+
+  @override
+  State<AppBootstrap> createState() => _AppBootstrapState();
+}
+
+class _AppBootstrapState extends State<AppBootstrap> {
+  static const _minimumLaunchDuration = Duration(seconds: 1);
+
+  Widget _root = const _LaunchMaterialApp();
+  bool _isStarting = false;
+  bool _errorHandlingConfigured = false;
+  bool _adsInitializationStarted = false;
+  final Completer<void> _launchScreenRendered = Completer<void>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_launchScreenRendered.isCompleted) {
+        _launchScreenRendered.complete();
+      }
+    });
+    unawaited(_start());
   }
 
   Future<void> _start() async {
+    if (_isStarting) {
+      return;
+    }
+    _isStarting = true;
+    if (mounted) {
+      setState(() {
+        _root = const _LaunchMaterialApp();
+      });
+    }
+
+    final minimumLaunchTime = _waitForMinimumLaunchTime();
+    try {
+      await _preparePlatformServices();
+      final app = await _createApp();
+      await minimumLaunchTime;
+      _show(app);
+    } on SessionRestoreException catch (error) {
+      await minimumLaunchTime;
+      _showFailure(error.message);
+    } on DeviceIdStorageException catch (error) {
+      await recordNonFatalError(
+        error.cause,
+        error.stackTrace,
+        reason: 'Failed to persist the authentication device ID.',
+      );
+      await minimumLaunchTime;
+      _showFailure('기기 인증 정보를 안전하게 저장할 수 없습니다. 다시 시도해 주세요.');
+    } on AppConfigurationException {
+      await minimumLaunchTime;
+      _showConfigurationFailure();
+    } catch (error, stackTrace) {
+      await recordNonFatalError(
+        error,
+        stackTrace,
+        reason: 'Failed to initialize the application.',
+      );
+      await minimumLaunchTime;
+      _showFailure('앱을 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      _isStarting = false;
+    }
+  }
+
+  Future<void> _waitForMinimumLaunchTime() async {
+    await _launchScreenRendered.future;
+    await Future<void>.delayed(_minimumLaunchDuration);
+  }
+
+  Future<void> _preparePlatformServices() async {
+    if (!_errorHandlingConfigured) {
+      await configureGlobalErrorHandling();
+      _errorHandlingConfigured = true;
+    }
+    if (!_adsInitializationStarted) {
+      _adsInitializationStarted = true;
+      unawaited(_initializeAds());
+    }
+  }
+
+  Future<RecommendFoodApp> _createApp() async {
     final env = await AppEnv.load();
     final apiConfig = ApiConfig(baseUrl: env.apiBaseUrl);
     apiConfig.validate();
@@ -64,34 +138,165 @@ class AppBootstrap {
     final restoredProfile = await authRepository.restoreSession();
 
     await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-    runApp(
-      RecommendFoodApp(
-        foodRepository: ApiFoodRepository(
-          apiConfig: apiConfig,
-          sessionStore: sessionStore,
-          authenticatedRequestExecutor: requestExecutor,
-        ),
-        authRepository: authRepository,
-        userProfile: restoredProfile ?? const UserProfile.guest(),
+    return RecommendFoodApp(
+      key: const ValueKey('recommendFoodApp'),
+      foodRepository: ApiFoodRepository(
+        apiConfig: apiConfig,
+        sessionStore: sessionStore,
+        authenticatedRequestExecutor: requestExecutor,
       ),
+      authRepository: authRepository,
+      userProfile: restoredProfile ?? const UserProfile.guest(),
     );
   }
 
+  Future<void> _initializeAds() async {
+    try {
+      await MobileAds.instance.initialize();
+      assert(() {
+        unawaited(AdvertisingIdentifierService.logCurrentInfo());
+        return true;
+      }());
+    } catch (error, stackTrace) {
+      await recordNonFatalError(
+        error,
+        stackTrace,
+        reason: 'Failed to initialize mobile ads.',
+      );
+    }
+  }
+
+  void _show(Widget root) {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _root = root;
+    });
+  }
+
   void _showFailure(String message) {
-    runApp(
-      MaterialApp(
+    _show(
+      _BootstrapMaterialApp(
+        key: const ValueKey('sessionRestoreFailure'),
         home: SessionRestoreFailureScreen(message: message, onRetry: start),
       ),
     );
   }
 
   void _showConfigurationFailure() {
-    runApp(
-      const MaterialApp(
+    _show(
+      const _BootstrapMaterialApp(
+        key: ValueKey('configurationFailure'),
         home: AppConfigurationFailureScreen(
           message: '앱 설정을 확인할 수 없습니다. 관리자에게 문의해 주세요.',
         ),
       ),
+    );
+  }
+
+  Future<void> start() => _start();
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      child: _root,
+    );
+  }
+}
+
+class _LaunchMaterialApp extends StatelessWidget {
+  const _LaunchMaterialApp();
+
+  @override
+  Widget build(BuildContext context) {
+    return const _BootstrapMaterialApp(
+      key: ValueKey('launchScreen'),
+      home: AppLaunchScreen(),
+    );
+  }
+}
+
+class _BootstrapMaterialApp extends StatelessWidget {
+  const _BootstrapMaterialApp({required this.home, super.key});
+
+  final Widget home;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: AppColors.accent),
+        scaffoldBackgroundColor: AppColors.background,
+        useMaterial3: true,
+      ),
+      home: home,
+    );
+  }
+}
+
+/// 네이티브 시작 화면과 동일한 배경 위에 초기화 진행 상태를 표시합니다.
+class AppLaunchScreen extends StatelessWidget {
+  const AppLaunchScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _LaunchMark(),
+              SizedBox(height: 24),
+              Text(
+                AppStrings.title,
+                style: TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1,
+                ),
+              ),
+              SizedBox(height: 8),
+              Text(
+                '오늘의 메뉴를 골라드릴게요',
+                style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              SizedBox(height: 32),
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  color: AppColors.accentDark,
+                  strokeWidth: 2.5,
+                  semanticsLabel: '앱을 준비하는 중',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LaunchMark extends StatelessWidget {
+  const _LaunchMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Image(
+      image: AssetImage(AppAssets.launchLogo),
+      width: 156,
+      fit: BoxFit.contain,
+      semanticLabel: '오늘 뭐 먹지 로고',
     );
   }
 }
