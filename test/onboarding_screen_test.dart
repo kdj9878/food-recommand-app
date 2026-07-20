@@ -57,8 +57,83 @@ void main() {
     await tester.tap(find.byTooltip('음식 검색'));
     await tester.pumpAndSettle();
 
-    expect(progressStore.onboardingCompleted, isTrue);
+    expect(progressStore.onboardingCompleted, isFalse);
     expect(find.byType(TextField), findsOneWidget);
+
+    await tester.tap(find.byTooltip('뒤로가기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('로그인하면 이런 기능을 쓸 수 있어요'), findsOneWidget);
+    expect(find.text('좋아요 음식 룰렛'), findsOneWidget);
+    expect(find.text('좋아요 한 음식들을 후보로 룰렛을 돌려 오늘 먹을 메뉴를 골라보세요.'), findsOneWidget);
+    expect(find.text('로그인 / 회원가입'), findsOneWidget);
+    expect(find.text('건너뛰기'), findsNothing);
+    expect(find.byKey(const ValueKey('featureCoachSpotlight')), findsNothing);
+    expect(progressStore.onboardingCompleted, isFalse);
+
+    await tester.ensureVisible(find.text('나중에 할게요'));
+    await tester.tap(find.text('나중에 할게요'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('로그인하면 이런 기능을 쓸 수 있어요'), findsNothing);
+    expect(progressStore.onboardingCompleted, isTrue);
+  });
+
+  testWidgets('건너뛰기를 누르면 각 튜토리얼의 다음 단계로 이동한다', (tester) async {
+    final progressStore = _FakeOnboardingProgressStore();
+    await tester.pumpWidget(
+      RecommendFoodApp(
+        onboardingProgressStore: progressStore,
+        showOnboarding: true,
+        showLikeTutorial: true,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('카드를 좌우로 밀어보세요'), findsOneWidget);
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('카드를 좌우로 밀어보세요'), findsNothing);
+    expect(find.text('추천 카드를 눌러보세요'), findsOneWidget);
+    expect(progressStore.onboardingCompleted, isFalse);
+
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('상세 탭을 직접 눌러보세요'), findsOneWidget);
+    expect(find.text('하트를 눌러 마음에 드는 음식을 저장해보세요'), findsNothing);
+    expect(progressStore.onboardingCompleted, isFalse);
+
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('상세 탭을 직접 눌러보세요'), findsNothing);
+    expect(find.text('하트를 눌러 마음에 드는 음식을 저장해보세요'), findsOneWidget);
+    expect(progressStore.onboardingCompleted, isFalse);
+
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+
+    expect(progressStore.likeTutorialCompleted, isTrue);
+    expect(find.text('하트를 눌러 마음에 드는 음식을 저장해보세요'), findsNothing);
+
+    await tester.tap(find.byTooltip('뒤로가기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('검색 버튼을 눌러 원하는 음식을 찾아보세요'), findsOneWidget);
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('검색 버튼을 눌러 원하는 음식을 찾아보세요'), findsNothing);
+    expect(find.text('로그인하면 이런 기능을 쓸 수 있어요'), findsOneWidget);
+    expect(progressStore.onboardingCompleted, isFalse);
+
+    await tester.ensureVisible(find.text('나중에 할게요'));
+    await tester.tap(find.text('나중에 할게요'));
+    await tester.pumpAndSettle();
+
+    expect(progressStore.onboardingCompleted, isTrue);
   });
 }
 

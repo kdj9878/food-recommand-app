@@ -110,14 +110,23 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     _loadRecommendedFoods();
   }
 
-  Future<void> _completeCoreTutorial() async {
-    if (_coreTutorialStep == null) {
-      return;
+  void _skipRecommendationCoreTutorialStep() {
+    switch (_coreTutorialStep) {
+      case _CoreTutorialStep.swipe:
+        setState(() {
+          _coreTutorialStep = _CoreTutorialStep.cardTap;
+        });
+      case _CoreTutorialStep.cardTap:
+        setState(() {
+          _coreTutorialStep = _CoreTutorialStep.detailTab;
+        });
+        unawaited(_openDetail());
+      case _CoreTutorialStep.search:
+        unawaited(_showMemberFeatureIntroduction());
+      case _CoreTutorialStep.detailTab:
+      case null:
+        return;
     }
-    setState(() {
-      _coreTutorialStep = null;
-    });
-    await widget.onCoreTutorialCompleted?.call();
   }
 
   void _completeLikeTutorial() {
@@ -379,7 +388,6 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
               _coreTutorialStep = _CoreTutorialStep.search;
             });
           },
-          onCoreTutorialSkipped: _completeCoreTutorial,
           showLikeTutorial: widget.showLikeTutorial || _replayLikeTutorial,
           onLikeTutorialCompleted: _completeLikeTutorial,
         ),
@@ -561,6 +569,8 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   }
 
   Future<void> _openSearchScreen() async {
+    final shouldShowMemberFeatureIntroduction =
+        _coreTutorialStep == _CoreTutorialStep.search;
     final profile = await Navigator.of(context).push<UserProfile?>(
       createSlidePageRoute<UserProfile?>(
         FoodSearchScreen(
@@ -570,22 +580,51 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
         ),
       ),
     );
-    if (!mounted || profile == null) {
+    if (!mounted) {
       return;
     }
+    if (profile != null) {
+      setState(() {
+        _userProfile = profile;
+      });
+      _loadRecommendedFoods();
+    }
+    if (shouldShowMemberFeatureIntroduction) {
+      await _showMemberFeatureIntroduction();
+    }
+  }
+
+  /// 핵심 튜토리얼의 마지막 단계로 회원 기능을 소개합니다.
+  Future<void> _showMemberFeatureIntroduction() async {
     setState(() {
-      _userProfile = profile;
+      _coreTutorialStep = null;
     });
-    _loadRecommendedFoods();
+    await showModalBottomSheet<void>(
+      context: context,
+      isDismissible: false,
+      enableDrag: false,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return _MemberFeatureIntroductionSheet(
+          isLoggedIn: _userProfile.isLoggedIn,
+          onConfirmPressed: () => Navigator.of(sheetContext).pop(),
+          onLoginPressed: () {
+            Navigator.of(sheetContext).pop();
+            _handleLoginPressed();
+          },
+        );
+      },
+    );
+    if (!mounted) {
+      return;
+    }
+    await widget.onCoreTutorialCompleted?.call();
   }
 
   void _handleSearchPressed() {
     if (_coreTutorialStep != null &&
         _coreTutorialStep != _CoreTutorialStep.search) {
       return;
-    }
-    if (_coreTutorialStep == _CoreTutorialStep.search) {
-      unawaited(_completeCoreTutorial());
     }
     unawaited(_openSearchScreen());
   }
@@ -678,7 +717,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
         _CoreTutorialStep.search => '오른쪽 위 검색 아이콘을 눌러주세요.',
         _ => null,
       },
-      onSkip: _completeCoreTutorial,
+      onSkip: _skipRecommendationCoreTutorialStep,
       child: Scaffold(
         body: SafeArea(
           child: Padding(
@@ -735,6 +774,100 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
 }
 
 enum _CoreTutorialStep { swipe, cardTap, detailTab, search }
+
+class _MemberFeatureIntroductionSheet extends StatelessWidget {
+  const _MemberFeatureIntroductionSheet({
+    required this.isLoggedIn,
+    required this.onConfirmPressed,
+    required this.onLoginPressed,
+  });
+
+  final bool isLoggedIn;
+  final VoidCallback onConfirmPressed;
+  final VoidCallback onLoginPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(Icons.casino_rounded, size: 54, color: AppColors.accent),
+            const SizedBox(height: 12),
+            Text(
+              isLoggedIn ? '좋아요 음식으로 룰렛을 돌려보세요' : '로그인하면 이런 기능을 쓸 수 있어요',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: AppColors.accent.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.favorite_rounded, color: AppColors.accent),
+                  SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '좋아요 음식 룰렛',
+                          style: TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        SizedBox(height: 5),
+                        Text(
+                          '좋아요 한 음식들을 후보로 룰렛을 돌려 오늘 먹을 메뉴를 골라보세요.',
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            height: 1.45,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              key: const ValueKey('memberFeatureIntroductionAction'),
+              onPressed: isLoggedIn ? onConfirmPressed : onLoginPressed,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
+              child: Text(isLoggedIn ? '확인' : '로그인 / 회원가입'),
+            ),
+            if (!isLoggedIn) ...[
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: onConfirmPressed,
+                child: const Text('나중에 할게요'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _RecommendationGestureHint extends StatelessWidget {
   const _RecommendationGestureHint();

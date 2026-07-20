@@ -498,6 +498,29 @@ void main() {
 
     await tester.tap(find.text('건너뛰기'));
     await tester.pumpAndSettle();
+    expect(find.text('추천 카드를 눌러보세요'), findsOneWidget);
+
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+    expect(find.text('상세 탭을 직접 눌러보세요'), findsOneWidget);
+
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+    expect(find.text('하트를 눌러 마음에 드는 음식을 저장해보세요'), findsOneWidget);
+
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('뒤로가기'));
+    await tester.pumpAndSettle();
+    expect(find.text('검색 버튼을 눌러 원하는 음식을 찾아보세요'), findsOneWidget);
+
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+    expect(find.text('좋아요 음식으로 룰렛을 돌려보세요'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('확인'));
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();

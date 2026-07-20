@@ -29,7 +29,6 @@ class FoodDetailScreen extends StatefulWidget {
     required this.authRepository,
     this.showCoreTabTutorial = false,
     this.onCoreTabTutorialCompleted,
-    this.onCoreTutorialSkipped,
     this.showLikeTutorial = false,
     this.onLikeTutorialCompleted,
     super.key,
@@ -50,8 +49,6 @@ class FoodDetailScreen extends StatefulWidget {
   final bool showCoreTabTutorial;
 
   final VoidCallback? onCoreTabTutorialCompleted;
-
-  final Future<void> Function()? onCoreTutorialSkipped;
 
   final bool showLikeTutorial;
 
@@ -140,7 +137,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
           setState(() {
             _showCoreTabTutorial = false;
           });
-          widget.onCoreTutorialSkipped?.call();
+          widget.onCoreTabTutorialCompleted?.call();
           return;
         }
         _completeLikeTutorial();
