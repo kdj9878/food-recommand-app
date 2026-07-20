@@ -53,8 +53,7 @@ public class ApiAccessLogFilter extends OncePerRequestFilter {
 
         MDC.put(REQUEST_ID_MDC_KEY, requestId);
         response.setHeader(REQUEST_ID_HEADER, requestId);
-        log.info("API request started. requestId={}, method={}, uri={}, clientIp={}, userAgent={}",
-                requestId,
+        log.info("API request started. method={}, uri={}, clientIp={}, userAgent={}",
                 request.getMethod(),
                 request.getRequestURI(),
                 clientIp(request),
