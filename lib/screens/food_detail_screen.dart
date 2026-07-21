@@ -74,12 +74,8 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   bool _isUpdatingLike = false;
   late bool _showCoreTabTutorial;
   late bool _showLikeTutorial;
-  final GlobalKey _detailTabBarKey = GlobalKey();
   Rect? _detailTabBarRect;
-  bool _tabBarMeasurementScheduled = false;
-  final GlobalKey _likeButtonKey = GlobalKey();
   Rect? _likeButtonRect;
-  bool _likeButtonMeasurementScheduled = false;
   List<MukbangVideo> _mukbangVideos = const [];
   SortOption _mukbangVideoSortOption = SortOption.latest;
   int _mukbangVideoPage = 0;
@@ -112,12 +108,6 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   @override
   Widget build(BuildContext context) {
     final food = _food;
-    if (_showCoreTabTutorial) {
-      _scheduleDetailTabBarMeasurement();
-    } else if (_showLikeTutorial) {
-      _scheduleLikeButtonMeasurement();
-    }
-
     return FeatureCoachOverlay(
       isVisible: _showCoreTabTutorial || _showLikeTutorial,
       spotlightPadding: _showCoreTabTutorial ? 0 : 4,
@@ -180,8 +170,12 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
                   Positioned(
                     right: 18,
                     bottom: 18,
-                    child: KeyedSubtree(
-                      key: _likeButtonKey,
+                    child: CoachSpotlightTarget(
+                      onRectChanged: (rect) {
+                        if (mounted && _likeButtonRect != rect) {
+                          setState(() => _likeButtonRect = rect);
+                        }
+                      },
                       child: _FoodLikeButton(
                         isLiked: _isLiked,
                         isBusy: _isLoadingLikeStatus || _isUpdatingLike,
@@ -197,8 +191,12 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                 child: Column(
                   children: [
-                    KeyedSubtree(
-                      key: _detailTabBarKey,
+                    CoachSpotlightTarget(
+                      onRectChanged: (rect) {
+                        if (mounted && _detailTabBarRect != rect) {
+                          setState(() => _detailTabBarRect = rect);
+                        }
+                      },
                       child: _FoodDetailTabBar(controller: _tabController),
                     ),
                     if (_isLoadingDetail) ...[
@@ -235,66 +233,6 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
         ),
       ),
     );
-  }
-
-  void _scheduleDetailTabBarMeasurement() {
-    if (_tabBarMeasurementScheduled) {
-      return;
-    }
-    _tabBarMeasurementScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _tabBarMeasurementScheduled = false;
-      final renderObject = _detailTabBarKey.currentContext?.findRenderObject();
-      if (!mounted || renderObject is! RenderBox || !renderObject.hasSize) {
-        return;
-      }
-      final overlayRenderObject = context.findRenderObject();
-      if (overlayRenderObject is! RenderBox) {
-        return;
-      }
-      final nextRect =
-          renderObject.localToGlobal(
-            Offset.zero,
-            ancestor: overlayRenderObject,
-          ) &
-          renderObject.size;
-      if (_detailTabBarRect == nextRect) {
-        return;
-      }
-      setState(() {
-        _detailTabBarRect = nextRect;
-      });
-    });
-  }
-
-  void _scheduleLikeButtonMeasurement() {
-    if (_likeButtonMeasurementScheduled) {
-      return;
-    }
-    _likeButtonMeasurementScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _likeButtonMeasurementScheduled = false;
-      final renderObject = _likeButtonKey.currentContext?.findRenderObject();
-      if (!mounted || renderObject is! RenderBox || !renderObject.hasSize) {
-        return;
-      }
-      final overlayRenderObject = context.findRenderObject();
-      if (overlayRenderObject is! RenderBox) {
-        return;
-      }
-      final nextRect =
-          renderObject.localToGlobal(
-            Offset.zero,
-            ancestor: overlayRenderObject,
-          ) &
-          renderObject.size;
-      if (_likeButtonRect == nextRect) {
-        return;
-      }
-      setState(() {
-        _likeButtonRect = nextRect;
-      });
-    });
   }
 
   void _loadFoodDetail() {

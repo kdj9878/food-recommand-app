@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app/app_constants.dart';
 import '../models/user_profile.dart';
 import 'auth_action_button.dart';
+import 'feature_coach_overlay.dart';
 
 /// 추천 메인 화면의 제목, 검색 버튼, 인증 액션을 표시하는 상단 헤더입니다.
 class RecommendationHeader extends StatelessWidget {
@@ -12,8 +13,8 @@ class RecommendationHeader extends StatelessWidget {
     required this.onSearchPressed,
     required this.onLoginPressed,
     required this.onProfilePressed,
-    this.searchButtonKey,
-    this.profileButtonKey,
+    this.onSearchRectChanged,
+    this.onProfileRectChanged,
     super.key,
   });
 
@@ -29,30 +30,30 @@ class RecommendationHeader extends StatelessWidget {
   /// 프로필 버튼을 눌렀을 때 실행할 동작입니다.
   final VoidCallback onProfilePressed;
 
-  /// 검색 버튼의 실제 화면 위치를 측정할 때 사용할 선택적 키입니다.
-  final Key? searchButtonKey;
+  final ValueChanged<Rect>? onSearchRectChanged;
 
-  /// 프로필 튜토리얼에서 버튼 위치를 측정할 때 사용할 선택적 키입니다.
-  final Key? profileButtonKey;
+  final ValueChanged<Rect>? onProfileRectChanged;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
         const Expanded(child: _HeaderTitle()),
-        SizedBox(
-          key: searchButtonKey,
-          width: 48,
-          height: 48,
-          child: IconButton(
-            tooltip: '음식 검색',
-            onPressed: onSearchPressed,
-            icon: const Icon(Icons.search_rounded),
+        CoachSpotlightTarget(
+          onRectChanged: onSearchRectChanged ?? (_) {},
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: IconButton(
+              tooltip: '음식 검색',
+              onPressed: onSearchPressed,
+              icon: const Icon(Icons.search_rounded),
+            ),
           ),
         ),
         const SizedBox(width: 8),
-        KeyedSubtree(
-          key: profileButtonKey,
+        CoachSpotlightTarget(
+          onRectChanged: onProfileRectChanged ?? (_) {},
           child: AuthActionButton(
             userProfile: userProfile,
             onLoginPressed: onLoginPressed,

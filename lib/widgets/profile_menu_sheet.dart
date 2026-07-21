@@ -39,24 +39,34 @@ class ProfileMenuSheet extends StatefulWidget {
 }
 
 class _ProfileMenuSheetState extends State<ProfileMenuSheet> {
-  final GlobalKey _settingsKey = GlobalKey();
   Rect? _settingsRect;
-  bool _measurementScheduled = false;
+  late bool _showSettingsTutorial;
+
+  @override
+  void initState() {
+    super.initState();
+    _showSettingsTutorial = widget.showSettingsTutorial;
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfileMenuSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.showSettingsTutorial != widget.showSettingsTutorial) {
+      _showSettingsTutorial = widget.showSettingsTutorial;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.showSettingsTutorial) {
-      _scheduleMeasurement();
-    }
     return FeatureCoachOverlay(
-      isVisible: widget.showSettingsTutorial,
+      isVisible: _showSettingsTutorial,
       spotlightPadding: 0,
       spotlightBuilder: (size) =>
           _settingsRect ??
           Rect.fromLTWH(20, size.height - 190, size.width - 40, 56),
       message: '설정 버튼을 눌러주세요',
       instruction: '추천 리스트 설정 메뉴로 이동합니다.',
-      onSkip: widget.onSettingsPressed,
+      onSkip: _openSettings,
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
@@ -104,12 +114,16 @@ class _ProfileMenuSheetState extends State<ProfileMenuSheet> {
                   icon: Icons.favorite_rounded,
                   onPressed: widget.onLikedFoodsPressed,
                 ),
-                KeyedSubtree(
-                  key: _settingsKey,
+                CoachSpotlightTarget(
+                  onRectChanged: (rect) {
+                    if (mounted && _settingsRect != rect) {
+                      setState(() => _settingsRect = rect);
+                    }
+                  },
                   child: _ProfileMenuItem(
                     label: '설정',
                     icon: Icons.settings_rounded,
-                    onPressed: widget.onSettingsPressed,
+                    onPressed: _openSettings,
                   ),
                 ),
                 if (widget.onCrashlyticsTestPressed case final onPressed?)
@@ -131,31 +145,13 @@ class _ProfileMenuSheetState extends State<ProfileMenuSheet> {
     );
   }
 
-  void _scheduleMeasurement() {
-    if (_measurementScheduled) {
-      return;
+  void _openSettings() {
+    if (_showSettingsTutorial) {
+      setState(() {
+        _showSettingsTutorial = false;
+      });
     }
-    _measurementScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _measurementScheduled = false;
-      final renderObject = _settingsKey.currentContext?.findRenderObject();
-      final overlayRenderObject = context.findRenderObject();
-      if (!mounted ||
-          renderObject is! RenderBox ||
-          overlayRenderObject is! RenderBox ||
-          !renderObject.hasSize) {
-        return;
-      }
-      final nextRect =
-          renderObject.localToGlobal(
-            Offset.zero,
-            ancestor: overlayRenderObject,
-          ) &
-          renderObject.size;
-      if (_settingsRect != nextRect) {
-        setState(() => _settingsRect = nextRect);
-      }
-    });
+    widget.onSettingsPressed();
   }
 }
 

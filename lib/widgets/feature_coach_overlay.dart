@@ -1,11 +1,75 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../app/app_constants.dart';
 
 typedef CoachSpotlightBuilder = Rect Function(Size size);
 
+/// 감싼 위젯의 화면 좌표를 튜토리얼 강조 영역으로 전달합니다.
+class CoachSpotlightTarget extends SingleChildRenderObjectWidget {
+  const CoachSpotlightTarget({
+    required this.onRectChanged,
+    required super.child,
+    super.key,
+  });
+
+  final ValueChanged<Rect> onRectChanged;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderCoachSpotlightTarget(
+      onRectChanged,
+      _CoachOverlayScope.maybeOf(context)?.overlayKey,
+    );
+  }
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    final target = renderObject as _RenderCoachSpotlightTarget;
+    target
+      ..onRectChanged = onRectChanged
+      ..overlayKey = _CoachOverlayScope.maybeOf(context)?.overlayKey;
+  }
+}
+
+class _RenderCoachSpotlightTarget extends RenderProxyBox {
+  _RenderCoachSpotlightTarget(this.onRectChanged, this.overlayKey);
+
+  ValueChanged<Rect> onRectChanged;
+  GlobalKey? overlayKey;
+  Rect? _lastRect;
+  Rect? _pendingRect;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    super.paint(context, offset);
+    final overlayRenderObject = overlayKey?.currentContext?.findRenderObject();
+    final nextRect =
+        localToGlobal(
+          Offset.zero,
+          ancestor: overlayRenderObject is RenderBox
+              ? overlayRenderObject
+              : null,
+        ) &
+        size;
+    if (_lastRect == nextRect || _pendingRect == nextRect) {
+      return;
+    }
+    _pendingRect = nextRect;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final rect = _pendingRect;
+      _pendingRect = null;
+      if (rect == null || _lastRect == rect || !attached) {
+        return;
+      }
+      _lastRect = rect;
+      onRectChanged(rect);
+    });
+  }
+}
+
 /// 실제 화면 위에 반투명 오버레이와 강조 영역을 표시합니다.
-class FeatureCoachOverlay extends StatelessWidget {
+class FeatureCoachOverlay extends StatefulWidget {
   const FeatureCoachOverlay({
     required this.child,
     required this.isVisible,
@@ -26,7 +90,21 @@ class FeatureCoachOverlay extends StatelessWidget {
   final double spotlightPadding;
 
   @override
+  State<FeatureCoachOverlay> createState() => _FeatureCoachOverlayState();
+}
+
+class _FeatureCoachOverlayState extends State<FeatureCoachOverlay> {
+  final GlobalKey _overlayKey = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
+    final child = widget.child;
+    final isVisible = widget.isVisible;
+    final spotlightBuilder = widget.spotlightBuilder;
+    final message = widget.message;
+    final instruction = widget.instruction;
+    final onSkip = widget.onSkip;
+    final spotlightPadding = widget.spotlightPadding;
     final screenSize = MediaQuery.sizeOf(context);
     final screenPadding = MediaQuery.paddingOf(context);
     final spotlight = spotlightBuilder(screenSize);
@@ -41,108 +119,127 @@ class FeatureCoachOverlay extends StatelessWidget {
         ? screenSize.height - spotlight.top + 16
         : screenPadding.bottom + 4;
 
-    return Stack(
-      children: [
-        child,
-        if (isVisible) ...[
-          Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(
-                painter: _CoachOverlayPainter(
-                  spotlight: spotlight,
-                  spotlightPadding: spotlightPadding,
-                ),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: _SpotlightPointerBarrier(
-              spotlight: spotlight,
-              spotlightPadding: spotlightPadding,
-            ),
-          ),
-          Positioned.fromRect(
-            rect: spotlight,
-            child: const IgnorePointer(
-              child: SizedBox(key: ValueKey('featureCoachSpotlight')),
-            ),
-          ),
-          Positioned(
-            top: skipTop,
-            right: 12,
-            child: SizedBox(
-              height: 36,
-              child: TextButton(
-                onPressed: onSkip,
-                style: TextButton.styleFrom(
-                  backgroundColor: const Color(0xDFFFFFFF),
-                  foregroundColor: AppColors.ink,
-                  minimumSize: const Size(0, 36),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text(
-                  '건너뛰기',
-                  style: TextStyle(fontWeight: FontWeight.w900),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 22,
-            right: 22,
-            bottom: messageBottom,
-            child: IgnorePointer(
-              child: KeyedSubtree(
-                key: const ValueKey('featureCoachMessage'),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x33000000),
-                        blurRadius: 22,
-                        offset: Offset(0, 10),
-                      ),
-                    ],
+    return _CoachOverlayScope(
+      overlayKey: _overlayKey,
+      child: Stack(
+        key: _overlayKey,
+        children: [
+          child,
+          if (isVisible) ...[
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _CoachOverlayPainter(
+                    spotlight: spotlight,
+                    spotlightPadding: spotlightPadding,
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          message,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: AppColors.ink,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w900,
-                          ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: _SpotlightPointerBarrier(
+                spotlight: spotlight,
+                spotlightPadding: spotlightPadding,
+              ),
+            ),
+            Positioned.fromRect(
+              rect: spotlight,
+              child: const IgnorePointer(
+                child: SizedBox(key: ValueKey('featureCoachSpotlight')),
+              ),
+            ),
+            Positioned(
+              top: skipTop,
+              right: 12,
+              child: SizedBox(
+                height: 36,
+                child: TextButton(
+                  onPressed: onSkip,
+                  style: TextButton.styleFrom(
+                    backgroundColor: const Color(0xDFFFFFFF),
+                    foregroundColor: AppColors.ink,
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text(
+                    '건너뛰기',
+                    style: TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 22,
+              right: 22,
+              bottom: messageBottom,
+              child: IgnorePointer(
+                child: KeyedSubtree(
+                  key: const ValueKey('featureCoachMessage'),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x33000000),
+                          blurRadius: 22,
+                          offset: Offset(0, 10),
                         ),
-                        if (instruction != null) ...[
-                          const SizedBox(height: 7),
+                      ],
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
                           Text(
-                            instruction!,
+                            message,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              color: AppColors.muted,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                              color: AppColors.ink,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
                             ),
                           ),
+                          if (instruction != null) ...[
+                            const SizedBox(height: 7),
+                            Text(
+                              instruction,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
+  }
+}
+
+class _CoachOverlayScope extends InheritedWidget {
+  const _CoachOverlayScope({required this.overlayKey, required super.child});
+
+  final GlobalKey overlayKey;
+
+  static _CoachOverlayScope? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<_CoachOverlayScope>();
+  }
+
+  @override
+  bool updateShouldNotify(_CoachOverlayScope oldWidget) {
+    return overlayKey != oldWidget.overlayKey;
   }
 }
 

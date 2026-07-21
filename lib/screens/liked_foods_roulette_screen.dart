@@ -57,9 +57,7 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
   FoodItem? _selectedFood;
   late UserProfile _userProfile;
   late bool _showTutorial;
-  final GlobalKey _spinButtonKey = GlobalKey();
   Rect? _spinButtonRect;
-  bool _spinButtonMeasurementScheduled = false;
 
   bool get _canSpin =>
       widget.likedFoods.length >= 2 && !_controller.isAnimating;
@@ -83,9 +81,6 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
 
   @override
   Widget build(BuildContext context) {
-    if (_showTutorial) {
-      _scheduleSpinButtonMeasurement();
-    }
     return FeatureCoachOverlay(
       isVisible: _showTutorial,
       spotlightPadding: 0,
@@ -264,8 +259,12 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
                     const SizedBox(height: 18),
                     SizedBox(
                       width: double.infinity,
-                      child: KeyedSubtree(
-                        key: _spinButtonKey,
+                      child: CoachSpotlightTarget(
+                        onRectChanged: (rect) {
+                          if (mounted && _spinButtonRect != rect) {
+                            setState(() => _spinButtonRect = rect);
+                          }
+                        },
                         child: FilledButton(
                           key: const ValueKey('spinLikedFoodsRouletteButton'),
                           onPressed: _canSpin ? _spin : null,
@@ -295,36 +294,6 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
         ),
       ),
     );
-  }
-
-  void _scheduleSpinButtonMeasurement() {
-    if (_spinButtonMeasurementScheduled) {
-      return;
-    }
-    _spinButtonMeasurementScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _spinButtonMeasurementScheduled = false;
-      final renderObject = _spinButtonKey.currentContext?.findRenderObject();
-      if (!mounted || renderObject is! RenderBox || !renderObject.hasSize) {
-        return;
-      }
-      final overlayRenderObject = context.findRenderObject();
-      if (overlayRenderObject is! RenderBox) {
-        return;
-      }
-      final nextRect =
-          renderObject.localToGlobal(
-            Offset.zero,
-            ancestor: overlayRenderObject,
-          ) &
-          renderObject.size;
-      if (_spinButtonRect == nextRect) {
-        return;
-      }
-      setState(() {
-        _spinButtonRect = nextRect;
-      });
-    });
   }
 
   Future<void> _openSelectedFoodDetail() async {

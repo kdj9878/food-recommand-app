@@ -400,8 +400,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('추천 음식 리스트 설정'), findsNothing);
+    expect(find.text('설정 버튼을 눌러주세요'), findsNothing);
     expect(find.text('프로필 아이콘을 눌러주세요'), findsNothing);
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+
+    await tester.tap(find.byTooltip('프로필 메뉴'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('프로필'), findsOneWidget);
+    expect(find.text('설정 버튼을 눌러주세요'), findsNothing);
   });
 
   testWidgets('shows recommendation screen when google account is registered', (
@@ -479,6 +486,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(completionCount, 1);
+  });
+
+  testWidgets('completes settings tutorial after selecting and going back', (
+    tester,
+  ) async {
+    var completionCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsScreen(
+          foodRepository: _RecommendationOptionsFoodRepository(),
+          authRepository: const MockAuthRepository(isRegistered: true),
+          userProfile: const UserProfile.signedIn(),
+          showRecommendationSettingsTutorial: true,
+          onRecommendationSettingsSaved: () async {
+            completionCount += 1;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('추천 음식 리스트 설정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('중식'));
+    await tester.pumpAndSettle();
+
+    expect(completionCount, 0);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(completionCount, 1);
+    expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsNothing);
   });
 
   testWidgets('sign up sends gender code and limits name to 10 characters', (

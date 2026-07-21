@@ -44,9 +44,9 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _isDeletingAccount = false;
   late bool _showRecommendationSettingsTutorial;
-  final GlobalKey _recommendationSettingsKey = GlobalKey();
+  bool _recommendationSettingsTutorialCompleted = false;
+  bool _recommendationSettingsTutorialCompletionReported = false;
   Rect? _recommendationSettingsRect;
-  bool _measurementScheduled = false;
 
   @override
   void initState() {
@@ -57,9 +57,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_showRecommendationSettingsTutorial) {
-      _scheduleMeasurement();
-    }
     return FeatureCoachOverlay(
       isVisible: _showRecommendationSettingsTutorial,
       spotlightPadding: 0,
@@ -95,8 +92,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            KeyedSubtree(
-              key: _recommendationSettingsKey,
+            CoachSpotlightTarget(
+              onRectChanged: (rect) {
+                if (mounted && _recommendationSettingsRect != rect) {
+                  setState(() => _recommendationSettingsRect = rect);
+                }
+              },
               child: SectionCard(
                 child: ListTile(
                   key: const ValueKey('recommendationListSettingsButton'),
@@ -163,10 +164,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (saved == true) {
-      await widget.onRecommendationSettingsSaved?.call();
+      await _reportRecommendationSettingsCompletion();
       if (mounted && widget.showRecommendationSettingsTutorial) {
         Navigator.of(context).pop();
       }
+      return;
+    }
+    if (_recommendationSettingsTutorialCompleted) {
+      await _reportRecommendationSettingsCompletion();
     }
   }
 
@@ -176,35 +181,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     setState(() {
       _showRecommendationSettingsTutorial = false;
+      _recommendationSettingsTutorialCompleted = true;
     });
   }
 
-  void _scheduleMeasurement() {
-    if (_measurementScheduled) {
+  Future<void> _reportRecommendationSettingsCompletion() async {
+    if (widget.showRecommendationSettingsTutorial &&
+        _recommendationSettingsTutorialCompletionReported) {
       return;
     }
-    _measurementScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _measurementScheduled = false;
-      final renderObject = _recommendationSettingsKey.currentContext
-          ?.findRenderObject();
-      final overlayRenderObject = context.findRenderObject();
-      if (!mounted ||
-          renderObject is! RenderBox ||
-          overlayRenderObject is! RenderBox ||
-          !renderObject.hasSize) {
-        return;
-      }
-      final nextRect =
-          renderObject.localToGlobal(
-            Offset.zero,
-            ancestor: overlayRenderObject,
-          ) &
-          renderObject.size;
-      if (_recommendationSettingsRect != nextRect) {
-        setState(() => _recommendationSettingsRect = nextRect);
-      }
-    });
+    if (widget.showRecommendationSettingsTutorial) {
+      _recommendationSettingsTutorialCompletionReported = true;
+    }
+    await widget.onRecommendationSettingsSaved?.call();
   }
 
   Future<void> _confirmDeleteAccount() async {

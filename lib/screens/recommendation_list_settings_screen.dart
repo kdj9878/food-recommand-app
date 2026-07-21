@@ -47,9 +47,7 @@ class _RecommendationListSettingsScreenState
   bool _isLoading = true;
   bool _isSaving = false;
   late bool _showTutorial;
-  final GlobalKey _settingsContentKey = GlobalKey();
   Rect? _settingsContentRect;
-  bool _settingsContentMeasurementScheduled = false;
 
   @override
   void initState() {
@@ -62,9 +60,6 @@ class _RecommendationListSettingsScreenState
   Widget build(BuildContext context) {
     final options = _options;
     final showTutorial = _showTutorial && !_isLoading && options != null;
-    if (showTutorial) {
-      _scheduleSettingsContentMeasurement();
-    }
     return FeatureCoachOverlay(
       isVisible: showTutorial,
       spotlightPadding: 0,
@@ -93,8 +88,12 @@ class _RecommendationListSettingsScreenState
             else if (_errorMessage != null)
               _ErrorCard(message: _errorMessage!, onRetry: _loadSettings)
             else if (options != null)
-              KeyedSubtree(
-                key: _settingsContentKey,
+              CoachSpotlightTarget(
+                onRectChanged: (rect) {
+                  if (mounted && _settingsContentRect != rect) {
+                    setState(() => _settingsContentRect = rect);
+                  }
+                },
                 child: Column(
                   children: [
                     SectionCard(
@@ -132,37 +131,6 @@ class _RecommendationListSettingsScreenState
         ),
       ),
     );
-  }
-
-  void _scheduleSettingsContentMeasurement() {
-    if (_settingsContentMeasurementScheduled) {
-      return;
-    }
-    _settingsContentMeasurementScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _settingsContentMeasurementScheduled = false;
-      final renderObject = _settingsContentKey.currentContext
-          ?.findRenderObject();
-      final overlayRenderObject = context.findRenderObject();
-      if (!mounted ||
-          renderObject is! RenderBox ||
-          overlayRenderObject is! RenderBox ||
-          !renderObject.hasSize) {
-        return;
-      }
-      final nextRect =
-          renderObject.localToGlobal(
-            Offset.zero,
-            ancestor: overlayRenderObject,
-          ) &
-          renderObject.size;
-      if (_settingsContentRect == nextRect) {
-        return;
-      }
-      setState(() {
-        _settingsContentRect = nextRect;
-      });
-    });
   }
 
   void _completeTutorial() {

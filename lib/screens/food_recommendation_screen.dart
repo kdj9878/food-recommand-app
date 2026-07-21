@@ -92,15 +92,9 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   bool _isResettingRecommendations = false;
   late bool _showGestureHint;
   _CoreTutorialStep? _coreTutorialStep;
-  final GlobalKey _recommendationCardKey = GlobalKey();
   Rect? _recommendationCardRect;
-  bool _cardMeasurementScheduled = false;
-  final GlobalKey _searchButtonKey = GlobalKey();
   Rect? _searchButtonRect;
-  bool _searchButtonMeasurementScheduled = false;
-  final GlobalKey _profileButtonKey = GlobalKey();
   Rect? _profileButtonRect;
-  bool _profileButtonMeasurementScheduled = false;
   late bool _showPostSignupTutorial;
   late bool _showPostSignupProfileTutorial;
   String? _recommendationLoadError;
@@ -168,67 +162,6 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       _showGestureHint = false;
     });
     widget.onGestureHintDismissed?.call();
-  }
-
-  void _scheduleRecommendationCardMeasurement() {
-    if (_cardMeasurementScheduled) {
-      return;
-    }
-    _cardMeasurementScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _cardMeasurementScheduled = false;
-      final renderObject = _recommendationCardKey.currentContext
-          ?.findRenderObject();
-      if (!mounted || renderObject is! RenderBox || !renderObject.hasSize) {
-        return;
-      }
-      final overlayRenderObject = context.findRenderObject();
-      if (overlayRenderObject is! RenderBox) {
-        return;
-      }
-      final nextRect =
-          renderObject.localToGlobal(
-            Offset.zero,
-            ancestor: overlayRenderObject,
-          ) &
-          renderObject.size;
-      if (_recommendationCardRect == nextRect) {
-        return;
-      }
-      setState(() {
-        _recommendationCardRect = nextRect;
-      });
-    });
-  }
-
-  void _scheduleSearchButtonMeasurement() {
-    if (_searchButtonMeasurementScheduled) {
-      return;
-    }
-    _searchButtonMeasurementScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _searchButtonMeasurementScheduled = false;
-      final renderObject = _searchButtonKey.currentContext?.findRenderObject();
-      if (!mounted || renderObject is! RenderBox || !renderObject.hasSize) {
-        return;
-      }
-      final overlayRenderObject = context.findRenderObject();
-      if (overlayRenderObject is! RenderBox) {
-        return;
-      }
-      final nextRect =
-          renderObject.localToGlobal(
-            Offset.zero,
-            ancestor: overlayRenderObject,
-          ) &
-          renderObject.size;
-      if (_searchButtonRect == nextRect) {
-        return;
-      }
-      setState(() {
-        _searchButtonRect = nextRect;
-      });
-    });
   }
 
   @override
@@ -642,16 +575,6 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_coreTutorialStep == _CoreTutorialStep.swipe ||
-        _coreTutorialStep == _CoreTutorialStep.cardTap) {
-      _scheduleRecommendationCardMeasurement();
-    } else if (_coreTutorialStep == _CoreTutorialStep.search) {
-      _scheduleSearchButtonMeasurement();
-    }
-    if (_showPostSignupProfileTutorial && _userProfile.isLoggedIn) {
-      _scheduleProfileButtonMeasurement();
-    }
-
     final recommendationContent = _foods.isEmpty
         ? const SizedBox.shrink()
         : Stack(
@@ -752,13 +675,25 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
                     onSearchPressed: _handleSearchPressed,
                     onLoginPressed: _handleLoginPressed,
                     onProfilePressed: _openProfileMenu,
-                    searchButtonKey: _searchButtonKey,
-                    profileButtonKey: _profileButtonKey,
+                    onSearchRectChanged: (rect) {
+                      if (mounted && _searchButtonRect != rect) {
+                        setState(() => _searchButtonRect = rect);
+                      }
+                    },
+                    onProfileRectChanged: (rect) {
+                      if (mounted && _profileButtonRect != rect) {
+                        setState(() => _profileButtonRect = rect);
+                      }
+                    },
                   ),
                   const SizedBox(height: 18),
                   Expanded(
-                    child: KeyedSubtree(
-                      key: _recommendationCardKey,
+                    child: CoachSpotlightTarget(
+                      onRectChanged: (rect) {
+                        if (mounted && _recommendationCardRect != rect) {
+                          setState(() => _recommendationCardRect = rect);
+                        }
+                      },
                       child: _RecommendationBody(
                         isLoading: _isLoadingRecommendations,
                         errorMessage: _recommendationLoadError,
@@ -794,33 +729,6 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
         ),
       ),
     );
-  }
-
-  void _scheduleProfileButtonMeasurement() {
-    if (_profileButtonMeasurementScheduled) {
-      return;
-    }
-    _profileButtonMeasurementScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _profileButtonMeasurementScheduled = false;
-      final renderObject = _profileButtonKey.currentContext?.findRenderObject();
-      final overlayRenderObject = context.findRenderObject();
-      if (!mounted ||
-          renderObject is! RenderBox ||
-          overlayRenderObject is! RenderBox ||
-          !renderObject.hasSize) {
-        return;
-      }
-      final nextRect =
-          renderObject.localToGlobal(
-            Offset.zero,
-            ancestor: overlayRenderObject,
-          ) &
-          renderObject.size;
-      if (_profileButtonRect != nextRect) {
-        setState(() => _profileButtonRect = nextRect);
-      }
-    });
   }
 }
 

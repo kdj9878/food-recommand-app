@@ -51,9 +51,7 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
   bool _isLoading = false;
   bool _isLoadingMore = false;
   String? _loadError;
-  final GlobalKey _rouletteEntryKey = GlobalKey();
   Rect? _rouletteEntryRect;
-  bool _rouletteEntryMeasurementScheduled = false;
   late bool _showRouletteTutorial;
 
   bool get _hasMore => _visibleItemCount < _likedFoods.length;
@@ -80,9 +78,6 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
     _loadMoreIfListCannotScroll();
 
     final showRouletteCoach = _showRouletteTutorial && _likedFoods.length >= 2;
-    if (showRouletteCoach) {
-      _scheduleRouletteEntryMeasurement();
-    }
     return FeatureCoachOverlay(
       isVisible: showRouletteCoach,
       spotlightPadding: 0,
@@ -115,8 +110,12 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
-              child: KeyedSubtree(
-                key: _rouletteEntryKey,
+              child: CoachSpotlightTarget(
+                onRectChanged: (rect) {
+                  if (mounted && _rouletteEntryRect != rect) {
+                    setState(() => _rouletteEntryRect = rect);
+                  }
+                },
                 child: _RouletteEntryButton(
                   likedFoodCount: _likedFoods.length,
                   onPressed: _openRoulette,
@@ -169,36 +168,6 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
         ),
       ),
     );
-  }
-
-  void _scheduleRouletteEntryMeasurement() {
-    if (_rouletteEntryMeasurementScheduled) {
-      return;
-    }
-    _rouletteEntryMeasurementScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _rouletteEntryMeasurementScheduled = false;
-      final renderObject = _rouletteEntryKey.currentContext?.findRenderObject();
-      if (!mounted || renderObject is! RenderBox || !renderObject.hasSize) {
-        return;
-      }
-      final overlayRenderObject = context.findRenderObject();
-      if (overlayRenderObject is! RenderBox) {
-        return;
-      }
-      final nextRect =
-          renderObject.localToGlobal(
-            Offset.zero,
-            ancestor: overlayRenderObject,
-          ) &
-          renderObject.size;
-      if (_rouletteEntryRect == nextRect) {
-        return;
-      }
-      setState(() {
-        _rouletteEntryRect = nextRect;
-      });
-    });
   }
 
   void _completeRouletteTutorial() {

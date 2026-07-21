@@ -68,5 +68,6 @@ void main() {
     await tester.pump();
 
     expect(settingsTapCount, 1);
+    expect(find.text('설정 버튼을 눌러주세요'), findsNothing);
   });
 }
