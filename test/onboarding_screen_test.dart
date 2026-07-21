@@ -164,6 +164,11 @@ class _FakeOnboardingProgressStore implements OnboardingProgressStore {
   }
 
   @override
+  Future<void> scheduleRouletteTutorial() async {
+    rouletteTutorialCompleted = false;
+  }
+
+  @override
   Future<bool> shouldShowGestureHint() async => !gestureHintCompleted;
 
   @override

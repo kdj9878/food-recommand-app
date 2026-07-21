@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
@@ -6,6 +8,7 @@ import '../navigation/slide_page_route.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../widgets/section_card.dart';
+import '../widgets/feature_coach_overlay.dart';
 import 'profile_edit_screen.dart';
 import 'recommendation_list_settings_screen.dart';
 
@@ -16,6 +19,8 @@ class SettingsScreen extends StatefulWidget {
     required this.foodRepository,
     required this.authRepository,
     required this.userProfile,
+    this.showRecommendationSettingsTutorial = false,
+    this.onRecommendationSettingsSaved,
     super.key,
   });
 
@@ -28,118 +33,107 @@ class SettingsScreen extends StatefulWidget {
   /// 현재 사용자 프로필입니다.
   final UserProfile userProfile;
 
+  final bool showRecommendationSettingsTutorial;
+
+  final Future<void> Function()? onRecommendationSettingsSaved;
+
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _isDeletingAccount = false;
+  late bool _showRecommendationSettingsTutorial;
+  final GlobalKey _recommendationSettingsKey = GlobalKey();
+  Rect? _recommendationSettingsRect;
+  bool _measurementScheduled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _showRecommendationSettingsTutorial =
+        widget.showRecommendationSettingsTutorial;
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
+    if (_showRecommendationSettingsTutorial) {
+      _scheduleMeasurement();
+    }
+    return FeatureCoachOverlay(
+      isVisible: _showRecommendationSettingsTutorial,
+      spotlightPadding: 0,
+      spotlightBuilder: (size) =>
+          _recommendationSettingsRect ??
+          Rect.fromLTWH(18, 180, size.width - 36, 72),
+      message: '추천 음식 리스트 설정을 눌러주세요',
+      instruction: '요리 유형과 카테고리를 내 취향에 맞게 선택할 수 있어요.',
+      onSkip: _openRecommendationListSettingsScreen,
+      child: Scaffold(
         backgroundColor: AppColors.background,
-        elevation: 0,
-        title: const Text('설정', style: TextStyle(fontWeight: FontWeight.w900)),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
-        children: [
-          SectionCard(
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.person_rounded),
-              title: const Text(
-                '프로필 변경',
-                style: TextStyle(fontWeight: FontWeight.w900),
-              ),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: _openProfileEditScreen,
-            ),
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          elevation: 0,
+          title: const Text(
+            '설정',
+            style: TextStyle(fontWeight: FontWeight.w900),
           ),
-          const SizedBox(height: 14),
-          SectionCard(
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.help_outline_rounded),
-              title: const Text(
-                '사용 방법 다시 보기',
-                style: TextStyle(fontWeight: FontWeight.w900),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+          children: [
+            SectionCard(
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.person_rounded),
+                title: const Text(
+                  '프로필 변경',
+                  style: TextStyle(fontWeight: FontWeight.w900),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: _openProfileEditScreen,
               ),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: _openOnboardingScreen,
             ),
-          ),
-          const SizedBox(height: 14),
-          SectionCard(
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.tune_rounded),
-              title: const Text(
-                '추천 음식 리스트 설정',
-                style: TextStyle(fontWeight: FontWeight.w900),
-              ),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: _openRecommendationListSettingsScreen,
-            ),
-          ),
-          const SizedBox(height: 14),
-          SectionCard(
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(
-                Icons.no_accounts_rounded,
-                color: AppColors.accent,
-              ),
-              title: const Text(
-                '회원 탈퇴',
-                style: TextStyle(
-                  color: AppColors.accent,
-                  fontWeight: FontWeight.w900,
+            const SizedBox(height: 14),
+            KeyedSubtree(
+              key: _recommendationSettingsKey,
+              child: SectionCard(
+                child: ListTile(
+                  key: const ValueKey('recommendationListSettingsButton'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.tune_rounded),
+                  title: const Text(
+                    '추천 음식 리스트 설정',
+                    style: TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _openRecommendationListSettingsScreen,
                 ),
               ),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: _isDeletingAccount ? null : _confirmDeleteAccount,
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _openOnboardingScreen() async {
-    final scope = await showDialog<TutorialReplayScope>(
-      context: context,
-      builder: (context) {
-        return SimpleDialog(
-          title: const Text('다시 볼 사용 방법'),
-          children: [
-            for (final option in const [
-              (TutorialReplayScope.core, '기본 사용법'),
-              (TutorialReplayScope.like, '좋아요 사용법'),
-              (TutorialReplayScope.roulette, '룰렛 사용법'),
-              (TutorialReplayScope.all, '전체 안내'),
-            ])
-              SimpleDialogOption(
-                onPressed: () => Navigator.of(context).pop(option.$1),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    option.$2,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+            const SizedBox(height: 14),
+            SectionCard(
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(
+                  Icons.no_accounts_rounded,
+                  color: AppColors.accent,
+                ),
+                title: const Text(
+                  '회원 탈퇴',
+                  style: TextStyle(
+                    color: AppColors.accent,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: _isDeletingAccount ? null : _confirmDeleteAccount,
               ),
+            ),
           ],
-        );
-      },
+        ),
+      ),
     );
-    if (!mounted || scope == null) {
-      return;
-    }
-    Navigator.of(context).pop(TutorialReplayRequest(scope));
   }
 
   Future<void> _openProfileEditScreen() async {
@@ -158,14 +152,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _openRecommendationListSettingsScreen() async {
-    await Navigator.of(context).push<void>(
-      createSlidePageRoute<void>(
+    final saved = await Navigator.of(context).push<bool>(
+      createSlidePageRoute<bool>(
         RecommendationListSettingsScreen(
           foodRepository: widget.foodRepository,
           authRepository: widget.authRepository,
+          showTutorial: _showRecommendationSettingsTutorial,
+          onTutorialCompleted: _completeRecommendationSettingsTutorial,
         ),
       ),
     );
+    if (saved == true) {
+      await widget.onRecommendationSettingsSaved?.call();
+      if (mounted && widget.showRecommendationSettingsTutorial) {
+        Navigator.of(context).pop();
+      }
+    }
+  }
+
+  void _completeRecommendationSettingsTutorial() {
+    if (!_showRecommendationSettingsTutorial || !mounted) {
+      return;
+    }
+    setState(() {
+      _showRecommendationSettingsTutorial = false;
+    });
+    final onCompleted = widget.onRecommendationSettingsSaved;
+    if (onCompleted != null) {
+      unawaited(onCompleted());
+    }
+  }
+
+  void _scheduleMeasurement() {
+    if (_measurementScheduled) {
+      return;
+    }
+    _measurementScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measurementScheduled = false;
+      final renderObject = _recommendationSettingsKey.currentContext
+          ?.findRenderObject();
+      final overlayRenderObject = context.findRenderObject();
+      if (!mounted ||
+          renderObject is! RenderBox ||
+          overlayRenderObject is! RenderBox ||
+          !renderObject.hasSize) {
+        return;
+      }
+      final nextRect =
+          renderObject.localToGlobal(
+            Offset.zero,
+            ancestor: overlayRenderObject,
+          ) &
+          renderObject.size;
+      if (_recommendationSettingsRect != nextRect) {
+        setState(() => _recommendationSettingsRect = nextRect);
+      }
+    });
   }
 
   Future<void> _confirmDeleteAccount() async {
@@ -227,12 +270,3 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 }
-
-/// 설정 화면에서 실제 화면 사용 안내를 다시 시작하도록 요청합니다.
-class TutorialReplayRequest {
-  const TutorialReplayRequest(this.scope);
-
-  final TutorialReplayScope scope;
-}
-
-enum TutorialReplayScope { core, like, roulette, all }

@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../models/auth_provider.dart';
 import '../models/user_profile.dart';
-import '../navigation/slide_page_route.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
-import '../screens/recommendation_list_settings_screen.dart';
 import '../screens/sign_up_screen.dart';
+import '../navigation/slide_page_route.dart';
 
 /// SSO 로그인, 신규 회원가입, 에러 표시를 포함한 인증 화면 흐름을 실행합니다.
 class AuthFlow {
@@ -22,8 +21,9 @@ class AuthFlow {
   /// SSO provider 로그인 결과에 따라 로그인 또는 회원가입 화면을 진행합니다.
   Future<UserProfile?> signInWithProvider(
     BuildContext context,
-    AuthProvider provider,
-  ) async {
+    AuthProvider provider, {
+    Future<void> Function()? onRegistrationCompleted,
+  }) async {
     try {
       final session = await authRepository.signInWithProvider(provider);
       if (!context.mounted) {
@@ -46,19 +46,7 @@ class AuthFlow {
         return null;
       }
 
-      final savedRecommendationSettings = await Navigator.of(context)
-          .push<bool>(
-            createSlidePageRoute<bool>(
-              RecommendationListSettingsScreen(
-                foodRepository: foodRepository,
-                authRepository: authRepository,
-              ),
-            ),
-          );
-      if (savedRecommendationSettings != true) {
-        return null;
-      }
-
+      await onRegistrationCompleted?.call();
       return profile;
     } on AuthException catch (error) {
       if (context.mounted) {

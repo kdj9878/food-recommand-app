@@ -54,6 +54,7 @@ class _RecommendFoodAppState extends State<RecommendFoodApp> {
   late bool _showGestureHint;
   late bool _showLikeTutorial;
   late bool _showRouletteTutorial;
+  bool _showPostSignupTutorial = false;
 
   @override
   void initState() {
@@ -88,6 +89,26 @@ class _RecommendFoodAppState extends State<RecommendFoodApp> {
     if (progressStore != null) {
       unawaited(progressStore.completeRouletteTutorial());
     }
+  }
+
+  Future<void> _startPostSignupTutorial() async {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _showPostSignupTutorial = true;
+    });
+  }
+
+  Future<void> _completePostSignupTutorial() async {
+    await widget.onboardingProgressStore?.scheduleRouletteTutorial();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _showRouletteTutorial = true;
+      _showPostSignupTutorial = false;
+    });
   }
 
   Future<void> _completeOnboarding() async {
@@ -148,6 +169,9 @@ class _RecommendFoodAppState extends State<RecommendFoodApp> {
         onLikeTutorialCompleted: _completeLikeTutorial,
         showRouletteTutorial: _showRouletteTutorial,
         onRouletteTutorialCompleted: _completeRouletteTutorial,
+        showPostSignupTutorial: _showPostSignupTutorial,
+        onRegistrationCompleted: _startPostSignupTutorial,
+        onPostSignupTutorialCompleted: _completePostSignupTutorial,
       ),
     );
   }

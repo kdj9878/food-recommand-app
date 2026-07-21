@@ -13,6 +13,7 @@ class RecommendationHeader extends StatelessWidget {
     required this.onLoginPressed,
     required this.onProfilePressed,
     this.searchButtonKey,
+    this.profileButtonKey,
     super.key,
   });
 
@@ -31,6 +32,9 @@ class RecommendationHeader extends StatelessWidget {
   /// 검색 버튼의 실제 화면 위치를 측정할 때 사용할 선택적 키입니다.
   final Key? searchButtonKey;
 
+  /// 프로필 튜토리얼에서 버튼 위치를 측정할 때 사용할 선택적 키입니다.
+  final Key? profileButtonKey;
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -47,10 +51,13 @@ class RecommendationHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        AuthActionButton(
-          userProfile: userProfile,
-          onLoginPressed: onLoginPressed,
-          onProfilePressed: onProfilePressed,
+        KeyedSubtree(
+          key: profileButtonKey,
+          child: AuthActionButton(
+            userProfile: userProfile,
+            onLoginPressed: onLoginPressed,
+            onProfilePressed: onProfilePressed,
+          ),
         ),
       ],
     );

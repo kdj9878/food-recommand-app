@@ -31,8 +31,11 @@ class FeatureCoachOverlay extends StatelessWidget {
     final screenPadding = MediaQuery.paddingOf(context);
     final spotlight = spotlightBuilder(screenSize);
     final isBottomSpotlight = spotlight.center.dy > screenSize.height * 0.72;
+    final isTopSpotlight = spotlight.top < screenPadding.top + 72;
     final skipTop = isBottomSpotlight
         ? screenPadding.top + 6
+        : isTopSpotlight
+        ? spotlight.bottom + 12
         : (spotlight.top - 44).clamp(screenPadding.top + 2, double.infinity);
     final messageBottom = isBottomSpotlight
         ? screenSize.height - spotlight.top + 16

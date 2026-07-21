@@ -22,6 +22,7 @@ import 'package:recommend_food_app/repositories/auth_repository.dart';
 import 'package:recommend_food_app/repositories/food_repository.dart';
 import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
 import 'package:recommend_food_app/screens/liked_foods_screen.dart';
+import 'package:recommend_food_app/screens/recommendation_list_settings_screen.dart';
 import 'package:recommend_food_app/screens/sign_up_screen.dart';
 import 'package:recommend_food_app/widgets/auth_action_button.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
@@ -267,15 +268,9 @@ void main() {
     await tester.tap(find.text('가입하기'));
     await tester.pumpAndSettle();
 
-    expect(find.text('추천 음식 리스트 설정'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(FilledButton, '저장'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('뒤로가기'));
-    await tester.pumpAndSettle();
-
     expect(find.text('로그인'), findsNothing);
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+    expect(find.text('프로필 아이콘을 눌러주세요'), findsOneWidget);
   });
 
   testWidgets('shows backend sort options on video tab', (tester) async {
@@ -358,14 +353,53 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('회원가입'), findsNothing);
-    expect(find.text('추천 음식 리스트 설정'), findsOneWidget);
+    expect(find.text('프로필 아이콘을 눌러주세요'), findsOneWidget);
+    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+    final profileSpotlight = tester.getRect(
+      find.byKey(const ValueKey('featureCoachSpotlight')),
+    );
+    final skipButton = tester.getRect(find.widgetWithText(TextButton, '건너뛰기'));
+    expect(skipButton.top, greaterThan(profileSpotlight.bottom));
+
+    await tester.tap(find.byTooltip('프로필 메뉴'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('설정 버튼을 눌러주세요'), findsOneWidget);
+    expect(find.text('프로필 아이콘을 눌러주세요'), findsNothing);
+    await tester.tap(find.text('설정'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsOneWidget);
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('featureCoachSpotlight'))),
+      tester.getCenter(
+        find.byKey(const ValueKey('recommendationListSettingsButton')),
+      ),
+    );
+    await tester.tap(find.text('추천 음식 리스트 설정'));
+    await tester.pumpAndSettle();
+
     expect(find.text('추천받을 음식의 요리 유형'), findsOneWidget);
-    expect(find.byIcon(Icons.person_rounded), findsNothing);
+    expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsOneWidget);
+
+    await tester.tap(find.text('중식'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsNothing);
+
+    await tester.tap(find.text('추천 음식 리스트 설정'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(FilledButton, '저장'));
     await tester.pumpAndSettle();
 
     expect(find.text('추천 음식 리스트 설정'), findsNothing);
+    expect(find.text('프로필 아이콘을 눌러주세요'), findsNothing);
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
   });
 
@@ -385,7 +419,33 @@ void main() {
 
     expect(find.text('회원가입'), findsNothing);
     expect(find.text('김치찌개'), findsOneWidget);
+    expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsNothing);
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+  });
+
+  testWidgets('completes recommendation settings tutorial when skipped', (
+    tester,
+  ) async {
+    var tutorialCompleted = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RecommendationListSettingsScreen(
+          foodRepository: _RecommendationOptionsFoodRepository(),
+          authRepository: const MockAuthRepository(isRegistered: true),
+          showTutorial: true,
+          onTutorialCompleted: () {
+            tutorialCompleted = true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+
+    expect(tutorialCompleted, isTrue);
+    expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsNothing);
   });
 
   testWidgets('sign up sends gender code and limits name to 10 characters', (
@@ -483,49 +543,8 @@ void main() {
 
     expect(find.text('프로필 변경'), findsOneWidget);
     expect(find.text('추천 음식 리스트 설정'), findsOneWidget);
-    expect(find.text('사용 방법 다시 보기'), findsOneWidget);
+    expect(find.text('사용 방법 다시 보기'), findsNothing);
     expect(find.text('회원 탈퇴'), findsOneWidget);
-
-    await tester.tap(find.text('사용 방법 다시 보기'));
-    await tester.pumpAndSettle();
-    expect(find.text('다시 볼 사용 방법'), findsOneWidget);
-    expect(find.text('좋아요 사용법'), findsOneWidget);
-    expect(find.text('룰렛 사용법'), findsOneWidget);
-
-    await tester.tap(find.text('전체 안내'));
-    await tester.pumpAndSettle();
-    expect(find.text('카드를 좌우로 밀어보세요'), findsOneWidget);
-
-    await tester.tap(find.text('건너뛰기'));
-    await tester.pumpAndSettle();
-    expect(find.text('추천 카드를 눌러보세요'), findsOneWidget);
-
-    await tester.tap(find.text('건너뛰기'));
-    await tester.pumpAndSettle();
-    expect(find.text('상세 탭을 직접 눌러보세요'), findsOneWidget);
-
-    await tester.tap(find.text('건너뛰기'));
-    await tester.pumpAndSettle();
-    expect(find.text('하트를 눌러 마음에 드는 음식을 저장해보세요'), findsOneWidget);
-
-    await tester.tap(find.text('건너뛰기'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('뒤로가기'));
-    await tester.pumpAndSettle();
-    expect(find.text('검색 버튼을 눌러 원하는 음식을 찾아보세요'), findsOneWidget);
-
-    await tester.tap(find.text('건너뛰기'));
-    await tester.pumpAndSettle();
-    expect(find.text('좋아요 음식으로 룰렛을 돌려보세요'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('확인'));
-    await tester.tap(find.text('확인'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byTooltip('프로필 메뉴'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('설정'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('추천 음식 리스트 설정'));
     await tester.pumpAndSettle();
 

@@ -16,6 +16,8 @@ abstract interface class OnboardingProgressStore {
 
   Future<bool> shouldShowRouletteTutorial();
 
+  Future<void> scheduleRouletteTutorial();
+
   Future<void> completeRouletteTutorial();
 }
 
@@ -31,7 +33,7 @@ class SharedPreferencesOnboardingProgressStore
   static const _gestureHintCompletedKey =
       'completed_recommendation_gesture_hint';
   static const _likeTutorialCompletedKey = 'completed_like_tutorial';
-  static const _rouletteTutorialCompletedKey = 'completed_roulette_tutorial';
+  static const _rouletteTutorialPendingKey = 'pending_signup_roulette_tutorial';
 
   final SharedPreferencesAsync _preferences;
 
@@ -68,12 +70,16 @@ class SharedPreferencesOnboardingProgressStore
 
   @override
   Future<bool> shouldShowRouletteTutorial() async {
-    return !(await _preferences.getBool(_rouletteTutorialCompletedKey) ??
-        false);
+    return await _preferences.getBool(_rouletteTutorialPendingKey) ?? false;
+  }
+
+  @override
+  Future<void> scheduleRouletteTutorial() {
+    return _preferences.setBool(_rouletteTutorialPendingKey, true);
   }
 
   @override
   Future<void> completeRouletteTutorial() {
-    return _preferences.setBool(_rouletteTutorialCompletedKey, true);
+    return _preferences.setBool(_rouletteTutorialPendingKey, false);
   }
 }

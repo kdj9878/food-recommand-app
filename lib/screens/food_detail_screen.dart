@@ -31,6 +31,7 @@ class FoodDetailScreen extends StatefulWidget {
     this.onCoreTabTutorialCompleted,
     this.showLikeTutorial = false,
     this.onLikeTutorialCompleted,
+    this.onRegistrationCompleted,
     super.key,
   });
 
@@ -53,6 +54,8 @@ class FoodDetailScreen extends StatefulWidget {
   final bool showLikeTutorial;
 
   final VoidCallback? onLikeTutorialCompleted;
+
+  final Future<void> Function()? onRegistrationCompleted;
 
   @override
   State<FoodDetailScreen> createState() => _FoodDetailScreenState();
@@ -580,11 +583,24 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   Future<void> _handleAuthProviderPressed(AuthProvider provider) async {
     Navigator.of(context).pop();
 
-    final profile = await AuthFlow(
-      authRepository: widget.authRepository,
-      foodRepository: widget.foodRepository,
-    ).signInWithProvider(context, provider);
+    var didRegister = false;
+    final profile =
+        await AuthFlow(
+          authRepository: widget.authRepository,
+          foodRepository: widget.foodRepository,
+        ).signInWithProvider(
+          context,
+          provider,
+          onRegistrationCompleted: () async {
+            didRegister = true;
+            await widget.onRegistrationCompleted?.call();
+          },
+        );
     if (!mounted || profile == null) {
+      return;
+    }
+    if (didRegister) {
+      Navigator.of(context).pop<UserProfile?>(profile);
       return;
     }
     setState(() {
