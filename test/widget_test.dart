@@ -521,6 +521,34 @@ void main() {
     expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsNothing);
   });
 
+  testWidgets('keeps settings tutorial when going back without selecting', (
+    tester,
+  ) async {
+    var completionCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsScreen(
+          foodRepository: _RecommendationOptionsFoodRepository(),
+          authRepository: const MockAuthRepository(isRegistered: true),
+          userProfile: const UserProfile.signedIn(),
+          showRecommendationSettingsTutorial: true,
+          onRecommendationSettingsSaved: () async {
+            completionCount += 1;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('추천 음식 리스트 설정'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(completionCount, 0);
+    expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsOneWidget);
+  });
+
   testWidgets('sign up sends gender code and limits name to 10 characters', (
     tester,
   ) async {

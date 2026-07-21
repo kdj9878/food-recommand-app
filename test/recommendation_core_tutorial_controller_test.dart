@@ -48,4 +48,36 @@ void main() {
       RecommendationCoreTutorialEffect.none,
     );
   });
+
+  test('ignores events that do not match the current step', () {
+    final controller = RecommendationCoreTutorialController(isEnabled: true);
+
+    expect(
+      controller.advance(RecommendationCoreTutorialEvent.cardTapped),
+      RecommendationCoreTutorialEffect.none,
+    );
+    expect(controller.step, RecommendationCoreTutorialStep.swipe);
+
+    controller.advance(RecommendationCoreTutorialEvent.cardSwiped);
+    expect(
+      controller.advance(RecommendationCoreTutorialEvent.searchReturned),
+      RecommendationCoreTutorialEffect.none,
+    );
+    expect(controller.step, RecommendationCoreTutorialStep.cardTap);
+
+    controller.advance(RecommendationCoreTutorialEvent.cardTapped);
+    expect(
+      controller.advance(RecommendationCoreTutorialEvent.skip),
+      RecommendationCoreTutorialEffect.none,
+    );
+    expect(controller.step, RecommendationCoreTutorialStep.detailTab);
+
+    controller.advance(RecommendationCoreTutorialEvent.detailTabCompleted);
+    controller.advance(RecommendationCoreTutorialEvent.searchReturned);
+    expect(
+      controller.advance(RecommendationCoreTutorialEvent.cardSwiped),
+      RecommendationCoreTutorialEffect.none,
+    );
+    expect(controller.step, isNull);
+  });
 }
