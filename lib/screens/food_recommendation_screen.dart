@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
 import '../config/build_features.dart';
+import '../controllers/recommendation_core_tutorial_controller.dart';
 import '../models/auth_provider.dart';
 import '../models/food_item.dart';
 import '../models/recommendation_filter.dart';
@@ -91,7 +92,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   bool _isLoadingRecommendations = false;
   bool _isResettingRecommendations = false;
   late bool _showGestureHint;
-  _CoreTutorialStep? _coreTutorialStep;
+  late final RecommendationCoreTutorialController _coreTutorialController;
   Rect? _recommendationCardRect;
   Rect? _searchButtonRect;
   Rect? _profileButtonRect;
@@ -111,9 +112,9 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     _showGestureHint = widget.showGestureHint;
     _showPostSignupTutorial = widget.showPostSignupTutorial;
     _showPostSignupProfileTutorial = widget.showPostSignupTutorial;
-    _coreTutorialStep = widget.showCoreTutorial
-        ? _CoreTutorialStep.swipe
-        : null;
+    _coreTutorialController = RecommendationCoreTutorialController(
+      isEnabled: widget.showCoreTutorial,
+    );
     _interstitialAdService.load();
     _loadRecommendedFoods();
   }
@@ -128,21 +129,22 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   }
 
   void _skipRecommendationCoreTutorialStep() {
-    switch (_coreTutorialStep) {
-      case _CoreTutorialStep.swipe:
-        setState(() {
-          _coreTutorialStep = _CoreTutorialStep.cardTap;
-        });
-      case _CoreTutorialStep.cardTap:
-        setState(() {
-          _coreTutorialStep = _CoreTutorialStep.detailTab;
-        });
-        unawaited(_openDetail());
-      case _CoreTutorialStep.search:
-        unawaited(_showMemberFeatureIntroduction());
-      case _CoreTutorialStep.detailTab:
-      case null:
+    _advanceCoreTutorial(RecommendationCoreTutorialEvent.skip);
+  }
+
+  void _advanceCoreTutorial(RecommendationCoreTutorialEvent event) {
+    final previousStep = _coreTutorialController.step;
+    final effect = _coreTutorialController.advance(event);
+    if (mounted && previousStep != _coreTutorialController.step) {
+      setState(() {});
+    }
+    switch (effect) {
+      case RecommendationCoreTutorialEffect.none:
         return;
+      case RecommendationCoreTutorialEffect.openDetail:
+        unawaited(_openDetail());
+      case RecommendationCoreTutorialEffect.showMemberFeatures:
+        unawaited(_showMemberFeatureIntroduction());
     }
   }
 
@@ -325,14 +327,16 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
           userProfile: _userProfile,
           foodRepository: widget.foodRepository,
           authRepository: widget.authRepository,
-          showCoreTabTutorial: _coreTutorialStep == _CoreTutorialStep.detailTab,
+          showCoreTabTutorial:
+              _coreTutorialController.step ==
+              RecommendationCoreTutorialStep.detailTab,
           onCoreTabTutorialCompleted: () {
             if (!mounted) {
               return;
             }
-            setState(() {
-              _coreTutorialStep = _CoreTutorialStep.search;
-            });
+            _advanceCoreTutorial(
+              RecommendationCoreTutorialEvent.detailTabCompleted,
+            );
           },
           showLikeTutorial: widget.showLikeTutorial,
           onLikeTutorialCompleted: _completeLikeTutorial,
@@ -349,13 +353,13 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   }
 
   void _handleRecommendationTap() {
-    if (_coreTutorialStep == _CoreTutorialStep.swipe) {
+    if (_coreTutorialController.step == RecommendationCoreTutorialStep.swipe) {
       return;
     }
-    if (_coreTutorialStep == _CoreTutorialStep.cardTap) {
-      setState(() {
-        _coreTutorialStep = _CoreTutorialStep.detailTab;
-      });
+    if (_coreTutorialController.step ==
+        RecommendationCoreTutorialStep.cardTap) {
+      _advanceCoreTutorial(RecommendationCoreTutorialEvent.cardTapped);
+      return;
     }
     unawaited(_openDetail());
   }
@@ -514,7 +518,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
 
   Future<void> _openSearchScreen() async {
     final shouldShowMemberFeatureIntroduction =
-        _coreTutorialStep == _CoreTutorialStep.search;
+        _coreTutorialController.step == RecommendationCoreTutorialStep.search;
     final profile = await Navigator.of(context).push<UserProfile?>(
       createSlidePageRoute<UserProfile?>(
         FoodSearchScreen(
@@ -534,15 +538,12 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       _loadRecommendedFoods();
     }
     if (shouldShowMemberFeatureIntroduction) {
-      await _showMemberFeatureIntroduction();
+      _advanceCoreTutorial(RecommendationCoreTutorialEvent.searchReturned);
     }
   }
 
   /// 핵심 튜토리얼의 마지막 단계로 회원 기능을 소개합니다.
   Future<void> _showMemberFeatureIntroduction() async {
-    setState(() {
-      _coreTutorialStep = null;
-    });
     await showModalBottomSheet<void>(
       context: context,
       isDismissible: false,
@@ -566,8 +567,8 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   }
 
   void _handleSearchPressed() {
-    if (_coreTutorialStep != null &&
-        _coreTutorialStep != _CoreTutorialStep.search) {
+    if (_coreTutorialController.step != null &&
+        _coreTutorialController.step != RecommendationCoreTutorialStep.search) {
       return;
     }
     unawaited(_openSearchScreen());
@@ -575,6 +576,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final coreTutorialStep = _coreTutorialController.step;
     final recommendationContent = _foods.isEmpty
         ? const SizedBox.shrink()
         : Stack(
@@ -586,10 +588,11 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
                   final velocity = details.primaryVelocity ?? 0;
                   if (velocity.abs() > 120) {
                     _dismissGestureHint();
-                    if (_coreTutorialStep == _CoreTutorialStep.swipe) {
-                      setState(() {
-                        _coreTutorialStep = _CoreTutorialStep.cardTap;
-                      });
+                    if (coreTutorialStep ==
+                        RecommendationCoreTutorialStep.swipe) {
+                      _advanceCoreTutorial(
+                        RecommendationCoreTutorialEvent.cardSwiped,
+                      );
                     }
                   }
                   if (velocity < -120) {
@@ -636,30 +639,30 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       instruction: '추천 음식 리스트를 설정하러 갈게요.',
       onSkip: _openProfileMenu,
       child: FeatureCoachOverlay(
-        isVisible: _coreTutorialStep != null,
+        isVisible: coreTutorialStep != null,
         spotlightPadding:
-            _coreTutorialStep == _CoreTutorialStep.swipe ||
-                _coreTutorialStep == _CoreTutorialStep.cardTap
+            coreTutorialStep == RecommendationCoreTutorialStep.swipe ||
+                coreTutorialStep == RecommendationCoreTutorialStep.cardTap
             ? 0
             : 4,
         spotlightBuilder: (size) {
-          if (_coreTutorialStep == _CoreTutorialStep.search) {
+          if (coreTutorialStep == RecommendationCoreTutorialStep.search) {
             return _searchButtonRect ??
                 Rect.fromLTWH(size.width - 132, 72, 48, 48);
           }
           return _recommendationCardRect ??
               Rect.fromLTWH(25, 145, size.width - 50, size.height - 235);
         },
-        message: switch (_coreTutorialStep) {
-          _CoreTutorialStep.swipe => '카드를 좌우로 밀어보세요',
-          _CoreTutorialStep.cardTap => '추천 카드를 눌러보세요',
-          _CoreTutorialStep.search => '검색 버튼을 눌러 원하는 음식을 찾아보세요',
+        message: switch (coreTutorialStep) {
+          RecommendationCoreTutorialStep.swipe => '카드를 좌우로 밀어보세요',
+          RecommendationCoreTutorialStep.cardTap => '추천 카드를 눌러보세요',
+          RecommendationCoreTutorialStep.search => '검색 버튼을 눌러 원하는 음식을 찾아보세요',
           _ => '',
         },
-        instruction: switch (_coreTutorialStep) {
-          _CoreTutorialStep.swipe => '실제로 스와이프하면 다음 안내로 넘어갑니다.',
-          _CoreTutorialStep.cardTap => '음식 정보와 레시피를 확인할 수 있어요.',
-          _CoreTutorialStep.search => '오른쪽 위 검색 아이콘을 눌러주세요.',
+        instruction: switch (coreTutorialStep) {
+          RecommendationCoreTutorialStep.swipe => '실제로 스와이프하면 다음 안내로 넘어갑니다.',
+          RecommendationCoreTutorialStep.cardTap => '음식 정보와 레시피를 확인할 수 있어요.',
+          RecommendationCoreTutorialStep.search => '오른쪽 위 검색 아이콘을 눌러주세요.',
           _ => null,
         },
         onSkip: _skipRecommendationCoreTutorialStep,
@@ -731,8 +734,6 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     );
   }
 }
-
-enum _CoreTutorialStep { swipe, cardTap, detailTab, search }
 
 class _MemberFeatureIntroductionSheet extends StatelessWidget {
   const _MemberFeatureIntroductionSheet({
