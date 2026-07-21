@@ -57,9 +57,17 @@ class _ProfileMenuSheetState extends State<ProfileMenuSheet> {
       message: '설정 버튼을 눌러주세요',
       instruction: '추천 리스트 설정 메뉴로 이동합니다.',
       onSkip: widget.onSettingsPressed,
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          elevation: 0,
+          title: const Text(
+            '프로필',
+            style: TextStyle(fontWeight: FontWeight.w900),
+          ),
+        ),
+        body: SingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
             child: Column(

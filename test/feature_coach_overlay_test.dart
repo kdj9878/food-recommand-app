@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:recommend_food_app/models/user_profile.dart';
+import 'package:recommend_food_app/widgets/feature_coach_overlay.dart';
+import 'package:recommend_food_app/widgets/profile_menu_sheet.dart';
+
+void main() {
+  testWidgets('blocks touches outside the spotlight', (tester) async {
+    var childTapCount = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FeatureCoachOverlay(
+            isVisible: true,
+            spotlightBuilder: (_) => const Rect.fromLTWH(100, 200, 100, 100),
+            spotlightPadding: 0,
+            message: '강조 영역을 눌러주세요',
+            onSkip: () {},
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => childTapCount += 1,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tapAt(const Offset(20, 400));
+    await tester.pump();
+    expect(childTapCount, 0);
+
+    await tester.tapAt(const Offset(150, 250));
+    await tester.pump();
+    expect(childTapCount, 1);
+  });
+
+  testWidgets('profile tutorial only allows the settings menu', (tester) async {
+    var likedFoodsTapCount = 0;
+    var settingsTapCount = 0;
+    var crashlyticsTapCount = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ProfileMenuSheet(
+            userProfile: const UserProfile.signedIn(name: '강동준'),
+            onLikedFoodsPressed: () => likedFoodsTapCount += 1,
+            onSettingsPressed: () => settingsTapCount += 1,
+            onCrashlyticsTestPressed: () => crashlyticsTapCount += 1,
+            onLogoutPressed: () {},
+            showSettingsTutorial: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('좋아요 한 음식'), warnIfMissed: false);
+    await tester.tap(find.text('Crashlytics 테스트'), warnIfMissed: false);
+    await tester.pump();
+
+    expect(likedFoodsTapCount, 0);
+    expect(crashlyticsTapCount, 0);
+
+    await tester.tap(find.text('설정'));
+    await tester.pump();
+
+    expect(settingsTapCount, 1);
+  });
+}

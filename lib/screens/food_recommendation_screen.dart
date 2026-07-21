@@ -460,7 +460,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     _loadRecommendedFoods();
   }
 
-  /// 프로필 메뉴를 하단 시트로 표시합니다.
+  /// 프로필 메뉴를 새 화면으로 표시합니다.
   void _openProfileMenu() {
     final showSettingsTutorial = _showPostSignupTutorial;
     if (_showPostSignupProfileTutorial) {
@@ -468,29 +468,30 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
         _showPostSignupProfileTutorial = false;
       });
     }
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: !showSettingsTutorial,
-      builder: (context) {
-        return ProfileMenuSheet(
-          userProfile: _userProfile,
-          onLikedFoodsPressed: _openLikedFoodsScreen,
-          onSettingsPressed: _openSettingsScreen,
-          showSettingsTutorial: showSettingsTutorial,
-          onCrashlyticsTestPressed:
-              (kDebugMode || BuildFeatures.crashlyticsTestEnabled)
-              ? _showCrashlyticsTestDialog
-              : null,
-          onLogoutPressed: () {
-            Navigator.of(context).pop();
-            unawaited(widget.authRepository.signOut());
-            setState(() {
-              _userProfile = const UserProfile.guest();
-            });
-            _loadRecommendedFoods();
-          },
-        );
-      },
+
+    unawaited(
+      Navigator.of(context).push<void>(
+        createSlidePageRoute<void>(
+          ProfileMenuSheet(
+            userProfile: _userProfile,
+            onLikedFoodsPressed: _openLikedFoodsScreen,
+            onSettingsPressed: _openSettingsScreen,
+            showSettingsTutorial: showSettingsTutorial,
+            onCrashlyticsTestPressed:
+                (kDebugMode || BuildFeatures.crashlyticsTestEnabled)
+                ? _showCrashlyticsTestDialog
+                : null,
+            onLogoutPressed: () {
+              Navigator.of(context).pop();
+              unawaited(widget.authRepository.signOut());
+              setState(() {
+                _userProfile = const UserProfile.guest();
+              });
+              _loadRecommendedFoods();
+            },
+          ),
+        ),
+      ),
     );
   }
 
