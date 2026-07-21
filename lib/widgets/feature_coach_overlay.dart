@@ -108,6 +108,10 @@ class _FeatureCoachOverlayState extends State<FeatureCoachOverlay> {
     final screenSize = MediaQuery.sizeOf(context);
     final screenPadding = MediaQuery.paddingOf(context);
     final spotlight = spotlightBuilder(screenSize);
+    final spotlightRRect = RRect.fromRectAndRadius(
+      spotlight.inflate(spotlightPadding),
+      const Radius.circular(24),
+    );
     final isBottomSpotlight = spotlight.center.dy > screenSize.height * 0.72;
     final isTopSpotlight = spotlight.top < screenPadding.top + 72;
     final skipTop = isBottomSpotlight
@@ -129,18 +133,12 @@ class _FeatureCoachOverlayState extends State<FeatureCoachOverlay> {
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(
-                  painter: _CoachOverlayPainter(
-                    spotlight: spotlight,
-                    spotlightPadding: spotlightPadding,
-                  ),
+                  painter: _CoachOverlayPainter(spotlight: spotlightRRect),
                 ),
               ),
             ),
             Positioned.fill(
-              child: _SpotlightPointerBarrier(
-                spotlight: spotlight,
-                spotlightPadding: spotlightPadding,
-              ),
+              child: _SpotlightPointerBarrier(spotlight: spotlightRRect),
             ),
             Positioned.fromRect(
               rect: spotlight,
@@ -245,20 +243,13 @@ class _CoachOverlayScope extends InheritedWidget {
 
 /// 강조 영역 밖의 포인터 입력만 소비해 아래 화면으로 전달되지 않게 합니다.
 class _SpotlightPointerBarrier extends LeafRenderObjectWidget {
-  const _SpotlightPointerBarrier({
-    required this.spotlight,
-    required this.spotlightPadding,
-  });
+  const _SpotlightPointerBarrier({required this.spotlight});
 
-  final Rect spotlight;
-  final double spotlightPadding;
+  final RRect spotlight;
 
   @override
   RenderObject createRenderObject(BuildContext context) {
-    return _RenderSpotlightPointerBarrier(
-      spotlight: spotlight,
-      spotlightPadding: spotlightPadding,
-    );
+    return _RenderSpotlightPointerBarrier(spotlight: spotlight);
   }
 
   @override
@@ -266,34 +257,21 @@ class _SpotlightPointerBarrier extends LeafRenderObjectWidget {
     BuildContext context,
     _RenderSpotlightPointerBarrier renderObject,
   ) {
-    renderObject
-      ..spotlight = spotlight
-      ..spotlightPadding = spotlightPadding;
+    renderObject.spotlight = spotlight;
   }
 }
 
 class _RenderSpotlightPointerBarrier extends RenderBox {
-  _RenderSpotlightPointerBarrier({
-    required Rect spotlight,
-    required double spotlightPadding,
-  }) : _spotlight = spotlight,
-       _spotlightPadding = spotlightPadding;
+  _RenderSpotlightPointerBarrier({required RRect spotlight})
+    : _spotlight = spotlight;
 
-  Rect _spotlight;
-  double _spotlightPadding;
+  RRect _spotlight;
 
-  set spotlight(Rect value) {
+  set spotlight(RRect value) {
     if (_spotlight == value) {
       return;
     }
     _spotlight = value;
-  }
-
-  set spotlightPadding(double value) {
-    if (_spotlightPadding == value) {
-      return;
-    }
-    _spotlightPadding = value;
   }
 
   @override
@@ -303,36 +281,24 @@ class _RenderSpotlightPointerBarrier extends RenderBox {
 
   @override
   bool hitTestSelf(Offset position) {
-    final spotlightRRect = RRect.fromRectAndRadius(
-      _spotlight.inflate(_spotlightPadding),
-      const Radius.circular(24),
-    );
-    return !spotlightRRect.contains(position);
+    return !_spotlight.contains(position);
   }
 }
 
 class _CoachOverlayPainter extends CustomPainter {
-  const _CoachOverlayPainter({
-    required this.spotlight,
-    required this.spotlightPadding,
-  });
+  const _CoachOverlayPainter({required this.spotlight});
 
-  final Rect spotlight;
-  final double spotlightPadding;
+  final RRect spotlight;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final spotlightRRect = RRect.fromRectAndRadius(
-      spotlight.inflate(spotlightPadding),
-      const Radius.circular(24),
-    );
     final overlayPath = Path()
       ..fillType = PathFillType.evenOdd
       ..addRect(Offset.zero & size)
-      ..addRRect(spotlightRRect);
+      ..addRRect(spotlight);
     canvas.drawPath(overlayPath, Paint()..color = const Color(0xA6000000));
     canvas.drawRRect(
-      spotlightRRect,
+      spotlight,
       Paint()
         ..color = Colors.white
         ..style = PaintingStyle.stroke
@@ -342,7 +308,6 @@ class _CoachOverlayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CoachOverlayPainter oldDelegate) {
-    return spotlight != oldDelegate.spotlight ||
-        spotlightPadding != oldDelegate.spotlightPadding;
+    return spotlight != oldDelegate.spotlight;
   }
 }
