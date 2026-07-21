@@ -23,6 +23,7 @@ import 'package:recommend_food_app/repositories/food_repository.dart';
 import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
 import 'package:recommend_food_app/screens/liked_foods_screen.dart';
 import 'package:recommend_food_app/screens/recommendation_list_settings_screen.dart';
+import 'package:recommend_food_app/screens/settings_screen.dart';
 import 'package:recommend_food_app/screens/sign_up_screen.dart';
 import 'package:recommend_food_app/widgets/auth_action_button.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
@@ -446,6 +447,38 @@ void main() {
 
     expect(tutorialCompleted, isTrue);
     expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsNothing);
+  });
+
+  testWidgets('notifies settings tutorial completion once after saving', (
+    tester,
+  ) async {
+    var completionCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsScreen(
+          foodRepository: _RecommendationOptionsFoodRepository(),
+          authRepository: const MockAuthRepository(isRegistered: true),
+          userProfile: const UserProfile.signedIn(),
+          showRecommendationSettingsTutorial: true,
+          onRecommendationSettingsSaved: () async {
+            completionCount += 1;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('추천 음식 리스트 설정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('중식'));
+    await tester.pumpAndSettle();
+
+    expect(completionCount, 0);
+
+    await tester.tap(find.widgetWithText(FilledButton, '저장'));
+    await tester.pumpAndSettle();
+
+    expect(completionCount, 1);
   });
 
   testWidgets('sign up sends gender code and limits name to 10 characters', (

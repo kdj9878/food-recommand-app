@@ -177,10 +177,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() {
       _showRecommendationSettingsTutorial = false;
     });
-    final onCompleted = widget.onRecommendationSettingsSaved;
-    if (onCompleted != null) {
-      unawaited(onCompleted());
-    }
   }
 
   void _scheduleMeasurement() {
