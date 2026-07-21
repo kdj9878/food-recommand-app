@@ -20,11 +20,11 @@ import '../services/interstitial_ad_service.dart';
 import '../widgets/food_hero_card.dart';
 import '../widgets/feature_coach_overlay.dart';
 import '../widgets/login_prompt_sheet.dart';
-import '../widgets/profile_menu_sheet.dart';
 import '../widgets/recommendation_header.dart';
 import 'food_detail_screen.dart';
 import 'food_search_screen.dart';
 import 'liked_foods_screen.dart';
+import 'profile_menu_screen.dart';
 import 'settings_screen.dart';
 
 /// 추천 음식 카드를 한 번에 하나씩 보여주는 메인 화면입니다.
@@ -410,7 +410,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     unawaited(
       Navigator.of(context).push<void>(
         createSlidePageRoute<void>(
-          ProfileMenuSheet(
+          ProfileMenuScreen(
             userProfile: _userProfile,
             onLikedFoodsPressed: _openLikedFoodsScreen,
             onSettingsPressed: _openSettingsScreen,

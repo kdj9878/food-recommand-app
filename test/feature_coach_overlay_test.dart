@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/models/user_profile.dart';
+import 'package:recommend_food_app/screens/profile_menu_screen.dart';
 import 'package:recommend_food_app/widgets/feature_coach_overlay.dart';
-import 'package:recommend_food_app/widgets/profile_menu_sheet.dart';
 
 void main() {
   testWidgets('blocks touches outside the spotlight', (tester) async {
@@ -44,7 +44,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: ProfileMenuSheet(
+          body: ProfileMenuScreen(
             userProfile: const UserProfile.signedIn(name: '강동준'),
             onLikedFoodsPressed: () => likedFoodsTapCount += 1,
             onSettingsPressed: () => settingsTapCount += 1,

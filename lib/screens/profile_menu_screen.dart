@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
 import '../models/user_profile.dart';
-import 'feature_coach_overlay.dart';
+import '../widgets/feature_coach_overlay.dart';
 
-/// 로그인 사용자의 프로필 정보와 메뉴 항목을 표시하는 하단 메뉴입니다.
-class ProfileMenuSheet extends StatefulWidget {
-  /// 사용자 정보와 메뉴별 동작을 받는 프로필 메뉴를 만듭니다.
-  const ProfileMenuSheet({
+/// 로그인 사용자의 프로필 정보와 메뉴 항목을 표시하는 화면입니다.
+class ProfileMenuScreen extends StatefulWidget {
+  /// 사용자 정보와 메뉴별 동작을 받는 프로필 화면을 만듭니다.
+  const ProfileMenuScreen({
     required this.userProfile,
     required this.onLikedFoodsPressed,
     required this.onSettingsPressed,
@@ -35,10 +35,10 @@ class ProfileMenuSheet extends StatefulWidget {
   final bool showSettingsTutorial;
 
   @override
-  State<ProfileMenuSheet> createState() => _ProfileMenuSheetState();
+  State<ProfileMenuScreen> createState() => _ProfileMenuScreenState();
 }
 
-class _ProfileMenuSheetState extends State<ProfileMenuSheet> {
+class _ProfileMenuScreenState extends State<ProfileMenuScreen> {
   Rect? _settingsRect;
   late bool _showSettingsTutorial;
 
@@ -49,7 +49,7 @@ class _ProfileMenuSheetState extends State<ProfileMenuSheet> {
   }
 
   @override
-  void didUpdateWidget(covariant ProfileMenuSheet oldWidget) {
+  void didUpdateWidget(covariant ProfileMenuScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.showSettingsTutorial != widget.showSettingsTutorial) {
       _showSettingsTutorial = widget.showSettingsTutorial;
