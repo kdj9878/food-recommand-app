@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
 import '../config/build_features.dart';
+import '../controllers/recommendation_core_tutorial_config.dart';
 import '../controllers/recommendation_core_tutorial_controller.dart';
 import '../models/auth_provider.dart';
 import '../models/food_item.dart';
@@ -577,6 +578,9 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   @override
   Widget build(BuildContext context) {
     final coreTutorialStep = _coreTutorialController.step;
+    final coreTutorialConfig = coreTutorialStep == null
+        ? null
+        : recommendationCoreTutorialConfigs[coreTutorialStep];
     final recommendationContent = _foods.isEmpty
         ? const SizedBox.shrink()
         : Stack(
@@ -639,32 +643,19 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       instruction: '추천 음식 리스트를 설정하러 갈게요.',
       onSkip: _openProfileMenu,
       child: FeatureCoachOverlay(
-        isVisible: coreTutorialStep != null,
-        spotlightPadding:
-            coreTutorialStep == RecommendationCoreTutorialStep.swipe ||
-                coreTutorialStep == RecommendationCoreTutorialStep.cardTap
-            ? 0
-            : 4,
+        isVisible: coreTutorialConfig != null,
+        spotlightPadding: coreTutorialConfig?.spotlightPadding ?? 0,
         spotlightBuilder: (size) {
-          if (coreTutorialStep == RecommendationCoreTutorialStep.search) {
+          if (coreTutorialConfig?.spotlightTarget ==
+              RecommendationCoreTutorialTarget.searchButton) {
             return _searchButtonRect ??
                 Rect.fromLTWH(size.width - 132, 72, 48, 48);
           }
           return _recommendationCardRect ??
               Rect.fromLTWH(25, 145, size.width - 50, size.height - 235);
         },
-        message: switch (coreTutorialStep) {
-          RecommendationCoreTutorialStep.swipe => '카드를 좌우로 밀어보세요',
-          RecommendationCoreTutorialStep.cardTap => '추천 카드를 눌러보세요',
-          RecommendationCoreTutorialStep.search => '검색 버튼을 눌러 원하는 음식을 찾아보세요',
-          _ => '',
-        },
-        instruction: switch (coreTutorialStep) {
-          RecommendationCoreTutorialStep.swipe => '실제로 스와이프하면 다음 안내로 넘어갑니다.',
-          RecommendationCoreTutorialStep.cardTap => '음식 정보와 레시피를 확인할 수 있어요.',
-          RecommendationCoreTutorialStep.search => '오른쪽 위 검색 아이콘을 눌러주세요.',
-          _ => null,
-        },
+        message: coreTutorialConfig?.message ?? '',
+        instruction: coreTutorialConfig?.instruction,
         onSkip: _skipRecommendationCoreTutorialStep,
         child: Scaffold(
           body: SafeArea(
