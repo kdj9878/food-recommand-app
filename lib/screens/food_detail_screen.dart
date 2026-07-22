@@ -3,10 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
+import '../controllers/food_detail_controller.dart';
 import '../models/auth_provider.dart';
 import '../models/food_item.dart';
-import '../models/mukbang_video.dart';
-import '../models/sort_option.dart';
 import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
@@ -63,52 +62,51 @@ class FoodDetailScreen extends StatefulWidget {
 
 class _FoodDetailScreenState extends State<FoodDetailScreen>
     with SingleTickerProviderStateMixin {
-  static const _mukbangVideoPageSize = 10;
-
   late final TabController _tabController;
   late UserProfile _userProfile;
-  late FoodItem _food;
-  bool _isLiked = false;
-  bool _isLoadingDetail = false;
-  bool _isLoadingLikeStatus = false;
-  bool _isUpdatingLike = false;
+  late final FoodDetailController _detailController;
   late bool _showCoreTabTutorial;
   late bool _showLikeTutorial;
   Rect? _detailTabBarRect;
   Rect? _likeButtonRect;
-  List<MukbangVideo> _mukbangVideos = const [];
-  SortOption _mukbangVideoSortOption = SortOption.latest;
-  int _mukbangVideoPage = 0;
-  bool _hasLoadedMukbangVideos = false;
-  bool _hasMoreMukbangVideos = true;
-  bool _isLoadingMukbangVideos = false;
-  bool _isLoadingMoreMukbangVideos = false;
-  String? _mukbangVideosError;
-  int _mukbangVideosRequestId = 0;
 
   @override
   void initState() {
     super.initState();
     _userProfile = widget.userProfile;
-    _food = widget.food;
+    _detailController = FoodDetailController(
+      foodRepository: widget.foodRepository,
+      food: widget.food,
+    )..addListener(_handleDetailChanged);
     _showCoreTabTutorial = widget.showCoreTabTutorial;
     _showLikeTutorial = widget.showLikeTutorial;
     _tabController = TabController(length: 3, vsync: this)
       ..addListener(_handleTabChanged);
-    _loadFoodDetail();
-    _loadLikeStatus();
+    unawaited(_loadFoodDetail());
+    if (_userProfile.isLoggedIn) {
+      unawaited(_detailController.loadLikeStatus());
+    }
   }
 
   @override
   void dispose() {
     _tabController.removeListener(_handleTabChanged);
     _tabController.dispose();
+    _detailController
+      ..removeListener(_handleDetailChanged)
+      ..dispose();
     super.dispose();
+  }
+
+  void _handleDetailChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final food = _food;
+    final food = _detailController.food;
     return FeatureCoachOverlay(
       isVisible: _showCoreTabTutorial || _showLikeTutorial,
       spotlightPadding: _showCoreTabTutorial ? 0 : 4,
@@ -178,8 +176,10 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
                         }
                       },
                       child: _FoodLikeButton(
-                        isLiked: _isLiked,
-                        isBusy: _isLoadingLikeStatus || _isUpdatingLike,
+                        isLiked: _detailController.isLiked,
+                        isBusy:
+                            _detailController.isLoadingLikeStatus ||
+                            _detailController.isUpdatingLike,
                         onPressed: _handleLikePressed,
                       ),
                     ),
@@ -200,7 +200,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
                       },
                       child: _FoodDetailTabBar(controller: _tabController),
                     ),
-                    if (_isLoadingDetail) ...[
+                    if (_detailController.isLoadingDetail) ...[
                       const SizedBox(height: 8),
                       const LinearProgressIndicator(minHeight: 2),
                     ],
@@ -211,15 +211,18 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
                         children: [
                           FoodInfoTab(food: food),
                           MukbangVideosTab(
-                            videos: _mukbangVideos,
-                            selectedSortOption: _mukbangVideoSortOption,
-                            isLoading: _isLoadingMukbangVideos,
-                            isLoadingMore: _isLoadingMoreMukbangVideos,
-                            hasMore: _hasMoreMukbangVideos,
-                            errorMessage: _mukbangVideosError,
-                            onSortChanged: _changeMukbangVideoSortOption,
-                            onLoadMore: _loadMoreMukbangVideos,
-                            onRetry: _retryMukbangVideos,
+                            videos: _detailController.mukbangVideos,
+                            selectedSortOption:
+                                _detailController.mukbangVideoSortOption,
+                            isLoading: _detailController.isLoadingMukbangVideos,
+                            isLoadingMore:
+                                _detailController.isLoadingMoreMukbangVideos,
+                            hasMore: _detailController.hasMoreMukbangVideos,
+                            errorMessage: _detailController.mukbangVideosError,
+                            onSortChanged:
+                                _detailController.changeMukbangVideoSortOption,
+                            onLoadMore: _detailController.loadMoreMukbangVideos,
+                            onRetry: _detailController.retryMukbangVideos,
                           ),
                           RecipeTab(food: food),
                         ],
@@ -236,36 +239,13 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
     );
   }
 
-  void _loadFoodDetail() {
-    if (_isLoadingDetail) {
-      return;
-    }
-
-    setState(() {
-      _isLoadingDetail = true;
-    });
-    unawaited(
-      _applyFoodDetail(widget.foodRepository.getFoodDetail(widget.food)),
-    );
-  }
-
-  Future<void> _applyFoodDetail(Future<FoodItem> foodFuture) async {
+  Future<void> _loadFoodDetail() async {
     try {
-      final food = await foodFuture;
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _food = food;
-        _isLoadingDetail = false;
-      });
+      await _detailController.loadFoodDetail();
     } catch (error) {
       if (!mounted) {
         return;
       }
-      setState(() {
-        _isLoadingDetail = false;
-      });
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(error.toString())));
@@ -280,125 +260,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
       widget.onCoreTabTutorialCompleted?.call();
     }
     if (_tabController.index == 1) {
-      _loadMukbangVideos();
-    }
-  }
-
-  void _loadMukbangVideos() {
-    if (_hasLoadedMukbangVideos || _isLoadingMukbangVideos) {
-      return;
-    }
-
-    _loadMukbangVideosPage(reset: true);
-  }
-
-  void _loadMoreMukbangVideos() {
-    if (!_hasLoadedMukbangVideos ||
-        !_hasMoreMukbangVideos ||
-        _isLoadingMukbangVideos ||
-        _isLoadingMoreMukbangVideos) {
-      return;
-    }
-
-    _loadMukbangVideosPage(reset: false);
-  }
-
-  void _loadMukbangVideosPage({required bool reset}) {
-    final page = reset ? 0 : _mukbangVideoPage;
-    final requestId = ++_mukbangVideosRequestId;
-    final result = widget.foodRepository.getMukbangVideos(
-      _food,
-      sortOption: _mukbangVideoSortOption,
-      page: page,
-      size: _mukbangVideoPageSize,
-    );
-    setState(() {
-      if (reset) {
-        _isLoadingMukbangVideos = true;
-      } else {
-        _isLoadingMoreMukbangVideos = true;
-      }
-      _mukbangVideosError = null;
-    });
-    unawaited(
-      _applyMukbangVideos(
-        result,
-        reset: reset,
-        page: page,
-        requestId: requestId,
-      ),
-    );
-  }
-
-  Future<void> _applyMukbangVideos(
-    Future<List<MukbangVideo>> videosFuture, {
-    required bool reset,
-    required int page,
-    required int requestId,
-  }) async {
-    try {
-      final videos = await videosFuture;
-      if (!mounted || requestId != _mukbangVideosRequestId) {
-        return;
-      }
-      _setMukbangVideos(videos, reset: reset, page: page);
-    } catch (error) {
-      if (!mounted || requestId != _mukbangVideosRequestId) {
-        return;
-      }
-      setState(() {
-        _isLoadingMukbangVideos = false;
-        _isLoadingMoreMukbangVideos = false;
-        _mukbangVideosError = error.toString();
-      });
-    }
-  }
-
-  void _setMukbangVideos(
-    List<MukbangVideo> videos, {
-    required bool reset,
-    required int page,
-  }) {
-    setState(() {
-      _mukbangVideos = reset ? videos : [..._mukbangVideos, ...videos];
-      _mukbangVideoPage = page + 1;
-      _hasLoadedMukbangVideos = true;
-      _hasMoreMukbangVideos = videos.length == _mukbangVideoPageSize;
-      _isLoadingMukbangVideos = false;
-      _isLoadingMoreMukbangVideos = false;
-      _mukbangVideosError = null;
-    });
-  }
-
-  void _retryMukbangVideos() {
-    setState(() {
-      _hasLoadedMukbangVideos = false;
-      _hasMoreMukbangVideos = true;
-      _mukbangVideoPage = 0;
-      _mukbangVideosError = null;
-    });
-    _loadMukbangVideos();
-  }
-
-  void _changeMukbangVideoSortOption(SortOption sortOption) {
-    if (_mukbangVideoSortOption == sortOption) {
-      return;
-    }
-
-    setState(() {
-      _mukbangVideosRequestId += 1;
-      _mukbangVideoSortOption = sortOption;
-      _mukbangVideos = const [];
-      _mukbangVideoPage = 0;
-      _hasLoadedMukbangVideos = false;
-      _hasMoreMukbangVideos = true;
-      _isLoadingMukbangVideos = false;
-      _isLoadingMoreMukbangVideos = false;
-      _mukbangVideosError = null;
-    });
-
-    if (_tabController.index == 1) {
-      _loadMukbangVideos();
+      _detailController.loadMukbangVideos();
     }
   }
 
@@ -409,20 +271,10 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
       _openLoginPrompt();
       return;
     }
-    if (_isUpdatingLike) {
+    if (_detailController.isUpdatingLike) {
       return;
     }
-
-    final nextValue = !_isLiked;
-    setState(() {
-      _isLiked = nextValue;
-      _isUpdatingLike = true;
-    });
-
-    final result = nextValue
-        ? widget.foodRepository.addLikedFood(widget.food)
-        : widget.foodRepository.removeLikedFood(widget.food);
-    unawaited(_applyLikeChange(result, rollbackValue: !nextValue));
+    unawaited(_toggleLike());
   }
 
   void _completeLikeTutorial() {
@@ -435,65 +287,17 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
     widget.onLikeTutorialCompleted?.call();
   }
 
-  Future<void> _applyLikeChange(
-    Future<void> likeFuture, {
-    required bool rollbackValue,
-  }) async {
+  Future<void> _toggleLike() async {
     try {
-      await likeFuture;
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _isUpdatingLike = false;
-      });
+      await _detailController.toggleLike();
     } catch (error) {
       if (!mounted) {
         return;
       }
-      setState(() {
-        _isLiked = rollbackValue;
-        _isUpdatingLike = false;
-      });
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(error.toString())));
     }
-  }
-
-  void _loadLikeStatus() {
-    if (!_userProfile.isLoggedIn) {
-      return;
-    }
-
-    setState(() {
-      _isLoadingLikeStatus = true;
-    });
-    unawaited(_applyLikeStatus(widget.foodRepository.getLikedFoods()));
-  }
-
-  Future<void> _applyLikeStatus(Future<List<FoodItem>> likedFoodsFuture) async {
-    try {
-      final likedFoods = await likedFoodsFuture;
-      if (!mounted) {
-        return;
-      }
-      _setLikeStatus(likedFoods);
-    } catch (_) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _isLoadingLikeStatus = false;
-      });
-    }
-  }
-
-  void _setLikeStatus(List<FoodItem> likedFoods) {
-    setState(() {
-      _isLiked = likedFoods.any((food) => food.id == widget.food.id);
-      _isLoadingLikeStatus = false;
-    });
   }
 
   /// SSO 로그인 버튼을 포함한 로그인 안내 모달을 엽니다.

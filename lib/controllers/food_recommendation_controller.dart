@@ -1,0 +1,101 @@
+import 'package:flutter/foundation.dart';
+
+import '../models/food_item.dart';
+import '../models/recommendation_filter.dart';
+import '../repositories/auth_repository.dart';
+import '../repositories/food_repository.dart';
+
+class FoodRecommendationController extends ChangeNotifier {
+  FoodRecommendationController({
+    required FoodRepository foodRepository,
+    required AuthRepository authRepository,
+  }) : _foodRepository = foodRepository,
+       _authRepository = authRepository;
+
+  static const _maxRecommendationCount = 10;
+
+  final FoodRepository _foodRepository;
+  final AuthRepository _authRepository;
+
+  List<FoodItem> _foods = const [];
+  int _currentIndex = 0;
+  bool _isLoading = false;
+  String? _errorMessage;
+  int _requestId = 0;
+  bool _disposed = false;
+
+  List<FoodItem> get foods => _foods;
+  int get currentIndex => _currentIndex;
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  bool get hasFoods => _foods.isNotEmpty;
+  FoodItem get currentFood => _foods[_currentIndex];
+
+  Future<void> load({required bool isLoggedIn}) async {
+    final requestId = ++_requestId;
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final foods = isLoggedIn
+          ? await _loadMemberRecommendations()
+          : await _foodRepository.getRecommendedFoods();
+      if (requestId != _requestId) {
+        return;
+      }
+      _foods = foods.take(_maxRecommendationCount).toList(growable: false);
+      _currentIndex = 0;
+      _isLoading = false;
+      notifyListeners();
+    } catch (error) {
+      if (requestId != _requestId) {
+        return;
+      }
+      _errorMessage = error.toString();
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<List<FoodItem>> _loadMemberRecommendations() async {
+    final preferences = await _authRepository.getRecommendationPreferences();
+    return _foodRepository.getRecommendedFoods(
+      filter: RecommendationFilter(
+        cuisineTypes: preferences.cuisineTypeCodes,
+        categories: preferences.categoryCodes,
+      ),
+    );
+  }
+
+  bool moveNext() {
+    if (_foods.isEmpty || _currentIndex == _foods.length - 1) {
+      return false;
+    }
+    _currentIndex += 1;
+    notifyListeners();
+    return true;
+  }
+
+  bool movePrevious() {
+    if (_foods.isEmpty || _currentIndex == 0) {
+      return false;
+    }
+    _currentIndex -= 1;
+    notifyListeners();
+    return true;
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) {
+      super.notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

@@ -8,9 +8,9 @@ import '../app/app_constants.dart';
 import '../config/build_features.dart';
 import '../controllers/recommendation_core_tutorial_config.dart';
 import '../controllers/recommendation_core_tutorial_controller.dart';
+import '../controllers/food_recommendation_controller.dart';
 import '../models/auth_provider.dart';
 import '../models/food_item.dart';
-import '../models/recommendation_filter.dart';
 import '../models/user_profile.dart';
 import '../navigation/slide_page_route.dart';
 import '../repositories/auth_repository.dart';
@@ -85,12 +85,9 @@ class FoodRecommendationScreen extends StatefulWidget {
 }
 
 class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
-  static const _maxRecommendationCount = 10;
   static const _resetLoadingDuration = Duration(milliseconds: 350);
 
-  int _currentIndex = 0;
   int _recommendationResetCount = 0;
-  bool _isLoadingRecommendations = false;
   bool _isResettingRecommendations = false;
   late bool _showGestureHint;
   late final RecommendationCoreTutorialController _coreTutorialController;
@@ -99,12 +96,11 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   Rect? _profileButtonRect;
   late bool _showPostSignupTutorial;
   late bool _showPostSignupProfileTutorial;
-  String? _recommendationLoadError;
   late UserProfile _userProfile;
+  late final FoodRecommendationController _recommendationController;
   final InterstitialAdService _interstitialAdService = InterstitialAdService();
-  List<FoodItem> _foods = const [];
 
-  FoodItem get _food => _foods[_currentIndex];
+  FoodItem get _food => _recommendationController.currentFood;
 
   @override
   void initState() {
@@ -116,6 +112,10 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     _coreTutorialController = RecommendationCoreTutorialController(
       isEnabled: widget.showCoreTutorial,
     );
+    _recommendationController = FoodRecommendationController(
+      foodRepository: widget.foodRepository,
+      authRepository: widget.authRepository,
+    )..addListener(_handleRecommendationChanged);
     _interstitialAdService.load();
     _loadRecommendedFoods();
   }
@@ -169,68 +169,24 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
 
   @override
   void dispose() {
+    _recommendationController
+      ..removeListener(_handleRecommendationChanged)
+      ..dispose();
     _interstitialAdService.dispose();
     super.dispose();
   }
 
+  void _handleRecommendationChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   /// 저장소에서 추천 음식 목록을 받아오며 화면에는 최대 10개까지만 사용합니다.
   void _loadRecommendedFoods() {
-    if (!_userProfile.isLoggedIn) {
-      setState(() {
-        _isLoadingRecommendations = true;
-        _recommendationLoadError = null;
-      });
-      unawaited(
-        _applyRecommendedFoods(widget.foodRepository.getRecommendedFoods()),
-      );
-      return;
-    }
-
-    setState(() {
-      _isLoadingRecommendations = true;
-      _recommendationLoadError = null;
-    });
-    unawaited(_applyRecommendedFoods(_memberRecommendedFoods()));
-  }
-
-  Future<List<FoodItem>> _memberRecommendedFoods() async {
-    final preferences = await widget.authRepository
-        .getRecommendationPreferences();
-    return widget.foodRepository.getRecommendedFoods(
-      filter: RecommendationFilter(
-        cuisineTypes: preferences.cuisineTypeCodes,
-        categories: preferences.categoryCodes,
-      ),
+    unawaited(
+      _recommendationController.load(isLoggedIn: _userProfile.isLoggedIn),
     );
-  }
-
-  Future<void> _applyRecommendedFoods(
-    Future<List<FoodItem>> foodsFuture,
-  ) async {
-    try {
-      final foods = await foodsFuture;
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _setRecommendedFoods(foods);
-        _isLoadingRecommendations = false;
-      });
-    } catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _recommendationLoadError = error.toString();
-        _isLoadingRecommendations = false;
-      });
-    }
-  }
-
-  void _setRecommendedFoods(List<FoodItem> foods) {
-    _foods = foods.take(_maxRecommendationCount).toList();
-    _currentIndex = 0;
-    _recommendationLoadError = null;
   }
 
   /// 추천 목록을 다시 불러오는 동안 로딩 상태를 표시한 뒤 첫 번째 음식으로 돌아갑니다.
@@ -271,19 +227,14 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     if (_isResettingRecommendations) {
       return;
     }
-    if (_foods.isEmpty) {
+    if (!_recommendationController.hasFoods) {
       _loadRecommendedFoods();
       return;
     }
 
-    if (_currentIndex == _foods.length - 1) {
+    if (!_recommendationController.moveNext()) {
       _resetRecommendations();
-      return;
     }
-
-    setState(() {
-      _currentIndex += 1;
-    });
   }
 
   /// 오른쪽 스와이프 시 이전 음식으로 이동하고, 첫 음식이면 추천 목록을 초기화합니다.
@@ -291,24 +242,19 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     if (_isResettingRecommendations) {
       return;
     }
-    if (_foods.isEmpty) {
+    if (!_recommendationController.hasFoods) {
       _loadRecommendedFoods();
       return;
     }
 
-    if (_currentIndex == 0) {
+    if (!_recommendationController.movePrevious()) {
       _resetRecommendations();
-      return;
     }
-
-    setState(() {
-      _currentIndex -= 1;
-    });
   }
 
   /// 현재 표시 중인 음식의 상세 화면을 엽니다.
   Future<void> _openDetail() async {
-    if (_isResettingRecommendations || _foods.isEmpty) {
+    if (_isResettingRecommendations || !_recommendationController.hasFoods) {
       return;
     }
 
@@ -572,7 +518,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     final coreTutorialConfig = coreTutorialStep == null
         ? null
         : recommendationCoreTutorialConfigs[coreTutorialStep];
-    final recommendationContent = _foods.isEmpty
+    final recommendationContent = !_recommendationController.hasFoods
         ? const SizedBox.shrink()
         : Stack(
             fit: StackFit.expand,
@@ -680,9 +626,9 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
                         }
                       },
                       child: _RecommendationBody(
-                        isLoading: _isLoadingRecommendations,
-                        errorMessage: _recommendationLoadError,
-                        hasFoods: _foods.isNotEmpty,
+                        isLoading: _recommendationController.isLoading,
+                        errorMessage: _recommendationController.errorMessage,
+                        hasFoods: _recommendationController.hasFoods,
                         onRetry: _loadRecommendedFoods,
                         child: recommendationContent,
                       ),
@@ -692,14 +638,16 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: List.generate(
-                      _foods.length,
+                      _recommendationController.foods.length,
                       (index) => AnimatedContainer(
                         duration: const Duration(milliseconds: 180),
-                        width: index == _currentIndex ? 26 : 9,
+                        width: index == _recommendationController.currentIndex
+                            ? 26
+                            : 9,
                         height: 9,
                         margin: const EdgeInsets.symmetric(horizontal: 4),
                         decoration: BoxDecoration(
-                          color: index == _currentIndex
+                          color: index == _recommendationController.currentIndex
                               ? AppColors.accent
                               : AppColors.indicatorInactive,
                           borderRadius: BorderRadius.circular(999),
