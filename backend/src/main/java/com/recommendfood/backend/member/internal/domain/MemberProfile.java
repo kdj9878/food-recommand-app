@@ -201,6 +201,8 @@ public class MemberProfile {
 
     public void withdraw() {
         status = MemberStatus.WITHDRAWN;
+        recommendationCuisineTypeCodes.clear();
+        recommendationCategoryCodes.clear();
     }
 
     public void reactivate(String email, String displayName, String name, String gender, Integer birthYear) {

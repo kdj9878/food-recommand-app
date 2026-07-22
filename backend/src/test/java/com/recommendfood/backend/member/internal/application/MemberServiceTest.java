@@ -110,11 +110,14 @@ class MemberServiceTest {
     @Test
     void deleteAccountDeletesMemberAndPublishesEvent() {
         MemberProfile member = memberProfile();
+        member.updateRecommendationPreferences(Set.of("KR", "JP"), Set.of("SOUP"));
         given(memberProfileRepository.findById(MEMBER_ID)).willReturn(Optional.of(member));
 
         memberService.deleteAccount(MEMBER_ID);
 
         assertThat(member.getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
+        assertThat(member.getRecommendationCuisineTypeCodes()).isEmpty();
+        assertThat(member.getRecommendationCategoryCodes()).isEmpty();
         verify(memberProfileRepository, never()).delete(any());
         verify(refreshTokenService).revokeAllForMember(member.getId(), RefreshTokenRevocationReason.ACCOUNT_DELETED);
         ArgumentCaptor<MemberDeletedEvent> eventCaptor = ArgumentCaptor.forClass(MemberDeletedEvent.class);
