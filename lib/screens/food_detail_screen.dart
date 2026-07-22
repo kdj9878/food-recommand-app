@@ -84,6 +84,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   bool _isLoadingMukbangVideos = false;
   bool _isLoadingMoreMukbangVideos = false;
   String? _mukbangVideosError;
+  int _mukbangVideosRequestId = 0;
 
   @override
   void initState() {
@@ -310,6 +311,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
 
   void _loadMukbangVideosPage({required bool reset}) {
     final page = reset ? 0 : _mukbangVideoPage;
+    final requestId = ++_mukbangVideosRequestId;
     final result = widget.foodRepository.getMukbangVideos(
       _food,
       sortOption: _mukbangVideoSortOption,
@@ -325,10 +327,20 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
         }
         _mukbangVideosError = null;
       });
-      unawaited(_applyMukbangVideos(result, reset: reset, page: page));
+      unawaited(
+        _applyMukbangVideos(
+          result,
+          reset: reset,
+          page: page,
+          requestId: requestId,
+        ),
+      );
       return;
     }
 
+    if (requestId != _mukbangVideosRequestId) {
+      return;
+    }
     _setMukbangVideos(result, reset: reset, page: page);
   }
 
@@ -336,15 +348,16 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
     Future<List<MukbangVideo>> videosFuture, {
     required bool reset,
     required int page,
+    required int requestId,
   }) async {
     try {
       final videos = await videosFuture;
-      if (!mounted) {
+      if (!mounted || requestId != _mukbangVideosRequestId) {
         return;
       }
       _setMukbangVideos(videos, reset: reset, page: page);
     } catch (error) {
-      if (!mounted) {
+      if (!mounted || requestId != _mukbangVideosRequestId) {
         return;
       }
       setState(() {
@@ -387,11 +400,14 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
     }
 
     setState(() {
+      _mukbangVideosRequestId += 1;
       _mukbangVideoSortOption = sortOption;
       _mukbangVideos = const [];
       _mukbangVideoPage = 0;
       _hasLoadedMukbangVideos = false;
       _hasMoreMukbangVideos = true;
+      _isLoadingMukbangVideos = false;
+      _isLoadingMoreMukbangVideos = false;
       _mukbangVideosError = null;
     });
 

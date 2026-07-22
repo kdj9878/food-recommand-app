@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/app/app_constants.dart';
@@ -193,6 +195,30 @@ void main() {
     expect(find.text('검색 실패'), findsOneWidget);
   });
 
+  testWidgets('stale search failure does not replace latest results', (
+    tester,
+  ) async {
+    final foodRepository = _DeferredSearchFoodRepository();
+    await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
+
+    await tester.tap(find.byTooltip('음식 검색'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), '이전 검색');
+    await tester.pump(const Duration(milliseconds: 240));
+    await tester.enterText(find.byType(TextField), '최신 검색');
+    await tester.pump(const Duration(milliseconds: 240));
+
+    foodRepository.completeSearch('최신 검색', [mockFoods.first]);
+    await tester.pump();
+    expect(find.text(mockFoods.first.name), findsOneWidget);
+
+    foodRepository.failSearch('이전 검색', '이전 검색 실패');
+    await tester.pump();
+    expect(find.text(mockFoods.first.name), findsOneWidget);
+    expect(find.text('이전 검색 실패'), findsNothing);
+  });
+
   testWidgets('opens food detail by loading selected food detail', (
     tester,
   ) async {
@@ -290,6 +316,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('두부 한 모 김치찌개와 계란말이 먹방'), findsOneWidget);
+  });
+
+  testWidgets('stale video response does not replace latest sort results', (
+    tester,
+  ) async {
+    final foodRepository = _DeferredMukbangFoodRepository();
+    await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
+
+    await tester.tap(find.byType(FoodHeroCard));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('먹방 영상'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('추천순'));
+    await tester.pump();
+
+    foodRepository.complete(SortOption.likes, [_testMukbangVideo('최신 정렬 결과')]);
+    await tester.pump();
+    expect(find.text('최신 정렬 결과'), findsOneWidget);
+
+    foodRepository.complete(SortOption.latest, [_testMukbangVideo('이전 정렬 결과')]);
+    await tester.pump();
+    expect(find.text('최신 정렬 결과'), findsOneWidget);
+    expect(find.text('이전 정렬 결과'), findsNothing);
   });
 
   testWidgets('loads more mukbang videos when scrolled to the bottom', (
@@ -1186,7 +1236,7 @@ class _WholeFoodSearchRepository implements FoodRepository {
   }
 
   @override
-  List<FoodItem> searchFoods(FoodSearchFilter filter) {
+  FutureOr<List<FoodItem>> searchFoods(FoodSearchFilter filter) {
     final keyword = filter.query.trim().toLowerCase();
     return mockFoods
         .where(
@@ -1239,7 +1289,7 @@ class _WholeFoodSearchRepository implements FoodRepository {
   void removeLikedFood(FoodItem food) {}
 
   @override
-  List<MukbangVideo> getMukbangVideos(
+  FutureOr<List<MukbangVideo>> getMukbangVideos(
     FoodItem food, {
     SortOption sortOption = SortOption.latest,
     int page = 0,
@@ -1252,6 +1302,53 @@ class _SearchFailureFoodRepository extends _WholeFoodSearchRepository {
   List<FoodItem> searchFoods(FoodSearchFilter filter) {
     throw const FoodApiException('검색 실패');
   }
+}
+
+class _DeferredSearchFoodRepository extends _WholeFoodSearchRepository {
+  final Map<String, Completer<List<FoodItem>>> _searches = {};
+
+  @override
+  Future<List<FoodItem>> searchFoods(FoodSearchFilter filter) {
+    return (_searches[filter.query] ??= Completer<List<FoodItem>>()).future;
+  }
+
+  void completeSearch(String query, List<FoodItem> foods) {
+    _searches[query]!.complete(foods);
+  }
+
+  void failSearch(String query, String message) {
+    _searches[query]!.completeError(FoodApiException(message));
+  }
+}
+
+class _DeferredMukbangFoodRepository extends _WholeFoodSearchRepository {
+  final Map<SortOption, Completer<List<MukbangVideo>>> _requests = {};
+
+  @override
+  Future<List<MukbangVideo>> getMukbangVideos(
+    FoodItem food, {
+    SortOption sortOption = SortOption.latest,
+    int page = 0,
+    int size = 10,
+  }) {
+    return (_requests[sortOption] ??= Completer<List<MukbangVideo>>()).future;
+  }
+
+  void complete(SortOption sortOption, List<MukbangVideo> videos) {
+    _requests[sortOption]!.complete(videos);
+  }
+}
+
+MukbangVideo _testMukbangVideo(String title) {
+  return MukbangVideo(
+    title: title,
+    creator: '테스트 채널',
+    uploadedAgo: '방금 전',
+    likes: '1',
+    views: '1',
+    thumbnailUrl: 'https://example.com/video.jpg',
+    videoUrl: 'https://example.com/video',
+  );
 }
 
 class _CapturingAuthRepository implements AuthRepository {

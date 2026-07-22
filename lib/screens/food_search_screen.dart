@@ -169,8 +169,14 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
         _isLoadingFoods = false;
       });
     } on FoodApiException catch (error) {
+      if (!mounted || requestId != _searchRequestId) {
+        return;
+      }
       _showSearchError(error.message);
     } catch (error) {
+      if (!mounted || requestId != _searchRequestId) {
+        return;
+      }
       _showSearchError(error.toString());
     }
   }
