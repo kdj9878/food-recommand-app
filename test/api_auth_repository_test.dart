@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/config/api_config.dart';
+import 'package:recommend_food_app/config/api_constants.dart';
 import 'package:recommend_food_app/models/auth_provider.dart';
 import 'package:recommend_food_app/models/sso_account.dart';
 import 'package:recommend_food_app/repositories/api_auth_repository.dart';
@@ -220,7 +221,8 @@ void main() {
     addTearDown(() => server.close(force: true));
     server.listen((request) async {
       accountDeleted =
-          request.method == 'DELETE' && request.uri.path == '/api/me';
+          request.method == ApiHttpMethod.delete.value &&
+          request.uri.path == '/api/me';
       request.response.statusCode = HttpStatus.noContent;
       await request.response.close();
     });

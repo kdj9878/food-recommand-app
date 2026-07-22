@@ -1,8 +1,8 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import '../config/api_config.dart';
+import '../config/api_constants.dart';
 import '../models/ai_recipe.dart';
 import '../models/food_item.dart';
 import '../models/food_search_filter.dart';
@@ -13,6 +13,7 @@ import '../models/recommendation_option.dart';
 import '../models/recommendation_preferences.dart';
 import '../models/sort_option.dart';
 import 'api_response_parser.dart';
+import 'api_client.dart';
 import 'auth_session_store.dart';
 import 'authenticated_request_executor.dart';
 import 'food_repository.dart';
@@ -24,20 +25,22 @@ class ApiFoodRepository implements FoodRepository {
     ApiConfig apiConfig = const ApiConfig(),
     AuthSessionStore? sessionStore,
     AuthenticatedRequestExecutor? authenticatedRequestExecutor,
+    ApiClient? apiClient,
   }) : _apiConfig = apiConfig,
        _sessionStore = sessionStore ?? MemoryAuthSessionStore(),
-       _authenticatedRequestExecutor = authenticatedRequestExecutor;
-
-  static const _requestTimeout = Duration(seconds: 5);
+       _authenticatedRequestExecutor = authenticatedRequestExecutor,
+       _apiClient = apiClient ?? const IoApiClient();
 
   final ApiConfig _apiConfig;
   final AuthSessionStore _sessionStore;
+  final ApiClient _apiClient;
   AuthenticatedRequestExecutor? _authenticatedRequestExecutor;
 
   AuthenticatedRequestExecutor get _executor =>
       _authenticatedRequestExecutor ??= AuthenticatedRequestExecutor(
         apiConfig: _apiConfig,
         sessionStore: _sessionStore,
+        apiClient: _apiClient,
       );
 
   @override
@@ -190,7 +193,7 @@ class ApiFoodRepository implements FoodRepository {
     return _authorized(
       () => _executor.execute(
         (accessToken) => _sendEmptyRequest(
-          'POST',
+          ApiHttpMethod.post,
           _likedFoodUri(food),
           accessToken: accessToken,
           requestFailureMessage: '음식 좋아요를 저장하지 못했습니다.',
@@ -206,7 +209,7 @@ class ApiFoodRepository implements FoodRepository {
     return _authorized(
       () => _executor.execute(
         (accessToken) => _sendEmptyRequest(
-          'DELETE',
+          ApiHttpMethod.delete,
           _likedFoodUri(food),
           accessToken: accessToken,
           requestFailureMessage: '음식 좋아요를 해제하지 못했습니다.',
@@ -255,45 +258,20 @@ class ApiFoodRepository implements FoodRepository {
     required String connectionFailureMessage,
     required String timeoutMessage,
     required String formatFailureMessage,
-  }) async {
-    final client = HttpClient();
-    client.connectionTimeout = _requestTimeout;
-    try {
-      final request = await client.getUrl(uri).timeout(_requestTimeout);
-      _authorize(request, accessToken);
-      final response = await request.close().timeout(_requestTimeout);
-      final body = await response
-          .transform(utf8.decoder)
-          .join()
-          .timeout(_requestTimeout);
-      if (response.statusCode == HttpStatus.unauthorized &&
-          accessToken != null) {
-        throw const UnauthorizedRequestException();
-      }
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw FoodApiException(requestFailureMessage);
-      }
-
-      final decoded = jsonDecode(body);
+  }) => _getJson(
+    uri,
+    accessToken: accessToken,
+    requestFailureMessage: requestFailureMessage,
+    connectionFailureMessage: connectionFailureMessage,
+    timeoutMessage: timeoutMessage,
+    formatFailureMessage: formatFailureMessage,
+    parse: (decoded) {
       if (decoded is! List) {
         throw FoodApiException(formatFailureMessage);
       }
-
       return decoded;
-    } on SocketException {
-      throw FoodApiException(connectionFailureMessage);
-    } on TimeoutException {
-      throw FoodApiException(timeoutMessage);
-    } on FormatException {
-      throw FoodApiException(formatFailureMessage);
-    } on ApiResponseFormatException catch (error) {
-      throw FoodApiException(error.message);
-    } on HttpException {
-      throw FoodApiException(connectionFailureMessage);
-    } finally {
-      client.close(force: true);
-    }
-  }
+    },
+  );
 
   Future<Map<String, Object?>> _getJsonMap(
     Uri uri, {
@@ -302,73 +280,80 @@ class ApiFoodRepository implements FoodRepository {
     required String connectionFailureMessage,
     required String timeoutMessage,
     required String formatFailureMessage,
-  }) async {
-    final client = HttpClient();
-    client.connectionTimeout = _requestTimeout;
-    try {
-      final request = await client.getUrl(uri).timeout(_requestTimeout);
-      _authorize(request, accessToken);
-      final response = await request.close().timeout(_requestTimeout);
-      final body = await response
-          .transform(utf8.decoder)
-          .join()
-          .timeout(_requestTimeout);
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw FoodApiException(requestFailureMessage);
-      }
-
-      final decoded = jsonDecode(body);
+  }) => _getJson(
+    uri,
+    accessToken: accessToken,
+    requestFailureMessage: requestFailureMessage,
+    connectionFailureMessage: connectionFailureMessage,
+    timeoutMessage: timeoutMessage,
+    formatFailureMessage: formatFailureMessage,
+    parse: (decoded) {
       if (decoded is! Map<String, Object?>) {
         throw FoodApiException(formatFailureMessage);
       }
-
       return decoded;
-    } on SocketException {
+    },
+  );
+
+  Future<T> _getJson<T>(
+    Uri uri, {
+    String? accessToken,
+    required String requestFailureMessage,
+    required String connectionFailureMessage,
+    required String timeoutMessage,
+    required String formatFailureMessage,
+    required T Function(Object? decoded) parse,
+  }) async {
+    try {
+      final response = await _apiClient.send(
+        ApiRequest(
+          method: ApiHttpMethod.get,
+          uri: uri,
+          accessToken: accessToken,
+        ),
+      );
+      if (response.statusCode == HttpStatus.unauthorized &&
+          accessToken != null) {
+        throw const UnauthorizedRequestException();
+      }
+      if (!response.isSuccessful) {
+        throw FoodApiException(requestFailureMessage);
+      }
+
+      return parse(jsonDecode(response.body));
+    } on ApiConnectionException {
       throw FoodApiException(connectionFailureMessage);
-    } on TimeoutException {
+    } on ApiTimeoutException {
       throw FoodApiException(timeoutMessage);
     } on FormatException {
       throw FoodApiException(formatFailureMessage);
     } on ApiResponseFormatException catch (error) {
       throw FoodApiException(error.message);
-    } on HttpException {
-      throw FoodApiException(connectionFailureMessage);
-    } finally {
-      client.close(force: true);
     }
   }
 
   Future<void> _sendEmptyRequest(
-    String method,
+    ApiHttpMethod method,
     Uri uri, {
     required String accessToken,
     required String requestFailureMessage,
     required String connectionFailureMessage,
     required String timeoutMessage,
   }) async {
-    final client = HttpClient();
-    client.connectionTimeout = _requestTimeout;
     try {
-      final request = await client
-          .openUrl(method, uri)
-          .timeout(_requestTimeout);
-      _authorize(request, accessToken);
-      final response = await request.close().timeout(_requestTimeout);
-      await response.drain<void>().timeout(_requestTimeout);
+      final response = await _apiClient.send(
+        ApiRequest(method: method, uri: uri, accessToken: accessToken),
+      );
       if (response.statusCode == HttpStatus.unauthorized) {
         throw const UnauthorizedRequestException();
       }
-      if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (!response.isSuccessful) {
         throw FoodApiException(requestFailureMessage);
       }
-    } on SocketException {
+    } on ApiConnectionException {
       throw FoodApiException(connectionFailureMessage);
-    } on TimeoutException {
+    } on ApiTimeoutException {
       throw FoodApiException(timeoutMessage);
-    } on HttpException {
-      throw FoodApiException(connectionFailureMessage);
-    } finally {
-      client.close(force: true);
     }
   }
 
@@ -555,13 +540,6 @@ class ApiFoodRepository implements FoodRepository {
     return Uri.parse(
       '${_apiConfig.baseUrl}/api/me/liked-foods/${Uri.encodeComponent(food.id)}',
     );
-  }
-
-  void _authorize(HttpClientRequest request, String? accessToken) {
-    if (accessToken == null) {
-      return;
-    }
-    request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $accessToken');
   }
 
   Future<T> _authorized<T>(Future<T> Function() request) async {

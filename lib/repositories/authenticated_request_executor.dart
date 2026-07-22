@@ -1,4 +1,5 @@
 import '../config/api_config.dart';
+import 'api_client.dart';
 import 'auth_session_store.dart';
 import 'auth_token_refresh_service.dart';
 
@@ -20,12 +21,14 @@ class AuthenticatedRequestExecutor {
     required AuthSessionStore sessionStore,
     ApiConfig apiConfig = const ApiConfig(),
     AuthTokenRefresher? tokenRefresher,
+    ApiClient? apiClient,
   }) : _sessionStore = sessionStore,
        _tokenRefresher =
            tokenRefresher ??
            AuthTokenRefreshService(
              apiConfig: apiConfig,
              sessionStore: sessionStore,
+             apiClient: apiClient,
            );
 
   final AuthSessionStore _sessionStore;

@@ -1,9 +1,9 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:io';
 
 import '../config/api_config.dart';
+import '../config/api_constants.dart';
 import '../models/auth_provider.dart';
 import '../models/auth_session.dart';
 import '../models/member_recommendation_preferences.dart';
@@ -12,6 +12,7 @@ import '../models/sso_account.dart';
 import '../models/update_user_profile.dart';
 import '../models/user_profile.dart';
 import 'auth_repository.dart';
+import 'api_client.dart';
 import 'auth_session_store.dart';
 import 'auth_token_refresh_service.dart';
 import 'authenticated_request_executor.dart';
@@ -27,14 +28,17 @@ class ApiAuthRepository implements AuthRepository {
     ApiConfig apiConfig = const ApiConfig(),
     required AuthSessionStore sessionStore,
     AuthTokenRefresher? tokenRefresher,
+    ApiClient? apiClient,
   }) : _authenticator = authenticator,
        _apiConfig = apiConfig,
-       _sessionStore = sessionStore {
+       _sessionStore = sessionStore,
+       _apiClient = apiClient ?? const IoApiClient() {
     _tokenRefresher =
         tokenRefresher ??
         AuthTokenRefreshService(
           apiConfig: apiConfig,
           sessionStore: sessionStore,
+          apiClient: _apiClient,
         );
     _authenticatedRequestExecutor = AuthenticatedRequestExecutor(
       sessionStore: sessionStore,
@@ -42,11 +46,10 @@ class ApiAuthRepository implements AuthRepository {
     );
   }
 
-  static const _requestTimeout = Duration(seconds: 5);
-
   final SsoAuthenticator _authenticator;
   final ApiConfig _apiConfig;
   final AuthSessionStore _sessionStore;
+  final ApiClient _apiClient;
   late final AuthTokenRefresher _tokenRefresher;
   late final AuthenticatedRequestExecutor _authenticatedRequestExecutor;
   final String deviceId;
@@ -245,7 +248,7 @@ class ApiAuthRepository implements AuthRepository {
     Map<String, Object?> body,
   ) async {
     return _sendJsonObject(
-      method: 'POST',
+      method: ApiHttpMethod.post,
       path: path,
       body: body,
       failureMessage: '인증 서버 요청에 실패했습니다.',
@@ -258,7 +261,7 @@ class ApiAuthRepository implements AuthRepository {
     Map<String, Object?> body,
   ) async {
     return _sendJsonObject(
-      method: 'PATCH',
+      method: ApiHttpMethod.patch,
       path: path,
       body: body,
       failureMessage: '프로필 변경 요청에 실패했습니다.',
@@ -269,7 +272,7 @@ class ApiAuthRepository implements AuthRepository {
 
   Future<Map<String, Object?>> _getJson(String path) {
     return _sendJsonObject(
-      method: 'GET',
+      method: ApiHttpMethod.get,
       path: path,
       failureMessage: '프로필 정보를 불러오지 못했습니다.',
       invalidResponseMessage: '프로필 응답 형식이 올바르지 않습니다.',
@@ -279,7 +282,7 @@ class ApiAuthRepository implements AuthRepository {
 
   Future<void> _delete(String path) async {
     await _sendJson(
-      method: 'DELETE',
+      method: ApiHttpMethod.delete,
       path: path,
       failureMessage: '회원 탈퇴 요청에 실패했습니다.',
       authorized: true,
@@ -287,7 +290,7 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   Future<Map<String, Object?>> _sendJsonObject({
-    required String method,
+    required ApiHttpMethod method,
     required String path,
     Map<String, Object?>? body,
     required String failureMessage,
@@ -313,7 +316,7 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   Future<String> _sendJson({
-    required String method,
+    required ApiHttpMethod method,
     required String path,
     Map<String, Object?>? body,
     required String failureMessage,
@@ -345,66 +348,39 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   Future<String> _sendJsonAttempt({
-    required String method,
+    required ApiHttpMethod method,
     required String path,
     Map<String, Object?>? body,
     required String failureMessage,
     String? accessToken,
   }) async {
-    final client = HttpClient();
-    client.connectionTimeout = _requestTimeout;
     try {
-      final request = await _openJsonRequest(client, method, path);
-      if (accessToken != null) {
-        request.headers.set(
-          HttpHeaders.authorizationHeader,
-          'Bearer $accessToken',
-        );
-      }
-      if (body != null) {
-        request.headers.contentType = ContentType.json;
-        request.write(jsonEncode(body));
-      }
-
-      final response = await request.close().timeout(_requestTimeout);
-      final responseBody = await response
-          .transform(utf8.decoder)
-          .join()
-          .timeout(_requestTimeout);
+      final response = await _apiClient.send(
+        ApiRequest(
+          method: method,
+          uri: Uri.parse('${_apiConfig.baseUrl}$path'),
+          accessToken: accessToken,
+          jsonBody: body,
+        ),
+      );
+      final responseBody = response.body;
 
       if (response.statusCode == HttpStatus.unauthorized &&
           accessToken != null) {
         throw const UnauthorizedRequestException();
       }
-      if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (!response.isSuccessful) {
         final message = responseBody.trim().isEmpty
             ? '$failureMessage (${response.statusCode})'
             : '$failureMessage (${response.statusCode}) $responseBody';
         throw AuthException(message);
       }
       return responseBody;
-    } on SocketException {
+    } on ApiConnectionException {
       throw const AuthException('인증 서버에 연결할 수 없습니다.');
-    } on TimeoutException {
+    } on ApiTimeoutException {
       throw const AuthException('인증 서버 응답이 지연되고 있습니다.');
-    } finally {
-      client.close(force: true);
     }
-  }
-
-  Future<HttpClientRequest> _openJsonRequest(
-    HttpClient client,
-    String method,
-    String path,
-  ) {
-    final uri = Uri.parse('${_apiConfig.baseUrl}$path');
-    return switch (method) {
-      'GET' => client.getUrl(uri).timeout(_requestTimeout),
-      'POST' => client.postUrl(uri).timeout(_requestTimeout),
-      'PATCH' => client.patchUrl(uri).timeout(_requestTimeout),
-      'DELETE' => client.deleteUrl(uri).timeout(_requestTimeout),
-      _ => throw ArgumentError.value(method, 'method'),
-    };
   }
 
   UserProfile _userProfileFromJson(Map<String, Object?> json) {
