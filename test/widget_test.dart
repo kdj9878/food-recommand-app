@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/app/app_constants.dart';
@@ -30,209 +28,11 @@ import 'package:recommend_food_app/screens/sign_up_screen.dart';
 import 'package:recommend_food_app/widgets/auth_action_button.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
 
+import 'helpers/test_food_repository.dart';
+
 Finder findAppLogo() => find.image(const AssetImage(AppAssets.logo));
 
 void main() {
-  testWidgets('shows recommended food and opens detail tabs', (tester) async {
-    await tester.pumpWidget(const RecommendFoodApp());
-
-    expect(findAppLogo(), findsOneWidget);
-    expect(find.text('추천 음식'), findsNothing);
-    expect(find.text('메추리'), findsNothing);
-    expect(find.text('김치찌개'), findsOneWidget);
-
-    await tester.tap(find.byType(FoodHeroCard));
-    await tester.pumpAndSettle();
-
-    expect(find.text('설명'), findsOneWidget);
-    expect(find.text('먹방 영상'), findsOneWidget);
-    expect(find.text('사용자 레시피'), findsNothing);
-    expect(find.text('AI 간단 레시피'), findsOneWidget);
-
-    await tester.tap(find.text('AI 간단 레시피'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('김치찌개 AI 간단 레시피'), findsOneWidget);
-    expect(find.text('필요한 재료'), findsOneWidget);
-    expect(find.text('김치'), findsOneWidget);
-    expect(find.text('300g'), findsOneWidget);
-
-    await tester.drag(find.byType(ListView).last, const Offset(0, -360));
-    await tester.pumpAndSettle();
-
-    expect(find.text('간단한 레시피'), findsOneWidget);
-    expect(find.text('김치와 돼지고기를 먹기 좋은 크기로 자릅니다.'), findsOneWidget);
-  });
-
-  testWidgets('opens dedicated food search screen and selects result', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const RecommendFoodApp());
-
-    expect(findAppLogo(), findsOneWidget);
-    expect(find.text('추천 음식'), findsNothing);
-    expect(find.text('메추리'), findsNothing);
-    expect(find.byType(TextField), findsNothing);
-
-    await tester.tap(find.byTooltip('음식 검색'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('음식 이름을 입력하세요.'), findsOneWidget);
-    expect(find.text('최근 검색어'), findsNothing);
-    expect(find.text('인기 검색어'), findsNothing);
-    expect(find.text('요리 유형'), findsOneWidget);
-    expect(find.text('카테고리'), findsOneWidget);
-    expect(find.text('태그'), findsOneWidget);
-    expect(find.text('요리 유형 선택'), findsOneWidget);
-    expect(find.text('카테고리 선택'), findsOneWidget);
-    expect(find.text('태그 선택'), findsOneWidget);
-    expect(find.text('마라탕'), findsNothing);
-    expect(find.text('검색 결과가 없습니다.'), findsNothing);
-
-    await tester.enterText(find.byType(TextField), '마라');
-    await tester.pump(const Duration(milliseconds: 240));
-    await tester.pumpAndSettle();
-
-    expect(find.text('마라탕'), findsOneWidget);
-    expect(find.byKey(const ValueKey('foodSearchResult-마라탕')), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('foodSearchResult-마라탕')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('마라탕'), findsOneWidget);
-    expect(find.text('설명'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('뒤로가기'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byTooltip('뒤로가기'));
-    await tester.pumpAndSettle();
-
-    expect(findAppLogo(), findsOneWidget);
-    expect(find.text('추천 음식'), findsNothing);
-    expect(find.text('메추리'), findsNothing);
-    expect(find.byType(TextField), findsNothing);
-    expect(find.text('로그인'), findsOneWidget);
-  });
-
-  testWidgets('dedicated search uses whole food search results', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      RecommendFoodApp(foodRepository: _WholeFoodSearchRepository()),
-    );
-
-    expect(find.text('김치찌개'), findsOneWidget);
-    expect(find.text('마라탕'), findsNothing);
-
-    await tester.tap(find.byTooltip('음식 검색'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '마라');
-    await tester.pump(const Duration(milliseconds: 240));
-    await tester.pumpAndSettle();
-
-    expect(find.text('마라탕'), findsOneWidget);
-    expect(find.byKey(const ValueKey('foodSearchResult-마라탕')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('foodSearchResult-마라탕')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('마라탕'), findsOneWidget);
-    expect(find.text('설명'), findsOneWidget);
-  });
-
-  testWidgets('search filters show selections and close on outside tap', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const RecommendFoodApp());
-
-    await tester.tap(find.byTooltip('음식 검색'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('요리 유형 선택'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('한국'), findsOneWidget);
-    expect(find.text('중국'), findsOneWidget);
-
-    await tester.tap(find.byType(TextField));
-    await tester.pumpAndSettle();
-
-    expect(find.text('한국'), findsNothing);
-    expect(find.text('중국'), findsNothing);
-
-    await tester.tap(find.text('카테고리 선택'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('국물'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('국물'), findsWidgets);
-    expect(find.text('검색 결과가 없습니다.'), findsNothing);
-
-    await tester.tap(find.text('태그 선택'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('매운맛'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('매운맛'), findsWidgets);
-  });
-
-  testWidgets('search failure keeps filters visible', (tester) async {
-    await tester.pumpWidget(
-      RecommendFoodApp(foodRepository: _SearchFailureFoodRepository()),
-    );
-
-    await tester.tap(find.byTooltip('음식 검색'));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.byType(TextField), '마라');
-    await tester.pump(const Duration(milliseconds: 240));
-    await tester.pumpAndSettle();
-
-    expect(find.text('요리 유형'), findsOneWidget);
-    expect(find.text('카테고리'), findsOneWidget);
-    expect(find.text('태그'), findsOneWidget);
-    expect(find.text('검색 실패'), findsOneWidget);
-  });
-
-  testWidgets('stale search failure does not replace latest results', (
-    tester,
-  ) async {
-    final foodRepository = _DeferredSearchFoodRepository();
-    await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
-
-    await tester.tap(find.byTooltip('음식 검색'));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.byType(TextField), '이전 검색');
-    await tester.pump(const Duration(milliseconds: 240));
-    await tester.enterText(find.byType(TextField), '최신 검색');
-    await tester.pump(const Duration(milliseconds: 240));
-
-    foodRepository.completeSearch('최신 검색', [mockFoods.first]);
-    await tester.pump();
-    expect(find.text(mockFoods.first.name), findsOneWidget);
-
-    foodRepository.failSearch('이전 검색', '이전 검색 실패');
-    await tester.pump();
-    expect(find.text(mockFoods.first.name), findsOneWidget);
-    expect(find.text('이전 검색 실패'), findsNothing);
-  });
-
-  testWidgets('opens food detail by loading selected food detail', (
-    tester,
-  ) async {
-    final foodRepository = _CountingFoodRepository();
-
-    await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
-
-    await tester.tap(find.byType(FoodHeroCard));
-    await tester.pumpAndSettle();
-
-    expect(foodRepository.detailCallCount, 1);
-    expect(find.text('테스트 상세 설명 1'), findsOneWidget);
-  });
-
   testWidgets('keeps recommendation position after returning from detail', (
     tester,
   ) async {
@@ -262,20 +62,6 @@ void main() {
     expect(find.text('테스트 음식 2'), findsOneWidget);
   });
 
-  testWidgets('shows google login modal when guest taps food like button', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const RecommendFoodApp());
-
-    await tester.tap(find.byType(FoodHeroCard));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('음식 좋아요'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('로그인이 필요합니다'), findsOneWidget);
-    expect(find.text('Google로 로그인'), findsOneWidget);
-  });
-
   testWidgets('sign up from detail updates recommendation screen profile', (
     tester,
   ) async {
@@ -298,69 +84,6 @@ void main() {
     expect(find.text('로그인'), findsNothing);
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
     expect(find.text('프로필 아이콘을 눌러주세요'), findsOneWidget);
-  });
-
-  testWidgets('shows backend sort options on video tab', (tester) async {
-    await tester.pumpWidget(const RecommendFoodApp());
-
-    await tester.tap(find.byType(FoodHeroCard));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('먹방 영상'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('최신순'), findsOneWidget);
-    expect(find.text('추천순'), findsOneWidget);
-    expect(find.text('조회수순'), findsOneWidget);
-
-    await tester.tap(find.text('추천순'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('두부 한 모 김치찌개와 계란말이 먹방'), findsOneWidget);
-  });
-
-  testWidgets('stale video response does not replace latest sort results', (
-    tester,
-  ) async {
-    final foodRepository = _DeferredMukbangFoodRepository();
-    await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
-
-    await tester.tap(find.byType(FoodHeroCard));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('먹방 영상'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('추천순'));
-    await tester.pump();
-
-    foodRepository.complete(SortOption.likes, [_testMukbangVideo('최신 정렬 결과')]);
-    await tester.pump();
-    expect(find.text('최신 정렬 결과'), findsOneWidget);
-
-    foodRepository.complete(SortOption.latest, [_testMukbangVideo('이전 정렬 결과')]);
-    await tester.pump();
-    expect(find.text('최신 정렬 결과'), findsOneWidget);
-    expect(find.text('이전 정렬 결과'), findsNothing);
-  });
-
-  testWidgets('loads more mukbang videos when scrolled to the bottom', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const RecommendFoodApp());
-
-    await tester.tap(find.byType(FoodHeroCard));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('먹방 영상'));
-    await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(
-      find.text('두부 한 모 김치찌개와 계란말이 먹방'),
-      100,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pumpAndSettle();
-
-    expect(find.text('두부 한 모 김치찌개와 계란말이 먹방'), findsOneWidget);
   });
 
   testWidgets('shows login button when user is signed out', (tester) async {
@@ -887,7 +610,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: LikedFoodsScreen(
-            foodRepository: _WholeFoodSearchRepository(),
+            foodRepository: _EmptyLikedFoodsRepository(),
             authRepository: const MockAuthRepository(isRegistered: true),
             userProfile: const UserProfile.signedIn(name: '회원 이름'),
           ),
@@ -1219,136 +942,9 @@ class _RecommendationOptionsFoodRepository implements FoodRepository {
   }) => food.videos;
 }
 
-class _WholeFoodSearchRepository implements FoodRepository {
-  @override
-  List<FoodItem> getRecommendedFoods({
-    RecommendationFilter filter = const RecommendationFilter(),
-  }) {
-    return [mockFoods.first];
-  }
-
-  @override
-  FoodItem getFoodDetail(FoodItem food) {
-    return mockFoods.firstWhere(
-      (item) => item.id == food.id,
-      orElse: () => food,
-    );
-  }
-
-  @override
-  FutureOr<List<FoodItem>> searchFoods(FoodSearchFilter filter) {
-    final keyword = filter.query.trim().toLowerCase();
-    return mockFoods
-        .where(
-          (food) =>
-              keyword.isEmpty || food.name.toLowerCase().contains(keyword),
-        )
-        .map((food) => _withCategory(food, food.name == '마라탕' ? '국물' : ''))
-        .toList();
-  }
-
-  @override
-  FoodSearchOptions getFoodSearchOptions() {
-    return const FoodSearchOptions(
-      cuisineTypes: [
-        RecommendationOption(code: 'KR', name: '한국'),
-        RecommendationOption(code: 'CN', name: '중국'),
-      ],
-      categories: [RecommendationOption(code: 'SOUP', name: '국물')],
-      tags: [RecommendationOption(code: 'SPICY', name: '매운맛')],
-    );
-  }
-
-  FoodItem _withCategory(FoodItem food, String category) {
-    return FoodItem(
-      id: food.id,
-      name: food.name,
-      cuisineType: food.cuisineType,
-      category: category,
-      shortDescription: food.shortDescription,
-      description: food.description,
-      imageUrl: food.imageUrl,
-      tags: food.tags,
-      videos: food.videos,
-      aiRecipe: food.aiRecipe,
-    );
-  }
-
-  @override
-  RecommendationPreferences getRecommendationPreferences() {
-    return const RecommendationPreferences(cuisineTypes: [], categories: []);
-  }
-
+class _EmptyLikedFoodsRepository extends TestFoodRepository {
   @override
   List<FoodItem> getLikedFoods() => const [];
-
-  @override
-  void addLikedFood(FoodItem food) {}
-
-  @override
-  void removeLikedFood(FoodItem food) {}
-
-  @override
-  FutureOr<List<MukbangVideo>> getMukbangVideos(
-    FoodItem food, {
-    SortOption sortOption = SortOption.latest,
-    int page = 0,
-    int size = 10,
-  }) => food.videos;
-}
-
-class _SearchFailureFoodRepository extends _WholeFoodSearchRepository {
-  @override
-  List<FoodItem> searchFoods(FoodSearchFilter filter) {
-    throw const FoodApiException('검색 실패');
-  }
-}
-
-class _DeferredSearchFoodRepository extends _WholeFoodSearchRepository {
-  final Map<String, Completer<List<FoodItem>>> _searches = {};
-
-  @override
-  Future<List<FoodItem>> searchFoods(FoodSearchFilter filter) {
-    return (_searches[filter.query] ??= Completer<List<FoodItem>>()).future;
-  }
-
-  void completeSearch(String query, List<FoodItem> foods) {
-    _searches[query]!.complete(foods);
-  }
-
-  void failSearch(String query, String message) {
-    _searches[query]!.completeError(FoodApiException(message));
-  }
-}
-
-class _DeferredMukbangFoodRepository extends _WholeFoodSearchRepository {
-  final Map<SortOption, Completer<List<MukbangVideo>>> _requests = {};
-
-  @override
-  Future<List<MukbangVideo>> getMukbangVideos(
-    FoodItem food, {
-    SortOption sortOption = SortOption.latest,
-    int page = 0,
-    int size = 10,
-  }) {
-    return (_requests[sortOption] ??= Completer<List<MukbangVideo>>()).future;
-  }
-
-  void complete(SortOption sortOption, List<MukbangVideo> videos) {
-    _requests[sortOption]!.complete(videos);
-  }
-}
-
-MukbangVideo _testMukbangVideo(String title) {
-  return MukbangVideo(
-    title: title,
-    creator: '테스트 채널',
-    uploadedAgo: '방금 전',
-    likes: '1',
-    views: '1',
-    thumbnailUrl: 'https://example.com/video.jpg',
-    videoUrl: 'https://example.com/video',
-  );
 }
 
 class _CapturingAuthRepository implements AuthRepository {
