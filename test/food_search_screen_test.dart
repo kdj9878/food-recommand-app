@@ -41,6 +41,7 @@ void main() {
     await tester.pumpWidget(
       const RecommendFoodApp(foodRepository: TestFoodRepository()),
     );
+    await tester.pumpAndSettle();
 
     expect(find.text('김치찌개'), findsOneWidget);
     expect(find.text('마라탕'), findsNothing);
@@ -122,7 +123,7 @@ void main() {
 
 class _SearchFailureFoodRepository extends TestFoodRepository {
   @override
-  List<FoodItem> searchFoods(FoodSearchFilter filter) {
+  Future<List<FoodItem>> searchFoods(FoodSearchFilter filter) async {
     throw const FoodApiException('검색 실패');
   }
 }

@@ -64,6 +64,7 @@ void main() {
     await tester.pumpWidget(
       RecommendFoodApp(foodRepository: _RecommendationOptionsFoodRepository()),
     );
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
@@ -665,6 +666,7 @@ void main() {
 
   testWidgets('왼쪽 스와이프는 다음 음식, 오른쪽 스와이프는 이전 음식으로 이동', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
+    await tester.pumpAndSettle();
 
     await tester.fling(find.byType(FoodHeroCard), const Offset(-320, 0), 1200);
     await tester.pumpAndSettle();
@@ -681,6 +683,7 @@ void main() {
     final foodRepository = _CountingFoodRepository();
 
     await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
+    await tester.pumpAndSettle();
 
     expect(foodRepository.callCount, 1);
     expect(find.text('테스트 음식 1'), findsOneWidget);
@@ -741,9 +744,9 @@ class _CountingFoodRepository implements FoodRepository {
   RecommendationFilter? lastFilter;
 
   @override
-  List<FoodItem> getRecommendedFoods({
+  Future<List<FoodItem>> getRecommendedFoods({
     RecommendationFilter filter = const RecommendationFilter(),
-  }) {
+  }) async {
     callCount += 1;
     lastFilter = filter;
     return List.generate(12, (index) {
@@ -762,29 +765,32 @@ class _CountingFoodRepository implements FoodRepository {
   }
 
   @override
-  FoodItem getFoodDetail(FoodItem food) {
+  Future<FoodItem> getFoodDetail(FoodItem food) async {
     detailCallCount += 1;
-    return getRecommendedFoods().firstWhere((item) => item.id == food.id);
+    final foods = await getRecommendedFoods();
+    return foods.firstWhere((item) => item.id == food.id);
   }
 
   @override
-  List<FoodItem> searchFoods(FoodSearchFilter filter) {
+  Future<List<FoodItem>> searchFoods(FoodSearchFilter filter) async {
     final query = filter.query;
-    return getRecommendedFoods()
-        .where((food) => food.name.contains(query))
-        .toList();
+    final foods = await getRecommendedFoods();
+    return foods.where((food) => food.name.contains(query)).toList();
   }
 
   @override
-  FoodSearchOptions getFoodSearchOptions() {
+  Future<FoodSearchOptions> getFoodSearchOptions() async {
     return const FoodSearchOptions(cuisineTypes: [], categories: [], tags: []);
   }
 
   @override
-  List<FoodItem> getLikedFoods() => getRecommendedFoods().take(5).toList();
+  Future<List<FoodItem>> getLikedFoods() async {
+    final foods = await getRecommendedFoods();
+    return foods.take(5).toList();
+  }
 
   @override
-  RecommendationPreferences getRecommendationPreferences() {
+  Future<RecommendationPreferences> getRecommendationPreferences() async {
     return const RecommendationPreferences(
       cuisineTypes: [RecommendationOption(code: 'KR', name: '한식')],
       categories: [RecommendationOption(code: 'SOUP', name: '국물')],
@@ -792,30 +798,30 @@ class _CountingFoodRepository implements FoodRepository {
   }
 
   @override
-  void addLikedFood(FoodItem food) {}
+  Future<void> addLikedFood(FoodItem food) async {}
 
   @override
-  void removeLikedFood(FoodItem food) {}
+  Future<void> removeLikedFood(FoodItem food) async {}
 
   @override
-  List<MukbangVideo> getMukbangVideos(
+  Future<List<MukbangVideo>> getMukbangVideos(
     FoodItem food, {
     SortOption sortOption = SortOption.latest,
     int page = 0,
     int size = 10,
-  }) => food.videos;
+  }) async => food.videos;
 }
 
 class _RecommendationOptionsFoodRepository implements FoodRepository {
   @override
-  List<FoodItem> getRecommendedFoods({
+  Future<List<FoodItem>> getRecommendedFoods({
     RecommendationFilter filter = const RecommendationFilter(),
-  }) {
+  }) async {
     return mockFoods;
   }
 
   @override
-  FoodItem getFoodDetail(FoodItem food) {
+  Future<FoodItem> getFoodDetail(FoodItem food) async {
     return mockFoods.firstWhere(
       (item) => item.id == food.id,
       orElse: () => food,
@@ -823,7 +829,7 @@ class _RecommendationOptionsFoodRepository implements FoodRepository {
   }
 
   @override
-  List<FoodItem> searchFoods(FoodSearchFilter filter) {
+  Future<List<FoodItem>> searchFoods(FoodSearchFilter filter) async {
     final keyword = filter.query.trim().toLowerCase();
     return mockFoods
         .where(
@@ -835,7 +841,7 @@ class _RecommendationOptionsFoodRepository implements FoodRepository {
   }
 
   @override
-  FoodSearchOptions getFoodSearchOptions() {
+  Future<FoodSearchOptions> getFoodSearchOptions() async {
     return const FoodSearchOptions(
       cuisineTypes: [
         RecommendationOption(code: 'KR', name: '한국'),
@@ -862,7 +868,7 @@ class _RecommendationOptionsFoodRepository implements FoodRepository {
   }
 
   @override
-  RecommendationPreferences getRecommendationPreferences() {
+  Future<RecommendationPreferences> getRecommendationPreferences() async {
     return const RecommendationPreferences(
       cuisineTypes: [
         RecommendationOption(code: 'KR', name: '한식'),
@@ -884,26 +890,26 @@ class _RecommendationOptionsFoodRepository implements FoodRepository {
   }
 
   @override
-  List<FoodItem> getLikedFoods() => mockFoods.take(5).toList();
+  Future<List<FoodItem>> getLikedFoods() async => mockFoods.take(5).toList();
 
   @override
-  void addLikedFood(FoodItem food) {}
+  Future<void> addLikedFood(FoodItem food) async {}
 
   @override
-  void removeLikedFood(FoodItem food) {}
+  Future<void> removeLikedFood(FoodItem food) async {}
 
   @override
-  List<MukbangVideo> getMukbangVideos(
+  Future<List<MukbangVideo>> getMukbangVideos(
     FoodItem food, {
     SortOption sortOption = SortOption.latest,
     int page = 0,
     int size = 10,
-  }) => food.videos;
+  }) async => food.videos;
 }
 
 class _EmptyLikedFoodsRepository extends TestFoodRepository {
   @override
-  List<FoodItem> getLikedFoods() => const [];
+  Future<List<FoodItem>> getLikedFoods() async => const [];
 }
 
 class _CapturingAuthRepository implements AuthRepository {

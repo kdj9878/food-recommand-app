@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:recommend_food_app/models/food_item.dart';
 import 'package:recommend_food_app/models/food_search_filter.dart';
 import 'package:recommend_food_app/models/food_search_options.dart';
@@ -17,41 +15,38 @@ class TestFoodRepository implements FoodRepository {
   static const _delegate = MockFoodRepository();
 
   @override
-  FutureOr<List<FoodItem>> getRecommendedFoods({
+  Future<List<FoodItem>> getRecommendedFoods({
     RecommendationFilter filter = const RecommendationFilter(),
   }) => _delegate.getRecommendedFoods(filter: filter);
 
   @override
-  FutureOr<FoodItem> getFoodDetail(FoodItem food) =>
+  Future<FoodItem> getFoodDetail(FoodItem food) =>
       _delegate.getFoodDetail(food);
 
   @override
-  FutureOr<List<FoodItem>> searchFoods(FoodSearchFilter filter) =>
+  Future<List<FoodItem>> searchFoods(FoodSearchFilter filter) =>
       _delegate.searchFoods(filter);
 
   @override
-  FutureOr<FoodSearchOptions> getFoodSearchOptions() =>
+  Future<FoodSearchOptions> getFoodSearchOptions() =>
       _delegate.getFoodSearchOptions();
 
   @override
-  FutureOr<RecommendationPreferences> getRecommendationPreferences() =>
+  Future<RecommendationPreferences> getRecommendationPreferences() =>
       _delegate.getRecommendationPreferences();
 
   @override
-  FutureOr<List<FoodItem>> getLikedFoods() => _delegate.getLikedFoods();
+  Future<List<FoodItem>> getLikedFoods() => _delegate.getLikedFoods();
 
   @override
-  FutureOr<void> addLikedFood(FoodItem food) {
-    _delegate.addLikedFood(food);
-  }
+  Future<void> addLikedFood(FoodItem food) => _delegate.addLikedFood(food);
 
   @override
-  FutureOr<void> removeLikedFood(FoodItem food) {
-    _delegate.removeLikedFood(food);
-  }
+  Future<void> removeLikedFood(FoodItem food) =>
+      _delegate.removeLikedFood(food);
 
   @override
-  FutureOr<List<MukbangVideo>> getMukbangVideos(
+  Future<List<MukbangVideo>> getMukbangVideos(
     FoodItem food, {
     SortOption sortOption = SortOption.latest,
     int page = 0,

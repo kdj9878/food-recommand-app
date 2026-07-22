@@ -225,12 +225,13 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
       }
     });
 
-    final result = widget.foodRepository.removeLikedFood(food);
-    if (result is Future<void>) {
-      unawaited(
-        _applyRemoveLikedFood(result, food: food, removedIndex: removedIndex),
-      );
-    }
+    unawaited(
+      _applyRemoveLikedFood(
+        widget.foodRepository.removeLikedFood(food),
+        food: food,
+        removedIndex: removedIndex,
+      ),
+    );
   }
 
   Future<void> _applyRemoveLikedFood(
@@ -270,8 +271,7 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
     try {
       await Future.wait(
         previousFoods.map(
-          (food) =>
-              Future<void>.value(widget.foodRepository.removeLikedFood(food)),
+          (food) => widget.foodRepository.removeLikedFood(food),
         ),
       );
     } catch (error) {
@@ -319,17 +319,11 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
   }
 
   void _loadLikedFoods() {
-    final result = widget.foodRepository.getLikedFoods();
-    if (result is Future<List<FoodItem>>) {
-      setState(() {
-        _isLoading = true;
-        _loadError = null;
-      });
-      unawaited(_applyLikedFoods(result));
-      return;
-    }
-
-    _setLikedFoods(result);
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+    unawaited(_applyLikedFoods(widget.foodRepository.getLikedFoods()));
   }
 
   Future<void> _applyLikedFoods(Future<List<FoodItem>> foodsFuture) async {

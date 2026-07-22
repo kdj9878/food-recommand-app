@@ -79,9 +79,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     });
 
     try {
-      final options = await Future.value(
-        widget.foodRepository.getFoodSearchOptions(),
-      );
+      final options = await widget.foodRepository.getFoodSearchOptions();
       if (!mounted) {
         return;
       }
@@ -151,14 +149,12 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     });
 
     try {
-      final foods = await Future.value(
-        widget.foodRepository.searchFoods(
-          FoodSearchFilter(
-            query: _searchController.text,
-            cuisineTypeCodes: _selectedCuisineTypeCodes.toList(),
-            categoryCodes: _selectedCategoryCodes.toList(),
-            tagCodes: _selectedTagCodes.toList(),
-          ),
+      final foods = await widget.foodRepository.searchFoods(
+        FoodSearchFilter(
+          query: _searchController.text,
+          cuisineTypeCodes: _selectedCuisineTypeCodes.toList(),
+          categoryCodes: _selectedCategoryCodes.toList(),
+          tagCodes: _selectedTagCodes.toList(),
         ),
       );
       if (!mounted || requestId != _searchRequestId) {

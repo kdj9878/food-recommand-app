@@ -176,20 +176,13 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   /// 저장소에서 추천 음식 목록을 받아오며 화면에는 최대 10개까지만 사용합니다.
   void _loadRecommendedFoods() {
     if (!_userProfile.isLoggedIn) {
-      final result = widget.foodRepository.getRecommendedFoods();
-      if (result is Future<List<FoodItem>>) {
-        setState(() {
-          _isLoadingRecommendations = true;
-          _recommendationLoadError = null;
-        });
-        unawaited(_applyRecommendedFoods(result));
-        return;
-      }
-
       setState(() {
-        _setRecommendedFoods(result);
-        _isLoadingRecommendations = false;
+        _isLoadingRecommendations = true;
+        _recommendationLoadError = null;
       });
+      unawaited(
+        _applyRecommendedFoods(widget.foodRepository.getRecommendedFoods()),
+      );
       return;
     }
 
@@ -203,12 +196,10 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   Future<List<FoodItem>> _memberRecommendedFoods() async {
     final preferences = await widget.authRepository
         .getRecommendationPreferences();
-    return Future.value(
-      widget.foodRepository.getRecommendedFoods(
-        filter: RecommendationFilter(
-          cuisineTypes: preferences.cuisineTypeCodes,
-          categories: preferences.categoryCodes,
-        ),
+    return widget.foodRepository.getRecommendedFoods(
+      filter: RecommendationFilter(
+        cuisineTypes: preferences.cuisineTypeCodes,
+        categories: preferences.categoryCodes,
       ),
     );
   }

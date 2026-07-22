@@ -241,18 +241,12 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
       return;
     }
 
-    final result = widget.foodRepository.getFoodDetail(widget.food);
-    if (result is Future<FoodItem>) {
-      setState(() {
-        _isLoadingDetail = true;
-      });
-      unawaited(_applyFoodDetail(result));
-      return;
-    }
-
     setState(() {
-      _food = result;
+      _isLoadingDetail = true;
     });
+    unawaited(
+      _applyFoodDetail(widget.foodRepository.getFoodDetail(widget.food)),
+    );
   }
 
   Future<void> _applyFoodDetail(Future<FoodItem> foodFuture) async {
@@ -318,30 +312,22 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
       page: page,
       size: _mukbangVideoPageSize,
     );
-    if (result is Future<List<MukbangVideo>>) {
-      setState(() {
-        if (reset) {
-          _isLoadingMukbangVideos = true;
-        } else {
-          _isLoadingMoreMukbangVideos = true;
-        }
-        _mukbangVideosError = null;
-      });
-      unawaited(
-        _applyMukbangVideos(
-          result,
-          reset: reset,
-          page: page,
-          requestId: requestId,
-        ),
-      );
-      return;
-    }
-
-    if (requestId != _mukbangVideosRequestId) {
-      return;
-    }
-    _setMukbangVideos(result, reset: reset, page: page);
+    setState(() {
+      if (reset) {
+        _isLoadingMukbangVideos = true;
+      } else {
+        _isLoadingMoreMukbangVideos = true;
+      }
+      _mukbangVideosError = null;
+    });
+    unawaited(
+      _applyMukbangVideos(
+        result,
+        reset: reset,
+        page: page,
+        requestId: requestId,
+      ),
+    );
   }
 
   Future<void> _applyMukbangVideos(
@@ -436,14 +422,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
     final result = nextValue
         ? widget.foodRepository.addLikedFood(widget.food)
         : widget.foodRepository.removeLikedFood(widget.food);
-    if (result is Future<void>) {
-      unawaited(_applyLikeChange(result, rollbackValue: !nextValue));
-      return;
-    }
-
-    setState(() {
-      _isUpdatingLike = false;
-    });
+    unawaited(_applyLikeChange(result, rollbackValue: !nextValue));
   }
 
   void _completeLikeTutorial() {
@@ -487,16 +466,10 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
       return;
     }
 
-    final result = widget.foodRepository.getLikedFoods();
-    if (result is Future<List<FoodItem>>) {
-      setState(() {
-        _isLoadingLikeStatus = true;
-      });
-      unawaited(_applyLikeStatus(result));
-      return;
-    }
-
-    _setLikeStatus(result);
+    setState(() {
+      _isLoadingLikeStatus = true;
+    });
+    unawaited(_applyLikeStatus(widget.foodRepository.getLikedFoods()));
   }
 
   Future<void> _applyLikeStatus(Future<List<FoodItem>> likedFoodsFuture) async {

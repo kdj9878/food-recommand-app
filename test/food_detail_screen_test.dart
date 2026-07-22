@@ -12,6 +12,7 @@ import 'helpers/test_food_repository.dart';
 void main() {
   testWidgets('음식 상세 탭과 레시피를 표시', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
 
@@ -27,6 +28,7 @@ void main() {
 
   testWidgets('비회원이 좋아요 버튼을 누르면 Google 로그인 모달을 표시', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('음식 좋아요'));
@@ -39,6 +41,7 @@ void main() {
   testWidgets('선택한 음식의 상세 정보를 불러와 상세 화면을 표시', (tester) async {
     final foodRepository = _CountingDetailFoodRepository();
     await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
@@ -49,6 +52,7 @@ void main() {
 
   testWidgets('먹방 영상 탭에 백엔드 정렬 옵션을 표시', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
     await tester.tap(find.text('먹방 영상'));
@@ -66,6 +70,7 @@ void main() {
   testWidgets('이전 영상 응답이 최신 정렬 결과를 덮어쓰지 않음', (tester) async {
     final foodRepository = DeferredMukbangFoodRepository();
     await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
     await tester.tap(find.text('먹방 영상'));
@@ -90,6 +95,7 @@ void main() {
 
   testWidgets('목록 끝까지 스크롤하면 먹방 영상을 추가로 불러옴', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
     await tester.tap(find.text('먹방 영상'));
@@ -110,7 +116,7 @@ class _CountingDetailFoodRepository extends TestFoodRepository {
   int detailCallCount = 0;
 
   @override
-  FoodItem getFoodDetail(FoodItem food) {
+  Future<FoodItem> getFoodDetail(FoodItem food) async {
     detailCallCount += 1;
     return FoodItem(
       id: food.id,

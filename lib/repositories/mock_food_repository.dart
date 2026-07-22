@@ -15,12 +15,12 @@ class MockFoodRepository implements FoodRepository {
   const MockFoodRepository();
 
   @override
-  List<FoodItem> getRecommendedFoods({
+  Future<List<FoodItem>> getRecommendedFoods({
     RecommendationFilter filter = const RecommendationFilter(),
-  }) => mockFoods;
+  }) async => mockFoods;
 
   @override
-  FoodItem getFoodDetail(FoodItem food) {
+  Future<FoodItem> getFoodDetail(FoodItem food) async {
     return mockFoods.firstWhere(
       (item) => item.id == food.id,
       orElse: () => food,
@@ -28,7 +28,7 @@ class MockFoodRepository implements FoodRepository {
   }
 
   @override
-  List<FoodItem> searchFoods(FoodSearchFilter filter) {
+  Future<List<FoodItem>> searchFoods(FoodSearchFilter filter) async {
     final keyword = filter.query.trim().toLowerCase();
     return mockFoods
         .where(
@@ -65,7 +65,7 @@ class MockFoodRepository implements FoodRepository {
   }
 
   @override
-  FoodSearchOptions getFoodSearchOptions() {
+  Future<FoodSearchOptions> getFoodSearchOptions() async {
     return const FoodSearchOptions(
       cuisineTypes: [
         RecommendationOption(code: 'KR', name: '한국'),
@@ -92,26 +92,26 @@ class MockFoodRepository implements FoodRepository {
   }
 
   @override
-  RecommendationPreferences getRecommendationPreferences() {
+  Future<RecommendationPreferences> getRecommendationPreferences() async {
     throw const FoodApiException('추천 음식 설정 옵션은 API 연동에서만 제공됩니다.');
   }
 
   @override
-  List<FoodItem> getLikedFoods() => mockFoods.take(5).toList();
+  Future<List<FoodItem>> getLikedFoods() async => mockFoods.take(5).toList();
 
   @override
-  void addLikedFood(FoodItem food) {}
+  Future<void> addLikedFood(FoodItem food) async {}
 
   @override
-  void removeLikedFood(FoodItem food) {}
+  Future<void> removeLikedFood(FoodItem food) async {}
 
   @override
-  List<MukbangVideo> getMukbangVideos(
+  Future<List<MukbangVideo>> getMukbangVideos(
     FoodItem food, {
     SortOption sortOption = SortOption.latest,
     int page = 0,
     int size = 10,
-  }) {
+  }) async {
     final videos = food.videos.toList();
     switch (sortOption) {
       case SortOption.latest:
