@@ -12,6 +12,7 @@ import '../controllers/food_recommendation_controller.dart';
 import '../models/auth_provider.dart';
 import '../models/food_item.dart';
 import '../models/user_profile.dart';
+import '../navigation/settings_result.dart';
 import '../navigation/slide_page_route.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
@@ -422,8 +423,8 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   /// 프로필 메뉴를 닫고 설정 화면으로 이동합니다.
   Future<void> _openSettingsScreen() async {
     Navigator.of(context).pop();
-    final result = await Navigator.of(context).push<Object?>(
-      createSlidePageRoute<Object?>(
+    final result = await Navigator.of(context).push<SettingsResult>(
+      createSlidePageRoute<SettingsResult>(
         SettingsScreen(
           foodRepository: widget.foodRepository,
           authRepository: widget.authRepository,
@@ -436,21 +437,20 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     if (!mounted) {
       return;
     }
-    if (result == true) {
-      setState(() {
-        _userProfile = const UserProfile.guest();
-      });
-      return;
-    }
-    if (result is UserProfile) {
-      setState(() {
-        _userProfile = result;
-      });
-      _loadRecommendedFoods();
-      return;
-    }
-    if (_userProfile.isLoggedIn) {
-      _loadRecommendedFoods();
+    switch (result) {
+      case SettingsAccountDeleted():
+        setState(() {
+          _userProfile = const UserProfile.guest();
+        });
+      case SettingsProfileUpdated(:final profile):
+        setState(() {
+          _userProfile = profile;
+        });
+        _loadRecommendedFoods();
+      case null:
+        if (_userProfile.isLoggedIn) {
+          _loadRecommendedFoods();
+        }
     }
   }
 

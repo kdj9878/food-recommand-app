@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
 import '../models/user_profile.dart';
+import '../navigation/settings_result.dart';
 import '../navigation/slide_page_route.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
@@ -149,7 +150,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted || profile == null) {
       return;
     }
-    Navigator.of(context).pop<UserProfile>(profile);
+    Navigator.of(context).pop<SettingsResult>(SettingsProfileUpdated(profile));
   }
 
   Future<void> _openRecommendationListSettingsScreen() async {
@@ -238,7 +239,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) {
         return;
       }
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop<SettingsResult>(const SettingsAccountDeleted());
     } on AuthException catch (error) {
       if (!mounted) {
         return;
