@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/app/app_bootstrap.dart';
 
 void main() {
-  testWidgets('앱 구동 화면에 브랜드와 진행 상태를 표시한다', (tester) async {
+  testWidgets('앱 구동 화면에 브랜드와 진행 상태를 표시', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: AppLaunchScreen()));
 
     expect(find.text('메추리'), findsOneWidget);

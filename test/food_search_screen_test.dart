@@ -10,9 +10,7 @@ import 'helpers/deferred_food_repository.dart';
 import 'helpers/test_food_repository.dart';
 
 void main() {
-  testWidgets('opens dedicated food search screen and selects result', (
-    tester,
-  ) async {
+  testWidgets('음식 검색 화면을 열고 검색 결과를 선택', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
 
     expect(find.byType(TextField), findsNothing);
@@ -39,9 +37,7 @@ void main() {
     expect(find.text('설명'), findsOneWidget);
   });
 
-  testWidgets('dedicated search uses whole food search results', (
-    tester,
-  ) async {
+  testWidgets('음식 검색은 전체 음식 검색 결과를 사용', (tester) async {
     await tester.pumpWidget(
       const RecommendFoodApp(foodRepository: TestFoodRepository()),
     );
@@ -58,9 +54,7 @@ void main() {
     expect(find.byKey(const ValueKey('foodSearchResult-마라탕')), findsOneWidget);
   });
 
-  testWidgets('search filters show selections and close on outside tap', (
-    tester,
-  ) async {
+  testWidgets('검색 필터는 선택값을 표시하고 외부를 누르면 닫힘', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
     await tester.tap(find.byTooltip('음식 검색'));
     await tester.pumpAndSettle();
@@ -88,7 +82,7 @@ void main() {
     expect(find.text('매운맛'), findsWidgets);
   });
 
-  testWidgets('search failure keeps filters visible', (tester) async {
+  testWidgets('검색에 실패해도 필터를 계속 표시', (tester) async {
     await tester.pumpWidget(
       RecommendFoodApp(foodRepository: _SearchFailureFoodRepository()),
     );
@@ -104,9 +98,7 @@ void main() {
     expect(find.text('검색 실패'), findsOneWidget);
   });
 
-  testWidgets('stale search failure does not replace latest results', (
-    tester,
-  ) async {
+  testWidgets('이전 검색 실패가 최신 검색 결과를 덮어쓰지 않음', (tester) async {
     final foodRepository = DeferredSearchFoodRepository();
     await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
     await tester.tap(find.byTooltip('음식 검색'));

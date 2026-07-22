@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/screens/session_restore_failure_screen.dart';
 
 void main() {
-  testWidgets('복원 재시도는 완료되기 전까지 한 번만 실행한다', (tester) async {
+  testWidgets('복원 재시도는 완료되기 전까지 한 번만 실행', (tester) async {
     final retryCompleted = Completer<void>();
     var retryCount = 0;
     await tester.pumpWidget(

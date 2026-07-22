@@ -10,7 +10,7 @@ import 'helpers/test_food_factory.dart';
 import 'helpers/test_food_repository.dart';
 
 void main() {
-  testWidgets('shows food detail tabs and recipe', (tester) async {
+  testWidgets('음식 상세 탭과 레시피를 표시', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
@@ -25,9 +25,7 @@ void main() {
     expect(find.text('필요한 재료'), findsOneWidget);
   });
 
-  testWidgets('shows google login modal when guest taps food like button', (
-    tester,
-  ) async {
+  testWidgets('비회원이 좋아요 버튼을 누르면 Google 로그인 모달을 표시', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
@@ -38,9 +36,7 @@ void main() {
     expect(find.text('Google로 로그인'), findsOneWidget);
   });
 
-  testWidgets('opens food detail by loading selected food detail', (
-    tester,
-  ) async {
+  testWidgets('선택한 음식의 상세 정보를 불러와 상세 화면을 표시', (tester) async {
     final foodRepository = _CountingDetailFoodRepository();
     await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
 
@@ -51,7 +47,7 @@ void main() {
     expect(find.text('테스트 상세 설명'), findsOneWidget);
   });
 
-  testWidgets('shows backend sort options on video tab', (tester) async {
+  testWidgets('먹방 영상 탭에 백엔드 정렬 옵션을 표시', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
@@ -67,9 +63,7 @@ void main() {
     expect(find.text('두부 한 모 김치찌개와 계란말이 먹방'), findsOneWidget);
   });
 
-  testWidgets('stale video response does not replace latest sort results', (
-    tester,
-  ) async {
+  testWidgets('이전 영상 응답이 최신 정렬 결과를 덮어쓰지 않음', (tester) async {
     final foodRepository = DeferredMukbangFoodRepository();
     await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
     await tester.tap(find.byType(FoodHeroCard));
@@ -94,9 +88,7 @@ void main() {
     expect(find.text('이전 정렬 결과'), findsNothing);
   });
 
-  testWidgets('loads more mukbang videos when scrolled to the bottom', (
-    tester,
-  ) async {
+  testWidgets('목록 끝까지 스크롤하면 먹방 영상을 추가로 불러옴', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();

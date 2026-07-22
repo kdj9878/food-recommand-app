@@ -5,7 +5,7 @@ import 'package:recommend_food_app/screens/profile_menu_screen.dart';
 import 'package:recommend_food_app/widgets/feature_coach_overlay.dart';
 
 void main() {
-  testWidgets('blocks touches outside the spotlight', (tester) async {
+  testWidgets('스포트라이트 밖의 터치를 차단', (tester) async {
     var childTapCount = 0;
 
     await tester.pumpWidget(
@@ -41,9 +41,7 @@ void main() {
     expect(childTapCount, 1);
   });
 
-  testWidgets('passes touches through when the overlay is hidden', (
-    tester,
-  ) async {
+  testWidgets('오버레이가 숨겨지면 터치를 전달', (tester) async {
     var childTapCount = 0;
 
     await tester.pumpWidget(
@@ -73,7 +71,7 @@ void main() {
     expect(find.byKey(const ValueKey('featureCoachSpotlight')), findsNothing);
   });
 
-  testWidgets('profile tutorial only allows the settings menu', (tester) async {
+  testWidgets('프로필 튜토리얼에서는 설정 메뉴만 선택 가능', (tester) async {
     var likedFoodsTapCount = 0;
     var settingsTapCount = 0;
     var crashlyticsTapCount = 0;
@@ -108,9 +106,7 @@ void main() {
     expect(find.text('설정 버튼을 눌러주세요'), findsNothing);
   });
 
-  testWidgets('profile tutorial skip opens settings once and stays hidden', (
-    tester,
-  ) async {
+  testWidgets('프로필 튜토리얼을 건너뛰면 설정을 한 번 열고 다시 표시하지 않음', (tester) async {
     var settingsTapCount = 0;
 
     await tester.pumpWidget(

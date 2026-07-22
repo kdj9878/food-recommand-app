@@ -33,9 +33,7 @@ import 'helpers/test_food_repository.dart';
 Finder findAppLogo() => find.image(const AssetImage(AppAssets.logo));
 
 void main() {
-  testWidgets('keeps recommendation position after returning from detail', (
-    tester,
-  ) async {
+  testWidgets('상세 화면에서 돌아오면 기존 추천 위치를 유지', (tester) async {
     final foodRepository = _CountingFoodRepository();
 
     await tester.pumpWidget(
@@ -62,9 +60,7 @@ void main() {
     expect(find.text('테스트 음식 2'), findsOneWidget);
   });
 
-  testWidgets('sign up from detail updates recommendation screen profile', (
-    tester,
-  ) async {
+  testWidgets('상세 화면에서 가입하면 추천 화면의 프로필을 갱신', (tester) async {
     await tester.pumpWidget(
       RecommendFoodApp(foodRepository: _RecommendationOptionsFoodRepository()),
     );
@@ -86,16 +82,14 @@ void main() {
     expect(find.text('프로필 아이콘을 눌러주세요'), findsOneWidget);
   });
 
-  testWidgets('shows login button when user is signed out', (tester) async {
+  testWidgets('로그아웃 상태이면 로그인 버튼을 표시', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
 
     expect(find.text('로그인'), findsOneWidget);
     expect(find.byIcon(Icons.person_rounded), findsNothing);
   });
 
-  testWidgets('login button shows google login modal without signing in', (
-    tester,
-  ) async {
+  testWidgets('로그인 버튼을 누르면 즉시 로그인하지 않고 Google 로그인 모달을 표시', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
 
     await tester.tap(find.text('로그인'));
@@ -106,9 +100,7 @@ void main() {
     expect(find.byIcon(Icons.person_rounded), findsNothing);
   });
 
-  testWidgets('opens sign up screen when google account is not registered', (
-    tester,
-  ) async {
+  testWidgets('등록되지 않은 Google 계정이면 회원가입 화면을 표시', (tester) async {
     await tester.pumpWidget(
       RecommendFoodApp(foodRepository: _RecommendationOptionsFoodRepository()),
     );
@@ -184,9 +176,7 @@ void main() {
     expect(find.text('설정 버튼을 눌러주세요'), findsNothing);
   });
 
-  testWidgets('shows recommendation screen when google account is registered', (
-    tester,
-  ) async {
+  testWidgets('등록된 Google 계정이면 추천 화면을 표시', (tester) async {
     await tester.pumpWidget(
       const RecommendFoodApp(
         authRepository: MockAuthRepository(isRegistered: true),
@@ -204,9 +194,7 @@ void main() {
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
   });
 
-  testWidgets('completes recommendation settings tutorial when skipped', (
-    tester,
-  ) async {
+  testWidgets('추천 설정 튜토리얼을 건너뛰면 완료 처리', (tester) async {
     var tutorialCompleted = false;
     await tester.pumpWidget(
       MaterialApp(
@@ -229,9 +217,7 @@ void main() {
     expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsNothing);
   });
 
-  testWidgets('notifies settings tutorial completion once after saving', (
-    tester,
-  ) async {
+  testWidgets('추천 설정 저장 후 튜토리얼 완료를 한 번만 알림', (tester) async {
     var completionCount = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -261,9 +247,7 @@ void main() {
     expect(completionCount, 1);
   });
 
-  testWidgets('completes settings tutorial after selecting and going back', (
-    tester,
-  ) async {
+  testWidgets('추천 설정을 선택하고 돌아가면 튜토리얼을 완료', (tester) async {
     var completionCount = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -294,9 +278,7 @@ void main() {
     expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsNothing);
   });
 
-  testWidgets('keeps settings tutorial when going back without selecting', (
-    tester,
-  ) async {
+  testWidgets('추천 설정을 선택하지 않고 돌아가면 튜토리얼을 유지', (tester) async {
     var completionCount = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -322,9 +304,7 @@ void main() {
     expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsOneWidget);
   });
 
-  testWidgets('sign up sends gender code and limits name to 10 characters', (
-    tester,
-  ) async {
+  testWidgets('회원가입 시 성별 코드를 전송하고 이름을 10자로 제한', (tester) async {
     final authRepository = _CapturingAuthRepository();
 
     await tester.pumpWidget(
@@ -350,7 +330,7 @@ void main() {
     expect(authRepository.lastProfile?.gender, 'F');
   });
 
-  testWidgets('shows default profile icon when signed in', (tester) async {
+  testWidgets('로그인 상태이면 기본 프로필 아이콘을 표시', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -367,7 +347,7 @@ void main() {
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
   });
 
-  testWidgets('shows profile menu when profile icon is tapped', (tester) async {
+  testWidgets('프로필 아이콘을 누르면 프로필 메뉴를 표시', (tester) async {
     await tester.pumpWidget(
       const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
     );
@@ -382,9 +362,7 @@ void main() {
     expect(find.text('로그아웃'), findsOneWidget);
   });
 
-  testWidgets('shows a confirmation before the Crashlytics test crash', (
-    tester,
-  ) async {
+  testWidgets('Crashlytics 테스트 충돌 전에 확인 창을 표시', (tester) async {
     await tester.pumpWidget(
       const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
     );
@@ -402,7 +380,7 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
   });
 
-  testWidgets('opens settings screen from profile menu', (tester) async {
+  testWidgets('프로필 메뉴에서 설정 화면을 표시', (tester) async {
     await tester.pumpWidget(
       RecommendFoodApp(
         foodRepository: _RecommendationOptionsFoodRepository(),
@@ -438,9 +416,7 @@ void main() {
     expect(find.text('추천받을 음식의 요리 유형'), findsNothing);
   });
 
-  testWidgets('deletes account from settings and returns to signed out state', (
-    tester,
-  ) async {
+  testWidgets('설정에서 계정을 삭제하면 로그아웃 상태로 전환', (tester) async {
     await tester.pumpWidget(
       const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
     );
@@ -463,9 +439,7 @@ void main() {
     expect(find.byIcon(Icons.person_rounded), findsNothing);
   });
 
-  testWidgets('opens liked foods screen and removes liked foods', (
-    tester,
-  ) async {
+  testWidgets('좋아요 음식 화면을 열고 좋아요 음식을 삭제', (tester) async {
     await tester.pumpWidget(
       const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
     );
@@ -520,9 +494,7 @@ void main() {
     expect(find.text('좋아요 한 음식이 없습니다.'), findsOneWidget);
   });
 
-  testWidgets('opens roulette screen when at least two liked foods exist', (
-    tester,
-  ) async {
+  testWidgets('좋아요 음식이 두 개 이상이면 룰렛 화면을 표시', (tester) async {
     await tester.pumpWidget(
       const RecommendFoodApp(
         userProfile: UserProfile.signedIn(name: '회원 이름'),
@@ -604,31 +576,28 @@ void main() {
     expect(find.byKey(const ValueKey('featureCoachSpotlight')), findsNothing);
   });
 
-  testWidgets(
-    'shows like guide when roulette is selected without liked foods',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: LikedFoodsScreen(
-            foodRepository: _EmptyLikedFoodsRepository(),
-            authRepository: const MockAuthRepository(isRegistered: true),
-            userProfile: const UserProfile.signedIn(name: '회원 이름'),
-          ),
+  testWidgets('좋아요 음식 없이 룰렛을 선택하면 좋아요 안내를 표시', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LikedFoodsScreen(
+          foodRepository: _EmptyLikedFoodsRepository(),
+          authRepository: const MockAuthRepository(isRegistered: true),
+          userProfile: const UserProfile.signedIn(name: '회원 이름'),
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('좋아요 한 음식이 2개 이상 필요해요'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('likedFoodsRouletteButton')));
-      await tester.pumpAndSettle();
+    expect(find.text('좋아요 한 음식이 2개 이상 필요해요'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('likedFoodsRouletteButton')));
+    await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.text('좋아요 한 음식을 추가해 주세요'), findsOneWidget);
-      expect(find.text('룰렛을 돌리려면 음식 상세 화면에서 좋아요를 먼저 추가해 주세요.'), findsOneWidget);
-    },
-  );
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('좋아요 한 음식을 추가해 주세요'), findsOneWidget);
+    expect(find.text('룰렛을 돌리려면 음식 상세 화면에서 좋아요를 먼저 추가해 주세요.'), findsOneWidget);
+  });
 
-  testWidgets('opens profile edit screen from settings', (tester) async {
+  testWidgets('설정에서 프로필 수정 화면을 표시', (tester) async {
     await tester.pumpWidget(
       const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '테스트회원')),
     );
@@ -652,9 +621,7 @@ void main() {
     expect(find.text('선택 입력'), findsNWidgets(2));
   });
 
-  testWidgets('saves profile changes and refreshes signed in user name', (
-    tester,
-  ) async {
+  testWidgets('프로필 변경을 저장하고 로그인 사용자 이름을 갱신', (tester) async {
     await tester.pumpWidget(
       const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
     );
@@ -678,9 +645,7 @@ void main() {
     expect(find.text('회원 이름'), findsNothing);
   });
 
-  testWidgets('shows birth year options directly under the profile field', (
-    tester,
-  ) async {
+  testWidgets('프로필 입력란 바로 아래에 출생 연도 선택지를 표시', (tester) async {
     await tester.pumpWidget(
       const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
     );
@@ -698,9 +663,7 @@ void main() {
     expect(find.text('${DateTime.now().year}년'), findsOneWidget);
   });
 
-  testWidgets('left swipe moves next and right swipe moves previous', (
-    tester,
-  ) async {
+  testWidgets('왼쪽 스와이프는 다음 음식, 오른쪽 스와이프는 이전 음식으로 이동', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
 
     await tester.fling(find.byType(FoodHeroCard), const Offset(-320, 0), 1200);
@@ -714,9 +677,7 @@ void main() {
     expect(find.text('김치찌개'), findsOneWidget);
   });
 
-  testWidgets('recommendations are limited to 10 and reset at both edges', (
-    tester,
-  ) async {
+  testWidgets('추천 음식은 10개로 제한하고 양쪽 끝에서 목록을 초기화', (tester) async {
     final foodRepository = _CountingFoodRepository();
 
     await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
@@ -757,9 +718,7 @@ void main() {
     expect(find.text('테스트 음식 1'), findsOneWidget);
   });
 
-  testWidgets('signed in recommendations use member recommendation settings', (
-    tester,
-  ) async {
+  testWidgets('로그인 사용자의 추천에는 회원 추천 설정을 사용', (tester) async {
     final foodRepository = _CountingFoodRepository();
 
     await tester.pumpWidget(

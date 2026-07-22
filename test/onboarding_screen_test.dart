@@ -5,7 +5,7 @@ import 'package:recommend_food_app/services/onboarding_progress_store.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
 
 void main() {
-  testWidgets('실제 추천 화면에서 핵심 사용법을 순서대로 안내한다', (tester) async {
+  testWidgets('실제 추천 화면에서 핵심 사용법을 순서대로 안내', (tester) async {
     final progressStore = _FakeOnboardingProgressStore();
     await tester.pumpWidget(
       RecommendFoodApp(
@@ -79,7 +79,7 @@ void main() {
     expect(progressStore.onboardingCompleted, isTrue);
   });
 
-  testWidgets('건너뛰기를 누르면 각 튜토리얼의 다음 단계로 이동한다', (tester) async {
+  testWidgets('건너뛰기를 누르면 각 튜토리얼의 다음 단계로 이동', (tester) async {
     final progressStore = _FakeOnboardingProgressStore();
     await tester.pumpWidget(
       RecommendFoodApp(
