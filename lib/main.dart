@@ -1,9 +1,41 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import 'app/app_bootstrap.dart';
+import 'app/app_constants.dart';
 
 /// 음식 추천 Flutter 앱을 시작합니다.
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const AppBootstrap());
+Future<void> main() async {
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  binding.deferFirstFrame();
+
+  try {
+    await _cacheLaunchImage();
+  } finally {
+    runApp(const AppBootstrap());
+    binding.allowFirstFrame();
+  }
+}
+
+/// 네이티브 구동 화면을 제거하기 전에 Flutter 구동 이미지를 디코딩합니다.
+Future<void> _cacheLaunchImage() async {
+  const provider = AssetImage(AppAssets.launchLogo);
+  final stream = provider.resolve(ImageConfiguration.empty);
+  final completer = Completer<void>();
+  late final ImageStreamListener listener;
+
+  listener = ImageStreamListener(
+    (_, _) => completer.complete(),
+    onError: (_, _) => completer.complete(),
+  );
+  stream.addListener(listener);
+
+  try {
+    await completer.future.timeout(const Duration(seconds: 3));
+  } on TimeoutException {
+    // 이미지 문제로 앱 시작 자체가 멈추지 않도록 제한 시간 후 진행합니다.
+  } finally {
+    stream.removeListener(listener);
+  }
 }

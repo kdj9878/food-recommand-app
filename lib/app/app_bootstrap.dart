@@ -33,7 +33,7 @@ class AppBootstrap extends StatefulWidget {
 }
 
 class _AppBootstrapState extends State<AppBootstrap> {
-  static const _minimumLaunchDuration = Duration(seconds: 1);
+  static const _minimumLaunchDuration = Duration(milliseconds: 300);
 
   Widget _root = const _LaunchMaterialApp();
   bool _isStarting = false;
@@ -262,59 +262,14 @@ class AppLaunchScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _LaunchMark(),
-              SizedBox(height: 24),
-              Text(
-                AppStrings.title,
-                style: TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1,
-                ),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Menu Recommendation List',
-                style: TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              SizedBox(height: 32),
-              SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  color: AppColors.accentDark,
-                  strokeWidth: 2.5,
-                  semanticsLabel: '앱을 준비하는 중',
-                ),
-              ),
-            ],
-          ),
+      body: Center(
+        child: Image(
+          image: AssetImage(AppAssets.launchLogo),
+          width: 300,
+          fit: BoxFit.contain,
+          semanticLabel: '메추리, Menu Recommendation List',
         ),
       ),
-    );
-  }
-}
-
-class _LaunchMark extends StatelessWidget {
-  const _LaunchMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return Image(
-      image: AssetImage(AppAssets.launchLogo),
-      width: 156,
-      fit: BoxFit.contain,
-      semanticLabel: '메추리 로고',
     );
   }
 }
