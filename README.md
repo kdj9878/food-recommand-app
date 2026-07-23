@@ -8,7 +8,9 @@
 | --- | --- |
 | `lib/` | Flutter 앱 소스 |
 | `assets/images/logo/` | 앱 로고 이미지 |
-| `.env` | 앱 실행 설정. Flutter asset으로 포함됨 |
+| `assets/images/foods/` | 백엔드가 제공하는 음식 이미지 |
+| `.env.example` | 앱 환경 설정 예시 |
+| `.env` | 로컬 앱 환경 설정. Flutter asset으로 포함되며 Git 추적에서 제외됨 |
 | `backend/` | 음식 추천 API 서버 |
 | `batch/` | YouTube 먹방 영상 수집/정리 배치 |
 | `common-module/` | 백엔드와 배치가 공유하는 JPA 엔티티 |
@@ -21,8 +23,10 @@
 - 음식 이름, 요리 유형, 카테고리, 태그 기반 검색
 - 음식 상세, AI 레시피, 먹방 영상 조회
 - Google SSO 로그인/회원가입
-- 음식 좋아요
-- 회원 추천 조건 설정
+- 음식 좋아요와 좋아요 음식 룰렛
+- 회원 프로필과 추천 조건 변경, 회원 탈퇴
+- 최초 진입과 주요 기능별 온보딩
+- 음식 상세 배너와 추천 목록 초기화 전면 광고
 
 ## 사전 준비
 
@@ -42,13 +46,23 @@ CREATE DATABASE `food-recommend-service`
 
 ## 앱 환경변수
 
-루트 `.env` 파일을 사용합니다. 이 파일은 Flutter asset으로 등록되어 앱에서 읽습니다.
+예시 파일을 복사해 루트 `.env`를 준비합니다. `.env`는 Flutter asset으로
+등록되어 앱 시작 시 읽습니다.
+
+```bash
+cp .env.example .env
+```
 
 ```properties
 GOOGLE_CLIENT_ID=...
 GOOGLE_SERVER_CLIENT_ID=...
 API_BASE_URL=http://localhost:8080
 ```
+
+`API_BASE_URL`은 `.env`, `--dart-define`, 플랫폼별 개발 기본값 순서로
+결정됩니다. `.env`에 값이 있으면 `--dart-define=API_BASE_URL=...`보다
+우선하므로 VS Code 실행 구성의 주소를 사용하려면 `.env`에서
+`API_BASE_URL`을 비워 둡니다.
 
 실행 환경별 `API_BASE_URL` 예시:
 
@@ -62,6 +76,9 @@ API_BASE_URL=http://10.0.2.2:8080
 # 실기기
 API_BASE_URL=http://<Mac-IP>:8080
 ```
+
+Debug/Profile 빌드는 로컬 HTTP 주소를 사용할 수 있습니다. Release 빌드는
+유효한 HTTPS 주소만 허용하며 HTTP 주소로 시작하면 설정 오류 화면을 표시합니다.
 
 ## 실행
 
@@ -87,11 +104,34 @@ flutter run
 
 VS Code를 사용하는 경우 `.vscode/launch.json`의 실행 구성을 사용할 수 있습니다.
 
+- `Flutter Release - Device`
 - `Flutter Debug - Device`
-- `Flutter Debug - Android Emulator`
 - `Flutter Debug - iOS Simulator`
+- `Flutter Crashlytics Test - Device`
+
+Device 실행 구성은 입력한 Mac의 로컬 IP를 `--dart-define`으로 전달합니다.
+앞서 설명한 대로 `.env`의 `API_BASE_URL`이 비어 있어야 이 값이 적용됩니다.
+Release 구성에는 HTTPS 백엔드 주소가 필요합니다.
 
 앱은 세로 모드 사용을 기준으로 작성되어 있습니다.
+
+## iOS Firebase와 Crashlytics
+
+iOS는 빌드 모드에 따라 Firebase 프로젝트를 구분합니다.
+
+| 빌드 | Firebase 환경 |
+| --- | --- |
+| Debug | 개발 |
+| Profile / Release | 운영 |
+| `crashlyticsTest` flavor | 개발 |
+
+`Flutter Crashlytics Test - Device`는 개발 Firebase 프로젝트에서 강제 충돌
+수집을 확인하기 위한 Profile 구성입니다. 일반 앱 기능 확인에는 Debug 구성을
+사용합니다. Android에서는 현재 Crashlytics를 초기화하지 않습니다.
+
+광고는 Debug/Profile에서 Google 테스트 광고 단위를 사용합니다. iOS Release는
+운영 광고 단위를 사용하고 Android는 현재 Release에서도 테스트 광고 단위를
+사용합니다.
 
 ## 테스트
 
@@ -159,5 +199,7 @@ API access log는 요청 시작과 완료 시점에 각각 출력됩니다. 완�
 ## 개발 메모
 
 - API 응답의 음식 분류 필드는 `cuisineType`을 사용합니다.
+- API 응답에는 음식 영문명 `englishName`을 노출하지 않습니다.
 - 음식 이미지 URL은 백엔드가 제공하는 `/assets/images/foods/` 경로를 사용합니다.
+- Access Token은 메모리, Refresh Token과 인증 기기 ID는 OS 보안 저장소에 보관합니다.
 - `.env`, 로그, 빌드 산출물, 로컬 에이전트 메모는 Git에 포함하지 않습니다.
