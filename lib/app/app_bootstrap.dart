@@ -143,6 +143,8 @@ class _AppBootstrapState extends State<AppBootstrap> {
 
     final restoredProfile = await authRepository.restoreSession();
     final onboardingProgressStore = SharedPreferencesOnboardingProgressStore();
+    // 독립적인 로컬 저장소 조회를 병렬 실행해 시작 화면 체류 시간 단축
+    // 결과 순서는 아래 RecommendFoodApp 생성자의 튜토리얼 플래그 순서와 동일
     final onboardingResults = await Future.wait<bool>([
       onboardingProgressStore.shouldShowOnboarding(),
       onboardingProgressStore.shouldShowGestureHint(),

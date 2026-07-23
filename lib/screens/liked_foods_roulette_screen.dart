@@ -330,7 +330,10 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
     final selectedIndex = _random.nextInt(widget.likedFoods.length);
     final segmentAngle = 2 * math.pi / widget.likedFoods.length;
     final currentRotation = _targetRotation;
+    // 0번 조각의 중심이 상단 포인터를 향하는 각도를 기준으로
+    // 선택한 조각이 같은 위치에 멈출 음의 방향 회전량 계산
     final desiredRotation = -selectedIndex * segmentAngle;
+    // 각도 차이를 한 바퀴 안으로 정규화하고 최소 회전 수를 더해 정방향 회전 유지
     final normalizedDelta = (desiredRotation - currentRotation) % (2 * math.pi);
 
     setState(() {
@@ -359,6 +362,7 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
 
     final segmentAngle = 2 * math.pi / widget.likedFoods.length;
     final normalizedRotation = _targetRotation % (2 * math.pi);
+    // 회전에 사용한 각도 공식을 역산해 포인터가 가리키는 조각 확정
     final selectedIndex =
         ((-normalizedRotation / segmentAngle).round() %
         widget.likedFoods.length);

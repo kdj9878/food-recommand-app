@@ -117,6 +117,7 @@ class FoodDetailController extends ChangeNotifier {
 
   void changeMukbangVideoSortOption(SortOption sortOption) {
     if (_mukbangVideoSortOption == sortOption) return;
+    // 진행 중인 이전 정렬 요청을 무효화해 새 목록 덮어쓰기 방지
     _mukbangVideosRequestId += 1;
     _mukbangVideoSortOption = sortOption;
     _mukbangVideos = const [];
@@ -161,6 +162,7 @@ class FoodDetailController extends ChangeNotifier {
   }) async {
     try {
       final videos = await videosFuture;
+      // 정렬 변경이나 재요청 뒤 늦게 도착한 응답 무시
       if (requestId != _mukbangVideosRequestId) return;
       _mukbangVideos = reset ? videos : [..._mukbangVideos, ...videos];
       _mukbangVideoPage = page + 1;
@@ -171,6 +173,7 @@ class FoodDetailController extends ChangeNotifier {
       if (requestId != _mukbangVideosRequestId) return;
       _mukbangVideosError = error.toString();
     } finally {
+      // 오래된 요청이 최신 요청의 로딩 표시를 종료하지 않도록 차단
       if (requestId == _mukbangVideosRequestId) {
         _isLoadingMukbangVideos = false;
         _isLoadingMoreMukbangVideos = false;

@@ -39,6 +39,7 @@ class AuthenticatedRequestExecutor {
     try {
       return await request(attemptedToken);
     } on UnauthorizedRequestException {
+      // 다른 요청이 이미 토큰을 갱신했다면 중복 Refresh 없이 새 토큰으로 재시도
       final tokenWasAlreadyRefreshed =
           _sessionStore.accessToken != attemptedToken;
       if (!tokenWasAlreadyRefreshed && !await _tokenRefresher.refresh()) {
@@ -47,6 +48,8 @@ class AuthenticatedRequestExecutor {
     }
 
     try {
+      // 인증 요청은 한 번만 재시도
+      // 새 토큰도 거부되면 세션 전체를 무효화하고 로컬 인증 정보 정리
       return await request(_accessToken());
     } on UnauthorizedRequestException {
       await _sessionStore.clearSession();

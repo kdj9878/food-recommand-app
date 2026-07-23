@@ -102,6 +102,8 @@ class SecureAuthSessionStore extends MemoryAuthSessionStore {
   @override
   Future<String?> readRefreshToken() async {
     try {
+      // 이전 세션 삭제가 일부만 성공했더라도 tombstone이 있으면
+      // 남아 있는 Refresh Token을 복원에 사용하지 않음
       final invalidated = await _storage.read(key: _sessionInvalidatedKey);
       if (invalidated == 'true') return null;
       return await _storage.read(key: _refreshTokenKey);
@@ -161,6 +163,8 @@ class SecureAuthSessionStore extends MemoryAuthSessionStore {
   Future<void> clearSession() async {
     clearAccessToken();
 
+    // 토큰보다 tombstone을 먼저 기록해 삭제 도중 앱이 종료되어도
+    // 다음 실행에서 폐기된 세션의 자동 복원 차단
     SessionStorageException? failure;
     try {
       await _storage.write(key: _sessionInvalidatedKey, value: 'true');
@@ -182,6 +186,7 @@ class SecureAuthSessionStore extends MemoryAuthSessionStore {
       throw failure;
     }
 
+    // Refresh Token 삭제까지 완료된 경우에만 tombstone 제거
     await _deleteInvalidatedMarker();
   }
 
