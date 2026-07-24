@@ -297,7 +297,7 @@ food-search:dedupe:{memberId}:{conditionFingerprint}
 SEARCH_CONFIRMED < RESULT_CLICK < DETAIL_VIEW < MUKBANG_VIEW < LIKE
 ```
 
-정확한 가중치는 이 문서가 아니라 별도의 추천 점수 정책에서 관리한다.
+정확한 가중치는 [음식 검색 이력 기반 추천 점수 정책](recommendation-scoring-policy.md)에서 관리한다.
 
 ## 14. 접근 제어
 
