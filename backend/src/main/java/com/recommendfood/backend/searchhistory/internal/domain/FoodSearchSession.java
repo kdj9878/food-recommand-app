@@ -5,50 +5,48 @@ import java.util.Collection;
 import java.util.Objects;
 import java.util.UUID;
 
-import org.hibernate.annotations.UuidGenerator;
+import org.springframework.data.domain.Persistable;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
-import lombok.AccessLevel;
+import jakarta.persistence.Transient;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 
 /**
  * 회원이 확정한 한 번의 음식 검색과 당시 검색 결과를 보존한다.
  *
  * <p>자동완성이나 필터 미리보기 요청은 이 엔티티의 대상이 아니다. 검색 조건은
- * {@link FoodSearchCondition}을 통해 정규화하며, 생성된 조건 지문은 동일 회원의 최근
- * 중복 검색을 조회하는 데 사용한다.</p>
+ * {@link FoodSearchCondition}을 통해 정규화하며, 생성된 조건 지문은 Redis 중복 키를
+ * 구성하는 데 사용한다.</p>
  */
 @Entity
 @Table(
         name = "food_search_sessions",
-        indexes = {
-                @Index(
-                        name = "idx_food_search_session_duplicate",
-                        columnList = "member_id, condition_fingerprint, searched_at"
-                ),
-                @Index(
+        indexes = @Index(
                         name = "idx_food_search_session_retention",
                         columnList = "searched_at, id"
                 )
-        }
 )
 @Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class FoodSearchSession {
+public class FoodSearchSession implements Persistable<UUID> {
 
     /**
      * 검색 세션 식별자.
      */
     @Id
-    @GeneratedValue
-    @UuidGenerator
     private UUID id;
+
+    /**
+     * 애플리케이션 할당 ID를 가진 신규 엔티티가 JPA {@code merge}가 아닌 {@code persist}를
+     * 사용하도록 하는 상태값이다.
+     */
+    @Transient
+    private boolean newEntity = true;
 
     /**
      * 검색을 확정한 회원 식별자.
@@ -105,10 +103,16 @@ public class FoodSearchSession {
     private Instant searchedAt;
 
     /**
+     * JPA에서 사용할 기본 생성자이다.
+     */
+    protected FoodSearchSession() {
+    }
+
+    /**
      * 회원이 확정한 음식 검색 세션을 생성한다.
      *
      * <p>검색어와 필터는 {@link FoodSearchCondition#create(String, Collection, Collection, Collection)}
-     * 규칙으로 정규화된다. 세션 ID는 엔티티를 저장할 때 생성한다.</p>
+     * 규칙으로 정규화된다. 세션 ID는 생성 시 애플리케이션에서 할당한다.</p>
      *
      * @param memberId 검색을 확정한 회원 식별자
      * @param query 사용자가 입력한 검색어
@@ -130,6 +134,43 @@ public class FoodSearchSession {
             int resultCount,
             Instant searchedAt
     ) {
+        return create(
+                UUID.randomUUID(),
+                memberId,
+                query,
+                cuisineTypeCodes,
+                categoryCodes,
+                tagCodes,
+                resultCount,
+                searchedAt
+        );
+    }
+
+    /**
+     * 미리 생성한 세션 ID로 회원의 확정 검색 세션을 생성한다.
+     *
+     * @param id 검색 세션 식별자
+     * @param memberId 검색을 확정한 회원 식별자
+     * @param query 사용자가 입력한 검색어
+     * @param cuisineTypeCodes 선택한 요리 유형 코드
+     * @param categoryCodes 선택한 카테고리 코드
+     * @param tagCodes 선택한 태그 코드
+     * @param resultCount 확정 검색의 결과 개수
+     * @param searchedAt 서버가 기록한 검색 시각
+     * @return 저장 가능한 음식 검색 세션
+     * @throws NullPointerException 검색 세션 ID, 회원 ID 또는 검색 시각이 없는 경우
+     * @throws IllegalArgumentException 결과 개수가 음수이거나 검색 조건이 유효하지 않은 경우
+     */
+    public static FoodSearchSession create(
+            UUID id,
+            UUID memberId,
+            String query,
+            Collection<String> cuisineTypeCodes,
+            Collection<String> categoryCodes,
+            Collection<String> tagCodes,
+            int resultCount,
+            Instant searchedAt
+    ) {
         if (resultCount < 0) {
             throw new IllegalArgumentException("검색 결과 개수는 0 이상이어야 합니다.");
         }
@@ -141,6 +182,7 @@ public class FoodSearchSession {
                 tagCodes
         );
         FoodSearchSession session = new FoodSearchSession();
+        session.id = Objects.requireNonNull(id, "검색 세션 ID가 필요합니다.");
         session.memberId = Objects.requireNonNull(memberId, "회원 ID가 필요합니다.");
         session.query = condition.query();
         session.normalizedQuery = condition.normalizedQuery();
@@ -151,5 +193,24 @@ public class FoodSearchSession {
         session.resultCount = resultCount;
         session.searchedAt = Objects.requireNonNull(searchedAt, "검색 시각이 필요합니다.");
         return session;
+    }
+
+    /**
+     * Spring Data JPA에 현재 엔티티가 신규 저장 대상임을 알린다.
+     *
+     * @return 아직 영속화되지 않은 엔티티이면 {@code true}
+     */
+    @Override
+    public boolean isNew() {
+        return newEntity;
+    }
+
+    /**
+     * 조회 또는 최초 저장이 완료된 엔티티를 기존 엔티티 상태로 변경한다.
+     */
+    @PostLoad
+    @PostPersist
+    private void markNotNew() {
+        newEntity = false;
     }
 }

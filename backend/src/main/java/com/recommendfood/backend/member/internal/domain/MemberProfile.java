@@ -28,7 +28,7 @@ import lombok.NoArgsConstructor;
  * 회원 엔티티
  * 
  * @author dongjun Kang
- * @since: 2026-06-26
+ * @since 2026-06-26
  */
 @Entity
 @Table(

@@ -10,7 +10,7 @@
 | `food` | [음식 API](food/README.md) | 있음 |
 | `likes` | [좋아요 API](likes/README.md) | 있음 |
 | `member` | [회원 및 인증 API](member/README.md) | 있음 |
-| `searchhistory` | [검색 이력 API](searchhistory/README.md) | 미구현 |
+| `searchhistory` | [검색 이력 API](searchhistory/README.md) | 있음 |
 | `settings` | [설정 API](settings/README.md) | 미구현 |
 
 ## 기본 규칙

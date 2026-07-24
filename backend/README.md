@@ -8,7 +8,9 @@
 - Spring Boot 3.4.5
 - Spring Modulith 1.3.5
 - Spring Data JPA
+- Spring Data Redis
 - MySQL 8.x
+- Redis 7.x
 - Gradle
 
 ## 실행
@@ -21,6 +23,10 @@ DB_USERNAME=root
 DB_PASSWORD=
 JWT_SECRET=...
 FOOD_IMAGES_DIRECTORY=../assets/images/foods
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_PASSWORD=
+FOOD_SEARCH_DUPLICATE_TTL=5m
 SPRING_PROFILES_ACTIVE=prod
 ```
 
@@ -31,6 +37,9 @@ SPRING_PROFILES_ACTIVE=prod
 애플리케이션 실행 전에 별도 마이그레이션으로 반영해야 합니다.
 
 로컬 개발에서는 이 환경변수를 생략하며 기본값인 `ddl-auto=update`를 사용합니다.
+
+검색 이력 API를 사용하려면 Redis가 필요합니다. 기본 연결 주소는 `localhost:6379`이며,
+Redis 장애 시 검색 이력은 중복 판정을 생략하고 DB에 한 번 저장하는 방식으로 fallback합니다.
 
 실행:
 
@@ -149,7 +158,7 @@ app:
 - `food`: 추천 음식, 검색, 상세, 먹방 영상, AI 레시피, 요리 유형/카테고리/태그 옵션
 - `likes`: 좋아요 음식 조회/등록/삭제
 - `member`: SSO 인증, 회원 프로필, 추천 선호도
-- `searchhistory`: 회원이 확정한 음식 검색 조건과 결과 수 저장, 검색 조건 정규화 및 최근 중복 검색 조회
+- `searchhistory`: 회원이 확정한 음식 검색 저장, 검색 조건 정규화 및 Redis 기반 중복 방지
 - `settings`: 앱 설정
 
 ### 공통 모듈
@@ -212,11 +221,14 @@ app:
 - 검색어의 Unicode NFKC, 공백 및 영문 대소문자 정규화
 - 요리 유형, 카테고리 및 태그 코드의 중복 제거와 정렬
 - 정규화된 검색 조건을 이용한 SHA-256 지문 생성
-- 회원, 검색 조건 지문 및 검색 시각을 이용한 최근 중복 검색 조회
+- Redis Lua script와 5분 TTL을 이용한 원자적 중복 검색 예약
+- 신규 검색만 DB에 한 번 저장하고 중복 검색은 기존 세션 ID 반환
+- DB 트랜잭션 커밋·롤백과 Redis 예약의 확정·해제 연동
+- Redis 장애 시 DB 중복 조회 없이 신규 세션 저장
 - 확정 검색 당시의 결과 개수 저장
 
-검색 세션 저장 API, 실제 5분 중복 처리 애플리케이션 서비스, 상호작용 이벤트 및 보존 배치는 후속 구현 범위입니다. 이벤트 수집과 보존 기준은 루트의
-[`docs/food-search-history/event-retention-policy.md`](../docs/food-search-history/event-retention-policy.md)를 따릅니다.
+상호작용 이벤트 및 보존 배치는 후속 구현 범위입니다. 이벤트 수집과 보존 기준은 루트의
+[`docs/mvp/food-search-history/event-retention-policy.md`](../docs/mvp/food-search-history/event-retention-policy.md)를 따릅니다.
 
 ### 설정 모듈
 

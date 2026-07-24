@@ -30,6 +30,8 @@ class FoodSearchSessionTest {
         );
 
         assertThat(session.getQuery()).isEqualTo("Spicy RAMEN");
+        assertThat(session.getId()).isNotNull();
+        assertThat(session.isNew()).isTrue();
         assertThat(session.getNormalizedQuery()).isEqualTo("spicy ramen");
         assertThat(session.getCuisineTypeCodes()).isEqualTo("JP,KR");
         assertThat(session.getCategoryCodes()).isEqualTo("NOODLE");

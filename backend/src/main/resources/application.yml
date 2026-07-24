@@ -10,6 +10,13 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:1s}
+      timeout: ${REDIS_TIMEOUT:1s}
   jpa:
     hibernate:
       ddl-auto: update
@@ -55,3 +62,5 @@ app:
   assets:
     food-images-directory: ${FOOD_IMAGES_DIRECTORY:assets/images/foods}
     food-images-url-path: /assets/images/foods/
+  search-history:
+    duplicate-ttl: ${FOOD_SEARCH_DUPLICATE_TTL:5m}

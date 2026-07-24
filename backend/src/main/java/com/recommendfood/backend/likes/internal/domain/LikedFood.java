@@ -20,7 +20,7 @@ import lombok.NoArgsConstructor;
  * 좋아요 한 음식
  * 
  * @author dongjun Kang
- * @since: 2026-06-26
+ * @since 2026-06-26
  */
 @Entity
 @Table(
