@@ -1,0 +1,46 @@
+# 음식 추천 목록 조회
+
+```http
+GET /api/foods/recommendations?limit=10&cuisineTypeCodes=KR&categoryCodes=NOODLE
+```
+
+인증은 필요하지 않다. 조건에 맞는 음식 중 무작위 목록을 반환한다.
+
+## Query parameters
+
+| 이름 | 타입 | 필수 | 기본값 | 설명 |
+| --- | --- | --- | --- | --- |
+| `limit` | integer | 아니요 | `10` | 1 이상 10 이하 |
+| `cuisineTypeCodes` | string[] | 아니요 | 없음 | 요리 유형 코드 집합 |
+| `categoryCodes` | string[] | 아니요 | 없음 | 카테고리 코드 집합 |
+
+집합 파라미터는 반복 파라미터 또는 Spring이 변환할 수 있는 쉼표 구분 형식으로 전달할 수 있다.
+
+## 성공 응답
+
+`200 OK`
+
+```json
+[
+  {
+    "id": "1",
+    "cuisineType": "KR",
+    "category": "NOODLE",
+    "name": "잔치국수",
+    "shortDescription": "따뜻한 멸치 육수의 국수",
+    "imageUrl": "/assets/images/foods/banquet-noodles.png"
+  }
+]
+```
+
+조건에 맞는 음식이 없으면 빈 배열을 반환한다.
+
+## 실패 응답
+
+| 상태 | 발생 조건 |
+| --- | --- |
+| `400 Bad Request` | `limit`이 1 미만 또는 10 초과 |
+| `400 Bad Request` | `limit`을 정수로 변환할 수 없거나 집합 파라미터를 바인딩할 수 없음 |
+| `500 Internal Server Error` | 처리되지 않은 추천 조회 오류 |
+
+파라미터 검증 실패는 공통 오류 형식을 사용하며 `fields`는 일반적으로 빈 배열이다.
