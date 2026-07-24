@@ -10,21 +10,17 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
-import org.junit.jupiter.api.Test;
+
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
+
 import com.recommendfood.backend.common.AuthProperties;
 import com.recommendfood.backend.common.JwtTokenService;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
@@ -35,32 +31,15 @@ import com.recommendfood.backend.member.internal.repository.MemberProfileReposit
 import com.recommendfood.backend.member.internal.repository.MemberRefreshTokenRepository;
 
 @DataJpaTest
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({RefreshTokenService.class, RefreshTokenReuseMySqlIntegrationTest.Config.class})
-@Testcontainers(disabledWithoutDocker = true)
+@Import({RefreshTokenService.class, RefreshTokenReuseIntegrationTest.Config.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-class RefreshTokenReuseMySqlIntegrationTest {
-
-    @Container
-    static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.4")
-            .withDatabaseName("recommend_food_test")
-            .withUsername("test")
-            .withPassword("test");
-
-    @DynamicPropertySource
-    static void databaseProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
-        registry.add("spring.datasource.username", MYSQL::getUsername);
-        registry.add("spring.datasource.password", MYSQL::getPassword);
-        registry.add("spring.datasource.driver-class-name", MYSQL::getDriverClassName);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "create-drop");
-    }
+class RefreshTokenReuseIntegrationTest {
 
     @Autowired RefreshTokenService refreshTokenService;
     @Autowired MemberProfileRepository memberProfileRepository;
     @Autowired MemberRefreshTokenRepository refreshTokenRepository;
 
-    @DisplayName("토큰 재사용 예외 후에도 패밀리 폐기 상태를 MySQL에 커밋한다")
+    @DisplayName("토큰 재사용 예외 후에도 패밀리 폐기 상태를 DB에 커밋한다")
     @Test
     void reuseDetectionCommitsWholeFamilyRevocationDespiteThrownException() {
         MemberProfile member = memberProfileRepository.saveAndFlush(MemberProfile.create(
