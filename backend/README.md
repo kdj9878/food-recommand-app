@@ -1,6 +1,6 @@
 # Recommend Food Backend
 
-음식 추천 앱을 지원하는 Spring Boot 백엔드입니다. Spring Modulith 기반 모듈러 모놀리스로 구성되어 있으며, 음식/먹방 영상/회원/좋아요 API를 제공합니다.
+음식 추천 앱을 지원하는 Spring Boot 백엔드입니다. Spring Modulith 기반 모듈러 모놀리스로 구성되어 있으며, 음식/먹방 영상/회원/좋아요와 음식 검색 이력 기능을 제공합니다.
 
 ## 기술 스택
 
@@ -124,6 +124,7 @@ CREATE DATABASE `food-recommend-service`
 - `member_recommendation_cuisine_types`: 회원 추천 요리 유형 조건
 - `member_recommendation_categories`: 회원 추천 카테고리 조건
 - `liked_foods`: 좋아요 음식
+- `food_search_sessions`: 회원이 확정한 음식 검색 조건과 결과 수
 
 공통 음식/먹방 영상/AI 레시피 엔티티는 루트의 `common-module`에서 공유합니다.
 
@@ -142,41 +143,86 @@ app:
 
 음식 이미지 파일명은 음식 영문명 기반 URL-safe slug를 사용합니다.
 
-## 주요 API
-
-### 음식
-
-- `GET /api/foods/recommendation-options`
-- `GET /api/foods/search-options`
-- `GET /api/foods/recommendations?limit=10&cuisineTypeCodes=KR&categoryCodes=MEAT`
-- `GET /api/foods/search?query=김치&cuisineTypeCodes=KR&categoryCodes=SOUP&tagCodes=SPICY`
-- `GET /api/foods/{foodId}`
-- `GET /api/foods/{foodId}/mukbang-videos?sort=latest&page=0&size=10`
-
-음식 API는 `country` 대신 `cuisineType`, `cuisineTypes`, `cuisineTypeCodes` 명칭을 사용합니다.
-
-### 회원/인증
-
-- `POST /api/auth/sso/{provider}/login`
-- `POST /api/auth/sso/{provider}/signup`
-- `GET /api/me/profile`
-- `PATCH /api/me/profile`
-- `GET /api/me/profile/recommendation-preferences`
-- `PATCH /api/me/profile/recommendation-preferences`
-- `DELETE /api/me`
-
-### 좋아요
-
-- `GET /api/me/liked-foods`
-- `POST /api/me/liked-foods/{foodId}`
-- `DELETE /api/me/liked-foods/{foodId}`
-
 ## 모듈
 
+- `common`: 인증 토큰, 공통 설정, 예외 응답, 요청 추적 및 정적 자산 설정
 - `food`: 추천 음식, 검색, 상세, 먹방 영상, AI 레시피, 요리 유형/카테고리/태그 옵션
 - `likes`: 좋아요 음식 조회/등록/삭제
 - `member`: SSO 인증, 회원 프로필, 추천 선호도
+- `searchhistory`: 회원이 확정한 음식 검색 조건과 결과 수 저장, 검색 조건 정규화 및 최근 중복 검색 조회
 - `settings`: 앱 설정
+
+### 공통 모듈
+
+`common` 모듈은 여러 기능 모듈에서 함께 사용하는 백엔드 기반 기능을 제공합니다.
+
+- JWT 액세스 토큰 발급 및 회원 ID 추출
+- 인증, SSO 및 음식 이미지 자산 프로퍼티
+- API 예외 응답과 전역 예외 처리
+- Request ID 생성, 전파 및 access log 기록
+- 음식 이미지 디렉터리를 제공하는 정적 자산 매핑
+- 애플리케이션에서 공통으로 사용할 시간 설정
+
+도메인별 비즈니스 규칙은 `common`에 두지 않고 해당 기능 모듈에서 관리합니다.
+
+### 음식 모듈
+
+`food` 모듈은 음식 카탈로그와 검색 및 추천 조회를 담당합니다.
+
+- 요리 유형 및 카테고리 조건을 적용한 무작위 음식 추천
+- 검색어, 요리 유형, 카테고리 및 태그를 이용한 음식 검색
+- 음식 상세 정보, AI 레시피 및 먹방 영상 조회
+- 추천과 검색 화면에서 사용할 요리 유형, 카테고리 및 태그 옵션 제공
+- 다른 모듈이 음식 정보를 조회할 수 있도록 `FoodCatalog` 공개 인터페이스 제공
+
+음식 영문명은 DB 내부 값과 이미지 URL 생성에만 사용하며 API 응답에는 노출하지 않습니다.
+
+### 좋아요 모듈
+
+`likes` 모듈은 회원별 좋아요 음식 관계를 관리합니다.
+
+- 좋아요 음식 목록을 최근 등록 순서로 조회
+- 동일 음식의 중복 좋아요 등록 방지
+- 음식 좋아요 추가 및 삭제
+- `FoodCatalog`를 통해 좋아요에 연결된 음식 정보 조회
+- `MemberDeletedEvent`를 구독하여 회원 탈퇴 트랜잭션 안에서 관련 좋아요 삭제
+
+좋아요 데이터에는 음식 엔티티를 직접 참조하지 않고 회원 ID와 음식 ID를 저장하여 모듈 경계를 유지합니다.
+
+### 회원 모듈
+
+`member` 모듈은 인증 세션과 회원 정보를 관리합니다.
+
+- Google SSO 신원 검증을 이용한 로그인 및 회원 가입
+- JWT 액세스 토큰과 회전 방식의 리프레시 토큰 발급
+- 리프레시 토큰 갱신, 로그아웃, 재사용 탐지 및 토큰 계보 폐기
+- 회원 프로필 조회 및 수정
+- 추천받을 요리 유형과 카테고리 선호 조건 관리
+- 회원 탈퇴와 전체 리프레시 토큰 폐기
+- 다른 모듈이 탈퇴 후 데이터를 정리할 수 있도록 `MemberDeletedEvent` 발행
+
+`MemberDeletedEvent`는 회원 모듈의 공개 이벤트이며, 다른 모듈은 회원 내부 엔티티에 직접 의존하지 않고 이 이벤트를 통해 탈퇴 후속 작업을 수행합니다.
+
+### 검색 이력 모듈
+
+`searchhistory` 모듈은 검색 API 호출 자체가 아니라 회원이 명시적으로 확정한 검색을 저장하기 위한 모듈입니다.
+
+현재 구현 범위:
+
+- 검색어의 Unicode NFKC, 공백 및 영문 대소문자 정규화
+- 요리 유형, 카테고리 및 태그 코드의 중복 제거와 정렬
+- 정규화된 검색 조건을 이용한 SHA-256 지문 생성
+- 회원, 검색 조건 지문 및 검색 시각을 이용한 최근 중복 검색 조회
+- 확정 검색 당시의 결과 개수 저장
+
+검색 세션 저장 API, 실제 5분 중복 처리 애플리케이션 서비스, 상호작용 이벤트 및 보존 배치는 후속 구현 범위입니다. 이벤트 수집과 보존 기준은 루트의
+[`docs/food-search-history/event-retention-policy.md`](../docs/food-search-history/event-retention-policy.md)를 따릅니다.
+
+### 설정 모듈
+
+`settings` 모듈은 앱 설정 기능을 위한 모듈 경계를 예약합니다. 현재는 Spring Modulith 모듈 선언만 존재하며 API, 애플리케이션 서비스 및 영속 엔티티는 구현되어 있지 않습니다.
+
+향후 앱 설정 기능을 추가할 때 회원 프로필이나 음식 추천 규칙에 설정 데이터를 직접 섞지 않고 이 모듈 안에서 관리합니다.
 
 `ModulithStructureTest`에서 Spring Modulith 모듈 경계를 검증합니다.
 
