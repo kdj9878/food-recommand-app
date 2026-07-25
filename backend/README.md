@@ -27,6 +27,12 @@ REDIS_HOST=localhost
 REDIS_PORT=6379
 REDIS_PASSWORD=
 FOOD_SEARCH_DUPLICATE_TTL=5m
+FOOD_SEARCH_FOOD_BASE_SCORE=4.0
+FOOD_SEARCH_CUISINE_TYPE_BASE_SCORE=3.0
+FOOD_SEARCH_CATEGORY_BASE_SCORE=2.0
+FOOD_SEARCH_TAG_BASE_SCORE=1.0
+FOOD_SEARCH_SCORE_HALF_LIFE=30d
+FOOD_SEARCH_SCORE_LOOKBACK_PERIOD=90d
 SPRING_PROFILES_ACTIVE=prod
 ```
 
@@ -40,6 +46,10 @@ SPRING_PROFILES_ACTIVE=prod
 
 검색 이력 API를 사용하려면 Redis가 필요합니다. 기본 연결 주소는 `localhost:6379`이며,
 Redis 장애 시 검색 이력은 중복 판정을 생략하고 DB에 한 번 저장하는 방식으로 fallback합니다.
+
+검색 이력 점수의 기본 점수와 기간 설정은 애플리케이션 시작 시 검증됩니다. 기본 점수와
+기간은 모두 0보다 커야 하며, 조회 기간은 반감기보다 짧을 수 없습니다. 조건을 만족하지
+않으면 잘못된 설정으로 간주하여 애플리케이션이 기동되지 않습니다.
 
 실행:
 

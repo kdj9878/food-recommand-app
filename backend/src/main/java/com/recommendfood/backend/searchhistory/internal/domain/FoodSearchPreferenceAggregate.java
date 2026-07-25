@@ -48,7 +48,14 @@ import lombok.Getter;
 @Getter
 public class FoodSearchPreferenceAggregate implements Persistable<UUID> {
 
+    /**
+     * 음식 ID 문자열 또는 검색 조건 코드의 최대 길이.
+     */
     private static final int MAX_PREFERENCE_KEY_LENGTH = 100;
+
+    /**
+     * 점수 정책 버전 문자열의 최대 길이.
+     */
     private static final int MAX_POLICY_VERSION_LENGTH = 30;
 
     /**
@@ -181,6 +188,16 @@ public class FoodSearchPreferenceAggregate implements Persistable<UUID> {
         newEntity = false;
     }
 
+    /**
+     * 문자열 필수값을 정리하고 최대 길이를 검증한다.
+     *
+     * @param value 검증할 문자열
+     * @param maxLength 허용할 최대 길이
+     * @param fieldName 오류 메시지에 사용할 필드명
+     * @return 앞뒤 공백을 제거한 문자열
+     * @throws NullPointerException 값이 없는 경우
+     * @throws IllegalArgumentException 값이 비어 있거나 최대 길이를 초과한 경우
+     */
     private static String requireText(String value, int maxLength, String fieldName) {
         requireNonNull(value, fieldName + "이(가) 필요합니다.");
         String normalized = value.strip();
