@@ -20,7 +20,14 @@ import com.recommendfood.backend.searchhistory.internal.application.FoodSearchPr
 @Component
 public class RedisFoodSearchPreferenceCache implements FoodSearchPreferenceCache {
 
+    /**
+     * 회원별 검색 선호도 캐시 키의 공통 접두사이다.
+     */
     private static final String KEY_PREFIX = "food-search:preference:";
+
+    /**
+     * 검색 선호도 JSON 배열을 역직렬화할 때 사용하는 타입 정보이다.
+     */
     private static final TypeReference<List<FoodSearchPreference>> PREFERENCE_LIST_TYPE =
             new TypeReference<>() {
             };
@@ -76,6 +83,13 @@ public class RedisFoodSearchPreferenceCache implements FoodSearchPreferenceCache
         }
     }
 
+    /**
+     * 회원과 점수 정책 버전을 조합해 Redis 캐시 키를 생성한다.
+     *
+     * @param memberId 회원 식별자
+     * @param policyVersion 점수 정책 버전
+     * @return 회원과 정책 버전별 검색 선호도 Redis 키
+     */
     private String key(UUID memberId, String policyVersion) {
         return KEY_PREFIX + memberId + ":" + policyVersion;
     }

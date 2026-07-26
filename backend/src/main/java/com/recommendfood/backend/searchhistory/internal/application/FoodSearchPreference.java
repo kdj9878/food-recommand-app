@@ -24,6 +24,9 @@ public record FoodSearchPreference(
 
     /**
      * 검색 선호도 조회 결과의 필수값을 검증한다.
+     *
+     * @throws NullPointerException 조건 종류, 조건 키, 점수 또는 계산 기준 시각이
+     *                              {@code null}인 경우
      */
     public FoodSearchPreference {
         requireNonNull(preferenceType, "검색 선호 조건 종류가 필요합니다.");

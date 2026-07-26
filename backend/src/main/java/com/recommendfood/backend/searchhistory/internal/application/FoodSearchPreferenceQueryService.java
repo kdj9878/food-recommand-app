@@ -76,6 +76,12 @@ public class FoodSearchPreferenceQueryService {
         return preferences;
     }
 
+    /**
+     * 영속화된 집계 엔티티를 캐시 및 점수 계산용 검색 선호도로 변환한다.
+     *
+     * @param aggregate 변환할 검색 선호도 집계 엔티티
+     * @return 엔티티 식별자와 정책 버전을 제외한 검색 선호도 조회 결과
+     */
     private static FoodSearchPreference toPreference(FoodSearchPreferenceAggregate aggregate) {
         return new FoodSearchPreference(
                 aggregate.getPreferenceType(),

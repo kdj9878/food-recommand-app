@@ -66,3 +66,8 @@ app:
     duplicate-ttl: ${FOOD_SEARCH_DUPLICATE_TTL:5m}
     preference-cache:
       ttl: ${FOOD_SEARCH_PREFERENCE_CACHE_TTL:30m}
+    candidate-scoring:
+      food-weight: ${FOOD_SEARCH_CANDIDATE_FOOD_WEIGHT:0.1}
+      cuisine-type-weight: ${FOOD_SEARCH_CANDIDATE_CUISINE_TYPE_WEIGHT:0.4}
+      category-weight: ${FOOD_SEARCH_CANDIDATE_CATEGORY_WEIGHT:0.3}
+      tag-weight: ${FOOD_SEARCH_CANDIDATE_TAG_WEIGHT:0.2}

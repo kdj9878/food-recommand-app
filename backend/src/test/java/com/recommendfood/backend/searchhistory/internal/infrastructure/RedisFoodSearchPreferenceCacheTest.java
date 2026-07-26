@@ -2,8 +2,10 @@ package com.recommendfood.backend.searchhistory.internal.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import java.math.BigDecimal;
@@ -22,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchPreference;
 import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceType;
@@ -44,7 +47,6 @@ class RedisFoodSearchPreferenceCacheTest {
 
     @BeforeEach
     void setUp() {
-        given(redisTemplate.opsForValue()).willReturn(valueOperations);
         cache = new RedisFoodSearchPreferenceCache(
                 redisTemplate,
                 new ObjectMapper().findAndRegisterModules()
@@ -54,6 +56,7 @@ class RedisFoodSearchPreferenceCacheTest {
     @DisplayName("Redis 키가 없으면 cache miss를 반환한다")
     @Test
     void returnsEmptyWhenKeyDoesNotExist() {
+        given(redisTemplate.opsForValue()).willReturn(valueOperations);
         given(valueOperations.get(key())).willReturn(null);
 
         assertThat(cache.find(MEMBER_ID, POLICY_VERSION)).isEmpty();
@@ -62,6 +65,7 @@ class RedisFoodSearchPreferenceCacheTest {
     @DisplayName("검색 선호도 목록을 JSON으로 저장하고 복원한다")
     @Test
     void storesAndReadsPreferences() {
+        given(redisTemplate.opsForValue()).willReturn(valueOperations);
         List<FoodSearchPreference> preferences = List.of(preference());
         cache.put(MEMBER_ID, POLICY_VERSION, preferences, TTL);
         ArgumentCaptor<String> valueCaptor = ArgumentCaptor.forClass(String.class);
@@ -80,11 +84,29 @@ class RedisFoodSearchPreferenceCacheTest {
     @DisplayName("손상된 Redis 값은 역직렬화 예외로 변환한다")
     @Test
     void rejectsMalformedCacheValue() {
+        given(redisTemplate.opsForValue()).willReturn(valueOperations);
         given(valueOperations.get(key())).willReturn("{invalid");
 
         assertThatThrownBy(() -> cache.find(MEMBER_ID, POLICY_VERSION))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Redis 검색 선호도 값을 역직렬화할 수 없습니다.");
+    }
+
+    @DisplayName("검색 선호도 JSON 직렬화 실패를 캐시 예외로 변환한다")
+    @Test
+    void convertsSerializationFailureToCacheException() throws JsonProcessingException {
+        ObjectMapper failingObjectMapper = mock(ObjectMapper.class);
+        given(failingObjectMapper.writeValueAsString(any()))
+                .willThrow(new JsonProcessingException("serialization failed") {
+                });
+        var failingCache =
+                new RedisFoodSearchPreferenceCache(redisTemplate, failingObjectMapper);
+
+        assertThatThrownBy(() ->
+                failingCache.put(MEMBER_ID, POLICY_VERSION, List.of(preference()), TTL))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("검색 선호도 값을 Redis 형식으로 직렬화할 수 없습니다.")
+                .hasCauseInstanceOf(JsonProcessingException.class);
     }
 
     private FoodSearchPreference preference() {
