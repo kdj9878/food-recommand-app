@@ -64,3 +64,5 @@ app:
     food-images-url-path: /assets/images/foods/
   search-history:
     duplicate-ttl: ${FOOD_SEARCH_DUPLICATE_TTL:5m}
+    preference-cache:
+      ttl: ${FOOD_SEARCH_PREFERENCE_CACHE_TTL:30m}

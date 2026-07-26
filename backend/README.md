@@ -40,6 +40,8 @@ SPRING_PROFILES_ACTIVE=prod
 
 검색 이력 API를 사용하려면 Redis가 필요합니다. 기본 연결 주소는 `localhost:6379`이며,
 Redis 장애 시 검색 이력은 중복 판정을 생략하고 DB에 한 번 저장하는 방식으로 fallback합니다.
+검색 선호도 조회는 Redis 캐시를 우선 사용하며, cache miss나 Redis 장애 시 DB에 저장된
+집계 결과로 복구합니다. 검색 선호도 캐시 TTL의 기본값은 30분입니다.
 
 실행:
 
@@ -226,6 +228,8 @@ app:
 - DB 트랜잭션 커밋·롤백과 Redis 예약의 확정·해제 연동
 - Redis 장애 시 DB 중복 조회 없이 신규 세션 저장
 - 확정 검색 당시의 결과 개수 저장
+- 회원·점수 정책 버전별 검색 선호도 집계 결과의 Redis cache-aside 조회
+- 빈 집계 결과 캐시와 Redis 장애 시 DB 읽기 fallback
 
 상호작용 이벤트 및 보존 배치는 후속 구현 범위입니다. 이벤트 수집과 보존 기준은 루트의
 [`docs/mvp/food-search-history/event-retention-policy.md`](../docs/mvp/food-search-history/event-retention-policy.md)를 따릅니다.
