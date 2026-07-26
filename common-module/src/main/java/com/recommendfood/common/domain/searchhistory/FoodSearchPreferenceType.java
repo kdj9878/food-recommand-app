@@ -1,4 +1,4 @@
-package com.recommendfood.backend.searchhistory.internal.domain;
+package com.recommendfood.common.domain.searchhistory;
 
 /**
  * 검색 이력에서 집계하는 회원 선호 조건의 종류이다.

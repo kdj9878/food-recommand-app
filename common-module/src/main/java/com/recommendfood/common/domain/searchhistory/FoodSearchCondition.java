@@ -1,4 +1,4 @@
-package com.recommendfood.backend.searchhistory.internal.domain;
+package com.recommendfood.common.domain.searchhistory;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

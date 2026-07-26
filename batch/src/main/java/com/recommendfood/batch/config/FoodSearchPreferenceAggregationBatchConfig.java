@@ -83,7 +83,7 @@ class FoodSearchPreferenceAggregationBatchConfig {
                 .entityManagerFactory(entityManagerFactory)
                 .queryString("""
                         select distinct session.memberId
-                        from FoodSearchSessionSnapshot session
+                        from FoodSearchSession session
                         where session.searchedAt >= :searchedAt
                         order by session.memberId
                         """)

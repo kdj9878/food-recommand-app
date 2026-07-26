@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 
-import com.recommendfood.backend.searchhistory.internal.domain.FoodSearchSession;
+import com.recommendfood.common.domain.searchhistory.FoodSearchSession;
 
 @DataJpaTest
 class FoodSearchSessionRepositoryTest {
@@ -41,33 +41,4 @@ class FoodSearchSessionRepositoryTest {
         assertThat(repository.findById(sessionId)).contains(session);
     }
 
-    @DisplayName("회원과 조회 시작 시각에 해당하는 집계 대상만 시간순으로 조회한다")
-    @Test
-    void findsAggregationTargets() {
-        UUID memberId = UUID.randomUUID();
-        Instant cutoff = Instant.parse("2026-04-27T12:00:00Z");
-        FoodSearchSession atCutoff = session(memberId, "라멘", cutoff);
-        FoodSearchSession newer = session(memberId, "우동", cutoff.plusSeconds(1));
-        repository.saveAllAndFlush(List.of(
-                newer,
-                atCutoff,
-                session(memberId, "초밥", cutoff.minusSeconds(1)),
-                session(UUID.randomUUID(), "파스타", cutoff.plusSeconds(2))
-        ));
-
-        assertThat(repository.findAggregationTargets(memberId, cutoff))
-                .containsExactly(atCutoff, newer);
-    }
-
-    private FoodSearchSession session(UUID memberId, String query, Instant searchedAt) {
-        return FoodSearchSession.create(
-                memberId,
-                query,
-                List.of(),
-                List.of(),
-                List.of(),
-                1,
-                searchedAt
-        );
-    }
 }

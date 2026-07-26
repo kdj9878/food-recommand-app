@@ -11,7 +11,6 @@ import static org.mockito.Mockito.verify;
 
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -297,39 +296,6 @@ class FoodServiceTest {
         List<FoodSummary> result = foodService.findFoodsByIds(List.of(1L, 2L));
 
         assertThat(result).containsExactly(summary);
-    }
-
-    @DisplayName("정규화된 음식명과 정확히 일치하는 음식 ID를 한 번에 반환한다")
-    @Test
-    void findsFoodIdsByExactNormalizedNames() {
-        Food ramen = mock(Food.class);
-        Food pasta = mock(Food.class);
-        given(ramen.getName()).willReturn("라멘");
-        given(ramen.getId()).willReturn(2L);
-        given(pasta.getName()).willReturn("PASTA");
-        given(pasta.getId()).willReturn(3L);
-        given(foodRepository.findAllByNormalizedNameIn(Set.of("라멘", "pasta")))
-                .willReturn(List.of(ramen, pasta));
-
-        Map<String, Long> result = foodService.findFoodIdsByExactNames(
-                List.of(" 라멘 ", "PASTA", "pasta")
-        );
-
-        assertThat(result).containsExactlyInAnyOrderEntriesOf(Map.of(
-                "라멘", 2L,
-                "pasta", 3L
-        ));
-    }
-
-    @DisplayName("유효한 음식명이 없으면 음식 저장소에 접근하지 않는다")
-    @Test
-    void skipsExactNameLookupWhenNamesAreEmpty() {
-        Map<String, Long> result = foodService.findFoodIdsByExactNames(
-                java.util.Arrays.asList(null, " ")
-        );
-
-        assertThat(result).isEmpty();
-        verify(foodRepository, never()).findAllByNormalizedNameIn(any());
     }
 
     @DisplayName("음식 상세 조회 대상이 있으면 음식 요약을 반환한다")

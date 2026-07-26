@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import com.recommendfood.batch.entity.FoodSearchPreferenceAggregate;
+import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceAggregate;
 
 /**
  * 배치의 음식 검색 선호도 집계 결과를 저장한다.

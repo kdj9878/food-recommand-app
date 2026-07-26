@@ -8,13 +8,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import com.recommendfood.batch.entity.FoodSearchSessionSnapshot;
+import com.recommendfood.common.domain.searchhistory.FoodSearchSession;
 
 /**
  * 집계 대상 음식 검색 세션을 조회한다.
  */
-public interface FoodSearchSessionSnapshotRepository
-        extends JpaRepository<FoodSearchSessionSnapshot, UUID> {
+public interface FoodSearchSessionBatchRepository
+        extends JpaRepository<FoodSearchSession, UUID> {
 
     /**
      * 회원의 조회 시작 시각 이후 검색 세션을 시간순으로 반환한다.
@@ -25,12 +25,12 @@ public interface FoodSearchSessionSnapshotRepository
      */
     @Query("""
             select session
-            from FoodSearchSessionSnapshot session
+            from FoodSearchSession session
             where session.memberId = :memberId
               and session.searchedAt >= :searchedAt
             order by session.searchedAt asc, session.id asc
             """)
-    List<FoodSearchSessionSnapshot> findAggregationTargets(
+    List<FoodSearchSession> findAggregationTargets(
             @Param("memberId") UUID memberId,
             @Param("searchedAt") Instant searchedAt
     );

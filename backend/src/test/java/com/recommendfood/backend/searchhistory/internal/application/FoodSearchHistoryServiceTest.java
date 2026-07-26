@@ -27,7 +27,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import com.recommendfood.backend.searchhistory.internal.domain.FoodSearchSession;
+import com.recommendfood.common.domain.searchhistory.FoodSearchSession;
 import com.recommendfood.backend.searchhistory.internal.repository.FoodSearchSessionRepository;
 
 @ExtendWith(MockitoExtension.class)

@@ -1,4 +1,4 @@
-package com.recommendfood.backend.searchhistory.internal.domain;
+package com.recommendfood.common.domain.searchhistory;
 
 import static com.recommendfood.common.utils.TextUtils.requireMaxLength;
 import static com.recommendfood.common.utils.TextUtils.requireText;

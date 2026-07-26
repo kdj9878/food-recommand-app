@@ -1,4 +1,4 @@
-package com.recommendfood.backend.searchhistory.internal.domain;
+package com.recommendfood.common.domain.searchhistory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;

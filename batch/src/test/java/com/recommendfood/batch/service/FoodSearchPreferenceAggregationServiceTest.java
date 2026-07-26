@@ -26,13 +26,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
-import com.recommendfood.batch.entity.FoodSearchPreferenceAggregate;
-import com.recommendfood.batch.entity.FoodSearchPreferenceAggregate.PreferenceType;
-import com.recommendfood.batch.entity.FoodSearchSessionSnapshot;
 import com.recommendfood.batch.repository.FoodRepository;
 import com.recommendfood.batch.repository.FoodSearchPreferenceAggregateRepository;
-import com.recommendfood.batch.repository.FoodSearchSessionSnapshotRepository;
+import com.recommendfood.batch.repository.FoodSearchSessionBatchRepository;
 import com.recommendfood.common.domain.Food;
+import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceAggregate;
+import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceType;
+import com.recommendfood.common.domain.searchhistory.FoodSearchSession;
 
 @ExtendWith(MockitoExtension.class)
 class FoodSearchPreferenceAggregationServiceTest {
@@ -42,7 +42,7 @@ class FoodSearchPreferenceAggregationServiceTest {
     private static final Instant CALCULATED_AT = Instant.parse("2026-07-26T12:00:00Z");
 
     @Mock
-    FoodSearchSessionSnapshotRepository sessionRepository;
+    FoodSearchSessionBatchRepository sessionRepository;
 
     @Mock
     FoodSearchPreferenceAggregateRepository aggregateRepository;
@@ -65,14 +65,14 @@ class FoodSearchPreferenceAggregationServiceTest {
     @DisplayName("회원 검색 세션을 조건별 최근성 점수로 집계하고 이전 결과를 교체한다")
     @Test
     void aggregatesMemberSearchPreferences() {
-        FoodSearchSessionSnapshot current = session(
+        FoodSearchSession current = session(
                 "라멘",
                 "JP,KR",
                 "NOODLE",
                 "HOT",
                 CALCULATED_AT
         );
-        FoodSearchSessionSnapshot old = session(
+        FoodSearchSession old = session(
                 "라멘",
                 "JP",
                 "NOODLE",
@@ -99,11 +99,11 @@ class FoodSearchPreferenceAggregationServiceTest {
                         FoodSearchPreferenceAggregate::getScore
                 )
                 .containsExactlyInAnyOrder(
-                        tuple(PreferenceType.FOOD, "10", decimal("6.00000000")),
-                        tuple(PreferenceType.CUISINE_TYPE, "JP", decimal("4.50000000")),
-                        tuple(PreferenceType.CUISINE_TYPE, "KR", decimal("3.00000000")),
-                        tuple(PreferenceType.CATEGORY, "NOODLE", decimal("3.00000000")),
-                        tuple(PreferenceType.TAG, "HOT", decimal("1.50000000"))
+                        tuple(FoodSearchPreferenceType.FOOD, "10", decimal("6.00000000")),
+                        tuple(FoodSearchPreferenceType.CUISINE_TYPE, "JP", decimal("4.50000000")),
+                        tuple(FoodSearchPreferenceType.CUISINE_TYPE, "KR", decimal("3.00000000")),
+                        tuple(FoodSearchPreferenceType.CATEGORY, "NOODLE", decimal("3.00000000")),
+                        tuple(FoodSearchPreferenceType.TAG, "HOT", decimal("1.50000000"))
                 );
         InOrder order = inOrder(aggregateRepository);
         order.verify(aggregateRepository).deleteAggregationResults(MEMBER_ID, "v1");
@@ -128,7 +128,7 @@ class FoodSearchPreferenceAggregationServiceTest {
     @DisplayName("빈 조건은 건너뛰고 미래 검색 시각은 경과 0일로 보정한다")
     @Test
     void skipsEmptyConditionsAndClampsFutureSearchTime() {
-        FoodSearchSessionSnapshot future = session(
+        FoodSearchSession future = session(
                 "",
                 "JP",
                 "",
@@ -146,7 +146,7 @@ class FoodSearchPreferenceAggregationServiceTest {
                 .singleElement()
                 .satisfies(aggregate -> {
                     assertThat(aggregate.getPreferenceType())
-                            .isEqualTo(PreferenceType.CUISINE_TYPE);
+                            .isEqualTo(FoodSearchPreferenceType.CUISINE_TYPE);
                     assertThat(aggregate.getPreferenceKey()).isEqualTo("JP");
                     assertThat(aggregate.getScore())
                             .isEqualByComparingTo("3.00000000");
@@ -156,7 +156,7 @@ class FoodSearchPreferenceAggregationServiceTest {
     @DisplayName("조회 기간을 초과한 방어적 입력의 기여 점수는 0으로 계산한다")
     @Test
     void returnsZeroContributionForUnexpectedExpiredSession() {
-        FoodSearchSessionSnapshot expired = session(
+        FoodSearchSession expired = session(
                 "",
                 "",
                 "",
@@ -187,14 +187,14 @@ class FoodSearchPreferenceAggregationServiceTest {
         return saved;
     }
 
-    private FoodSearchSessionSnapshot session(
+    private FoodSearchSession session(
             String query,
             String cuisineTypeCodes,
             String categoryCodes,
             String tagCodes,
             Instant searchedAt
     ) {
-        FoodSearchSessionSnapshot session = mock(FoodSearchSessionSnapshot.class);
+        FoodSearchSession session = mock(FoodSearchSession.class);
         given(session.getNormalizedQuery()).willReturn(query);
         given(session.getCuisineTypeCodes()).willReturn(cuisineTypeCodes);
         given(session.getCategoryCodes()).willReturn(categoryCodes);

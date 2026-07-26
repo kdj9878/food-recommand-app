@@ -23,12 +23,12 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
-import com.recommendfood.batch.entity.FoodSearchPreferenceAggregate;
-import com.recommendfood.batch.entity.FoodSearchPreferenceAggregate.PreferenceType;
-import com.recommendfood.batch.entity.FoodSearchSessionSnapshot;
 import com.recommendfood.batch.repository.FoodRepository;
 import com.recommendfood.batch.repository.FoodSearchPreferenceAggregateRepository;
-import com.recommendfood.batch.repository.FoodSearchSessionSnapshotRepository;
+import com.recommendfood.batch.repository.FoodSearchSessionBatchRepository;
+import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceAggregate;
+import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceType;
+import com.recommendfood.common.domain.searchhistory.FoodSearchSession;
 
 /**
  * 한 회원의 검색 이력을 조건별 최근성 점수로 집계한다.
@@ -41,7 +41,7 @@ public class FoodSearchPreferenceAggregationService {
 
     private static final int STORED_SCORE_SCALE = 8;
 
-    private final FoodSearchSessionSnapshotRepository sessionRepository;
+    private final FoodSearchSessionBatchRepository sessionRepository;
     private final FoodSearchPreferenceAggregateRepository aggregateRepository;
     private final FoodRepository foodRepository;
     private final FoodSearchPreferenceAggregationProperties properties;
@@ -55,7 +55,7 @@ public class FoodSearchPreferenceAggregationService {
      * @param properties 점수 및 배치 설정
      */
     public FoodSearchPreferenceAggregationService(
-            FoodSearchSessionSnapshotRepository sessionRepository,
+            FoodSearchSessionBatchRepository sessionRepository,
             FoodSearchPreferenceAggregateRepository aggregateRepository,
             FoodRepository foodRepository,
             FoodSearchPreferenceAggregationProperties properties
@@ -76,7 +76,7 @@ public class FoodSearchPreferenceAggregationService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public int aggregate(UUID memberId, Instant calculatedAt) {
         Instant searchedAt = calculatedAt.minus(properties.lookbackPeriod());
-        List<FoodSearchSessionSnapshot> sessions =
+        List<FoodSearchSession> sessions =
                 sessionRepository.findAggregationTargets(memberId, searchedAt);
         Map<String, Long> foodIdsByName = findFoodIdsByName(sessions);
         Map<PreferenceKey, BigDecimal> scores = calculateScores(
@@ -98,9 +98,9 @@ public class FoodSearchPreferenceAggregationService {
     /**
      * 검색 세션의 고유 검색어와 정확히 일치하는 음식 ID를 조회한다.
      */
-    private Map<String, Long> findFoodIdsByName(List<FoodSearchSessionSnapshot> sessions) {
+    private Map<String, Long> findFoodIdsByName(List<FoodSearchSession> sessions) {
         Set<String> names = sessions.stream()
-                .map(FoodSearchSessionSnapshot::getNormalizedQuery)
+                .map(FoodSearchSession::getNormalizedQuery)
                 .filter(query -> !query.isEmpty())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         if (names.isEmpty()) {
@@ -118,17 +118,17 @@ public class FoodSearchPreferenceAggregationService {
      * 모든 검색 세션의 조건별 점수를 합산한다.
      */
     private Map<PreferenceKey, BigDecimal> calculateScores(
-            List<FoodSearchSessionSnapshot> sessions,
+            List<FoodSearchSession> sessions,
             Map<String, Long> foodIdsByName,
             Instant calculatedAt
     ) {
         Map<PreferenceKey, BigDecimal> scores = new LinkedHashMap<>();
-        for (FoodSearchSessionSnapshot session : sessions) {
+        for (FoodSearchSession session : sessions) {
             Long foodId = foodIdsByName.get(session.getNormalizedQuery());
             if (foodId != null) {
                 addScore(
                         scores,
-                        PreferenceType.FOOD,
+                        FoodSearchPreferenceType.FOOD,
                         foodId.toString(),
                         session.getSearchedAt(),
                         calculatedAt
@@ -136,21 +136,21 @@ public class FoodSearchPreferenceAggregationService {
             }
             addScores(
                     scores,
-                    PreferenceType.CUISINE_TYPE,
+                    FoodSearchPreferenceType.CUISINE_TYPE,
                     codes(session.getCuisineTypeCodes()),
                     session.getSearchedAt(),
                     calculatedAt
             );
             addScores(
                     scores,
-                    PreferenceType.CATEGORY,
+                    FoodSearchPreferenceType.CATEGORY,
                     codes(session.getCategoryCodes()),
                     session.getSearchedAt(),
                     calculatedAt
             );
             addScores(
                     scores,
-                    PreferenceType.TAG,
+                    FoodSearchPreferenceType.TAG,
                     codes(session.getTagCodes()),
                     session.getSearchedAt(),
                     calculatedAt
@@ -164,7 +164,7 @@ public class FoodSearchPreferenceAggregationService {
      */
     private void addScores(
             Map<PreferenceKey, BigDecimal> scores,
-            PreferenceType type,
+            FoodSearchPreferenceType type,
             Collection<String> keys,
             Instant searchedAt,
             Instant calculatedAt
@@ -185,7 +185,7 @@ public class FoodSearchPreferenceAggregationService {
      */
     private void addScore(
             Map<PreferenceKey, BigDecimal> scores,
-            PreferenceType type,
+            FoodSearchPreferenceType type,
             String key,
             Instant searchedAt,
             Instant calculatedAt
@@ -201,7 +201,7 @@ public class FoodSearchPreferenceAggregationService {
      * 기본 점수에 설정된 반감기를 적용한다.
      */
     private BigDecimal calculateContribution(
-            PreferenceType type,
+            FoodSearchPreferenceType type,
             Instant searchedAt,
             Instant calculatedAt
     ) {
@@ -221,7 +221,7 @@ public class FoodSearchPreferenceAggregationService {
     /**
      * 조건 종류의 설정상 기본 점수를 반환한다.
      */
-    private BigDecimal baseScore(PreferenceType type) {
+    private BigDecimal baseScore(FoodSearchPreferenceType type) {
         return switch (type) {
             case FOOD -> properties.foodBaseScore();
             case CUISINE_TYPE -> properties.cuisineTypeBaseScore();
@@ -285,6 +285,6 @@ public class FoodSearchPreferenceAggregationService {
     /**
      * 조건별 점수 Map의 검색 조건 식별자이다.
      */
-    private record PreferenceKey(PreferenceType type, String key) {
+    private record PreferenceKey(FoodSearchPreferenceType type, String key) {
     }
 }

@@ -2,14 +2,8 @@ package com.recommendfood.backend.food.internal.application;
 
 import static com.recommendfood.common.utils.TextUtils.isBlank;
 
-import java.text.Normalizer;
-import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -219,51 +213,6 @@ public class FoodService implements FoodCatalog {
         return foodRepository.findAllByIdIn(ids).stream()
                 .map(foodSummaryMapper::toSummary)
                 .toList();
-    }
-
-    /**
-     * 정규화된 검색어와 정확히 일치하는 음식 ID를 한 번의 카탈로그 조회로 반환한다.
-     *
-     * <p>입력과 DB 음식명 모두 Unicode NFKC, 공백 및 영문 대소문자를 동일하게
-     * 정규화한다. 동일한 이름의 음식이 여러 개이면 가장 작은 음식 ID를 사용한다.</p>
-     *
-     * @param normalizedNames 정확히 일치시킬 정규화 음식명
-     * @return 정규화 음식명별 음식 ID
-     */
-    @Override
-    @Transactional(readOnly = true)
-    public Map<String, Long> findFoodIdsByExactNames(Collection<String> normalizedNames) {
-        Set<String> names = normalizedNames.stream()
-                .filter(name -> name != null && !name.isBlank())
-                .map(this::normalizeExactFoodName)
-                .collect(Collectors.toSet());
-        if (names.isEmpty()) {
-            return Map.of();
-        }
-
-        return foodRepository.findAllByNormalizedNameIn(names).stream()
-                .collect(Collectors.collectingAndThen(
-                        Collectors.toMap(
-                                food -> normalizeExactFoodName(food.getName()),
-                                food -> food.getId(),
-                                Math::min,
-                                LinkedHashMap::new
-                        ),
-                        Map::copyOf
-                ));
-    }
-
-    /**
-     * 음식명을 검색 이력의 정규화 규칙과 같은 비교용 문자열로 변환한다.
-     *
-     * @param name 정규화할 음식명
-     * @return NFKC와 공백 및 소문자 정규화를 적용한 음식명
-     */
-    private String normalizeExactFoodName(String name) {
-        String normalized = Normalizer.normalize(name, Normalizer.Form.NFKC);
-        return normalized.strip()
-                .replaceAll("\\s+", " ")
-                .toLowerCase(Locale.ROOT);
     }
 
     /**
