@@ -27,7 +27,16 @@ class ValidationUtilsTest {
         assertThatThrownBy(() -> ValidationUtils.requirePositive(BigDecimal.ZERO, "점수"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("점수: 값은 0보다 커야 합니다.");
+        assertThatThrownBy(() -> ValidationUtils.requirePositive((BigDecimal) null, "점수"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("점수: 값은 0보다 커야 합니다.");
         assertThatThrownBy(() -> ValidationUtils.requirePositive(Duration.ZERO, "기간"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("기간: 기간은 0보다 길어야 합니다.");
+        assertThatThrownBy(() -> ValidationUtils.requirePositive(Duration.ofSeconds(-1), "기간"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("기간: 기간은 0보다 길어야 합니다.");
+        assertThatThrownBy(() -> ValidationUtils.requirePositive((Duration) null, "기간"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("기간: 기간은 0보다 길어야 합니다.");
     }
@@ -46,6 +55,9 @@ class ValidationUtilsTest {
                 BigDecimal.ONE.negate(),
                 "점수"
         ))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("점수: 값은 0 이상이어야 합니다.");
+        assertThatThrownBy(() -> ValidationUtils.requireNonNegative(null, "점수"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("점수: 값은 0 이상이어야 합니다.");
     }
