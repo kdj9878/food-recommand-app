@@ -1,6 +1,7 @@
 package com.recommendfood.common.domain;
 
 import static com.recommendfood.common.utils.TextUtils.requireText;
+import static com.recommendfood.common.utils.ValidationUtils.requireNotEmpty;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +28,7 @@ import lombok.NoArgsConstructor;
  * 음식 엔티티
  * 
  * @author dongjun Kang
- * @since: 2026-06-25
+ * @since 2026-06-25
  */
 @Entity
 @Table(name = "foods")
@@ -193,18 +194,14 @@ public class Food {
     }
 
     /**
-     * 주어진 태그 목록이 유효한지 검증하고, 중복된 태그를 제거하여 반환하는 메서드.
-     * 태그 목록이 null이거나 비어 있을 경우 {@link IllegalArgumentException} 예외를 발생시킨다.
+     * 태그 목록과 각 태그의 텍스트를 검증하고 중복을 제거한 복사본을 반환한다.
      *
      * @param tags 유효성을 검증할 태그 목록
      * @return 중복이 제거되고 정규화된 태그 목록
-     * @throws IllegalArgumentException 태그 목록이 null이거나 비어 있는 경우
+     * @throws IllegalArgumentException 목록이 {@code null} 또는 비어 있거나 태그가 공백 문자열인 경우
      */
     private static List<String> requireTags(List<String> tags) {
-        if (tags == null || tags.isEmpty()) {
-            throw new IllegalArgumentException("tags must not be empty");
-        }
-        List<String> normalizedTags = tags.stream()
+        List<String> normalizedTags = requireNotEmpty(tags, "tags").stream()
                 .map(tag -> requireText(tag, "tag"))
                 .distinct()
                 .toList();

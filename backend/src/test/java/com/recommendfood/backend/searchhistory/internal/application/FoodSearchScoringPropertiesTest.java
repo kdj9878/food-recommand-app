@@ -77,30 +77,30 @@ class FoodSearchScoringPropertiesTest {
     private static Stream<Arguments> invalidBaseScores() {
         return Stream.of(
                 Arguments.of(null, score(3), score(2), score(1),
-                        "음식명 직접 검색 기본 점수는 0보다 커야 합니다."),
+                        "음식명 직접 검색 기본 점수: 값은 0보다 커야 합니다."),
                 Arguments.of(score(4), BigDecimal.ZERO, score(2), score(1),
-                        "요리 유형 기본 점수는 0보다 커야 합니다."),
+                        "요리 유형 기본 점수: 값은 0보다 커야 합니다."),
                 Arguments.of(score(4), score(3), score(-1), score(1),
-                        "카테고리 기본 점수는 0보다 커야 합니다."),
+                        "카테고리 기본 점수: 값은 0보다 커야 합니다."),
                 Arguments.of(score(4), score(3), score(2), BigDecimal.ZERO,
-                        "태그 기본 점수는 0보다 커야 합니다.")
+                        "태그 기본 점수: 값은 0보다 커야 합니다.")
         );
     }
 
     private static Stream<Arguments> invalidDurations() {
         return Stream.of(
                 Arguments.of(null, Duration.ofDays(90),
-                        "검색 점수 반감기은(는) 0보다 길어야 합니다."),
+                        "검색 점수 반감기: 기간은 0보다 길어야 합니다."),
                 Arguments.of(Duration.ZERO, Duration.ofDays(90),
-                        "검색 점수 반감기은(는) 0보다 길어야 합니다."),
+                        "검색 점수 반감기: 기간은 0보다 길어야 합니다."),
                 Arguments.of(Duration.ofDays(-1), Duration.ofDays(90),
-                        "검색 점수 반감기은(는) 0보다 길어야 합니다."),
+                        "검색 점수 반감기: 기간은 0보다 길어야 합니다."),
                 Arguments.of(Duration.ofDays(30), null,
-                        "검색 점수 조회 기간은(는) 0보다 길어야 합니다."),
+                        "검색 점수 조회 기간: 기간은 0보다 길어야 합니다."),
                 Arguments.of(Duration.ofDays(30), Duration.ZERO,
-                        "검색 점수 조회 기간은(는) 0보다 길어야 합니다."),
+                        "검색 점수 조회 기간: 기간은 0보다 길어야 합니다."),
                 Arguments.of(Duration.ofDays(30), Duration.ofDays(-1),
-                        "검색 점수 조회 기간은(는) 0보다 길어야 합니다.")
+                        "검색 점수 조회 기간: 기간은 0보다 길어야 합니다.")
         );
     }
 

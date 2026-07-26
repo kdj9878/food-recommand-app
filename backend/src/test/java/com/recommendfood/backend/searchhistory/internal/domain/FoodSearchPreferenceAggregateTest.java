@@ -60,7 +60,7 @@ class FoodSearchPreferenceAggregateTest {
                         new BigDecimal("-0.00000001"),
                         CALCULATED_AT
                 ))
-                .withMessage("검색 선호 점수는 0 이상이어야 합니다.");
+                .withMessage("검색 선호 점수: 값은 0 이상이어야 합니다.");
     }
 
     @DisplayName("조건 키와 정책 버전은 비어 있을 수 없다")
@@ -98,7 +98,7 @@ class FoodSearchPreferenceAggregateTest {
                         "v1",
                         CALCULATED_AT
                 ))
-                .withMessage("검색 선호 조건 키은(는) 100자를 초과할 수 없습니다.");
+                .withMessage("검색 선호 조건 키: 100자를 초과할 수 없습니다.");
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> FoodSearchPreferenceAggregate.create(
                         MEMBER_ID,
@@ -108,7 +108,7 @@ class FoodSearchPreferenceAggregateTest {
                         "v".repeat(31),
                         CALCULATED_AT
                 ))
-                .withMessage("점수 정책 버전은(는) 30자를 초과할 수 없습니다.");
+                .withMessage("점수 정책 버전: 30자를 초과할 수 없습니다.");
     }
 
     @DisplayName("조건 키와 정책 버전은 최대 길이까지 허용하고 0점도 저장한다")
@@ -151,7 +151,7 @@ class FoodSearchPreferenceAggregateTest {
                         CALCULATED_AT
                 ))
                 .withMessage("검색 선호 조건 종류가 필요합니다.");
-        assertThatNullPointerException()
+        assertThatIllegalArgumentException()
                 .isThrownBy(() -> FoodSearchPreferenceAggregate.create(
                         MEMBER_ID,
                         FoodSearchPreferenceType.TAG,
@@ -160,8 +160,8 @@ class FoodSearchPreferenceAggregateTest {
                         "v1",
                         CALCULATED_AT
                 ))
-                .withMessage("검색 선호 조건 키이(가) 필요합니다.");
-        assertThatNullPointerException()
+                .withMessage("검색 선호 조건 키: 값은 비어 있을 수 없습니다.");
+        assertThatIllegalArgumentException()
                 .isThrownBy(() -> FoodSearchPreferenceAggregate.create(
                         MEMBER_ID,
                         FoodSearchPreferenceType.TAG,
@@ -170,10 +170,10 @@ class FoodSearchPreferenceAggregateTest {
                         null,
                         CALCULATED_AT
                 ))
-                .withMessage("점수 정책 버전이(가) 필요합니다.");
-        assertThatNullPointerException()
+                .withMessage("점수 정책 버전: 값은 비어 있을 수 없습니다.");
+        assertThatIllegalArgumentException()
                 .isThrownBy(() -> aggregate().updateScore(null, CALCULATED_AT))
-                .withMessage("검색 선호 점수가 필요합니다.");
+                .withMessage("검색 선호 점수: 값은 0 이상이어야 합니다.");
         assertThatNullPointerException()
                 .isThrownBy(() -> aggregate().updateScore(BigDecimal.ONE, null))
                 .withMessage("집계 계산 기준 시각이 필요합니다.");

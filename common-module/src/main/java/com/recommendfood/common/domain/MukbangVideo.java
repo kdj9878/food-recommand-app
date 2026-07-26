@@ -20,7 +20,7 @@ import lombok.NoArgsConstructor;
  * 먹방 비디오 엔티티
  * 
  * @author dongjun Kang
- * @since: 2026-06-26
+ * @since 2026-06-26
  */
 @Entity
 @Table(

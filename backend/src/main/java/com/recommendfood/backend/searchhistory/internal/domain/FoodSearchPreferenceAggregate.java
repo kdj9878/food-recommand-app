@@ -1,5 +1,8 @@
 package com.recommendfood.backend.searchhistory.internal.domain;
 
+import static com.recommendfood.common.utils.TextUtils.requireMaxLength;
+import static com.recommendfood.common.utils.TextUtils.requireText;
+import static com.recommendfood.common.utils.ValidationUtils.requireNonNegative;
 import static java.util.Objects.requireNonNull;
 
 import java.math.BigDecimal;
@@ -123,8 +126,9 @@ public class FoodSearchPreferenceAggregate implements Persistable<UUID> {
      * @param policyVersion 점수 정책 버전
      * @param calculatedAt 집계 계산 기준 시각
      * @return 신규 검색 선호도 집계 결과
-     * @throws NullPointerException 필수 값이 없는 경우
-     * @throws IllegalArgumentException 조건 키나 정책 버전이 비어 있거나 너무 길고, 점수가 음수인 경우
+     * @throws NullPointerException 회원, 조건 종류 또는 계산 시각이 {@code null}인 경우
+     * @throws IllegalArgumentException 조건 키나 정책 버전이 {@code null}, 공백 문자열 또는
+     *                                  허용 길이 초과이거나 점수가 {@code null} 또는 음수인 경우
      */
     public static FoodSearchPreferenceAggregate create(
             UUID memberId,
@@ -138,13 +142,13 @@ public class FoodSearchPreferenceAggregate implements Persistable<UUID> {
         aggregate.id = UUID.randomUUID();
         aggregate.memberId = requireNonNull(memberId, "회원 ID가 필요합니다.");
         aggregate.preferenceType = requireNonNull(preferenceType, "검색 선호 조건 종류가 필요합니다.");
-        aggregate.preferenceKey = requireText(
-                preferenceKey,
+        aggregate.preferenceKey = requireMaxLength(
+                requireText(preferenceKey, "검색 선호 조건 키"),
                 MAX_PREFERENCE_KEY_LENGTH,
                 "검색 선호 조건 키"
         );
-        aggregate.policyVersion = requireText(
-                policyVersion,
+        aggregate.policyVersion = requireMaxLength(
+                requireText(policyVersion, "점수 정책 버전"),
                 MAX_POLICY_VERSION_LENGTH,
                 "점수 정책 버전"
         );
@@ -157,14 +161,11 @@ public class FoodSearchPreferenceAggregate implements Persistable<UUID> {
      *
      * @param score 새로 계산한 검색 선호 점수
      * @param calculatedAt 집계 계산 기준 시각
-     * @throws NullPointerException 점수 또는 계산 기준 시각이 없는 경우
-     * @throws IllegalArgumentException 점수가 음수인 경우
+     * @throws NullPointerException 계산 기준 시각이 {@code null}인 경우
+     * @throws IllegalArgumentException 점수가 {@code null}이거나 음수인 경우
      */
     public void updateScore(BigDecimal score, Instant calculatedAt) {
-        BigDecimal requiredScore = requireNonNull(score, "검색 선호 점수가 필요합니다.");
-        if (requiredScore.signum() < 0) {
-            throw new IllegalArgumentException("검색 선호 점수는 0 이상이어야 합니다.");
-        }
+        BigDecimal requiredScore = requireNonNegative(score, "검색 선호 점수");
         this.score = requiredScore;
         this.calculatedAt = requireNonNull(calculatedAt, "집계 계산 기준 시각이 필요합니다.");
     }
@@ -188,27 +189,4 @@ public class FoodSearchPreferenceAggregate implements Persistable<UUID> {
         newEntity = false;
     }
 
-    /**
-     * 문자열 필수값을 정리하고 최대 길이를 검증한다.
-     *
-     * @param value 검증할 문자열
-     * @param maxLength 허용할 최대 길이
-     * @param fieldName 오류 메시지에 사용할 필드명
-     * @return 앞뒤 공백을 제거한 문자열
-     * @throws NullPointerException 값이 없는 경우
-     * @throws IllegalArgumentException 값이 비어 있거나 최대 길이를 초과한 경우
-     */
-    private static String requireText(String value, int maxLength, String fieldName) {
-        requireNonNull(value, fieldName + "이(가) 필요합니다.");
-        String normalized = value.strip();
-        if (normalized.isEmpty()) {
-            throw new IllegalArgumentException(fieldName + "은(는) 비어 있을 수 없습니다.");
-        }
-        if (normalized.length() > maxLength) {
-            throw new IllegalArgumentException(
-                    fieldName + "은(는) " + maxLength + "자를 초과할 수 없습니다."
-            );
-        }
-        return normalized;
-    }
 }

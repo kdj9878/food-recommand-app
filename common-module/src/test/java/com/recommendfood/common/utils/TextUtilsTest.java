@@ -32,7 +32,7 @@ class TextUtilsTest {
     void requireTextThrowsExceptionWhenValueIsNull() {
         assertThatThrownBy(() -> TextUtils.requireText(null, "foodName"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("foodName must not be blank");
+                .hasMessage("foodName: 값은 비어 있을 수 없습니다.");
     }
 
     @Test
@@ -41,6 +41,37 @@ class TextUtilsTest {
     void requireTextThrowsExceptionWhenValueIsBlank() {
         assertThatThrownBy(() -> TextUtils.requireText("   ", "foodName"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("foodName must not be blank");
+                .hasMessage("foodName: 값은 비어 있을 수 없습니다.");
+    }
+
+    @DisplayName("최대 길이를 초과하면 예외가 발생한다")
+    @Test
+    void requireMaxLengthRejectsLongText() {
+        assertThatThrownBy(() -> TextUtils.requireMaxLength("김치찌개", 2, "음식명"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("음식명: 2자를 초과할 수 없습니다.");
+    }
+
+    @DisplayName("최대 길이와 같은 텍스트는 입력값 그대로 반환한다")
+    @Test
+    void requireMaxLengthReturnsTextAtMaximumLength() {
+        String value = "김치찌개";
+
+        assertThat(TextUtils.requireMaxLength(value, 4, "음식명")).isSameAs(value);
+    }
+
+    @DisplayName("최대 길이가 음수이면 예외가 발생한다")
+    @Test
+    void requireMaxLengthRejectsNegativeMaximumLength() {
+        assertThatThrownBy(() -> TextUtils.requireMaxLength("김치찌개", -1, "음식명"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("maxLength must not be negative");
+    }
+
+    @DisplayName("검증할 텍스트가 null이면 예외가 발생한다")
+    @Test
+    void requireMaxLengthRejectsNullText() {
+        assertThatThrownBy(() -> TextUtils.requireMaxLength(null, 4, "음식명"))
+                .isInstanceOf(NullPointerException.class);
     }
 }
