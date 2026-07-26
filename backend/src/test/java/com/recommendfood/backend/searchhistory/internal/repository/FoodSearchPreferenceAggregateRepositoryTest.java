@@ -39,6 +39,26 @@ class FoodSearchPreferenceAggregateRepositoryTest {
                 });
     }
 
+    @DisplayName("회원과 정책 버전에 해당하는 집계 결과만 일괄 삭제한다")
+    @Test
+    void deletesAggregationResultsByMemberAndPolicyVersion() {
+        repository.saveAndFlush(aggregate(MEMBER_ID, "v1", "JP"));
+        FoodSearchPreferenceAggregate retainedPolicy =
+                repository.saveAndFlush(aggregate(MEMBER_ID, "v2", "KR"));
+        FoodSearchPreferenceAggregate retainedMember =
+                repository.saveAndFlush(aggregate(UUID.randomUUID(), "v1", "CN"));
+
+        int deletedCount = repository.deleteAggregationResults(MEMBER_ID, "v1");
+
+        assertThat(deletedCount).isEqualTo(1);
+        assertThat(repository.findAll())
+                .extracting(FoodSearchPreferenceAggregate::getId)
+                .containsExactlyInAnyOrder(
+                        retainedPolicy.getId(),
+                        retainedMember.getId()
+                );
+    }
+
     private FoodSearchPreferenceAggregate aggregate(
             UUID memberId,
             String policyVersion,

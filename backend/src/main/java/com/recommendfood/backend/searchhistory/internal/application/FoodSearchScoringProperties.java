@@ -16,6 +16,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param tagBaseScore 태그의 기본 점수
  * @param halfLife 검색 기여 점수가 절반으로 감소하는 기간
  * @param lookbackPeriod 점수 계산에 포함할 최대 검색 경과 기간
+ * @param policyVersion 집계 결과를 구분할 점수 정책 버전
  */
 @ConfigurationProperties(prefix = "app.search-history.scoring")
 public record FoodSearchScoringProperties(
@@ -24,7 +25,8 @@ public record FoodSearchScoringProperties(
         BigDecimal categoryBaseScore,
         BigDecimal tagBaseScore,
         Duration halfLife,
-        Duration lookbackPeriod
+        Duration lookbackPeriod,
+        String policyVersion
 ) {
 
     /**
@@ -43,6 +45,15 @@ public record FoodSearchScoringProperties(
         if (lookbackPeriod.compareTo(halfLife) < 0) {
             throw new IllegalArgumentException(
                     "검색 점수 조회 기간은 반감기보다 짧을 수 없습니다."
+            );
+        }
+        if (policyVersion == null || policyVersion.isBlank()) {
+            throw new IllegalArgumentException("검색 점수 정책 버전이 필요합니다.");
+        }
+        policyVersion = policyVersion.strip();
+        if (policyVersion.length() > 30) {
+            throw new IllegalArgumentException(
+                    "검색 점수 정책 버전은 30자를 초과할 수 없습니다."
             );
         }
     }

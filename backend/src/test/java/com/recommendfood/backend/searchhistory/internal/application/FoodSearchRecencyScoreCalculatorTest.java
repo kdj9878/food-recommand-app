@@ -62,7 +62,8 @@ class FoodSearchRecencyScoreCalculatorTest {
                         new BigDecimal("4.0"),
                         new BigDecimal("2.0"),
                         Duration.ofDays(10),
-                        Duration.ofDays(20)
+                        Duration.ofDays(20),
+                        "custom-v1"
                 ));
 
         BigDecimal halfLifeScore = configuredCalculator.calculateContribution(
@@ -171,7 +172,8 @@ class FoodSearchRecencyScoreCalculatorTest {
                 new BigDecimal("2.0"),
                 new BigDecimal("1.0"),
                 Duration.ofDays(30),
-                Duration.ofDays(90)
+                Duration.ofDays(90),
+                "v1"
         );
     }
 }

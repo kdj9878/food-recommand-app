@@ -13,6 +13,17 @@ import com.recommendfood.common.domain.Food;
 public interface FoodRepository extends JpaRepository<Food, Long> {
 
     /**
+     * 소문자로 정규화된 음식명과 정확히 일치하는 음식을 조회한다.
+     *
+     * @param normalizedNames 조회할 정규화 음식명
+     * @return 이름이 정확히 일치하는 음식
+     */
+    @Query("select food from Food food where lower(food.name) in :normalizedNames")
+    List<Food> findAllByNormalizedNameIn(
+            @Param("normalizedNames") Collection<String> normalizedNames
+    );
+
+    /**
      * 랜덤한 음식을 페이지 단위로 조회한다.
      * <p>
      * 이 메서드는 데이터베이스에서 {@code ORDER BY RAND()}를 사용하여 무작위 순서로 정렬된 음식 목록을 반환한다.
