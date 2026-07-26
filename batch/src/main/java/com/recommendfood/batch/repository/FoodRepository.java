@@ -1,10 +1,28 @@
 package com.recommendfood.batch.repository;
 
 import com.recommendfood.common.domain.Food;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+/**
+ * 먹방 수집과 검색 선호도 집계에 필요한 음식 데이터를 조회하고 저장한다.
+ */
 public interface FoodRepository extends JpaRepository<Food, Long> {
+
+    /**
+     * 정규화된 음식명과 정확히 일치하는 음식을 한 번에 조회한다.
+     *
+     * @param normalizedNames 소문자로 정규화된 음식명
+     * @return 정확히 일치하는 음식
+     */
+    @Query("select food from Food food where lower(food.name) in :normalizedNames")
+    List<Food> findAllByNormalizedNameIn(
+            @Param("normalizedNames") Collection<String> normalizedNames
+    );
 
     /**
      * 주어진 요리 유형, 카테고리, 이름에 해당하는 음식을 조회하는 메서드.

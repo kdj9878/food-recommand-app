@@ -21,6 +21,7 @@ YouTube 먹방 영상 수집과 검색 결과 정리를 API 서버와 분리한 
 - YouTube `videos.list`를 50개씩 batch 조회
 - `foods`, `food_ai_recipes`, `mukbang_videos`, 검색 이력, cursor 테이블 upsert
 - `mukbang_search_results` 검색 이력 retention 정리
+- 회원별 음식 검색 이력 최근성 점수 집계
 - 실행 1회당 YouTube quota를 설정값 이하로 제한
 
 ## 설정
@@ -32,6 +33,13 @@ DB_URL=jdbc:mysql://localhost:3306/food-recommend-service?serverTimezone=Asia/Se
 DB_USERNAME=root
 DB_PASSWORD=
 YOUTUBE_API_KEY=...
+FOOD_SEARCH_FOOD_BASE_SCORE=4.0
+FOOD_SEARCH_CUISINE_TYPE_BASE_SCORE=3.0
+FOOD_SEARCH_CATEGORY_BASE_SCORE=2.0
+FOOD_SEARCH_TAG_BASE_SCORE=1.0
+FOOD_SEARCH_SCORE_HALF_LIFE=30d
+FOOD_SEARCH_SCORE_LOOKBACK_PERIOD=90d
+FOOD_SEARCH_SCORE_POLICY_VERSION=v1
 SPRING_PROFILES_ACTIVE=prod
 ```
 
@@ -118,6 +126,40 @@ ON mukbang_search_results (cuisine_type, food_name, query, result_order, id);
 ```
 
 개발 DB에 직접 반영할 때는 위 `CREATE INDEX` 구문을 실행합니다.
+
+## 검색 선호도 집계 배치
+
+최근 검색 이력이 있는 회원을 chunk 단위로 읽어 음식, 요리 유형, 카테고리 및 태그별
+최근성 점수를 `food_search_preference_aggregates`에 저장합니다.
+
+기본 스케줄은 매일 새벽 5시입니다.
+
+```yaml
+food-search:
+  preference-aggregation:
+    enabled: true
+    cron: "0 0 5 * * *"
+    member-chunk-size: 100
+    food-base-score: 4.0
+    cuisine-type-base-score: 3.0
+    category-base-score: 2.0
+    tag-base-score: 1.0
+    half-life: 30d
+    lookback-period: 90d
+    policy-version: v1
+```
+
+처리 방식:
+
+- Job: `foodSearchPreferenceAggregationJob`
+- Step: `foodSearchPreferenceAggregationStep`
+- 조회 기간 내 검색 이력이 있는 고유 회원 ID를 JPA paging reader로 조회
+- 한 chunk에서 기본 100명의 회원을 처리
+- 모든 회원은 Job 시작 시 생성한 동일한 `calculatedAt`을 사용
+- 회원별 집계는 `REQUIRES_NEW` 트랜잭션으로 격리
+- 동일 회원과 정책 버전의 기존 결과를 삭제한 뒤 새 결과 저장
+- 정규화 검색어가 실제 음식명과 정확히 일치할 때만 음식 점수 반영
+- 실패 후 Job을 재실행해도 집계 행이 중복되지 않음
 
 ## 실행
 

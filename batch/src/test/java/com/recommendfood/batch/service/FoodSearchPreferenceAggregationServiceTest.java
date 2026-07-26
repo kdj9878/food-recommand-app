@@ -1,0 +1,224 @@
+package com.recommendfood.batch.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
+import com.recommendfood.batch.entity.FoodSearchPreferenceAggregate;
+import com.recommendfood.batch.entity.FoodSearchPreferenceAggregate.PreferenceType;
+import com.recommendfood.batch.entity.FoodSearchSessionSnapshot;
+import com.recommendfood.batch.repository.FoodRepository;
+import com.recommendfood.batch.repository.FoodSearchPreferenceAggregateRepository;
+import com.recommendfood.batch.repository.FoodSearchSessionSnapshotRepository;
+import com.recommendfood.common.domain.Food;
+
+@ExtendWith(MockitoExtension.class)
+class FoodSearchPreferenceAggregationServiceTest {
+
+    private static final UUID MEMBER_ID =
+            UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final Instant CALCULATED_AT = Instant.parse("2026-07-26T12:00:00Z");
+
+    @Mock
+    FoodSearchSessionSnapshotRepository sessionRepository;
+
+    @Mock
+    FoodSearchPreferenceAggregateRepository aggregateRepository;
+
+    @Mock
+    FoodRepository foodRepository;
+
+    FoodSearchPreferenceAggregationService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new FoodSearchPreferenceAggregationService(
+                sessionRepository,
+                aggregateRepository,
+                foodRepository,
+                properties()
+        );
+    }
+
+    @DisplayName("회원 검색 세션을 조건별 최근성 점수로 집계하고 이전 결과를 교체한다")
+    @Test
+    void aggregatesMemberSearchPreferences() {
+        FoodSearchSessionSnapshot current = session(
+                "라멘",
+                "JP,KR",
+                "NOODLE",
+                "HOT",
+                CALCULATED_AT
+        );
+        FoodSearchSessionSnapshot old = session(
+                "라멘",
+                "JP",
+                "NOODLE",
+                "HOT",
+                CALCULATED_AT.minus(Duration.ofDays(30))
+        );
+        given(sessionRepository.findAggregationTargets(
+                MEMBER_ID,
+                CALCULATED_AT.minus(Duration.ofDays(90))
+        )).willReturn(List.of(current, old));
+        Food food = mock(Food.class);
+        given(food.getName()).willReturn("라멘");
+        given(food.getId()).willReturn(10L);
+        given(foodRepository.findAllByNormalizedNameIn(java.util.Set.of("라멘")))
+                .willReturn(List.of(food));
+
+        int aggregateCount = service.aggregate(MEMBER_ID, CALCULATED_AT);
+
+        assertThat(aggregateCount).isEqualTo(5);
+        assertThat(savedAggregates())
+                .extracting(
+                        FoodSearchPreferenceAggregate::getPreferenceType,
+                        FoodSearchPreferenceAggregate::getPreferenceKey,
+                        FoodSearchPreferenceAggregate::getScore
+                )
+                .containsExactlyInAnyOrder(
+                        tuple(PreferenceType.FOOD, "10", decimal("6.00000000")),
+                        tuple(PreferenceType.CUISINE_TYPE, "JP", decimal("4.50000000")),
+                        tuple(PreferenceType.CUISINE_TYPE, "KR", decimal("3.00000000")),
+                        tuple(PreferenceType.CATEGORY, "NOODLE", decimal("3.00000000")),
+                        tuple(PreferenceType.TAG, "HOT", decimal("1.50000000"))
+                );
+        InOrder order = inOrder(aggregateRepository);
+        order.verify(aggregateRepository).deleteAggregationResults(MEMBER_ID, "v1");
+        order.verify(aggregateRepository).saveAll(any());
+    }
+
+    @DisplayName("조회 기간 안의 검색이 없으면 기존 집계만 제거한다")
+    @Test
+    void clearsAggregatesWhenNoSessionsRemain() {
+        given(sessionRepository.findAggregationTargets(
+                MEMBER_ID,
+                CALCULATED_AT.minus(Duration.ofDays(90))
+        )).willReturn(List.of());
+
+        int aggregateCount = service.aggregate(MEMBER_ID, CALCULATED_AT);
+
+        assertThat(aggregateCount).isZero();
+        assertThat(savedAggregates()).isEmpty();
+        verify(aggregateRepository).deleteAggregationResults(MEMBER_ID, "v1");
+    }
+
+    @DisplayName("빈 조건은 건너뛰고 미래 검색 시각은 경과 0일로 보정한다")
+    @Test
+    void skipsEmptyConditionsAndClampsFutureSearchTime() {
+        FoodSearchSessionSnapshot future = session(
+                "",
+                "JP",
+                "",
+                "",
+                CALCULATED_AT.plus(Duration.ofDays(1))
+        );
+        given(sessionRepository.findAggregationTargets(
+                MEMBER_ID,
+                CALCULATED_AT.minus(Duration.ofDays(90))
+        )).willReturn(List.of(future));
+
+        service.aggregate(MEMBER_ID, CALCULATED_AT);
+
+        assertThat(savedAggregates())
+                .singleElement()
+                .satisfies(aggregate -> {
+                    assertThat(aggregate.getPreferenceType())
+                            .isEqualTo(PreferenceType.CUISINE_TYPE);
+                    assertThat(aggregate.getPreferenceKey()).isEqualTo("JP");
+                    assertThat(aggregate.getScore())
+                            .isEqualByComparingTo("3.00000000");
+                });
+    }
+
+    @DisplayName("조회 기간을 초과한 방어적 입력의 기여 점수는 0으로 계산한다")
+    @Test
+    void returnsZeroContributionForUnexpectedExpiredSession() {
+        FoodSearchSessionSnapshot expired = session(
+                "",
+                "",
+                "",
+                "HOT",
+                CALCULATED_AT.minus(Duration.ofDays(90)).minusNanos(1)
+        );
+        given(sessionRepository.findAggregationTargets(
+                MEMBER_ID,
+                CALCULATED_AT.minus(Duration.ofDays(90))
+        )).willReturn(List.of(expired));
+
+        service.aggregate(MEMBER_ID, CALCULATED_AT);
+
+        assertThat(savedAggregates())
+                .singleElement()
+                .extracting(FoodSearchPreferenceAggregate::getScore)
+                .isEqualTo(decimal("0.00000000"));
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private List<FoodSearchPreferenceAggregate> savedAggregates() {
+        ArgumentCaptor<Iterable> captor = ArgumentCaptor.forClass(Iterable.class);
+        verify(aggregateRepository).saveAll(captor.capture());
+        List<FoodSearchPreferenceAggregate> saved = new ArrayList<>();
+        captor.getValue().forEach(value ->
+                saved.add((FoodSearchPreferenceAggregate) value)
+        );
+        return saved;
+    }
+
+    private FoodSearchSessionSnapshot session(
+            String query,
+            String cuisineTypeCodes,
+            String categoryCodes,
+            String tagCodes,
+            Instant searchedAt
+    ) {
+        FoodSearchSessionSnapshot session = mock(FoodSearchSessionSnapshot.class);
+        given(session.getNormalizedQuery()).willReturn(query);
+        given(session.getCuisineTypeCodes()).willReturn(cuisineTypeCodes);
+        given(session.getCategoryCodes()).willReturn(categoryCodes);
+        given(session.getTagCodes()).willReturn(tagCodes);
+        given(session.getSearchedAt()).willReturn(searchedAt);
+        return session;
+    }
+
+    private FoodSearchPreferenceAggregationProperties properties() {
+        return new FoodSearchPreferenceAggregationProperties(
+                true,
+                "0 0 5 * * *",
+                100,
+                decimal("4.0"),
+                decimal("3.0"),
+                decimal("2.0"),
+                decimal("1.0"),
+                Duration.ofDays(30),
+                Duration.ofDays(90),
+                "v1"
+        );
+    }
+
+    private static BigDecimal decimal(String value) {
+        return new BigDecimal(value);
+    }
+}

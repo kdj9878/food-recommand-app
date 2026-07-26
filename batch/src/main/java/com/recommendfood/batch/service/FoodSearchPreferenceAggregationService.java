@@ -1,0 +1,290 @@
+package com.recommendfood.batch.service;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.Normalizer;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
+import com.recommendfood.batch.entity.FoodSearchPreferenceAggregate;
+import com.recommendfood.batch.entity.FoodSearchPreferenceAggregate.PreferenceType;
+import com.recommendfood.batch.entity.FoodSearchSessionSnapshot;
+import com.recommendfood.batch.repository.FoodRepository;
+import com.recommendfood.batch.repository.FoodSearchPreferenceAggregateRepository;
+import com.recommendfood.batch.repository.FoodSearchSessionSnapshotRepository;
+
+/**
+ * 한 회원의 검색 이력을 조건별 최근성 점수로 집계한다.
+ *
+ * <p>회원마다 독립된 새 트랜잭션을 사용하여 이전 회원의 완료 결과가 이후 회원의
+ * 실패로 롤백되지 않도록 한다.</p>
+ */
+@Service
+public class FoodSearchPreferenceAggregationService {
+
+    private static final int STORED_SCORE_SCALE = 8;
+
+    private final FoodSearchSessionSnapshotRepository sessionRepository;
+    private final FoodSearchPreferenceAggregateRepository aggregateRepository;
+    private final FoodRepository foodRepository;
+    private final FoodSearchPreferenceAggregationProperties properties;
+
+    /**
+     * 배치용 회원 검색 선호도 집계 서비스를 생성한다.
+     *
+     * @param sessionRepository 검색 세션 조회 저장소
+     * @param aggregateRepository 집계 결과 저장소
+     * @param foodRepository 정확한 음식명 매핑 저장소
+     * @param properties 점수 및 배치 설정
+     */
+    public FoodSearchPreferenceAggregationService(
+            FoodSearchSessionSnapshotRepository sessionRepository,
+            FoodSearchPreferenceAggregateRepository aggregateRepository,
+            FoodRepository foodRepository,
+            FoodSearchPreferenceAggregationProperties properties
+    ) {
+        this.sessionRepository = sessionRepository;
+        this.aggregateRepository = aggregateRepository;
+        this.foodRepository = foodRepository;
+        this.properties = properties;
+    }
+
+    /**
+     * 회원의 검색 이력을 지정한 기준 시각으로 다시 집계한다.
+     *
+     * @param memberId 집계 대상 회원 식별자
+     * @param calculatedAt 전체 Job이 공유하는 점수 계산 기준 시각
+     * @return 저장한 조건별 집계 결과 개수
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public int aggregate(UUID memberId, Instant calculatedAt) {
+        Instant searchedAt = calculatedAt.minus(properties.lookbackPeriod());
+        List<FoodSearchSessionSnapshot> sessions =
+                sessionRepository.findAggregationTargets(memberId, searchedAt);
+        Map<String, Long> foodIdsByName = findFoodIdsByName(sessions);
+        Map<PreferenceKey, BigDecimal> scores = calculateScores(
+                sessions,
+                foodIdsByName,
+                calculatedAt
+        );
+        List<FoodSearchPreferenceAggregate> aggregates =
+                toAggregates(memberId, scores, calculatedAt);
+
+        aggregateRepository.deleteAggregationResults(
+                memberId,
+                properties.policyVersion()
+        );
+        aggregateRepository.saveAll(aggregates);
+        return aggregates.size();
+    }
+
+    /**
+     * 검색 세션의 고유 검색어와 정확히 일치하는 음식 ID를 조회한다.
+     */
+    private Map<String, Long> findFoodIdsByName(List<FoodSearchSessionSnapshot> sessions) {
+        Set<String> names = sessions.stream()
+                .map(FoodSearchSessionSnapshot::getNormalizedQuery)
+                .filter(query -> !query.isEmpty())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (names.isEmpty()) {
+            return Map.of();
+        }
+        return foodRepository.findAllByNormalizedNameIn(names).stream()
+                .collect(Collectors.toMap(
+                        food -> normalizeFoodName(food.getName()),
+                        food -> food.getId(),
+                        Math::min
+                ));
+    }
+
+    /**
+     * 모든 검색 세션의 조건별 점수를 합산한다.
+     */
+    private Map<PreferenceKey, BigDecimal> calculateScores(
+            List<FoodSearchSessionSnapshot> sessions,
+            Map<String, Long> foodIdsByName,
+            Instant calculatedAt
+    ) {
+        Map<PreferenceKey, BigDecimal> scores = new LinkedHashMap<>();
+        for (FoodSearchSessionSnapshot session : sessions) {
+            Long foodId = foodIdsByName.get(session.getNormalizedQuery());
+            if (foodId != null) {
+                addScore(
+                        scores,
+                        PreferenceType.FOOD,
+                        foodId.toString(),
+                        session.getSearchedAt(),
+                        calculatedAt
+                );
+            }
+            addScores(
+                    scores,
+                    PreferenceType.CUISINE_TYPE,
+                    codes(session.getCuisineTypeCodes()),
+                    session.getSearchedAt(),
+                    calculatedAt
+            );
+            addScores(
+                    scores,
+                    PreferenceType.CATEGORY,
+                    codes(session.getCategoryCodes()),
+                    session.getSearchedAt(),
+                    calculatedAt
+            );
+            addScores(
+                    scores,
+                    PreferenceType.TAG,
+                    codes(session.getTagCodes()),
+                    session.getSearchedAt(),
+                    calculatedAt
+            );
+        }
+        return scores;
+    }
+
+    /**
+     * 여러 검색 조건 키에 같은 검색 세션 기여 점수를 더한다.
+     */
+    private void addScores(
+            Map<PreferenceKey, BigDecimal> scores,
+            PreferenceType type,
+            Collection<String> keys,
+            Instant searchedAt,
+            Instant calculatedAt
+    ) {
+        if (keys.isEmpty()) {
+            return;
+        }
+        BigDecimal contribution = calculateContribution(type, searchedAt, calculatedAt);
+        keys.forEach(key -> scores.merge(
+                new PreferenceKey(type, key),
+                contribution,
+                BigDecimal::add
+        ));
+    }
+
+    /**
+     * 단일 검색 조건 키에 검색 세션 기여 점수를 더한다.
+     */
+    private void addScore(
+            Map<PreferenceKey, BigDecimal> scores,
+            PreferenceType type,
+            String key,
+            Instant searchedAt,
+            Instant calculatedAt
+    ) {
+        scores.merge(
+                new PreferenceKey(type, key),
+                calculateContribution(type, searchedAt, calculatedAt),
+                BigDecimal::add
+        );
+    }
+
+    /**
+     * 기본 점수에 설정된 반감기를 적용한다.
+     */
+    private BigDecimal calculateContribution(
+            PreferenceType type,
+            Instant searchedAt,
+            Instant calculatedAt
+    ) {
+        Duration elapsed = Duration.between(searchedAt, calculatedAt);
+        if (elapsed.isNegative()) {
+            elapsed = Duration.ZERO;
+        }
+        if (elapsed.compareTo(properties.lookbackPeriod()) > 0) {
+            return BigDecimal.ZERO;
+        }
+        double elapsedSeconds = seconds(elapsed);
+        double halfLifeSeconds = seconds(properties.halfLife());
+        double weight = Math.pow(0.5, elapsedSeconds / halfLifeSeconds);
+        return baseScore(type).multiply(BigDecimal.valueOf(weight));
+    }
+
+    /**
+     * 조건 종류의 설정상 기본 점수를 반환한다.
+     */
+    private BigDecimal baseScore(PreferenceType type) {
+        return switch (type) {
+            case FOOD -> properties.foodBaseScore();
+            case CUISINE_TYPE -> properties.cuisineTypeBaseScore();
+            case CATEGORY -> properties.categoryBaseScore();
+            case TAG -> properties.tagBaseScore();
+        };
+    }
+
+    /**
+     * 합산 점수를 저장 가능한 집계 엔티티 목록으로 변환한다.
+     */
+    private List<FoodSearchPreferenceAggregate> toAggregates(
+            UUID memberId,
+            Map<PreferenceKey, BigDecimal> scores,
+            Instant calculatedAt
+    ) {
+        List<Map.Entry<PreferenceKey, BigDecimal>> entries =
+                new ArrayList<>(scores.entrySet());
+        entries.sort(Comparator
+                .comparing((Map.Entry<PreferenceKey, BigDecimal> entry) ->
+                        entry.getKey().type())
+                .thenComparing(entry -> entry.getKey().key()));
+        return entries.stream()
+                .map(entry -> FoodSearchPreferenceAggregate.create(
+                        memberId,
+                        entry.getKey().type(),
+                        entry.getKey().key(),
+                        entry.getValue().setScale(STORED_SCORE_SCALE, RoundingMode.HALF_UP),
+                        properties.policyVersion(),
+                        calculatedAt
+                ))
+                .toList();
+    }
+
+    /**
+     * 직렬화된 검색 조건 코드를 개별 코드로 복원한다.
+     */
+    private List<String> codes(String serializedCodes) {
+        return serializedCodes.isEmpty()
+                ? List.of()
+                : Arrays.asList(serializedCodes.split(","));
+    }
+
+    /**
+     * 음식명을 검색 세션과 비교할 정규화 문자열로 변환한다.
+     */
+    private String normalizeFoodName(String name) {
+        return Normalizer.normalize(name, Normalizer.Form.NFKC)
+                .strip()
+                .replaceAll("\\s+", " ")
+                .toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * 나노초 정밀도를 보존해 기간을 초 단위 실수로 변환한다.
+     */
+    private double seconds(Duration duration) {
+        return duration.getSeconds() + duration.getNano() / 1_000_000_000.0;
+    }
+
+    /**
+     * 조건별 점수 Map의 검색 조건 식별자이다.
+     */
+    private record PreferenceKey(PreferenceType type, String key) {
+    }
+}

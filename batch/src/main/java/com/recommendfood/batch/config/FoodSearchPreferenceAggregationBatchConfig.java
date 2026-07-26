@@ -1,0 +1,123 @@
+package com.recommendfood.batch.config;
+
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.batch.core.Job;
+import org.springframework.batch.core.Step;
+import org.springframework.batch.core.job.builder.JobBuilder;
+import org.springframework.batch.core.repository.JobRepository;
+import org.springframework.batch.core.step.builder.StepBuilder;
+import org.springframework.batch.core.configuration.annotation.StepScope;
+import org.springframework.batch.item.ItemReader;
+import org.springframework.batch.item.ItemWriter;
+import org.springframework.batch.item.database.builder.JpaPagingItemReaderBuilder;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.transaction.PlatformTransactionManager;
+
+import com.recommendfood.batch.service.FoodSearchPreferenceAggregationService;
+
+import jakarta.persistence.EntityManagerFactory;
+
+/**
+ * 회원별 음식 검색 선호도를 chunk 단위로 집계하는 Spring Batch Job 구성이다.
+ */
+@Configuration
+@EnableConfigurationProperties(FoodSearchPreferenceAggregationProperties.class)
+class FoodSearchPreferenceAggregationBatchConfig {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(FoodSearchPreferenceAggregationBatchConfig.class);
+
+    /**
+     * 음식 검색 선호도 집계 Job을 생성한다.
+     */
+    @Bean
+    Job foodSearchPreferenceAggregationJob(
+            JobRepository jobRepository,
+            @Qualifier("foodSearchPreferenceAggregationStep") Step step
+    ) {
+        return new JobBuilder("foodSearchPreferenceAggregationJob", jobRepository)
+                .start(step)
+                .build();
+    }
+
+    /**
+     * 회원 ID를 읽어 회원별 독립 트랜잭션으로 집계하는 chunk Step을 생성한다.
+     */
+    @Bean
+    Step foodSearchPreferenceAggregationStep(
+            JobRepository jobRepository,
+            PlatformTransactionManager transactionManager,
+            @Qualifier("foodSearchPreferenceMemberReader") ItemReader<UUID> reader,
+            @Qualifier("foodSearchPreferenceMemberWriter") ItemWriter<UUID> writer,
+            FoodSearchPreferenceAggregationProperties properties
+    ) {
+        return new StepBuilder("foodSearchPreferenceAggregationStep", jobRepository)
+                .<UUID, UUID>chunk(properties.memberChunkSize(), transactionManager)
+                .reader(reader)
+                .writer(writer)
+                .build();
+    }
+
+    /**
+     * 조회 기간 안에 검색 이력이 있는 고유 회원 ID를 페이지 단위로 읽는다.
+     */
+    @Bean
+    @StepScope
+    ItemReader<UUID> foodSearchPreferenceMemberReader(
+            EntityManagerFactory entityManagerFactory,
+            FoodSearchPreferenceAggregationProperties properties,
+            @Value("#{jobParameters['calculatedAt']}") String calculatedAt
+    ) {
+        Instant referenceTime = Instant.parse(calculatedAt);
+        return new JpaPagingItemReaderBuilder<UUID>()
+                .name("foodSearchPreferenceMemberReader")
+                .entityManagerFactory(entityManagerFactory)
+                .queryString("""
+                        select distinct session.memberId
+                        from FoodSearchSessionSnapshot session
+                        where session.searchedAt >= :searchedAt
+                        order by session.memberId
+                        """)
+                .parameterValues(Map.of(
+                        "searchedAt",
+                        referenceTime.minus(properties.lookbackPeriod())
+                ))
+                .pageSize(properties.memberChunkSize())
+                .transacted(false)
+                .saveState(true)
+                .build();
+    }
+
+    /**
+     * 한 chunk의 회원을 동일 계산 기준 시각으로 집계한다.
+     */
+    @Bean
+    @StepScope
+    ItemWriter<UUID> foodSearchPreferenceMemberWriter(
+            FoodSearchPreferenceAggregationService aggregationService,
+            @Value("#{jobParameters['calculatedAt']}") String calculatedAt
+    ) {
+        Instant referenceTime = Instant.parse(calculatedAt);
+        return chunk -> {
+            int aggregateCount = 0;
+            for (UUID memberId : chunk) {
+                aggregateCount += aggregationService.aggregate(memberId, referenceTime);
+            }
+            log.info(
+                    "검색 선호도 집계 chunk를 완료했습니다. memberCount={}, aggregateCount={}, calculatedAt={}",
+                    chunk.size(),
+                    aggregateCount,
+                    referenceTime
+            );
+        };
+    }
+}
