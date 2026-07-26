@@ -25,7 +25,7 @@ class InterstitialAdService {
           _ad = ad;
         },
         onAdFailedToLoad: (error) {
-          debugPrint('AdMob interstitial failed to load: $error');
+          debugPrint('AdMob 전면 광고를 불러오지 못했습니다: $error');
           _isLoading = false;
           _ad = null;
         },
@@ -51,7 +51,7 @@ class InterstitialAdService {
         load();
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
-        debugPrint('AdMob interstitial failed to show: $error');
+        debugPrint('AdMob 전면 광고를 표시하지 못했습니다: $error');
         ad.dispose();
         if (!closed.isCompleted) {
           closed.complete();

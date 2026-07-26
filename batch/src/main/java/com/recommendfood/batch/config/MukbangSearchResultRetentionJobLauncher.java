@@ -33,7 +33,7 @@ class MukbangSearchResultRetentionJobLauncher {
                 .addString("requestedAt", requestedAt)
                 .toJobParameters();
 
-        log.info("Launching mukbang search result retention job. trigger={}, requestedAt={}", trigger, requestedAt);
+        log.info("먹방 검색 결과 보존 작업을 실행합니다. trigger={}, requestedAt={}", trigger, requestedAt);
         jobLauncher.run(mukbangSearchResultRetentionJob, jobParameters);
     }
 }

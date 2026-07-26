@@ -51,7 +51,7 @@ public class LikedFoodsService {
                 .filter(Objects::nonNull)
                 .toList();
         if (likedFoods.size() != likedFoodIds.size()) {
-            log.warn("Some liked foods were not found in food catalog. memberId={}, requestedCount={}, foundCount={}",
+            log.warn("일부 찜한 음식을 음식 목록에서 찾지 못했습니다. memberId={}, requestedCount={}, foundCount={}",
                     memberId,
                     likedFoodIds.size(),
                     likedFoods.size()
@@ -73,12 +73,12 @@ public class LikedFoodsService {
     @Transactional
     public void addLikedFood(UUID memberId, long foodId) {
         if (likedFoodRepository.existsByMemberIdAndFoodId(memberId, foodId)) {
-            log.debug("Skipped duplicate liked food. memberId={}, foodId={}", memberId, foodId);
+            log.debug("중복된 찜 음식을 건너뛰었습니다. memberId={}, foodId={}", memberId, foodId);
             return;
         }
 
         likedFoodRepository.save(LikedFood.create(memberId, foodId));
-        log.info("Added liked food. memberId={}, foodId={}", memberId, foodId);
+        log.info("음식을 찜 목록에 추가했습니다. memberId={}, foodId={}", memberId, foodId);
     }
 
     /**
@@ -93,7 +93,7 @@ public class LikedFoodsService {
     @Transactional
     public void removeLikedFood(UUID memberId, long foodId) {
         likedFoodRepository.deleteByMemberIdAndFoodId(memberId, foodId);
-        log.info("Removed liked food. memberId={}, foodId={}", memberId, foodId);
+        log.info("음식을 찜 목록에서 제거했습니다. memberId={}, foodId={}", memberId, foodId);
     }
 
     /**
@@ -108,7 +108,7 @@ public class LikedFoodsService {
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void deleteLikedFoods(MemberDeletedEvent event) {
         likedFoodRepository.deleteByMemberId(event.memberId());
-        log.info("Deleted liked foods for deleted member. memberId={}", event.memberId());
+        log.info("탈퇴한 회원의 찜 음식 목록을 삭제했습니다. memberId={}", event.memberId());
     }
 
 }

@@ -73,7 +73,7 @@ public class JwtTokenService {
             String unsignedToken = header + "." + payload;
             return unsignedToken + "." + sign(unsignedToken);
         } catch (Exception exception) {
-            log.error("Failed to issue JWT access token. memberId={}", memberId, exception);
+            log.error("JWT 액세스 토큰을 발급하지 못했습니다. memberId={}", memberId, exception);
             throw new IllegalStateException("JWT 토큰을 발급할 수 없습니다.", exception);
         }
     }
@@ -152,7 +152,7 @@ public class JwtTokenService {
             byte[] decoded = Base64.getUrlDecoder().decode(value);
             return objectMapper.readValue(decoded, new TypeReference<>() {});
         } catch (Exception exception) {
-            log.warn("JWT authentication failed. reason=unreadable_payload");
+            log.warn("JWT 인증에 실패했습니다. reason=unreadable_payload");
             throw new ApiAuthenticationException("인증 토큰 내용을 읽을 수 없습니다.");
         }
     }
@@ -173,7 +173,7 @@ public class JwtTokenService {
             mac.init(new SecretKeySpec(secret, HMAC_SHA256));
             return base64UrlEncode(mac.doFinal(value.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception exception) {
-            log.error("Failed to sign JWT token.", exception);
+            log.error("JWT 토큰에 서명하지 못했습니다.", exception);
             throw new IllegalStateException("JWT 토큰 서명을 생성할 수 없습니다.", exception);
         }
     }
@@ -188,7 +188,7 @@ public class JwtTokenService {
      * @return 주어진 메시지를 포함한 IllegalArgumentException 객체.
      */
     private ApiAuthenticationException invalidToken(String reason, String message) {
-        log.warn("JWT authentication failed. reason={}", reason);
+        log.warn("JWT 인증에 실패했습니다. reason={}", reason);
         return new ApiAuthenticationException(message);
     }
 

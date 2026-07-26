@@ -44,13 +44,13 @@ class MukbangVideoCollectionBatchConfig {
                 .tasklet((contribution, chunkContext) -> {
                     MukbangCollectionResult result = collectionService.collect();
                     log.info(
-                            "Mukbang collection finished. selectedFoods={}, upsertedVideos={}, estimatedYoutubeQuotaUnits={}",
+                            "먹방 수집이 완료되었습니다. selectedFoods={}, upsertedVideos={}, estimatedYoutubeQuotaUnits={}",
                             result.selectedFoods(),
                             result.upsertedVideos(),
                             result.usedQuotaUnits()
                     );
                     log.info(
-                            "Estimated YouTube quota usage. estimatedQuotaUnits={}, searchListCostPerCall={}, videosListCostPerCall={}",
+                            "YouTube 예상 할당량 사용량입니다. estimatedQuotaUnits={}, searchListCostPerCall={}, videosListCostPerCall={}",
                             result.usedQuotaUnits(),
                             YoutubeQuotaTracker.SEARCH_LIST_COST,
                             YoutubeQuotaTracker.VIDEOS_LIST_COST

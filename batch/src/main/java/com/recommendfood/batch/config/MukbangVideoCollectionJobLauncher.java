@@ -40,7 +40,7 @@ class MukbangVideoCollectionJobLauncher {
                 .addString("requestedAt", requestedAt)
                 .toJobParameters();
 
-        log.info("Launching mukbang video collection job. trigger={}, requestedAt={}", trigger, requestedAt);
+        log.info("먹방 동영상 수집 작업을 실행합니다. trigger={}, requestedAt={}", trigger, requestedAt);
         jobLauncher.run(mukbangVideoCollectionJob, jobParameters);
     }
 }

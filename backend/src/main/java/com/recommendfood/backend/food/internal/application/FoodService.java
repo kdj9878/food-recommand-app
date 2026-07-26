@@ -48,7 +48,7 @@ public class FoodService implements FoodCatalog {
         List<FoodRecommendationSummary> foods = foodRepository.findRandomFoods(PageRequest.of(0, limit)).stream()
                 .map(foodSummaryMapper::toRecommendationSummary)
                 .toList();
-        log.debug("Fetched recommended foods. limit={}, resultCount={}", limit, foods.size());
+        log.debug("추천 음식을 조회했습니다. limit={}, resultCount={}", limit, foods.size());
         return foods;
     }
 
@@ -165,7 +165,7 @@ public class FoodService implements FoodCatalog {
                 .stream()
                 .map(foodSummaryMapper::toRecommendationSummary)
                 .toList();
-        log.debug("Searched foods. keywordLength={}, cuisineTypeCount={}, categoryCount={}, tagCount={}, resultCount={}",
+        log.debug("음식을 검색했습니다. keywordLength={}, cuisineTypeCount={}, categoryCount={}, tagCount={}, resultCount={}",
                 keyword.length(),
                 cuisineTypeCount,
                 categoryCount,
@@ -230,13 +230,13 @@ public class FoodService implements FoodCatalog {
     public List<MukbangVideoSummary> getMukbangVideos(long foodId, String sort, int page, int size) {
         MukbangVideoSort videoSort = MukbangVideoSort.from(sort);
         if (MukbangVideoSort.isInvalid(sort)) {
-            log.debug("Invalid mukbang video sort fallback. foodId={}, sort={}", foodId, sort);
+            log.debug("먹방 동영상 정렬값이 유효하지 않아 기본값을 사용합니다. foodId={}, sort={}", foodId, sort);
         }
         PageRequest pageRequest = PageRequest.of(page, size, videoSort.toSort());
         List<MukbangVideoSummary> videos = mukbangVideoRepository.findByFood_Id(foodId, pageRequest).stream()
                 .map(foodSummaryMapper::toMukbangVideoSummary)
                 .toList();
-        log.debug("Fetched mukbang videos. foodId={}, sort={}, page={}, size={}, resultCount={}",
+        log.debug("먹방 동영상을 조회했습니다. foodId={}, sort={}, page={}, size={}, resultCount={}",
                 foodId,
                 videoSort,
                 page,

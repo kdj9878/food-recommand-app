@@ -109,7 +109,7 @@ class GlobalExceptionHandler {
      */
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiErrorResponse> handleUnhandledException(Exception exception, HttpServletRequest request) {
-        log.error("Unhandled exception occurred while processing request. method={}, uri={}",
+        log.error("요청 처리 중 예상하지 못한 예외가 발생했습니다. method={}, uri={}",
                 request.getMethod(),
                 request.getRequestURI(),
                 exception

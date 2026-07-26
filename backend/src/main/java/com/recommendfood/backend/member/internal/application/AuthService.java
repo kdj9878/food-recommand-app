@@ -59,10 +59,10 @@ public class AuthService {
             MemberProfile member = existing.get();
             if (!member.isActive()) {
                 member.reactivate(account.email(), account.ssoDisplayName(), profile.name(), profile.gender(), profile.birthYear());
-                log.info("Reactivated SSO member profile. provider={}, memberId={}", provider, member.getId());
+                log.info("SSO 회원 프로필을 다시 활성화했습니다. provider={}, memberId={}", provider, member.getId());
                 return member;
             }
-            log.warn("Existing SSO member found during signup. provider={}, memberId={}", provider, member.getId());
+            log.warn("회원 가입 중 기존 SSO 회원을 찾았습니다. provider={}, memberId={}", provider, member.getId());
             throw new IllegalStateException("이미 가입된 회원입니다.");
         }
 
@@ -75,7 +75,7 @@ public class AuthService {
                 profile.gender(),
                 profile.birthYear()
         ));
-        log.info("Created SSO member profile. provider={}, memberId={}", provider, member.getId());
+        log.info("SSO 회원 프로필을 생성했습니다. provider={}, memberId={}", provider, member.getId());
         return member;
     }
 

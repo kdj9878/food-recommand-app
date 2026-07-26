@@ -44,7 +44,7 @@ class MukbangSearchResultRetentionBatchConfig {
                 .tasklet((contribution, chunkContext) -> {
                     int deletedCount = retentionService.cleanup();
                     log.info(
-                            "Mukbang search result retention finished. maxResultsPerQuery={}, deleteBatchSize={}, deletedCount={}",
+                            "먹방 검색 결과 보존 작업이 완료되었습니다. maxResultsPerQuery={}, deleteBatchSize={}, deletedCount={}",
                             properties.maxResultsPerQuery(),
                             properties.deleteBatchSize(),
                             deletedCount

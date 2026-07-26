@@ -81,7 +81,7 @@ public class FoodSearchHistoryService {
                     properties.duplicateTtl()
             );
         } catch (RuntimeException exception) {
-            log.warn("Redis search duplicate check failed. Falling back to DB insert.", exception);
+            log.warn("Redis 검색 중복 확인에 실패하여 DB 삽입으로 대체합니다.", exception);
             repository.save(candidate);
             return new FoodSearchRecordResult(candidateSessionId, false, searchedAt);
         }
@@ -129,7 +129,7 @@ public class FoodSearchHistoryService {
                             properties.duplicateTtl()
                     );
                 } catch (RuntimeException exception) {
-                    log.warn("Failed to commit Redis search duplicate reservation.", exception);
+                    log.warn("Redis 검색 중복 예약을 확정하지 못했습니다.", exception);
                 }
             }
 
@@ -141,7 +141,7 @@ public class FoodSearchHistoryService {
                 try {
                     duplicateCache.release(memberId, conditionFingerprint, reservation);
                 } catch (RuntimeException exception) {
-                    log.warn("Failed to release Redis search duplicate reservation.", exception);
+                    log.warn("Redis 검색 중복 예약을 해제하지 못했습니다.", exception);
                 }
             }
         });

@@ -18,7 +18,7 @@ class MukbangVideoCollectionScheduler {
     @Scheduled(cron = "${mukbang.collection.cron}")
     void runScheduledCollection() throws Exception {
         if (!properties.enabled()) {
-            log.debug("Mukbang collection batch is disabled.");
+            log.debug("먹방 수집 배치가 비활성화되어 있습니다.");
             return;
         }
 

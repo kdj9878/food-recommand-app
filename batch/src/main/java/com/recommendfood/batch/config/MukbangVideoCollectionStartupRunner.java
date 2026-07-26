@@ -19,12 +19,12 @@ class MukbangVideoCollectionStartupRunner implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) throws Exception {
         if (!properties.enabled()) {
-            log.debug("Mukbang collection batch is disabled.");
+            log.debug("먹방 수집 배치가 비활성화되어 있습니다.");
             return;
         }
 
         if (!properties.runOnStartup()) {
-            log.info("Mukbang collection startup run is disabled.");
+            log.info("애플리케이션 시작 시 먹방 수집 실행이 비활성화되어 있습니다.");
             return;
         }
 

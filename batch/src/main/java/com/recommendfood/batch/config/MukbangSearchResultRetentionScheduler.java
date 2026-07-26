@@ -18,7 +18,7 @@ class MukbangSearchResultRetentionScheduler {
     @Scheduled(cron = "${mukbang.search-result-retention.cron}")
     void runScheduledRetention() throws Exception {
         if (!properties.enabled()) {
-            log.debug("Mukbang search result retention batch is disabled.");
+            log.debug("먹방 검색 결과 보존 배치가 비활성화되어 있습니다.");
             return;
         }
 

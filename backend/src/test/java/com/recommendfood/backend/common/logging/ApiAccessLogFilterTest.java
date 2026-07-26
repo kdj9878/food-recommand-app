@@ -168,10 +168,10 @@ class ApiAccessLogFilterTest {
         filter.doFilter(request, response, filterChain);
 
         String logs = output.toString();
-        assertThat(logs).contains("API request started.");
+        assertThat(logs).contains("API 요청을 시작합니다.");
         assertThat(logs).contains("handler log");
-        assertThat(logs).contains("API request completed.");
-        assertThat(logs.indexOf("API request started.")).isLessThan(logs.indexOf("handler log"));
-        assertThat(logs.indexOf("handler log")).isLessThan(logs.indexOf("API request completed."));
+        assertThat(logs).contains("API 요청을 완료했습니다.");
+        assertThat(logs.indexOf("API 요청을 시작합니다.")).isLessThan(logs.indexOf("handler log"));
+        assertThat(logs.indexOf("handler log")).isLessThan(logs.indexOf("API 요청을 완료했습니다."));
     }
 }

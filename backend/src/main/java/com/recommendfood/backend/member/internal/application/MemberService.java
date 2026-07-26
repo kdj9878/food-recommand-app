@@ -59,7 +59,7 @@ public class MemberService {
     public MemberProfile updateProfile(UUID memberId, MemberProfileCommand profile) {
         MemberProfile member = findMember(memberId);
         member.updateProfile(profile.name(), profile.gender(), profile.birthYear());
-        log.info("Updated member profile. memberId={}", memberId);
+        log.info("회원 프로필을 수정했습니다. memberId={}", memberId);
         return member;
     }
 
@@ -146,7 +146,7 @@ public class MemberService {
         member.withdraw();
         refreshTokenService.revokeAllForMember(member.getId(), RefreshTokenRevocationReason.ACCOUNT_DELETED);
         eventPublisher.publishEvent(new MemberDeletedEvent(member.getId()));
-        log.info("Deleted member account. memberId={}", member.getId());
+        log.info("회원 계정을 삭제했습니다. memberId={}", member.getId());
     }
 
     /**

@@ -20,9 +20,9 @@ class AdvertisingIdentifierService {
       final info = await _channel.invokeMapMethod<String, Object?>(
         'getAdvertisingInfo',
       );
-      debugPrint('iOS advertising info: $info');
+      debugPrint('iOS 광고 정보: $info');
     } catch (error) {
-      debugPrint('iOS advertising info unavailable: $error');
+      debugPrint('iOS 광고 정보를 사용할 수 없습니다: $error');
     }
   }
 }

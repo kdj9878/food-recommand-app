@@ -87,13 +87,13 @@ public class MukbangCollectionService {
         List<SearchSelection> selections = new ArrayList<>();
 
         for (FoodSeed food : selectedFoods) {
-            log.info("Checking quota: {}", quotaTracker.usedUnits());
+            log.info("할당량을 확인합니다: {}", quotaTracker.usedUnits());
             if (!quotaTracker.canSpend(YoutubeQuotaTracker.SEARCH_LIST_COST)) {
-                log.info("Quota limit exceeded. Stopping collection for food: {}", food.name());
+                log.info("할당량 한도를 초과하여 음식 수집을 중단합니다: {}", food.name());
                 break;
             }
 
-            log.info("Collecting videos for food: {} ({}/{})", food.name(), food.cuisineType(), food.category());
+            log.info("음식의 동영상을 수집합니다: {} ({}/{})", food.name(), food.cuisineType(), food.category());
             String query = properties.queryTemplate().replace("{food}", food.name())
                     .replace("{category}", food.category());
             List<String> searchedVideoIds = youtubeClient.searchVideoIds(
@@ -150,16 +150,16 @@ public class MukbangCollectionService {
             throw new IllegalStateException("YOUTUBE_API_KEY is required for mukbang collection batch.");
         }
         if (properties.quotaLimitUnits() > 4000) {
-            log.error("mukbang.collection.quota-limit-units must not exceed 4000. Set value is {}", properties.quotaLimitUnits());
+            log.error("mukbang.collection.quota-limit-units는 4000을 초과할 수 없습니다. 설정값={}", properties.quotaLimitUnits());
             throw new IllegalStateException("mukbang.collection.quota-limit-units must not exceed 4000.");
         }
         if (properties.videosPerFood() < 1 || properties.videosPerFood() > 50) {
-            log.error("mukbang.collection.videos-per-food must be between 1 and 50. Set value is {}", properties.videosPerFood());
-            log.error("mukbang.collection.food-limit-per-category must be at least 1. Set value is {}", properties.foodLimitPerCategory());
+            log.error("mukbang.collection.videos-per-food는 1에서 50 사이여야 합니다. 설정값={}", properties.videosPerFood());
+            log.error("mukbang.collection.food-limit-per-category는 1 이상이어야 합니다. 설정값={}", properties.foodLimitPerCategory());
             throw new IllegalStateException("mukbang.collection.videos-per-food must be between 1 and 50.");
         }
         if (properties.foodLimitPerCategory() < 1) {
-            log.error("mukbang.collection.food-limit-per-category must be at least 1. Set value is {}", properties.foodLimitPerCategory());
+            log.error("mukbang.collection.food-limit-per-category는 1 이상이어야 합니다. 설정값={}", properties.foodLimitPerCategory());
             throw new IllegalStateException("mukbang.collection.food-limit-per-category must be at least 1.");
         }
     }

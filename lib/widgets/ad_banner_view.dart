@@ -73,7 +73,7 @@ class _AdBannerViewState extends State<AdBannerView> {
           });
         },
         onAdFailedToLoad: (ad, error) {
-          debugPrint('AdMob banner failed to load: $error');
+          debugPrint('AdMob 배너를 불러오지 못했습니다: $error');
           ad.dispose();
         },
       ),

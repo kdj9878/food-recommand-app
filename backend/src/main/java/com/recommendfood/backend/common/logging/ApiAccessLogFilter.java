@@ -53,7 +53,7 @@ public class ApiAccessLogFilter extends OncePerRequestFilter {
 
         MDC.put(REQUEST_ID_MDC_KEY, requestId);
         response.setHeader(REQUEST_ID_HEADER, requestId);
-        log.info("API request started. method={}, uri={}, clientIp={}, userAgent={}",
+        log.info("API 요청을 시작합니다. method={}, uri={}, clientIp={}, userAgent={}",
                 request.getMethod(),
                 request.getRequestURI(),
                 clientIp(request),
@@ -95,7 +95,7 @@ public class ApiAccessLogFilter extends OncePerRequestFilter {
                 clientIp(request),
                 request.getHeader("User-Agent")
         };
-        String message = "API request completed. requestId={}, method={}, uri={}, status={}, durationMs={}, clientIp={}, userAgent={}";
+        String message = "API 요청을 완료했습니다. requestId={}, method={}, uri={}, status={}, durationMs={}, clientIp={}, userAgent={}";
         if (status >= 500) {
             log.error(message, arguments);
         } else if (status >= 400 || durationMs >= SLOW_REQUEST_THRESHOLD_MS) {
