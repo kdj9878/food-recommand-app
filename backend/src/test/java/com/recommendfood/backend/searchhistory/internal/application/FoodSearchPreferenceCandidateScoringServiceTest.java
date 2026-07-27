@@ -31,11 +31,20 @@ class FoodSearchPreferenceCandidateScoringServiceTest {
     @Mock
     FoodSearchPreferenceCandidateScoreCalculator scoreCalculator;
 
-    @DisplayName("회원의 정책 버전별 선호도를 조회해 후보 점수를 계산한다")
+    @Mock
+    FoodRecentSelectionPenaltyCalculator penaltyCalculator;
+
+    @DisplayName("검색 선호도 점수에서 최근 선택 감점을 차감한다")
     @Test
-    void calculatesCandidateScoreWithMemberPreferences() {
-        var candidate =
-                new FoodSearchPreferenceCandidate(7L, "JP", "NOODLE", Set.of("SPICY"));
+    void subtractsRecentSelectionPenaltyFromPreferenceScore() {
+        Instant lastSelectedAt = Instant.parse("2026-07-24T12:00:00Z");
+        var candidate = new FoodSearchPreferenceCandidate(
+                7L,
+                "JP",
+                "NOODLE",
+                Set.of("SPICY"),
+                lastSelectedAt
+        );
         List<FoodSearchPreference> preferences = List.of(new FoodSearchPreference(
                 FoodSearchPreferenceType.CUISINE_TYPE,
                 "JP",
@@ -45,15 +54,19 @@ class FoodSearchPreferenceCandidateScoringServiceTest {
         given(preferenceQueryService.findPreferences(MEMBER_ID, POLICY_VERSION))
                 .willReturn(preferences);
         given(scoreCalculator.calculate(candidate, preferences))
-                .willReturn(new BigDecimal("1.8"));
+                .willReturn(new BigDecimal("6.0"));
+        given(penaltyCalculator.calculate(lastSelectedAt))
+                .willReturn(new BigDecimal("10.0"));
         var service = new FoodSearchPreferenceCandidateScoringService(
                 preferenceQueryService,
-                scoreCalculator
+                scoreCalculator,
+                penaltyCalculator
         );
 
         assertThat(service.calculate(MEMBER_ID, POLICY_VERSION, candidate))
-                .isEqualByComparingTo("1.8");
+                .isEqualByComparingTo("-4.0");
         verify(preferenceQueryService).findPreferences(MEMBER_ID, POLICY_VERSION);
         verify(scoreCalculator).calculate(candidate, preferences);
+        verify(penaltyCalculator).calculate(lastSelectedAt);
     }
 }

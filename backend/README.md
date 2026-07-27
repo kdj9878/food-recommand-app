@@ -231,6 +231,7 @@ app:
 - 회원·점수 정책 버전별 검색 선호도 집계 결과의 Redis cache-aside 조회
 - 빈 집계 결과 캐시와 Redis 장애 시 DB 읽기 fallback
 - 음식 ID·요리 유형·카테고리·태그 선호도를 설정 가중치로 결합한 후보 점수 계산
+- 마지막 음식 선택 후 경과 구간에 따른 감점을 적용한 최종 후보 점수 계산
 
 상호작용 이벤트 및 보존 배치는 후속 구현 범위입니다. 이벤트 수집과 보존 기준은 루트의
 [`docs/mvp/food-search-history/event-retention-policy.md`](../docs/mvp/food-search-history/event-retention-policy.md)를 따릅니다.

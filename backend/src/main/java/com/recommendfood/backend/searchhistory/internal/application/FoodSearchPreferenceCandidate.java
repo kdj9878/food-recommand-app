@@ -2,6 +2,7 @@ package com.recommendfood.backend.searchhistory.internal.application;
 
 import static com.recommendfood.common.utils.TextUtils.requireText;
 
+import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -12,12 +13,14 @@ import java.util.Set;
  * @param cuisineTypeCode 요리 유형 코드
  * @param categoryCode 카테고리 코드
  * @param tagCodes 태그 코드 집합
+ * @param lastSelectedAt 회원이 후보 음식을 마지막으로 선택한 시각, 선택 이력이 없으면 {@code null}
  */
 public record FoodSearchPreferenceCandidate(
         long foodId,
         String cuisineTypeCode,
         String categoryCode,
-        Set<String> tagCodes
+        Set<String> tagCodes,
+        Instant lastSelectedAt
 ) {
 
     /**
