@@ -27,6 +27,7 @@ import com.recommendfood.backend.food.FoodSummary;
 import com.recommendfood.backend.food.MukbangVideoSummary;
 import com.recommendfood.backend.food.internal.application.FoodOptionService;
 import com.recommendfood.backend.food.internal.application.FoodRecommendationResponseMapper;
+import com.recommendfood.backend.food.internal.application.PersonalizedFoodRecommendationMetrics;
 import com.recommendfood.backend.food.internal.application.FoodResponseMapper;
 import com.recommendfood.backend.food.internal.application.FoodService;
 import com.recommendfood.backend.food.internal.records.FoodOptionResponse;
@@ -47,6 +48,9 @@ class FoodControllerTest {
 
     @MockitoBean
     private JwtTokenService jwtTokenService;
+
+    @MockitoBean
+    private PersonalizedFoodRecommendationMetrics personalizedMetrics;
 
     @DisplayName("추천 옵션 조회는 요리 유형과 카테고리 옵션을 반환한다")
     @Test

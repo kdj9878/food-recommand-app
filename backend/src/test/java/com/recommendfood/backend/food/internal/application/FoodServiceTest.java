@@ -54,6 +54,9 @@ class FoodServiceTest {
     @Mock
     private PersonalizedFoodRecommendationProperties personalizedProperties;
 
+    @Mock
+    private PersonalizedFoodRecommendationMetrics personalizedMetrics;
+
     @InjectMocks
     private FoodService foodService;
 
@@ -66,6 +69,7 @@ class FoodServiceTest {
         Food third = scoringFood(3L, "CN", "NOODLE", List.of("SPICY"));
         FoodRecommendationSummary firstSummary = recommendationSummary(1L);
         FoodRecommendationSummary secondSummary = recommendationSummary(2L);
+        given(personalizedProperties.enabled()).willReturn(true);
         given(personalizedProperties.candidatePoolMultiplier()).willReturn(5);
         given(foodRepository.findRandomFoods(any(Pageable.class)))
                 .willReturn(List.of(third, second, first));
@@ -98,6 +102,7 @@ class FoodServiceTest {
     @Test
     void personalizedRecommendationsSkipScoringForEmptyCandidates() {
         UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        given(personalizedProperties.enabled()).willReturn(true);
         given(personalizedProperties.candidatePoolMultiplier()).willReturn(5);
         given(foodRepository.findRandomFoods(any(Pageable.class))).willReturn(List.of());
 
@@ -108,6 +113,71 @@ class FoodServiceTest {
                 null
         )).isEmpty();
         verify(preferenceScoreProvider, never()).calculateScores(any(), any());
+    }
+
+    @DisplayName("개인화 추천이 비활성화되면 기존 무작위 추천을 반환한다")
+    @Test
+    void personalizedRecommendationsUseRandomFallbackWhenDisabled() {
+        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        Food food = mock(Food.class);
+        FoodRecommendationSummary summary = recommendationSummary(1L);
+        given(personalizedProperties.enabled()).willReturn(false);
+        given(foodRepository.findRandomFoods(any(Pageable.class))).willReturn(List.of(food));
+        given(foodSummaryMapper.toRecommendationSummary(food)).willReturn(summary);
+
+        assertThat(foodService.getPersonalizedRecommendedFoods(
+                memberId,
+                1,
+                null,
+                null
+        )).containsExactly(summary);
+        verify(preferenceScoreProvider, never()).calculateScores(any(), any());
+    }
+
+    @DisplayName("점수 계산 실패 시 설정에 따라 기존 후보 순서로 대체한다")
+    @Test
+    void personalizedRecommendationsFallbackWhenScoringFails() {
+        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        Food first = scoringFood(1L, "KR", "RICE", List.of("MILD"));
+        Food second = scoringFood(2L, "JP", "NOODLE", List.of("SPICY"));
+        FoodRecommendationSummary firstSummary = recommendationSummary(1L);
+        given(personalizedProperties.enabled()).willReturn(true);
+        given(personalizedProperties.fallbackEnabled()).willReturn(true);
+        given(personalizedProperties.candidatePoolMultiplier()).willReturn(2);
+        given(foodRepository.findRandomFoods(any(Pageable.class)))
+                .willReturn(List.of(first, second));
+        given(preferenceScoreProvider.calculateScores(eq(memberId), any()))
+                .willThrow(new IllegalStateException("preference unavailable"));
+        given(foodSummaryMapper.toRecommendationSummary(first)).willReturn(firstSummary);
+
+        assertThat(foodService.getPersonalizedRecommendedFoods(
+                memberId,
+                1,
+                null,
+                null
+        )).containsExactly(firstSummary);
+    }
+
+    @DisplayName("fallback이 비활성화되면 점수 계산 예외를 전파한다")
+    @Test
+    void personalizedRecommendationsPropagateFailureWhenFallbackDisabled() {
+        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        Food food = scoringFood(1L, "KR", "RICE", List.of("MILD"));
+        given(personalizedProperties.enabled()).willReturn(true);
+        given(personalizedProperties.fallbackEnabled()).willReturn(false);
+        given(personalizedProperties.candidatePoolMultiplier()).willReturn(1);
+        given(foodRepository.findRandomFoods(any(Pageable.class))).willReturn(List.of(food));
+        given(preferenceScoreProvider.calculateScores(eq(memberId), any()))
+                .willThrow(new IllegalStateException("preference unavailable"));
+
+        assertThatThrownBy(() -> foodService.getPersonalizedRecommendedFoods(
+                memberId,
+                1,
+                null,
+                null
+        ))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("preference unavailable");
     }
 
     @DisplayName("추천 필터가 없으면 기본 랜덤 음식 조회 결과를 추천 요약으로 반환한다")

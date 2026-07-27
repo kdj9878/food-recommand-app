@@ -1,0 +1,99 @@
+# 검색 이력 기반 추천 운영 정책
+
+## 1. 목적과 적용 범위
+
+이 문서는 검색 이력 기반 개인화 추천 API의 가용성, 정책 버전, 캐시 정합성,
+fallback, 관측 및 변경 절차를 정의한다. 점수 계산식은
+[음식 검색 이력 기반 추천 점수 정책](recommendation-scoring-policy.md)을 따른다.
+
+적용 API는 `GET /api/foods/recommendations`이다.
+
+- 인증 헤더가 없으면 기존 무작위 추천을 반환한다.
+- 유효한 인증 헤더가 있으면 검색 이력 기반 개인화 추천을 시도한다.
+- 인증 헤더가 전달됐지만 유효하지 않으면 개인화 fallback을 적용하지 않고 인증 오류를 반환한다.
+
+## 2. 요청 처리 원칙
+
+개인화 추천 요청은 다음 순서로 처리한다.
+
+1. 요청한 `limit`과 필터에 맞춰 무작위 후보군을 조회한다.
+2. 후보가 없으면 검색 선호도 저장소에 접근하지 않고 빈 목록을 반환한다.
+3. 회원과 정책 버전으로 검색 선호도를 Redis에서 한 번 조회한다.
+4. Redis cache miss 또는 Redis 장애 시 DB 집계 결과를 조회한다.
+5. 모든 후보에 같은 선호도 스냅샷을 적용한다.
+6. 검색 점수에서 최근 선택 감점을 차감한다.
+7. 점수 내림차순, 음식 ID 오름차순으로 정렬해 상위 `limit`개를 반환한다.
+
+후보별로 Redis나 DB를 반복 조회하지 않는다.
+
+## 3. 장애 및 fallback 정책
+
+| 상황 | 처리 |
+| --- | --- |
+| 개인화 기능 비활성화 | 기존 무작위 추천 반환 |
+| 검색 선호도 Redis cache miss | DB 집계 결과 조회 후 Redis 복구 |
+| Redis 조회 또는 저장 장애 | DB 집계 결과로 추천 계속 |
+| 집계 결과 없음 | 모든 검색 선호도 점수를 0으로 계산 |
+| 후보 없음 | 빈 목록 반환, 선호도 조회 생략 |
+| DB 집계 조회 또는 점수 계산 실패 | `fallback-enabled=true`이면 이미 조회한 후보 순서로 반환 |
+| fallback 비활성화 상태의 점수 계산 실패 | `500 Internal Server Error` |
+| 유효하지 않은 인증 토큰 | `401 Unauthorized`, 무작위 추천으로 우회하지 않음 |
+
+fallback은 같은 요청에서 이미 조회한 후보를 사용한다. 장애 시 후보 DB를 다시 조회하지 않는다.
+
+## 4. 운영 설정
+
+| 환경변수 | 기본값 | 설명 |
+| --- | ---: | --- |
+| `FOOD_PERSONALIZED_RECOMMENDATION_ENABLED` | `true` | 개인화 추천 활성화 스위치 |
+| `FOOD_PERSONALIZED_FALLBACK_ENABLED` | `true` | 점수 계산 실패 시 기존 후보 반환 여부 |
+| `FOOD_PERSONALIZED_CANDIDATE_POOL_MULTIPLIER` | `5` | 최종 반환 개수 대비 후보군 배수 |
+| `FOOD_SEARCH_SCORE_POLICY_VERSION` | `v1` | API가 조회할 집계 정책 버전 |
+| `FOOD_SEARCH_PREFERENCE_CACHE_TTL` | `30m` | 검색 선호도 Redis 캐시 TTL |
+
+API와 배치는 같은 `FOOD_SEARCH_SCORE_POLICY_VERSION`을 사용해야 한다. 버전이 다르면
+API에서 집계 결과를 찾지 못해 검색 점수가 모두 0이 될 수 있다.
+
+후보군 배수는 1 이상이어야 한다. 값을 높이면 개인화 선택 폭이 넓어지지만 음식 및 태그
+조회량과 점수 계산량도 함께 증가한다.
+
+## 5. 캐시 정합성과 갱신 지연
+
+- DB의 집계 결과가 기준 데이터이다.
+- Redis는 읽기 성능을 위한 cache-aside 계층이다.
+- 배치 집계 직후 기존 Redis 값은 TTL까지 유지될 수 있다.
+- 기본 설정에서는 개인화 결과에 최대 30분의 집계 반영 지연을 허용한다.
+- 즉시 반영이 필요해지면 배치 완료 후 회원·정책 버전 캐시 무효화를 별도 단계로 추가한다.
+
+## 6. 로그 및 관측 기준
+
+운영 로그에 검색어 원문, 선호 조건 전체 또는 회원 식별자를 기록하지 않는다.
+
+- 정상 개인화 완료: `DEBUG`, 후보 수와 반환 수
+- 기능 비활성화 fallback: `DEBUG`
+- 점수 계산 실패 fallback: `WARN`, 후보 수와 예외 종류
+- 인증 실패: 공통 인증 실패 정책 적용
+
+다음 지표를 운영 대시보드에서 관찰한다.
+
+- `recommend.food.recommendation.requests`의 `result` 태그
+  (`unauthenticated`, `personalized_success`, `empty`, `disabled_fallback`,
+  `failure_fallback`, `failure`)
+- 개인화 추천 요청 수와 비인증 무작위 추천 요청 수
+- Redis hit/miss 및 Redis 장애 fallback 비율
+- 점수 계산 실패 fallback 비율
+- 개인화 추천 응답 시간과 후보군 크기
+- 정책 버전별 집계 결과 보유 회원 수
+- 개인화 적용 전후 선택률과 추천 다양성
+
+관리자 인증과 지표 저장소가 준비되기 전까지 별도 운영 지표 API를 외부에 노출하지 않는다.
+
+## 7. 배포와 정책 변경 절차
+
+1. 새 정책 버전으로 배치 집계를 먼저 생성한다.
+2. 집계 건수와 점수 분포를 검증한다.
+3. API의 `FOOD_SEARCH_SCORE_POLICY_VERSION`을 새 버전으로 변경한다.
+4. 점진 배포 후 fallback 비율, 응답 시간과 추천 품질을 확인한다.
+5. 문제가 있으면 API 정책 버전을 이전 값으로 되돌리거나 개인화 기능을 비활성화한다.
+
+점수 가중치, 반감기, 최근 선택 감점 구간을 변경할 때 기존 정책 버전의 집계를 덮어쓰지 않는다.

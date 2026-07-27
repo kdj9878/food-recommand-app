@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.recommendfood.backend.common.JwtTokenService;
 import com.recommendfood.backend.food.internal.application.FoodOptionService;
 import com.recommendfood.backend.food.internal.application.FoodRecommendationResponseMapper;
+import com.recommendfood.backend.food.internal.application.PersonalizedFoodRecommendationMetrics;
 import com.recommendfood.backend.food.internal.application.FoodResponseMapper;
 import com.recommendfood.backend.food.internal.application.FoodService;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationOptionsResponse;
@@ -47,6 +48,7 @@ class FoodController {
     private final FoodRecommendationResponseMapper foodRecommendationResponseMapper;
     private final FoodResponseMapper foodResponseMapper;
     private final JwtTokenService jwtTokenService;
+    private final PersonalizedFoodRecommendationMetrics personalizedMetrics;
 
     /**
      * 음식 추천과 관련된 선택 옵션 목록을 반환하는 메서드.
@@ -166,6 +168,7 @@ class FoodController {
     ) {
         List<FoodRecommendationSummary> recommendations;
         if (authorizationHeader == null || authorizationHeader.isBlank()) {
+            personalizedMetrics.recordUnauthenticated();
             recommendations =
                     foodService.getRecommendedFoods(limit, cuisineTypeCodes, categoryCodes);
         } else {

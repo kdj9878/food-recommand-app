@@ -64,6 +64,8 @@ app:
     food-images-url-path: /assets/images/foods/
   food:
     personalized-recommendation:
+      enabled: ${FOOD_PERSONALIZED_RECOMMENDATION_ENABLED:true}
+      fallback-enabled: ${FOOD_PERSONALIZED_FALLBACK_ENABLED:true}
       candidate-pool-multiplier: ${FOOD_PERSONALIZED_CANDIDATE_POOL_MULTIPLIER:5}
   search-history:
     duplicate-ttl: ${FOOD_SEARCH_DUPLICATE_TTL:5m}

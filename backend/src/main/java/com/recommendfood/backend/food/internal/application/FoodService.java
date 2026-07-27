@@ -42,6 +42,7 @@ public class FoodService implements FoodCatalog {
     private final FoodSummaryMapper foodSummaryMapper;
     private final FoodSearchPreferenceScoreProvider preferenceScoreProvider;
     private final PersonalizedFoodRecommendationProperties personalizedProperties;
+    private final PersonalizedFoodRecommendationMetrics personalizedMetrics;
 
     /**
      * 요청된 조건에 따라 랜덤한 음식 추천 목록을 반환하는 메서드.
@@ -94,20 +95,44 @@ public class FoodService implements FoodCatalog {
             Set<String> cuisineTypeCodes,
             Set<String> categoryCodes
     ) {
+        if (!personalizedProperties.enabled()) {
+            personalizedMetrics.recordDisabledFallback();
+            log.debug("개인화 추천이 비활성화되어 무작위 추천으로 대체합니다.");
+            return getRecommendedFoods(limit, cuisineTypeCodes, categoryCodes);
+        }
         int candidatePoolSize =
                 Math.multiplyExact(limit, personalizedProperties.candidatePoolMultiplier());
         List<Food> candidates =
                 findRandomCandidateFoods(candidatePoolSize, cuisineTypeCodes, categoryCodes);
         if (candidates.isEmpty()) {
+            personalizedMetrics.recordEmpty();
             return List.of();
         }
         List<FoodSearchPreferenceCandidate> scoringCandidates = candidates.stream()
                 .map(this::toScoringCandidate)
                 .toList();
-        Map<Long, BigDecimal> scores =
-                preferenceScoreProvider.calculateScores(memberId, scoringCandidates);
+        Map<Long, BigDecimal> scores;
+        try {
+            scores = preferenceScoreProvider.calculateScores(memberId, scoringCandidates);
+        } catch (RuntimeException exception) {
+            if (!personalizedProperties.fallbackEnabled()) {
+                personalizedMetrics.recordFailure();
+                throw exception;
+            }
+            personalizedMetrics.recordFailureFallback();
+            log.warn(
+                    "개인화 추천 점수 계산에 실패하여 기존 후보 순서로 대체합니다. "
+                            + "candidateCount={}, reason={}",
+                    candidates.size(),
+                    exception.getClass().getSimpleName()
+            );
+            return candidates.stream()
+                    .limit(limit)
+                    .map(foodSummaryMapper::toRecommendationSummary)
+                    .toList();
+        }
 
-        return candidates.stream()
+        List<FoodRecommendationSummary> recommendations = candidates.stream()
                 .sorted(Comparator
                         .comparing(
                                 (Food food) -> scores.getOrDefault(
@@ -120,6 +145,13 @@ public class FoodService implements FoodCatalog {
                 .limit(limit)
                 .map(foodSummaryMapper::toRecommendationSummary)
                 .toList();
+        log.debug(
+                "검색 이력 기반 개인화 추천을 완료했습니다. candidateCount={}, resultCount={}",
+                candidates.size(),
+                recommendations.size()
+        );
+        personalizedMetrics.recordSuccess();
+        return recommendations;
     }
 
     /**

@@ -233,6 +233,7 @@ app:
 - 음식 ID·요리 유형·카테고리·태그 선호도를 설정 가중치로 결합한 후보 점수 계산
 - 마지막 음식 선택 후 경과 구간에 따른 감점을 적용한 최종 후보 점수 계산
 - 인증된 추천 요청의 후보군을 검색 선호도 점수순으로 재정렬하는 개인화 추천
+- 개인화 기능 스위치와 점수 계산 장애 시 무작위 후보 fallback
 
 상호작용 이벤트 및 보존 배치는 후속 구현 범위입니다. 이벤트 수집과 보존 기준은 루트의
 [`docs/mvp/food-search-history/event-retention-policy.md`](../docs/mvp/food-search-history/event-retention-policy.md)를 따릅니다.

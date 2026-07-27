@@ -43,13 +43,17 @@ GET /api/foods/recommendations?limit=10&cuisineTypeCodes=KR&categoryCodes=NOODLE
 개인화 추천은 최종 반환 개수보다 넓은 무작위 후보군을 대상으로 검색 선호도 점수를
 계산한다. 점수 내림차순으로 정렬하며, 동점이면 음식 ID 오름차순으로 반환한다.
 
+개인화 기능이 운영 설정으로 비활성화됐거나 검색 선호도 점수 계산에 실패한 경우에는
+이미 조회한 무작위 후보를 반환한다. fallback 여부는 응답 형식을 변경하지 않는다.
+상세 기준은 [검색 이력 기반 추천 운영 정책](../../mvp/food-search-history/recommendation-operation-policy.md)을 따른다.
+
 ## 실패 응답
 
 | 상태 | 발생 조건 |
 | --- | --- |
 | `400 Bad Request` | `limit`이 1 미만 또는 10 초과 |
 | `400 Bad Request` | `limit`을 정수로 변환할 수 없거나 집합 파라미터를 바인딩할 수 없음 |
-| `401 Unauthorized` | 전달된 인증 토큰이 없거나 유효하지 않음 |
+| `401 Unauthorized` | 전달된 인증 토큰이 유효하지 않음 |
 | `500 Internal Server Error` | 처리되지 않은 추천 조회 오류 |
 
 파라미터 검증 실패는 공통 오류 형식을 사용하며 `fields`는 일반적으로 빈 배열이다.
