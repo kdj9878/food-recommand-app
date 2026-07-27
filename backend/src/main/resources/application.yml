@@ -62,10 +62,15 @@ app:
   assets:
     food-images-directory: ${FOOD_IMAGES_DIRECTORY:assets/images/foods}
     food-images-url-path: /assets/images/foods/
+  food:
+    personalized-recommendation:
+      candidate-pool-multiplier: ${FOOD_PERSONALIZED_CANDIDATE_POOL_MULTIPLIER:5}
   search-history:
     duplicate-ttl: ${FOOD_SEARCH_DUPLICATE_TTL:5m}
     preference-cache:
       ttl: ${FOOD_SEARCH_PREFERENCE_CACHE_TTL:30m}
+    preference-policy:
+      version: ${FOOD_SEARCH_SCORE_POLICY_VERSION:v1}
     candidate-scoring:
       food-weight: ${FOOD_SEARCH_CANDIDATE_FOOD_WEIGHT:0.1}
       cuisine-type-weight: ${FOOD_SEARCH_CANDIDATE_CUISINE_TYPE_WEIGHT:0.4}

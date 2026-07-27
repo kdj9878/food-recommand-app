@@ -12,6 +12,7 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
+import com.recommendfood.backend.searchhistory.FoodSearchPreferenceCandidate;
 import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceType;
 
 /**

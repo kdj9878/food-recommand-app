@@ -3,6 +3,7 @@ package com.recommendfood.backend.searchhistory.internal.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.recommendfood.backend.searchhistory.FoodSearchPreferenceCandidate;
 import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceType;
 
 @ExtendWith(MockitoExtension.class)
@@ -60,13 +62,28 @@ class FoodSearchPreferenceCandidateScoringServiceTest {
         var service = new FoodSearchPreferenceCandidateScoringService(
                 preferenceQueryService,
                 scoreCalculator,
-                penaltyCalculator
+                penaltyCalculator,
+                new FoodSearchPreferencePolicyProperties(POLICY_VERSION)
         );
 
-        assertThat(service.calculate(MEMBER_ID, POLICY_VERSION, candidate))
-                .isEqualByComparingTo("-4.0");
+        assertThat(service.calculateScores(MEMBER_ID, List.of(candidate)))
+                .containsEntry(7L, new BigDecimal("-4.0"));
         verify(preferenceQueryService).findPreferences(MEMBER_ID, POLICY_VERSION);
         verify(scoreCalculator).calculate(candidate, preferences);
         verify(penaltyCalculator).calculate(lastSelectedAt);
+    }
+
+    @DisplayName("후보가 없으면 회원 선호도를 조회하지 않는다")
+    @Test
+    void skipsPreferenceLookupWhenCandidatesAreEmpty() {
+        var service = new FoodSearchPreferenceCandidateScoringService(
+                preferenceQueryService,
+                scoreCalculator,
+                penaltyCalculator,
+                new FoodSearchPreferencePolicyProperties(POLICY_VERSION)
+        );
+
+        assertThat(service.calculateScores(MEMBER_ID, List.of())).isEmpty();
+        verifyNoInteractions(preferenceQueryService, scoreCalculator, penaltyCalculator);
     }
 }

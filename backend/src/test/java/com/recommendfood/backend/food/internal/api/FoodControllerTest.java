@@ -3,6 +3,7 @@ package com.recommendfood.backend.food.internal.api;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -10,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,6 +22,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.recommendfood.backend.common.JwtTokenService;
 import com.recommendfood.backend.food.FoodSummary;
 import com.recommendfood.backend.food.MukbangVideoSummary;
 import com.recommendfood.backend.food.internal.application.FoodOptionService;
@@ -41,6 +44,9 @@ class FoodControllerTest {
 
     @MockitoBean
     private FoodOptionService foodOptionService;
+
+    @MockitoBean
+    private JwtTokenService jwtTokenService;
 
     @DisplayName("추천 옵션 조회는 요리 유형과 카테고리 옵션을 반환한다")
     @Test
@@ -103,6 +109,56 @@ class FoodControllerTest {
         verify(foodService).getRecommendedFoods(eq(3), cuisineTypeCodesCaptor.capture(), categoryCodesCaptor.capture());
         org.assertj.core.api.Assertions.assertThat(cuisineTypeCodesCaptor.getValue()).containsExactlyInAnyOrder("KR", "JP");
         org.assertj.core.api.Assertions.assertThat(categoryCodesCaptor.getValue()).containsExactly("SOUP");
+    }
+
+    @DisplayName("인증된 추천 요청은 회원 ID로 개인화 추천을 조회한다")
+    @Test
+    void authenticatedRecommendationsUsePersonalizedService() throws Exception {
+        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        given(jwtTokenService.extractMemberId("Bearer token")).willReturn(memberId);
+        given(foodService.getPersonalizedRecommendedFoods(
+                eq(memberId),
+                eq(2),
+                any(),
+                any()
+        )).willReturn(List.of(new FoodRecommendationSummary(
+                2L,
+                "JP",
+                "NOODLE",
+                "Ramen",
+                "Noodle soup",
+                "/assets/images/foods/ramen.png"
+        )));
+
+        mockMvc.perform(get("/api/foods/recommendations")
+                        .header("Authorization", "Bearer token")
+                        .param("limit", "2")
+                        .param("cuisineTypeCodes", "JP")
+                        .param("categoryCodes", "NOODLE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("2"));
+
+        verify(jwtTokenService).extractMemberId("Bearer token");
+        verify(foodService).getPersonalizedRecommendedFoods(
+                memberId,
+                2,
+                Set.of("JP"),
+                Set.of("NOODLE")
+        );
+    }
+
+    @DisplayName("공백 인증 헤더는 비인증 무작위 추천으로 처리한다")
+    @Test
+    void blankAuthorizationUsesRandomRecommendations() throws Exception {
+        given(foodService.getRecommendedFoods(2, null, null)).willReturn(List.of());
+
+        mockMvc.perform(get("/api/foods/recommendations")
+                        .header("Authorization", " ")
+                        .param("limit", "2"))
+                .andExpect(status().isOk());
+
+        verify(foodService).getRecommendedFoods(2, null, null);
+        verify(jwtTokenService, never()).extractMemberId(any());
     }
 
     @DisplayName("추천 음식 조회 limit이 최대값을 초과하면 400을 반환한다")

@@ -2,8 +2,12 @@ package com.recommendfood.backend.food.internal.application;
 
 import static com.recommendfood.common.utils.TextUtils.isBlank;
 
+import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -16,6 +20,9 @@ import com.recommendfood.backend.food.FoodSummary;
 import com.recommendfood.backend.food.MukbangVideoSummary;
 import com.recommendfood.backend.food.internal.repository.FoodRepository;
 import com.recommendfood.backend.food.internal.repository.MukbangVideoRepository;
+import com.recommendfood.backend.searchhistory.FoodSearchPreferenceCandidate;
+import com.recommendfood.backend.searchhistory.FoodSearchPreferenceScoreProvider;
+import com.recommendfood.common.domain.Food;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,31 +40,14 @@ public class FoodService implements FoodCatalog {
     private final FoodRepository foodRepository;
     private final MukbangVideoRepository mukbangVideoRepository;
     private final FoodSummaryMapper foodSummaryMapper;
-
-    /**
-     * 요청된 개수만큼 랜덤한 음식 추천 목록을 반환한다.
-     * 추천 목록은 음식의 카테고리, 이름, 간단한 설명을 포함한다.
-     *
-     * @param limit 반환할 추천 음식의 최대 개수. 최소값은 1이며, 이 값이 0 이하인 경우 처리되지 않는다.
-     *              최대값은 호출자 측에서 제약을 설정할 수 있다.
-     * @return 요청된 개수만큼의 추천 음식 목록.
-     *         반환된 각 음식 정보는 {@code FoodRecommendationSummary} 객체로 제공된다.
-     */
-    @Transactional(readOnly = true)
-    public List<FoodRecommendationSummary> getRecommendedFoods(int limit) {
-        List<FoodRecommendationSummary> foods = foodRepository.findRandomFoods(PageRequest.of(0, limit)).stream()
-                .map(foodSummaryMapper::toRecommendationSummary)
-                .toList();
-        log.debug("추천 음식을 조회했습니다. limit={}, resultCount={}", limit, foods.size());
-        return foods;
-    }
+    private final FoodSearchPreferenceScoreProvider preferenceScoreProvider;
+    private final PersonalizedFoodRecommendationProperties personalizedProperties;
 
     /**
      * 요청된 조건에 따라 랜덤한 음식 추천 목록을 반환하는 메서드.
      * <p>
      * 이 메서드는 특정 요리 유형 코드 또는 카테고리 코드 조건에 맞는 음식을 랜덤하게 검색하여 추천한다.
-     * 조건이 없을 경우 기본적으로 {@code getRecommendedFoods(int limit)}를 호출하여
-     * 요청된 개수만큼의 추천 음식 목록을 반환한다.
+     * 조건이 없을 경우 전체 음식에서 무작위 후보를 조회한다.
      * 반환된 음식 정보는 카테고리, 이름, 간단한 설명 등의 정보를 포함한다.
      * </p>
      *
@@ -79,27 +69,111 @@ public class FoodService implements FoodCatalog {
             Set<String> cuisineTypeCodes,
             Set<String> categoryCodes
     ) {
+        return findRandomCandidateFoods(limit, cuisineTypeCodes, categoryCodes).stream()
+                .map(foodSummaryMapper::toRecommendationSummary)
+                .toList();
+    }
+
+    /**
+     * 회원의 검색 선호도 점수로 후보를 재정렬해 개인화 추천 목록을 반환한다.
+     *
+     * <p>최종 반환 개수보다 넓은 무작위 후보군을 한 번 조회하고, 회원 선호도를 요청당
+     * 한 번만 읽어 모든 후보를 평가한다. 점수가 높을수록 먼저 반환하며 동점이면 음식
+     * ID 오름차순으로 정렬한다.</p>
+     *
+     * @param memberId 추천을 요청한 회원 식별자
+     * @param limit 반환할 추천 음식의 최대 개수
+     * @param cuisineTypeCodes 추천 대상 요리 유형 코드 집합
+     * @param categoryCodes 추천 대상 카테고리 코드 집합
+     * @return 개인화 점수순 추천 음식 목록
+     */
+    @Transactional(readOnly = true)
+    public List<FoodRecommendationSummary> getPersonalizedRecommendedFoods(
+            UUID memberId,
+            int limit,
+            Set<String> cuisineTypeCodes,
+            Set<String> categoryCodes
+    ) {
+        int candidatePoolSize =
+                Math.multiplyExact(limit, personalizedProperties.candidatePoolMultiplier());
+        List<Food> candidates =
+                findRandomCandidateFoods(candidatePoolSize, cuisineTypeCodes, categoryCodes);
+        if (candidates.isEmpty()) {
+            return List.of();
+        }
+        List<FoodSearchPreferenceCandidate> scoringCandidates = candidates.stream()
+                .map(this::toScoringCandidate)
+                .toList();
+        Map<Long, BigDecimal> scores =
+                preferenceScoreProvider.calculateScores(memberId, scoringCandidates);
+
+        return candidates.stream()
+                .sorted(Comparator
+                        .comparing(
+                                (Food food) -> scores.getOrDefault(
+                                        food.getId(),
+                                        BigDecimal.ZERO
+                                ),
+                                Comparator.reverseOrder()
+                        )
+                        .thenComparing(Food::getId))
+                .limit(limit)
+                .map(foodSummaryMapper::toRecommendationSummary)
+                .toList();
+    }
+
+    /**
+     * 추천 필터 조합에 맞는 무작위 후보 엔티티를 조회한다.
+     *
+     * @param limit 조회할 후보의 최대 개수
+     * @param cuisineTypeCodes 요리 유형 코드 집합
+     * @param categoryCodes 카테고리 코드 집합
+     * @return 필터 조건에 맞는 무작위 음식 후보
+     */
+    private List<Food> findRandomCandidateFoods(
+            int limit,
+            Set<String> cuisineTypeCodes,
+            Set<String> categoryCodes
+    ) {
         PageRequest pageRequest = PageRequest.of(0, limit);
         boolean hasCuisineTypeCondition = cuisineTypeCodes != null && !cuisineTypeCodes.isEmpty();
         boolean hasCategoryCondition = categoryCodes != null && !categoryCodes.isEmpty();
 
         if (hasCuisineTypeCondition && hasCategoryCondition) {
-            return foodRepository.findRandomFoodsByCuisineTypeInAndCategoryIn(cuisineTypeCodes, categoryCodes, pageRequest)
-                    .stream()
-                    .map(foodSummaryMapper::toRecommendationSummary)
-                    .toList();
+            return foodRepository.findRandomFoodsByCuisineTypeInAndCategoryIn(
+                    cuisineTypeCodes,
+                    categoryCodes,
+                    pageRequest
+            );
         }
         if (hasCuisineTypeCondition) {
-            return foodRepository.findRandomFoodsByCuisineTypeIn(cuisineTypeCodes, pageRequest).stream()
-                    .map(foodSummaryMapper::toRecommendationSummary)
-                    .toList();
+            return foodRepository.findRandomFoodsByCuisineTypeIn(
+                    cuisineTypeCodes,
+                    pageRequest
+            );
         }
         if (hasCategoryCondition) {
-            return foodRepository.findRandomFoodsByCategoryIn(categoryCodes, pageRequest).stream()
-                    .map(foodSummaryMapper::toRecommendationSummary)
-                    .toList();
+            return foodRepository.findRandomFoodsByCategoryIn(categoryCodes, pageRequest);
         }
-        return getRecommendedFoods(limit);
+        return foodRepository.findRandomFoods(pageRequest);
+    }
+
+    /**
+     * 음식 엔티티의 원본 코드를 검색 선호도 점수 입력 모델로 변환한다.
+     *
+     * <p>최근 선택 이력 저장소가 아직 없으므로 마지막 선택 시각은 {@code null}로 전달한다.</p>
+     *
+     * @param food 변환할 음식 후보 엔티티
+     * @return 검색 선호도 점수 계산용 후보
+     */
+    private FoodSearchPreferenceCandidate toScoringCandidate(Food food) {
+        return new FoodSearchPreferenceCandidate(
+                food.getId(),
+                food.getCuisineType(),
+                food.getCategory(),
+                Set.copyOf(food.getTags()),
+                null
+        );
     }
 
     /**

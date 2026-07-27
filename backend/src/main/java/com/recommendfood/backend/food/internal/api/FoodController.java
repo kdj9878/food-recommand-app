@@ -2,23 +2,28 @@ package com.recommendfood.backend.food.internal.api;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.recommendfood.backend.common.JwtTokenService;
 import com.recommendfood.backend.food.internal.application.FoodOptionService;
+import com.recommendfood.backend.food.internal.application.FoodRecommendationResponseMapper;
 import com.recommendfood.backend.food.internal.application.FoodResponseMapper;
+import com.recommendfood.backend.food.internal.application.FoodService;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationOptionsResponse;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationResponse;
-import com.recommendfood.backend.food.internal.application.FoodRecommendationResponseMapper;
+import com.recommendfood.backend.food.internal.records.FoodRecommendationSummary;
 import com.recommendfood.backend.food.internal.records.FoodResponse;
 import com.recommendfood.backend.food.internal.records.FoodSearchOptionsResponse;
 import com.recommendfood.backend.food.internal.records.MukbangVideoResponse;
-import com.recommendfood.backend.food.internal.application.FoodService;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -41,6 +46,7 @@ class FoodController {
     private final FoodOptionService foodOptionService;
     private final FoodRecommendationResponseMapper foodRecommendationResponseMapper;
     private final FoodResponseMapper foodResponseMapper;
+    private final JwtTokenService jwtTokenService;
 
     /**
      * 음식 추천과 관련된 선택 옵션 목록을 반환하는 메서드.
@@ -137,8 +143,12 @@ class FoodController {
     }
 
     /**
-     * 사용자가 요청한 개수만큼의 랜덤 음식 추천 목록을 반환한다.
+     * 사용자가 요청한 개수만큼 음식 추천 목록을 반환한다.
      *
+     * <p>유효한 인증 헤더가 있으면 회원의 검색 선호도 점수로 후보를 재정렬한다.
+     * 인증 헤더가 없으면 기존과 같이 무작위 추천 목록을 반환한다.</p>
+     *
+     * @param authorizationHeader 선택적인 Bearer 인증 헤더
      * @param limit 반환할 추천 음식의 최대 개수. 최소값은 1이며, 최대값은 10이다.
      *              기본값은 10으로 지정된다.
      * @return 요청된 개수만큼의 추천 음식 목록.
@@ -146,11 +156,28 @@ class FoodController {
      */
     @GetMapping("/recommendations")
     List<FoodRecommendationResponse> recommendations(
+            @RequestHeader(
+                    value = HttpHeaders.AUTHORIZATION,
+                    required = false
+            ) String authorizationHeader,
             @RequestParam(defaultValue = "10") @Min(1) @Max(10) int limit,
             @RequestParam(required = false) Set<String> cuisineTypeCodes,
             @RequestParam(required = false) Set<String> categoryCodes
     ) {
-        return foodService.getRecommendedFoods(limit, cuisineTypeCodes, categoryCodes).stream()
+        List<FoodRecommendationSummary> recommendations;
+        if (authorizationHeader == null || authorizationHeader.isBlank()) {
+            recommendations =
+                    foodService.getRecommendedFoods(limit, cuisineTypeCodes, categoryCodes);
+        } else {
+            UUID memberId = jwtTokenService.extractMemberId(authorizationHeader);
+            recommendations = foodService.getPersonalizedRecommendedFoods(
+                    memberId,
+                    limit,
+                    cuisineTypeCodes,
+                    categoryCodes
+            );
+        }
+        return recommendations.stream()
                 .map(foodRecommendationResponseMapper::toResponse)
                 .toList();
     }

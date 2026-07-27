@@ -1,4 +1,4 @@
-package com.recommendfood.backend.searchhistory.internal.application;
+package com.recommendfood.backend.searchhistory;
 
 import static com.recommendfood.common.utils.TextUtils.requireText;
 
@@ -7,7 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * 검색 선호도 점수를 계산할 음식 후보의 속성이다.
+ * 검색 선호도 점수를 계산할 음식 후보의 공개 입력 모델이다.
  *
  * @param foodId 음식 식별자
  * @param cuisineTypeCode 요리 유형 코드

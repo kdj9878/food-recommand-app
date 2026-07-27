@@ -9,6 +9,8 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.recommendfood.backend.searchhistory.FoodSearchPreferenceCandidate;
+
 class FoodSearchPreferenceCandidateTest {
 
     @DisplayName("후보 태그를 중복 제거한 불변 집합으로 복사한다")

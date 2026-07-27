@@ -9,10 +9,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import java.math.BigDecimal;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,6 +31,8 @@ import com.recommendfood.backend.food.MukbangVideoSummary;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationSummary;
 import com.recommendfood.backend.food.internal.repository.FoodRepository;
 import com.recommendfood.backend.food.internal.repository.MukbangVideoRepository;
+import com.recommendfood.backend.searchhistory.FoodSearchPreferenceCandidate;
+import com.recommendfood.backend.searchhistory.FoodSearchPreferenceScoreProvider;
 import com.recommendfood.common.domain.Food;
 import com.recommendfood.common.domain.MukbangVideo;
 
@@ -43,8 +48,67 @@ class FoodServiceTest {
     @Mock
     private FoodSummaryMapper foodSummaryMapper;
 
+    @Mock
+    private FoodSearchPreferenceScoreProvider preferenceScoreProvider;
+
+    @Mock
+    private PersonalizedFoodRecommendationProperties personalizedProperties;
+
     @InjectMocks
     private FoodService foodService;
+
+    @DisplayName("개인화 추천은 넓은 후보군을 한 번 평가해 점수순과 음식 ID순으로 반환한다")
+    @Test
+    void personalizedRecommendationsSortByScoreThenFoodId() {
+        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        Food first = scoringFood(1L, "KR", "RICE", List.of("MILD"));
+        Food second = scoringFood(2L, "JP", "NOODLE", List.of("SPICY"));
+        Food third = scoringFood(3L, "CN", "NOODLE", List.of("SPICY"));
+        FoodRecommendationSummary firstSummary = recommendationSummary(1L);
+        FoodRecommendationSummary secondSummary = recommendationSummary(2L);
+        given(personalizedProperties.candidatePoolMultiplier()).willReturn(5);
+        given(foodRepository.findRandomFoods(any(Pageable.class)))
+                .willReturn(List.of(third, second, first));
+        given(preferenceScoreProvider.calculateScores(eq(memberId), any()))
+                .willReturn(Map.of(
+                        1L, new BigDecimal("6.0"),
+                        2L, new BigDecimal("6.0")
+                ));
+        given(foodSummaryMapper.toRecommendationSummary(first)).willReturn(firstSummary);
+        given(foodSummaryMapper.toRecommendationSummary(second)).willReturn(secondSummary);
+
+        List<FoodRecommendationSummary> result = foodService
+                .getPersonalizedRecommendedFoods(memberId, 2, null, Set.of());
+
+        assertThat(result).containsExactly(firstSummary, secondSummary);
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        verify(foodRepository).findRandomFoods(pageableCaptor.capture());
+        assertThat(pageableCaptor.getValue().getPageSize()).isEqualTo(10);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<FoodSearchPreferenceCandidate>> candidatesCaptor =
+                ArgumentCaptor.forClass(List.class);
+        verify(preferenceScoreProvider)
+                .calculateScores(eq(memberId), candidatesCaptor.capture());
+        assertThat(candidatesCaptor.getValue())
+                .extracting(FoodSearchPreferenceCandidate::foodId)
+                .containsExactly(3L, 2L, 1L);
+    }
+
+    @DisplayName("개인화 추천 후보가 없으면 검색 선호도 점수를 조회하지 않는다")
+    @Test
+    void personalizedRecommendationsSkipScoringForEmptyCandidates() {
+        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        given(personalizedProperties.candidatePoolMultiplier()).willReturn(5);
+        given(foodRepository.findRandomFoods(any(Pageable.class))).willReturn(List.of());
+
+        assertThat(foodService.getPersonalizedRecommendedFoods(
+                memberId,
+                2,
+                null,
+                null
+        )).isEmpty();
+        verify(preferenceScoreProvider, never()).calculateScores(any(), any());
+    }
 
     @DisplayName("추천 필터가 없으면 기본 랜덤 음식 조회 결과를 추천 요약으로 반환한다")
     @Test
@@ -413,6 +477,20 @@ class FoodServiceTest {
                 "매콤한 찌개",
                 "/assets/images/foods/kimchi-jjigae.png"
         );
+    }
+
+    private Food scoringFood(
+            long id,
+            String cuisineType,
+            String category,
+            List<String> tags
+    ) {
+        Food food = mock(Food.class);
+        given(food.getId()).willReturn(id);
+        given(food.getCuisineType()).willReturn(cuisineType);
+        given(food.getCategory()).willReturn(category);
+        given(food.getTags()).willReturn(tags);
+        return food;
     }
 
     private FoodSummary foodSummary(long id) {

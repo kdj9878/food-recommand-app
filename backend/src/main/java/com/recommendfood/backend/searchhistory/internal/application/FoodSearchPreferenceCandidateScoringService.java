@@ -1,20 +1,27 @@
 package com.recommendfood.backend.searchhistory.internal.application;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import com.recommendfood.backend.searchhistory.FoodSearchPreferenceCandidate;
+import com.recommendfood.backend.searchhistory.FoodSearchPreferenceScoreProvider;
+
 /**
- * 회원의 집계된 검색 선호도를 이용해 음식 후보 점수를 계산한다.
+ * 회원의 집계된 검색 선호도를 한 번 조회해 음식 후보 목록의 점수를 계산한다.
  */
 @Service
-public class FoodSearchPreferenceCandidateScoringService {
+public class FoodSearchPreferenceCandidateScoringService
+        implements FoodSearchPreferenceScoreProvider {
 
     private final FoodSearchPreferenceQueryService preferenceQueryService;
     private final FoodSearchPreferenceCandidateScoreCalculator scoreCalculator;
     private final FoodRecentSelectionPenaltyCalculator penaltyCalculator;
+    private final FoodSearchPreferencePolicyProperties policyProperties;
 
     /**
      * 검색 선호도 기반 후보 점수 서비스를 생성한다.
@@ -22,35 +29,40 @@ public class FoodSearchPreferenceCandidateScoringService {
      * @param preferenceQueryService Redis 우선 검색 선호도 조회 서비스
      * @param scoreCalculator 음식 후보 점수 계산기
      * @param penaltyCalculator 최근 선택 음식 감점 계산기
+     * @param policyProperties 조회할 점수 정책 버전 설정
      */
     public FoodSearchPreferenceCandidateScoringService(
             FoodSearchPreferenceQueryService preferenceQueryService,
             FoodSearchPreferenceCandidateScoreCalculator scoreCalculator,
-            FoodRecentSelectionPenaltyCalculator penaltyCalculator
+            FoodRecentSelectionPenaltyCalculator penaltyCalculator,
+            FoodSearchPreferencePolicyProperties policyProperties
     ) {
         this.preferenceQueryService = preferenceQueryService;
         this.scoreCalculator = scoreCalculator;
         this.penaltyCalculator = penaltyCalculator;
+        this.policyProperties = policyProperties;
     }
 
     /**
-     * 한 음식 후보의 검색 선호도 기반 점수를 계산한다.
-     *
-     * @param memberId 회원 식별자
-     * @param policyVersion 점수 정책 버전
-     * @param candidate 점수를 계산할 음식 후보
-     * @return 검색 선호도 점수에서 최근 선택 감점을 차감한 최종 후보 점수
+     * {@inheritDoc}
      */
-    public BigDecimal calculate(
+    @Override
+    public Map<Long, BigDecimal> calculateScores(
             UUID memberId,
-            String policyVersion,
-            FoodSearchPreferenceCandidate candidate
+            List<FoodSearchPreferenceCandidate> candidates
     ) {
+        if (candidates.isEmpty()) {
+            return Map.of();
+        }
         List<FoodSearchPreference> preferences =
-                preferenceQueryService.findPreferences(memberId, policyVersion);
-        BigDecimal preferenceScore = scoreCalculator.calculate(candidate, preferences);
-        BigDecimal recentSelectionPenalty =
-                penaltyCalculator.calculate(candidate.lastSelectedAt());
-        return preferenceScore.subtract(recentSelectionPenalty);
+                preferenceQueryService.findPreferences(memberId, policyProperties.version());
+        Map<Long, BigDecimal> scores = new LinkedHashMap<>();
+        for (FoodSearchPreferenceCandidate candidate : candidates) {
+            BigDecimal preferenceScore = scoreCalculator.calculate(candidate, preferences);
+            BigDecimal recentSelectionPenalty =
+                    penaltyCalculator.calculate(candidate.lastSelectedAt());
+            scores.put(candidate.foodId(), preferenceScore.subtract(recentSelectionPenalty));
+        }
+        return Map.copyOf(scores);
     }
 }
