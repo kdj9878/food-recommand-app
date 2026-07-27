@@ -41,4 +41,25 @@ class FoodSearchSessionRepositoryTest {
         assertThat(repository.findById(sessionId)).contains(session);
     }
 
+    @DisplayName("검색 세션은 식별자와 소유 회원이 모두 일치할 때만 조회한다")
+    @Test
+    void findsSessionByIdAndOwner() {
+        UUID sessionId = UUID.randomUUID();
+        UUID memberId = UUID.randomUUID();
+        FoodSearchSession session = FoodSearchSession.create(
+                sessionId,
+                memberId,
+                "라멘",
+                List.of(),
+                List.of(),
+                List.of(),
+                1,
+                Instant.parse("2026-07-27T12:00:00Z")
+        );
+        repository.saveAndFlush(session);
+
+        assertThat(repository.findByIdAndMemberId(sessionId, memberId)).contains(session);
+        assertThat(repository.findByIdAndMemberId(sessionId, UUID.randomUUID())).isEmpty();
+    }
+
 }

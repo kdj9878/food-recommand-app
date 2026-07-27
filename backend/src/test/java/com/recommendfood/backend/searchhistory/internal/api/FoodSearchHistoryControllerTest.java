@@ -22,6 +22,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.common.JwtTokenService;
+import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionEventService;
+import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionRecordResult;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchHistoryService;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchRecordResult;
 
@@ -33,13 +35,19 @@ class FoodSearchHistoryControllerTest {
             UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final UUID SESSION_ID =
             UUID.fromString("22222222-2222-2222-2222-222222222222");
+    private static final UUID EVENT_ID =
+            UUID.fromString("33333333-3333-3333-3333-333333333333");
     private static final Instant SEARCHED_AT = Instant.parse("2026-07-25T12:00:00Z");
+    private static final Instant OCCURRED_AT = Instant.parse("2026-07-27T12:00:00Z");
 
     @Autowired
     MockMvc mockMvc;
 
     @MockitoBean
     FoodSearchHistoryService service;
+
+    @MockitoBean
+    FoodSelectionEventService selectionEventService;
 
     @MockitoBean
     JwtTokenService jwtTokenService;
@@ -142,5 +150,58 @@ class FoodSearchHistoryControllerTest {
                                 """))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("인증 토큰이 없습니다."));
+    }
+
+    @DisplayName("확정 검색 결과의 음식 선택 이벤트를 저장한다")
+    @Test
+    void recordsFoodSelection() throws Exception {
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+        given(selectionEventService.record(eq(MEMBER_ID), eq(SESSION_ID), any()))
+                .willReturn(new FoodSelectionRecordResult(EVENT_ID, false, OCCURRED_AT));
+
+        mockMvc.perform(post("/api/me/food-searches/{sessionId}/selections", SESSION_ID)
+                        .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "eventId": "%s",
+                                  "foodId": 10,
+                                  "position": 0
+                                }
+                                """.formatted(EVENT_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventId").value(EVENT_ID.toString()))
+                .andExpect(jsonPath("$.duplicate").value(false))
+                .andExpect(jsonPath("$.occurredAt").value(OCCURRED_AT.toString()));
+
+        verify(selectionEventService).record(eq(MEMBER_ID), eq(SESSION_ID), any());
+    }
+
+    @DisplayName("선택 이벤트 필수 필드를 누락하면 400을 반환한다")
+    @Test
+    void rejectsMissingFoodSelectionFields() throws Exception {
+        mockMvc.perform(post("/api/me/food-searches/{sessionId}/selections", SESSION_ID)
+                        .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Validation failed."));
+    }
+
+    @DisplayName("선택 이벤트의 음식 ID와 위치가 유효하지 않으면 400을 반환한다")
+    @Test
+    void rejectsInvalidFoodSelectionValues() throws Exception {
+        mockMvc.perform(post("/api/me/food-searches/{sessionId}/selections", SESSION_ID)
+                        .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "eventId": "%s",
+                                  "foodId": 0,
+                                  "position": -1
+                                }
+                                """.formatted(EVENT_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Validation failed."));
     }
 }

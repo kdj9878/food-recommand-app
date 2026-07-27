@@ -3,6 +3,7 @@ package com.recommendfood.backend.searchhistory.internal.api;
 import java.util.UUID;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -10,9 +11,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.recommendfood.backend.common.JwtTokenService;
+import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionEventService;
+import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionRecordCommand;
+import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionRecordResult;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchHistoryService;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchRecordCommand;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchRecordResult;
+import com.recommendfood.backend.searchhistory.internal.records.FoodSelectionRecordRequest;
+import com.recommendfood.backend.searchhistory.internal.records.FoodSelectionRecordResponse;
 import com.recommendfood.backend.searchhistory.internal.records.FoodSearchRecordRequest;
 import com.recommendfood.backend.searchhistory.internal.records.FoodSearchRecordResponse;
 
@@ -26,19 +32,23 @@ import jakarta.validation.Valid;
 class FoodSearchHistoryController {
 
     private final FoodSearchHistoryService service;
+    private final FoodSelectionEventService selectionEventService;
     private final JwtTokenService jwtTokenService;
 
     /**
      * 확정 검색 저장 Controller를 생성한다.
      *
      * @param service 검색 이력 애플리케이션 서비스
+     * @param selectionEventService 음식 선택 이벤트 애플리케이션 서비스
      * @param jwtTokenService 액세스 토큰에서 회원 ID를 추출하는 서비스
      */
     FoodSearchHistoryController(
             FoodSearchHistoryService service,
+            FoodSelectionEventService selectionEventService,
             JwtTokenService jwtTokenService
     ) {
         this.service = service;
+        this.selectionEventService = selectionEventService;
         this.jwtTokenService = jwtTokenService;
     }
 
@@ -66,6 +76,37 @@ class FoodSearchHistoryController {
                 result.searchSessionId(),
                 result.duplicate(),
                 result.searchedAt()
+        );
+    }
+
+    /**
+     * 회원이 확정 검색 결과에서 선택한 음식을 멱등하게 저장한다.
+     *
+     * @param authorization Bearer 액세스 토큰을 포함한 Authorization 헤더
+     * @param searchSessionId 선택이 발생한 검색 세션 식별자
+     * @param request 클라이언트 이벤트 ID, 음식 ID와 노출 위치
+     * @return 최초 또는 중복 선택 이벤트 정보
+     */
+    @PostMapping("/{searchSessionId}/selections")
+    FoodSelectionRecordResponse recordSelection(
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @PathVariable UUID searchSessionId,
+            @Valid @RequestBody FoodSelectionRecordRequest request
+    ) {
+        UUID memberId = jwtTokenService.extractMemberId(authorization);
+        FoodSelectionRecordResult result = selectionEventService.record(
+                memberId,
+                searchSessionId,
+                new FoodSelectionRecordCommand(
+                        request.eventId(),
+                        request.foodId(),
+                        request.position()
+                )
+        );
+        return new FoodSelectionRecordResponse(
+                result.eventId(),
+                result.duplicate(),
+                result.occurredAt()
         );
     }
 }
