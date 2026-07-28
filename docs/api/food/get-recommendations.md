@@ -40,6 +40,15 @@ GET /api/foods/recommendations?limit=10&cuisineTypeCodes=KR&categoryCodes=NOODLE
 
 조건에 맞는 음식이 없으면 빈 배열을 반환한다.
 
+인증된 추천 결과가 비어 있지 않으면 응답 헤더에 다음 식별자를 포함한다.
+
+```http
+X-Recommendation-Exposure-Id: 9f1683a4-0ca2-4fa0-a6dd-127adbb648df
+```
+
+클라이언트는 추천 결과에서 음식을 선택할 때 이 값을 추천 선택 이벤트 API에 전달한다.
+비인증 무작위 추천 또는 빈 결과에는 이 헤더가 없다.
+
 개인화 추천은 최종 반환 개수보다 넓은 무작위 후보군을 대상으로 검색 선호도 점수를
 계산한다. 점수 내림차순으로 정렬하며, 동점이면 음식 ID 오름차순으로 반환한다.
 

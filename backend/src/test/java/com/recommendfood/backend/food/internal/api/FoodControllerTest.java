@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
@@ -32,6 +33,7 @@ import com.recommendfood.backend.food.internal.application.FoodResponseMapper;
 import com.recommendfood.backend.food.internal.application.FoodService;
 import com.recommendfood.backend.food.internal.records.FoodOptionResponse;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationSummary;
+import com.recommendfood.backend.searchhistory.FoodRecommendationEventRecorder;
 
 @WebMvcTest(FoodController.class)
 @Import({FoodRecommendationResponseMapper.class, FoodResponseMapper.class})
@@ -51,6 +53,9 @@ class FoodControllerTest {
 
     @MockitoBean
     private PersonalizedFoodRecommendationMetrics personalizedMetrics;
+
+    @MockitoBean
+    private FoodRecommendationEventRecorder recommendationEventRecorder;
 
     @DisplayName("추천 옵션 조회는 요리 유형과 카테고리 옵션을 반환한다")
     @Test
@@ -119,6 +124,7 @@ class FoodControllerTest {
     @Test
     void authenticatedRecommendationsUsePersonalizedService() throws Exception {
         UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        UUID exposureId = UUID.fromString("22222222-2222-2222-2222-222222222222");
         given(jwtTokenService.extractMemberId("Bearer token")).willReturn(memberId);
         given(foodService.getPersonalizedRecommendedFoods(
                 eq(memberId),
@@ -133,6 +139,8 @@ class FoodControllerTest {
                 "Noodle soup",
                 "/assets/images/foods/ramen.png"
         )));
+        given(recommendationEventRecorder.recordExposure(memberId, List.of(2L)))
+                .willReturn(exposureId);
 
         mockMvc.perform(get("/api/foods/recommendations")
                         .header("Authorization", "Bearer token")
@@ -140,6 +148,10 @@ class FoodControllerTest {
                         .param("cuisineTypeCodes", "JP")
                         .param("categoryCodes", "NOODLE"))
                 .andExpect(status().isOk())
+                .andExpect(header().string(
+                        FoodController.RECOMMENDATION_EXPOSURE_ID_HEADER,
+                        exposureId.toString()
+                ))
                 .andExpect(jsonPath("$[0].id").value("2"));
 
         verify(jwtTokenService).extractMemberId("Bearer token");
@@ -149,6 +161,7 @@ class FoodControllerTest {
                 Set.of("JP"),
                 Set.of("NOODLE")
         );
+        verify(recommendationEventRecorder).recordExposure(memberId, List.of(2L));
     }
 
     @DisplayName("공백 인증 헤더는 비인증 무작위 추천으로 처리한다")
@@ -163,6 +176,7 @@ class FoodControllerTest {
 
         verify(foodService).getRecommendedFoods(2, null, null);
         verify(jwtTokenService, never()).extractMemberId(any());
+        verify(recommendationEventRecorder, never()).recordExposure(any(), any());
     }
 
     @DisplayName("추천 음식 조회 limit이 최대값을 초과하면 400을 반환한다")

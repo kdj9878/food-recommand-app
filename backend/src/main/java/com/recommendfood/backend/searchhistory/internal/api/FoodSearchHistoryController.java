@@ -11,12 +11,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.recommendfood.backend.common.JwtTokenService;
+import com.recommendfood.backend.searchhistory.internal.application.FoodRecommendationEventService;
+import com.recommendfood.backend.searchhistory.internal.application.FoodRecommendationSelectionRecordResult;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionEventService;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionRecordCommand;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionRecordResult;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchHistoryService;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchRecordCommand;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchRecordResult;
+import com.recommendfood.backend.searchhistory.internal.records.FoodRecommendationSelectionRecordRequest;
 import com.recommendfood.backend.searchhistory.internal.records.FoodSelectionRecordRequest;
 import com.recommendfood.backend.searchhistory.internal.records.FoodSelectionRecordResponse;
 import com.recommendfood.backend.searchhistory.internal.records.FoodSearchRecordRequest;
@@ -33,6 +36,7 @@ class FoodSearchHistoryController {
 
     private final FoodSearchHistoryService service;
     private final FoodSelectionEventService selectionEventService;
+    private final FoodRecommendationEventService recommendationEventService;
     private final JwtTokenService jwtTokenService;
 
     /**
@@ -40,16 +44,49 @@ class FoodSearchHistoryController {
      *
      * @param service 검색 이력 애플리케이션 서비스
      * @param selectionEventService 음식 선택 이벤트 애플리케이션 서비스
+     * @param recommendationEventService 추천 노출 및 선택 이벤트 서비스
      * @param jwtTokenService 액세스 토큰에서 회원 ID를 추출하는 서비스
      */
     FoodSearchHistoryController(
             FoodSearchHistoryService service,
             FoodSelectionEventService selectionEventService,
+            FoodRecommendationEventService recommendationEventService,
             JwtTokenService jwtTokenService
     ) {
         this.service = service;
         this.selectionEventService = selectionEventService;
+        this.recommendationEventService = recommendationEventService;
         this.jwtTokenService = jwtTokenService;
+    }
+
+    /**
+     * 회원이 추천 결과에서 선택한 음식을 멱등하게 저장한다.
+     *
+     * @param authorization Bearer 액세스 토큰을 포함한 Authorization 헤더
+     * @param exposureId 추천 응답 헤더로 전달된 노출 식별자
+     * @param request 클라이언트 이벤트 ID, 음식 ID와 노출 위치
+     * @return 최초 또는 중복 추천 선택 이벤트 정보
+     */
+    @PostMapping("/recommendation-exposures/{exposureId}/selections")
+    FoodSelectionRecordResponse recordRecommendationSelection(
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @PathVariable UUID exposureId,
+            @Valid @RequestBody FoodRecommendationSelectionRecordRequest request
+    ) {
+        UUID memberId = jwtTokenService.extractMemberId(authorization);
+        FoodRecommendationSelectionRecordResult result =
+                recommendationEventService.recordSelection(
+                        memberId,
+                        exposureId,
+                        request.eventId(),
+                        request.foodId(),
+                        request.position()
+                );
+        return new FoodSelectionRecordResponse(
+                result.eventId(),
+                result.duplicate(),
+                result.occurredAt()
+        );
     }
 
     /**

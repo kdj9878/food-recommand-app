@@ -1,0 +1,49 @@
+# 추천 음식 선택 이벤트 저장
+
+인증된 개인화 추천 응답에서 회원이 선택한 음식을 멱등하게 저장한다.
+
+```http
+POST /api/me/food-searches/recommendation-exposures/{exposureId}/selections
+Authorization: Bearer {accessToken}
+Content-Type: application/json
+```
+
+`exposureId`는 음식 추천 API의 `X-Recommendation-Exposure-Id` 응답 헤더 값이다.
+
+## 요청
+
+```json
+{
+  "eventId": "56c76c4d-53f2-4ac4-98a7-b7a17643426e",
+  "foodId": 42,
+  "position": 0
+}
+```
+
+| 필드 | 타입 | 필수 | 제약 |
+| --- | --- | --- | --- |
+| `eventId` | UUID | 예 | 클라이언트가 선택 시점에 한 번 생성한 멱등 키 |
+| `foodId` | integer | 예 | 1 이상, 해당 노출에 포함된 음식 |
+| `position` | integer | 예 | 추천 응답 내 0부터 시작하는 위치 |
+
+## 성공 응답
+
+신규 저장과 동일 payload 재요청 모두 `200 OK`를 반환한다.
+
+```json
+{
+  "eventId": "56c76c4d-53f2-4ac4-98a7-b7a17643426e",
+  "duplicate": false,
+  "occurredAt": "2026-07-28T12:00:00Z"
+}
+```
+
+## 실패 응답
+
+| 상태 | 발생 조건 | `message` |
+| --- | --- | --- |
+| `400 Bad Request` | 필수 필드 누락 또는 숫자 제약 위반 | `Validation failed.` |
+| `400 Bad Request` | 노출 ID, 회원, 음식과 위치가 일치하지 않음 | `추천 노출 이벤트를 찾을 수 없습니다.` |
+| `400 Bad Request` | 같은 `eventId`를 다른 선택에 재사용 | `같은 이벤트 ID가 다른 추천 선택 요청에 사용되었습니다.` |
+| `401 Unauthorized` | 액세스 토큰이 유효하지 않음 | 인증 오류 메시지 |
+| `500 Internal Server Error` | DB 저장 등 처리되지 않은 서버 오류 | `Internal server error.` |

@@ -25,7 +25,9 @@ import com.recommendfood.backend.food.internal.records.FoodRecommendationSummary
 import com.recommendfood.backend.food.internal.records.FoodResponse;
 import com.recommendfood.backend.food.internal.records.FoodSearchOptionsResponse;
 import com.recommendfood.backend.food.internal.records.MukbangVideoResponse;
+import com.recommendfood.backend.searchhistory.FoodRecommendationEventRecorder;
 
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
@@ -43,12 +45,16 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class FoodController {
 
+    static final String RECOMMENDATION_EXPOSURE_ID_HEADER =
+            "X-Recommendation-Exposure-Id";
+
     private final FoodService foodService;
     private final FoodOptionService foodOptionService;
     private final FoodRecommendationResponseMapper foodRecommendationResponseMapper;
     private final FoodResponseMapper foodResponseMapper;
     private final JwtTokenService jwtTokenService;
     private final PersonalizedFoodRecommendationMetrics personalizedMetrics;
+    private final FoodRecommendationEventRecorder recommendationEventRecorder;
 
     /**
      * 음식 추천과 관련된 선택 옵션 목록을 반환하는 메서드.
@@ -153,6 +159,9 @@ class FoodController {
      * @param authorizationHeader 선택적인 Bearer 인증 헤더
      * @param limit 반환할 추천 음식의 최대 개수. 최소값은 1이며, 최대값은 10이다.
      *              기본값은 10으로 지정된다.
+     * @param cuisineTypeCodes 추천 대상 요리 유형 코드
+     * @param categoryCodes 추천 대상 카테고리 코드
+     * @param response 인증된 추천의 노출 식별자를 전달할 HTTP 응답
      * @return 요청된 개수만큼의 추천 음식 목록.
      *         각 추천 항목은 음식의 카테고리, 이름, 간단한 설명을 포함한다.
      */
@@ -164,7 +173,8 @@ class FoodController {
             ) String authorizationHeader,
             @RequestParam(defaultValue = "10") @Min(1) @Max(10) int limit,
             @RequestParam(required = false) Set<String> cuisineTypeCodes,
-            @RequestParam(required = false) Set<String> categoryCodes
+            @RequestParam(required = false) Set<String> categoryCodes,
+            HttpServletResponse response
     ) {
         List<FoodRecommendationSummary> recommendations;
         if (authorizationHeader == null || authorizationHeader.isBlank()) {
@@ -179,6 +189,18 @@ class FoodController {
                     cuisineTypeCodes,
                     categoryCodes
             );
+            if (!recommendations.isEmpty()) {
+                UUID exposureId = recommendationEventRecorder.recordExposure(
+                        memberId,
+                        recommendations.stream()
+                                .map(FoodRecommendationSummary::id)
+                                .toList()
+                );
+                response.setHeader(
+                        RECOMMENDATION_EXPOSURE_ID_HEADER,
+                        exposureId.toString()
+                );
+            }
         }
         return recommendations.stream()
                 .map(foodRecommendationResponseMapper::toResponse)

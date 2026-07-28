@@ -1,0 +1,145 @@
+package com.recommendfood.backend.searchhistory.internal.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.recommendfood.backend.searchhistory.internal.repository.FoodRecommendationExposureEventRepository;
+import com.recommendfood.common.domain.searchhistory.FoodRecommendationExposureEvent;
+
+@ExtendWith(MockitoExtension.class)
+class FoodRecommendationEventServiceTest {
+
+    private static final UUID MEMBER_ID =
+            UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final UUID EXPOSURE_ID =
+            UUID.fromString("22222222-2222-2222-2222-222222222222");
+    private static final UUID EVENT_ID =
+            UUID.fromString("33333333-3333-3333-3333-333333333333");
+    private static final Instant NOW = Instant.parse("2026-07-28T12:00:00Z");
+
+    @Mock
+    FoodRecommendationExposureEventRepository repository;
+
+    @DisplayName("추천 음식 순서와 정책 버전을 같은 노출 ID로 저장한다")
+    @Test
+    void recordsRecommendationExposure() {
+        var service = service();
+
+        UUID exposureId = service.recordExposure(MEMBER_ID, List.of(10L, 20L));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<FoodRecommendationExposureEvent>> captor =
+                ArgumentCaptor.forClass(List.class);
+        verify(repository).saveAll(captor.capture());
+        assertThat(captor.getValue())
+                .extracting(
+                        FoodRecommendationExposureEvent::getExposureId,
+                        FoodRecommendationExposureEvent::getFoodId,
+                        FoodRecommendationExposureEvent::getPosition,
+                        FoodRecommendationExposureEvent::getPolicyVersion
+                )
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(exposureId, 10L, 0, "v2"),
+                        org.assertj.core.groups.Tuple.tuple(exposureId, 20L, 1, "v2")
+                );
+    }
+
+    @DisplayName("노출된 추천 음식에 선택 이벤트를 연결한다")
+    @Test
+    void recordsRecommendationSelection() {
+        FoodRecommendationExposureEvent event = exposureEvent();
+        given(repository.findByMemberIdAndSelectionEventId(MEMBER_ID, EVENT_ID))
+                .willReturn(Optional.empty());
+        given(repository.findByExposureIdAndMemberIdAndFoodIdAndPosition(
+                EXPOSURE_ID,
+                MEMBER_ID,
+                10L,
+                0
+        )).willReturn(Optional.of(event));
+
+        var result = service().recordSelection(
+                MEMBER_ID,
+                EXPOSURE_ID,
+                EVENT_ID,
+                10L,
+                0
+        );
+
+        assertThat(result.duplicate()).isFalse();
+        assertThat(result.eventId()).isEqualTo(EVENT_ID);
+        assertThat(result.occurredAt()).isEqualTo(NOW);
+    }
+
+    @DisplayName("같은 추천 선택 이벤트 재시도는 기존 결과를 반환한다")
+    @Test
+    void returnsDuplicateSelection() {
+        FoodRecommendationExposureEvent event = exposureEvent();
+        event.select(EVENT_ID, NOW.minusSeconds(10));
+        given(repository.findByMemberIdAndSelectionEventId(MEMBER_ID, EVENT_ID))
+                .willReturn(Optional.of(event));
+
+        var result = service().recordSelection(
+                MEMBER_ID,
+                EXPOSURE_ID,
+                EVENT_ID,
+                10L,
+                0
+        );
+
+        assertThat(result.duplicate()).isTrue();
+        assertThat(result.occurredAt()).isEqualTo(NOW.minusSeconds(10));
+    }
+
+    @DisplayName("같은 이벤트 ID의 payload가 다르면 거부한다")
+    @Test
+    void rejectsReusedEventIdWithDifferentPayload() {
+        FoodRecommendationExposureEvent event = exposureEvent();
+        event.select(EVENT_ID, NOW.minusSeconds(10));
+        given(repository.findByMemberIdAndSelectionEventId(MEMBER_ID, EVENT_ID))
+                .willReturn(Optional.of(event));
+
+        assertThatThrownBy(() -> service().recordSelection(
+                MEMBER_ID,
+                EXPOSURE_ID,
+                EVENT_ID,
+                20L,
+                0
+        ))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private FoodRecommendationEventService service() {
+        return new FoodRecommendationEventService(
+                repository,
+                new FoodSearchPreferencePolicyProperties("v2"),
+                Clock.fixed(NOW, ZoneOffset.UTC)
+        );
+    }
+
+    private FoodRecommendationExposureEvent exposureEvent() {
+        return FoodRecommendationExposureEvent.create(
+                EXPOSURE_ID,
+                MEMBER_ID,
+                10L,
+                0,
+                "v2",
+                NOW.minusSeconds(30)
+        );
+    }
+}

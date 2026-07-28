@@ -23,6 +23,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.common.JwtTokenService;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionEventService;
+import com.recommendfood.backend.searchhistory.internal.application.FoodRecommendationEventService;
+import com.recommendfood.backend.searchhistory.internal.application.FoodRecommendationSelectionRecordResult;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionRecordResult;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchHistoryService;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchRecordResult;
@@ -48,6 +50,9 @@ class FoodSearchHistoryControllerTest {
 
     @MockitoBean
     FoodSelectionEventService selectionEventService;
+
+    @MockitoBean
+    FoodRecommendationEventService recommendationEventService;
 
     @MockitoBean
     JwtTokenService jwtTokenService;
@@ -203,5 +208,42 @@ class FoodSearchHistoryControllerTest {
                                 """.formatted(EVENT_ID)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Validation failed."));
+    }
+
+    @DisplayName("추천 노출 결과의 음식 선택 이벤트를 저장한다")
+    @Test
+    void recordsRecommendationSelection() throws Exception {
+        UUID exposureId =
+                UUID.fromString("44444444-4444-4444-4444-444444444444");
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+        given(recommendationEventService.recordSelection(
+                MEMBER_ID,
+                exposureId,
+                EVENT_ID,
+                10L,
+                1
+        )).willReturn(new FoodRecommendationSelectionRecordResult(
+                EVENT_ID,
+                false,
+                OCCURRED_AT
+        ));
+
+        mockMvc.perform(post(
+                        "/api/me/food-searches/recommendation-exposures/{exposureId}/selections",
+                        exposureId
+                )
+                        .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "eventId": "%s",
+                                  "foodId": 10,
+                                  "position": 1
+                                }
+                                """.formatted(EVENT_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventId").value(EVENT_ID.toString()))
+                .andExpect(jsonPath("$.duplicate").value(false))
+                .andExpect(jsonPath("$.occurredAt").value(OCCURRED_AT.toString()));
     }
 }
