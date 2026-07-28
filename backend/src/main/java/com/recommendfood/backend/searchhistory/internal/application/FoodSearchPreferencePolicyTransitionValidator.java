@@ -25,6 +25,7 @@ public class FoodSearchPreferencePolicyTransitionValidator implements Applicatio
     private final FoodSearchPreferenceAggregateRepository repository;
     private final FoodSearchPreferencePolicyProperties policyProperties;
     private final FoodSearchPreferencePolicyTransitionProperties transitionProperties;
+    private final FoodSearchPreferencePolicyTransitionMetrics metrics;
     private final Clock clock;
 
     /**
@@ -33,17 +34,20 @@ public class FoodSearchPreferencePolicyTransitionValidator implements Applicatio
      * @param repository 검색 선호도 집계 읽기 저장소
      * @param policyProperties API가 사용할 점수 정책 설정
      * @param transitionProperties 전환 검증 기준
+     * @param metrics 전환 검증 운영 지표
      * @param clock 최신 집계 시각 검증 기준 시계
      */
     public FoodSearchPreferencePolicyTransitionValidator(
             FoodSearchPreferenceAggregateRepository repository,
             FoodSearchPreferencePolicyProperties policyProperties,
             FoodSearchPreferencePolicyTransitionProperties transitionProperties,
+            FoodSearchPreferencePolicyTransitionMetrics metrics,
             Clock clock
     ) {
         this.repository = repository;
         this.policyProperties = policyProperties;
         this.transitionProperties = transitionProperties;
+        this.metrics = metrics;
         this.clock = clock;
     }
 
@@ -56,12 +60,14 @@ public class FoodSearchPreferencePolicyTransitionValidator implements Applicatio
     @Override
     public void run(ApplicationArguments args) {
         if (!transitionProperties.enabled()) {
+            metrics.recordSkipped();
             return;
         }
 
         String policyVersion = policyProperties.version();
         long memberCount = repository.countMembersByPolicyVersion(policyVersion);
         if (memberCount < transitionProperties.minimumMemberCount()) {
+            metrics.recordInsufficientMembers(memberCount);
             throw new IllegalStateException(
                     "검색 점수 정책 버전 전환 검증에 실패했습니다. "
                             + "정책 버전의 집계 회원 수가 최소 기준보다 적습니다. "
@@ -74,14 +80,20 @@ public class FoodSearchPreferencePolicyTransitionValidator implements Applicatio
 
         Instant latestCalculatedAt = repository
                 .findLatestCalculatedAtByPolicyVersion(policyVersion)
-                .orElseThrow(() -> new IllegalStateException(
-                        "검색 점수 정책 버전 전환 검증에 실패했습니다. "
-                                + "정책 버전의 최신 집계 시각이 없습니다. "
-                                + "policyVersion=" + policyVersion
-                ));
-        Instant oldestAllowed = clock.instant()
+                .orElse(null);
+        if (latestCalculatedAt == null) {
+            metrics.recordMissingLatestAggregate(memberCount);
+            throw new IllegalStateException(
+                    "검색 점수 정책 버전 전환 검증에 실패했습니다. "
+                            + "정책 버전의 최신 집계 시각이 없습니다. "
+                            + "policyVersion=" + policyVersion
+            );
+        }
+        Instant now = clock.instant();
+        Instant oldestAllowed = now
                 .minus(transitionProperties.maximumAggregateAge());
         if (latestCalculatedAt.isBefore(oldestAllowed)) {
+            metrics.recordStale(memberCount, latestCalculatedAt, now);
             throw new IllegalStateException(
                     "검색 점수 정책 버전 전환 검증에 실패했습니다. "
                             + "정책 버전의 최신 집계 결과가 허용 기간보다 오래되었습니다. "
@@ -92,6 +104,7 @@ public class FoodSearchPreferencePolicyTransitionValidator implements Applicatio
             );
         }
 
+        metrics.recordSuccess(memberCount, latestCalculatedAt, now);
         log.info(
                 "검색 점수 정책 버전 전환 검증을 통과했습니다. "
                         + "policyVersion={}, memberCount={}, latestCalculatedAt={}",

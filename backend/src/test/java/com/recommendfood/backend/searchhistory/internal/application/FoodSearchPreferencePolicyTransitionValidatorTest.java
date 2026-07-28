@@ -33,6 +33,9 @@ class FoodSearchPreferencePolicyTransitionValidatorTest {
     @Mock
     ApplicationArguments arguments;
 
+    @Mock
+    FoodSearchPreferencePolicyTransitionMetrics metrics;
+
     @DisplayName("전환 검증이 비활성화되면 집계 저장소를 조회하지 않는다")
     @Test
     void skipsValidationWhenDisabled() {
@@ -41,6 +44,7 @@ class FoodSearchPreferencePolicyTransitionValidatorTest {
         assertThatCode(() -> validator.run(arguments)).doesNotThrowAnyException();
 
         verify(repository, never()).countMembersByPolicyVersion(POLICY_VERSION);
+        verify(metrics).recordSkipped();
     }
 
     @DisplayName("새 정책으로 집계된 회원 수가 최소 기준보다 적으면 시작을 거부한다")
@@ -56,6 +60,7 @@ class FoodSearchPreferencePolicyTransitionValidatorTest {
                 .hasMessageContaining("memberCount=99");
 
         verify(repository, never()).findLatestCalculatedAtByPolicyVersion(POLICY_VERSION);
+        verify(metrics).recordInsufficientMembers(99);
     }
 
     @DisplayName("집계 회원 수는 충족하지만 최신 계산 시각이 없으면 시작을 거부한다")
@@ -70,6 +75,7 @@ class FoodSearchPreferencePolicyTransitionValidatorTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("최신 집계 시각이 없습니다")
                 .hasMessageContaining("policyVersion=v2");
+        verify(metrics).recordMissingLatestAggregate(100);
     }
 
     @DisplayName("새 정책의 최신 집계 결과가 허용 기간보다 오래되면 시작을 거부한다")
@@ -84,6 +90,11 @@ class FoodSearchPreferencePolicyTransitionValidatorTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("허용 기간보다 오래되었습니다")
                 .hasMessageContaining("policyVersion=v2");
+        verify(metrics).recordStale(
+                100,
+                NOW.minus(Duration.ofDays(2)).minusSeconds(1),
+                NOW
+        );
     }
 
     @DisplayName("회원 수와 최신성 기준을 모두 만족하면 정책 버전 전환을 허용한다")
@@ -95,6 +106,7 @@ class FoodSearchPreferencePolicyTransitionValidatorTest {
         var validator = validator(true, 100, Duration.ofDays(2));
 
         assertThatCode(() -> validator.run(arguments)).doesNotThrowAnyException();
+        verify(metrics).recordSuccess(100, NOW.minus(Duration.ofDays(2)), NOW);
     }
 
     private FoodSearchPreferencePolicyTransitionValidator validator(
@@ -110,6 +122,7 @@ class FoodSearchPreferencePolicyTransitionValidatorTest {
                         minimumMemberCount,
                         maximumAggregateAge
                 ),
+                metrics,
                 Clock.fixed(NOW, ZoneOffset.UTC)
         );
     }
