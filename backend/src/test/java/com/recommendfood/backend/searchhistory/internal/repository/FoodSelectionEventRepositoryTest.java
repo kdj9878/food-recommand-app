@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.Set;
 import java.util.UUID;
 
@@ -14,6 +15,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import com.recommendfood.common.domain.searchhistory.FoodSelectionEvent;
+import com.recommendfood.common.domain.searchhistory.FoodRecommendationExposureEvent;
 
 @DataJpaTest
 class FoodSelectionEventRepositoryTest {
@@ -28,6 +30,9 @@ class FoodSelectionEventRepositoryTest {
 
     @Autowired
     FoodSelectionEventRepository repository;
+
+    @Autowired
+    FoodRecommendationExposureEventRepository recommendationRepository;
 
     @DisplayName("회원과 클라이언트 이벤트 ID로 선택 이벤트를 조회한다")
     @Test
@@ -66,11 +71,31 @@ class FoodSelectionEventRepositoryTest {
         Instant older = Instant.parse("2026-07-20T12:00:00Z");
         Instant latest = Instant.parse("2026-07-27T12:00:00Z");
         Instant anotherFood = Instant.parse("2026-07-25T12:00:00Z");
+        Instant recommendationLatest = latest.plusSeconds(30);
         repository.save(event(MEMBER_ID, UUID.randomUUID(), 10L, older));
         repository.save(event(MEMBER_ID, UUID.randomUUID(), 10L, latest));
         repository.save(event(MEMBER_ID, UUID.randomUUID(), 20L, anotherFood));
         repository.save(event(MEMBER_ID, UUID.randomUUID(), 30L, latest));
         repository.save(event(UUID.randomUUID(), UUID.randomUUID(), 10L, latest.plusSeconds(60)));
+        FoodRecommendationExposureEvent recommendation =
+                FoodRecommendationExposureEvent.create(
+                        UUID.randomUUID(),
+                        MEMBER_ID,
+                        10L,
+                        0,
+                        "v2",
+                        older
+                );
+        recommendation.select(UUID.randomUUID(), recommendationLatest);
+        recommendationRepository.save(recommendation);
+        recommendationRepository.save(FoodRecommendationExposureEvent.create(
+                UUID.randomUUID(),
+                MEMBER_ID,
+                20L,
+                0,
+                "v2",
+                latest
+        ));
         repository.flush();
 
         var selections = repository.findLatestSelections(MEMBER_ID, Set.of(10L, 20L));
@@ -78,10 +103,11 @@ class FoodSelectionEventRepositoryTest {
         assertThat(selections)
                 .extracting(
                         FoodRecentSelectionProjection::getFoodId,
-                        FoodRecentSelectionProjection::getLastSelectedAt
+                        selection -> ((OffsetDateTime) selection.getLastSelectedAt())
+                                .toInstant()
                 )
                 .containsExactlyInAnyOrder(
-                        org.assertj.core.groups.Tuple.tuple(10L, latest),
+                        org.assertj.core.groups.Tuple.tuple(10L, recommendationLatest),
                         org.assertj.core.groups.Tuple.tuple(20L, anotherFood)
                 );
     }

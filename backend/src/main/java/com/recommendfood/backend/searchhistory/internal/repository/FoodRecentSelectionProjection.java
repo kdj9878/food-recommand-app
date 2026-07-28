@@ -1,7 +1,5 @@
 package com.recommendfood.backend.searchhistory.internal.repository;
 
-import java.time.Instant;
-
 /**
  * 회원이 후보 음식을 마지막으로 선택한 시각의 읽기 전용 조회 결과이다.
  */
@@ -19,5 +17,5 @@ public interface FoodRecentSelectionProjection {
      *
      * @return 마지막 선택 시각
      */
-    Instant getLastSelectedAt();
+    Object getLastSelectedAt();
 }

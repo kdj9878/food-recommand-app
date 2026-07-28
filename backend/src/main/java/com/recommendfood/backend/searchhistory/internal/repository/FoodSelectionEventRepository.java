@@ -33,13 +33,23 @@ public interface FoodSelectionEventRepository
      * @param foodIds 추천 후보 음식 식별자 집합
      * @return 선택 이력이 존재하는 후보별 마지막 선택 시각
      */
-    @Query("""
-            select event.foodId as foodId, max(event.occurredAt) as lastSelectedAt
-            from FoodSelectionEvent event
-            where event.memberId = :memberId
-              and event.foodId in :foodIds
-            group by event.foodId
-            """)
+    @Query(value = """
+            select selections.food_id as foodId,
+                   max(selections.selected_at) as lastSelectedAt
+            from (
+                select event.food_id, event.occurred_at as selected_at
+                from food_selection_events event
+                where event.member_id = :memberId
+                  and event.food_id in (:foodIds)
+                union all
+                select recommendation.food_id, recommendation.selected_at
+                from food_recommendation_exposure_events recommendation
+                where recommendation.member_id = :memberId
+                  and recommendation.food_id in (:foodIds)
+                  and recommendation.selected_at is not null
+            ) selections
+            group by selections.food_id
+            """, nativeQuery = true)
     List<FoodRecentSelectionProjection> findLatestSelections(
             @Param("memberId") UUID memberId,
             @Param("foodIds") Set<Long> foodIds
