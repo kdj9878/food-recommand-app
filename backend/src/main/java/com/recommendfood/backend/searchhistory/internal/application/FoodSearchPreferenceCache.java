@@ -35,4 +35,12 @@ public interface FoodSearchPreferenceCache {
             List<FoodSearchPreference> preferences,
             Duration ttl
     );
+
+    /**
+     * 회원의 모든 정책 버전 검색 선호도 캐시를 제거한다.
+     *
+     * @param memberId 탈퇴한 회원 식별자
+     */
+    default void evictMember(UUID memberId) {
+    }
 }

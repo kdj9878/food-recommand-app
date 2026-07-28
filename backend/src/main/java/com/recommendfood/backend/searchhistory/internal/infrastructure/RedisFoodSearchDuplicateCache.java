@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
 
@@ -124,6 +126,18 @@ public class RedisFoodSearchDuplicateCache implements FoodSearchDuplicateCache {
                 List.of(key(memberId, conditionFingerprint)),
                 reservation.token()
         );
+    }
+
+    @Override
+    public void evictMember(UUID memberId) {
+        try (Cursor<String> keys = redisTemplate.scan(
+                ScanOptions.scanOptions()
+                        .match(KEY_PREFIX + memberId + ":*")
+                        .count(100)
+                        .build()
+        )) {
+            keys.forEachRemaining(redisTemplate::delete);
+        }
     }
 
     /**

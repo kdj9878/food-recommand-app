@@ -54,4 +54,12 @@ public interface FoodSearchDuplicateCache {
             String conditionFingerprint,
             FoodSearchDuplicateReservation reservation
     );
+
+    /**
+     * 회원의 모든 검색 중복 예약을 제거한다.
+     *
+     * @param memberId 탈퇴한 회원 식별자
+     */
+    default void evictMember(UUID memberId) {
+    }
 }

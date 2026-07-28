@@ -30,4 +30,14 @@ public final class FoodSearchPreferenceCacheKey {
         }
         return PREFIX + memberId + ":" + policyVersion;
     }
+
+    /**
+     * 회원의 모든 정책 버전 캐시를 찾는 Redis scan 패턴을 생성한다.
+     *
+     * @param memberId 회원 식별자
+     * @return 회원별 검색 선호도 캐시 scan 패턴
+     */
+    public static String memberPattern(UUID memberId) {
+        return PREFIX + requireNonNull(memberId, "회원 ID가 필요합니다.") + ":*";
+    }
 }

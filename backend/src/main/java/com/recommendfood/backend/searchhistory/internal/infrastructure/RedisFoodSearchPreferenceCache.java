@@ -6,6 +6,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ScanOptions;
+import org.springframework.data.redis.core.Cursor;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -85,4 +87,16 @@ public class RedisFoodSearchPreferenceCache implements FoodSearchPreferenceCache
         }
     }
 
+    @Override
+    public void evictMember(UUID memberId) {
+        deleteMatching(FoodSearchPreferenceCacheKey.memberPattern(memberId));
+    }
+
+    private void deleteMatching(String pattern) {
+        try (Cursor<String> keys = redisTemplate.scan(
+                ScanOptions.scanOptions().match(pattern).count(100).build()
+        )) {
+            keys.forEachRemaining(redisTemplate::delete);
+        }
+    }
 }
