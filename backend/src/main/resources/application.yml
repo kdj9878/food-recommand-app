@@ -73,6 +73,10 @@ app:
       ttl: ${FOOD_SEARCH_PREFERENCE_CACHE_TTL:30m}
     preference-policy:
       version: ${FOOD_SEARCH_SCORE_POLICY_VERSION:v1}
+      transition-validation:
+        enabled: ${FOOD_SEARCH_POLICY_TRANSITION_VALIDATION_ENABLED:false}
+        minimum-member-count: ${FOOD_SEARCH_POLICY_MINIMUM_MEMBER_COUNT:1}
+        maximum-aggregate-age: ${FOOD_SEARCH_POLICY_MAXIMUM_AGGREGATE_AGE:2d}
     candidate-scoring:
       food-weight: ${FOOD_SEARCH_CANDIDATE_FOOD_WEIGHT:0.1}
       cuisine-type-weight: ${FOOD_SEARCH_CANDIDATE_CUISINE_TYPE_WEIGHT:0.4}

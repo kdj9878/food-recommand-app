@@ -43,10 +43,47 @@ class FoodSearchPreferenceAggregateRepositoryTest {
                 });
     }
 
+    @DisplayName("정책 버전별 집계 회원 수와 최신 계산 시각을 조회한다")
+    @Test
+    void summarizesAggregatesByPolicyVersion() {
+        UUID anotherMemberId =
+                UUID.fromString("22222222-2222-2222-2222-222222222222");
+        entityManager.persist(aggregate(MEMBER_ID, "v2", "JP", CALCULATED_AT));
+        entityManager.persist(aggregate(MEMBER_ID, "v2", "SPICY", CALCULATED_AT));
+        entityManager.persist(aggregate(
+                anotherMemberId,
+                "v2",
+                "KR",
+                CALCULATED_AT.plusSeconds(60)
+        ));
+        entityManager.persist(aggregate(
+                UUID.randomUUID(),
+                "v1",
+                "CN",
+                CALCULATED_AT.plusSeconds(120)
+        ));
+        entityManager.flush();
+
+        assertThat(repository.countMembersByPolicyVersion("v2")).isEqualTo(2);
+        assertThat(repository.findLatestCalculatedAtByPolicyVersion("v2"))
+                .contains(CALCULATED_AT.plusSeconds(60));
+        assertThat(repository.countMembersByPolicyVersion("missing")).isZero();
+        assertThat(repository.findLatestCalculatedAtByPolicyVersion("missing")).isEmpty();
+    }
+
     private FoodSearchPreferenceAggregate aggregate(
             UUID memberId,
             String policyVersion,
             String preferenceKey
+    ) {
+        return aggregate(memberId, policyVersion, preferenceKey, CALCULATED_AT);
+    }
+
+    private FoodSearchPreferenceAggregate aggregate(
+            UUID memberId,
+            String policyVersion,
+            String preferenceKey,
+            Instant calculatedAt
     ) {
         return FoodSearchPreferenceAggregate.create(
                 memberId,
@@ -54,7 +91,7 @@ class FoodSearchPreferenceAggregateRepositoryTest {
                 preferenceKey,
                 new BigDecimal("4.50000000"),
                 policyVersion,
-                CALCULATED_AT
+                calculatedAt
         );
     }
 }

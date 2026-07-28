@@ -72,6 +72,9 @@ fallback은 같은 요청에서 이미 조회한 후보를 사용한다. 장애 
 | `FOOD_PERSONALIZED_FALLBACK_ENABLED` | `true` | 점수 계산 실패 시 기존 후보 반환 여부 |
 | `FOOD_PERSONALIZED_CANDIDATE_POOL_MULTIPLIER` | `5` | 최종 반환 개수 대비 후보군 배수 |
 | `FOOD_SEARCH_SCORE_POLICY_VERSION` | `v1` | API가 조회할 집계 정책 버전 |
+| `FOOD_SEARCH_POLICY_TRANSITION_VALIDATION_ENABLED` | `false` | API 시작 시 정책 전환 준비 상태 검증 여부 |
+| `FOOD_SEARCH_POLICY_MINIMUM_MEMBER_COUNT` | `1` | 새 정책으로 집계되어야 하는 최소 고유 회원 수 |
+| `FOOD_SEARCH_POLICY_MAXIMUM_AGGREGATE_AGE` | `2d` | 새 정책의 최신 집계 결과에 허용할 최대 경과 시간 |
 | `FOOD_SEARCH_PREFERENCE_CACHE_TTL` | `30m` | 검색 선호도 Redis 캐시 TTL |
 
 API와 배치는 같은 `FOOD_SEARCH_SCORE_POLICY_VERSION`을 사용해야 한다. 버전이 다르면
@@ -136,10 +139,18 @@ timer histogram에는 `_seconds_bucket`이 붙는다.
 
 ## 7. 배포와 정책 변경 절차
 
-1. 새 정책 버전으로 배치 집계를 먼저 생성한다.
-2. 집계 건수와 점수 분포를 검증한다.
-3. API의 `FOOD_SEARCH_SCORE_POLICY_VERSION`을 새 버전으로 변경한다.
-4. 점진 배포 후 fallback 비율, 응답 시간과 추천 품질을 확인한다.
-5. 문제가 있으면 API 정책 버전을 이전 값으로 되돌리거나 개인화 기능을 비활성화한다.
+1. 배치의 `FOOD_SEARCH_SCORE_POLICY_VERSION`만 새 버전으로 변경해 집계를 먼저 생성한다.
+2. 집계 대상 회원 수를 기준으로 `FOOD_SEARCH_POLICY_MINIMUM_MEMBER_COUNT`를 정하고,
+   배치 주기를 고려해 `FOOD_SEARCH_POLICY_MAXIMUM_AGGREGATE_AGE`를 정한다.
+3. 전환 검증용 API 인스턴스에 새 `FOOD_SEARCH_SCORE_POLICY_VERSION`과
+   `FOOD_SEARCH_POLICY_TRANSITION_VALIDATION_ENABLED=true`를 적용한다.
+4. API가 정상 기동되어 최소 집계 회원 수와 최신성 검증을 통과했는지 확인한다.
+   기준 미달이면 API는 기동에 실패하며 추천 트래픽을 받지 않는다.
+5. 검증을 통과한 설정으로 API를 점진 배포한다. 일반 재기동에서 DB 상태에 의해
+   불필요하게 기동이 차단되지 않도록 전환 완료 후 검증 플래그를 다시 `false`로 둔다.
+6. fallback 비율, 응답 시간과 추천 품질을 확인한다.
+7. 문제가 있으면 API 정책 버전을 이전 값으로 되돌리거나 개인화 기능을 비활성화한다.
 
 점수 가중치, 반감기, 최근 선택 감점 구간을 변경할 때 기존 정책 버전의 집계를 덮어쓰지 않는다.
+최소 회원 수 검증은 집계 row 수가 아니라 중복을 제거한 회원 수를 사용한다. 동일 회원에게
+여러 선호 조건이 생성되어도 전환 준비율을 과대평가하지 않는다.
