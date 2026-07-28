@@ -18,7 +18,7 @@ import lombok.NoArgsConstructor;
 @MappedSuperclass
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public abstract class FoodOption {
-    
+
     /**
      * 옵션 코드
      */

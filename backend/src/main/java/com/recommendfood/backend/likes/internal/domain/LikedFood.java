@@ -60,11 +60,24 @@ public class LikedFood {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    /**
+     * 회원과 음식 식별자로 좋아요 엔티티를 초기화한다.
+     *
+     * @param memberId 좋아요를 등록한 회원 식별자
+     * @param foodId 좋아요를 등록한 음식 식별자
+     */
     private LikedFood(UUID memberId, Long foodId) {
         this.memberId = memberId;
         this.foodId = foodId;
     }
 
+    /**
+     * 신규 음식 좋아요 엔티티를 생성한다.
+     *
+     * @param memberId 좋아요를 등록한 회원 식별자
+     * @param foodId 좋아요를 등록한 음식 식별자
+     * @return 생성된 음식 좋아요 엔티티
+     */
     public static LikedFood create(UUID memberId, Long foodId) {
         return new LikedFood(memberId, foodId);
     }

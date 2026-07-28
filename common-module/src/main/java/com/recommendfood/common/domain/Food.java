@@ -160,6 +160,7 @@ public class Food {
      * 시드 파일에서 관리하는 음식 상세 정보를 갱신한다.
      *
      * @param englishName URL 경로와 이미지 파일명에 사용할 음식 영문 이름
+     * @param cuisineType 음식의 요리 유형
      * @param shortDescription 음식의 간단한 설명
      * @param description 음식에 대한 상세 설명
      * @param tags 음식과 관련된 태그 목록

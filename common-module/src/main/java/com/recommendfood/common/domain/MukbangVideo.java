@@ -102,15 +102,40 @@ public class MukbangVideo {
     @Column(name = "last_collected_at", nullable = false)
     private Instant lastCollectedAt;
 
+    /**
+     * 음식과 YouTube 영상 식별자로 먹방 영상 엔티티를 초기화한다.
+     *
+     * @param food 영상과 연결할 음식
+     * @param videoId YouTube 영상 식별자
+     */
     private MukbangVideo(Food food, String videoId) {
         this.food = food;
         this.videoId = videoId;
     }
 
+    /**
+     * 음식과 연결된 신규 먹방 영상 엔티티를 생성한다.
+     *
+     * @param food 영상과 연결할 음식
+     * @param videoId YouTube 영상 식별자
+     * @return 메타데이터 수집 전 신규 먹방 영상
+     */
     public static MukbangVideo create(Food food, String videoId) {
         return new MukbangVideo(food, videoId);
     }
 
+    /**
+     * 외부 수집 결과로 변경 가능한 영상 메타데이터를 갱신한다.
+     *
+     * @param title 영상 제목
+     * @param creator 영상 제작자 이름
+     * @param uploadedAt YouTube 업로드 시각
+     * @param likes 좋아요 수
+     * @param views 조회 수, {@code null}이면 {@code 0}
+     * @param thumbnailUrl 영상 썸네일 URL
+     * @param youtubeUrl YouTube 영상 URL
+     * @param collectedAt 메타데이터를 마지막으로 수집한 시각
+     */
     public void updateMetadata(
             String title,
             String creator,

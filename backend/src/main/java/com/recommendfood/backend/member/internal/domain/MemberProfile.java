@@ -93,13 +93,22 @@ public class MemberProfile {
     @Column(name = "birth_year")
     private Integer birthYear;
 
+    /**
+     * 회원 계정의 현재 활성 상태
+     */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private MemberStatus status;
 
+    /**
+     * 회원 프로필이 최초 생성된 시각
+     */
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /**
+     * 회원 프로필이 마지막으로 변경된 시각
+     */
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -119,6 +128,17 @@ public class MemberProfile {
     @Column(name = "category_cd", nullable = false, length = 20)
     private Set<String> recommendationCategoryCodes = new LinkedHashSet<>();
 
+    /**
+     * SSO 회원 정보로 프로필 엔티티를 초기화한다.
+     *
+     * @param ssoProvider SSO 제공자
+     * @param ssoExternalId SSO 제공자의 외부 계정 식별자
+     * @param email 회원 이메일
+     * @param ssoDisplayName SSO 원본 표시 이름
+     * @param name 앱 표시 이름
+     * @param gender 성별
+     * @param birthYear 출생연도
+     */
     private MemberProfile(
             String ssoProvider,
             String ssoExternalId,
@@ -195,16 +215,33 @@ public class MemberProfile {
         this.recommendationCategoryCodes.addAll(categoryCodes);
     }
 
+    /**
+     * 회원 계정이 활성 상태인지 확인한다.
+     *
+     * @return 활성 회원이면 {@code true}
+     */
     public boolean isActive() {
         return status == MemberStatus.ACTIVE;
     }
 
+    /**
+     * 회원을 탈퇴 상태로 변경하고 추천 조건을 제거한다.
+     */
     public void withdraw() {
         status = MemberStatus.WITHDRAWN;
         recommendationCuisineTypeCodes.clear();
         recommendationCategoryCodes.clear();
     }
 
+    /**
+     * 탈퇴 회원을 최신 SSO 및 프로필 정보로 다시 활성화한다.
+     *
+     * @param email 최신 회원 이메일
+     * @param displayName 최신 SSO 원본 표시 이름
+     * @param name 앱 표시 이름
+     * @param gender 성별
+     * @param birthYear 출생연도
+     */
     public void reactivate(String email, String displayName, String name, String gender, Integer birthYear) {
         this.email = email;
         this.ssoDisplayName = displayName;
