@@ -8,6 +8,7 @@ YouTube 먹방 영상 수집과 검색 결과 정리를 API 서버와 분리한 
 - Spring Boot 3.4.5
 - Spring Batch
 - Spring Data JPA
+- Spring Data Redis
 - MySQL 8.x
 - YouTube Data API
 
@@ -32,6 +33,9 @@ YouTube 먹방 영상 수집과 검색 결과 정리를 API 서버와 분리한 
 DB_URL=jdbc:mysql://localhost:3306/food-recommend-service?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
 DB_USERNAME=root
 DB_PASSWORD=
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_PASSWORD=
 YOUTUBE_API_KEY=...
 FOOD_SEARCH_FOOD_BASE_SCORE=4.0
 FOOD_SEARCH_CUISINE_TYPE_BASE_SCORE=3.0
@@ -158,6 +162,8 @@ food-search:
 - 모든 회원은 Job 시작 시 생성한 동일한 `calculatedAt`을 사용
 - 회원별 집계는 `REQUIRES_NEW` 트랜잭션으로 격리
 - 동일 회원과 정책 버전의 기존 결과를 삭제한 뒤 새 결과 저장
+- 회원별 DB 집계 커밋 후 동일 회원·정책 버전의 Redis 선호도 캐시 삭제
+- Redis 무효화 실패 시 DB 집계는 유지하고 캐시 TTL 만료 또는 다음 배치에서 복구
 - 정규화 검색어가 실제 음식명과 정확히 일치할 때만 음식 점수 반영
 - 실패 후 Job을 재실행해도 집계 행이 중복되지 않음
 

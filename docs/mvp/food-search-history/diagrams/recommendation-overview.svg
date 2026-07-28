@@ -25,7 +25,7 @@
   <path d="M208 190 V225" class="line"/><path d="M208 280 V315" class="line"/>
   <rect x="482" y="170" width="235" height="60" class="box batch"/><text x="600" y="196" class="label">검색 이력 집계</text><text x="600" y="215" class="note">기본 점수 + 30일 반감기</text>
   <rect x="482" y="285" width="235" height="60" class="box batch"/><text x="600" y="312" class="label">회원별 조건 선호도 DB</text><text x="600" y="331" class="note">정책 버전별 저장</text>
-  <rect x="482" y="400" width="235" height="60" class="box batch"/><text x="600" y="427" class="label">Redis 선호도 캐시</text><text x="600" y="446" class="note">cache-aside · TTL 30분</text>
+  <rect x="482" y="400" width="235" height="60" class="box batch"/><text x="600" y="427" class="label">Redis 선호도 캐시</text><text x="600" y="446" class="note">집계 커밋 후 무효화 · TTL 30분</text>
   <path d="M600 230 V285" class="line"/><path d="M600 345 V400" class="line"/>
   <path d="M325 342 C405 342 405 200 482 200" class="line"/>
   <rect x="874" y="135" width="235" height="55" class="box"/><text x="992" y="168" class="label">무작위 후보군 조회</text>

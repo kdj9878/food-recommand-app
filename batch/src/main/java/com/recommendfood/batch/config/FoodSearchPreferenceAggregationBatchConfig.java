@@ -22,7 +22,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
-import com.recommendfood.batch.service.FoodSearchPreferenceAggregationService;
+import com.recommendfood.batch.service.FoodSearchPreferenceAggregationCoordinator;
 
 import jakarta.persistence.EntityManagerFactory;
 
@@ -103,14 +103,17 @@ class FoodSearchPreferenceAggregationBatchConfig {
     @Bean
     @StepScope
     ItemWriter<UUID> foodSearchPreferenceMemberWriter(
-            FoodSearchPreferenceAggregationService aggregationService,
+            FoodSearchPreferenceAggregationCoordinator aggregationCoordinator,
             @Value("#{jobParameters['calculatedAt']}") String calculatedAt
     ) {
         Instant referenceTime = Instant.parse(calculatedAt);
         return chunk -> {
             int aggregateCount = 0;
             for (UUID memberId : chunk) {
-                aggregateCount += aggregationService.aggregate(memberId, referenceTime);
+                aggregateCount += aggregationCoordinator.aggregateAndInvalidate(
+                        memberId,
+                        referenceTime
+                );
             }
             log.info(
                     "검색 선호도 집계 chunk를 완료했습니다. memberCount={}, aggregateCount={}, calculatedAt={}",
