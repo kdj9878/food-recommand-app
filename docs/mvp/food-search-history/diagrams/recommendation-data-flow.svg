@@ -33,7 +33,7 @@
   <rect x="330" y="535" width="180" height="65" class="b green"/><text x="420" y="563" class="l">선호도 집계 배치</text><text x="420" y="583" class="n">기본 점수 + 반감기</text>
   <rect x="595" y="535" width="180" height="65" class="b green"/><text x="685" y="563" class="l">선호도 집계 DB</text><text x="685" y="583" class="n">기준 데이터</text>
   <rect x="860" y="535" width="180" height="65" class="b orange"/><text x="950" y="563" class="l">Redis 선호도 캐시</text><text x="950" y="583" class="n">집계 커밋 후 삭제 · 요청 시 재적재</text>
-  <rect x="1090" y="535" width="145" height="65" class="b purple"/><text x="1162" y="563" class="l">추천 점수 계산</text><text x="1162" y="583" class="n">후보 재정렬</text>
+  <rect x="1090" y="535" width="145" height="65" class="b purple"/><text x="1162" y="563" class="l">추천 점수 계산</text><text x="1162" y="583" class="n">ID 구간 후보 재정렬</text>
   <path d="M245 567H330M510 567H595M775 567H860M1040 567H1090" class="p"/>
   <rect x="860" y="635" width="180" height="50" class="b orange"/><text x="950" y="665" class="l">선택 이벤트 DB</text>
   <path d="M950 635V610Q950 600 1045 600H1090" class="p"/>

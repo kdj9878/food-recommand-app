@@ -85,6 +85,82 @@ public interface FoodRepository extends JpaRepository<Food, Long> {
     );
 
     /**
+     * 개인화 추천 필터에 일치하는 전체 후보 개수를 조회한다.
+     *
+     * @param cuisineTypeCodes 요리 유형 코드 목록
+     * @param cuisineTypeCount 실제 요리 유형 필터 개수
+     * @param categoryCodes 카테고리 코드 목록
+     * @param categoryCount 실제 카테고리 필터 개수
+     * @return 필터에 일치하는 음식 개수
+     */
+    @Query(
+            value = """
+                    select count(*)
+                    from foods food
+                    where (:cuisineTypeCount = 0
+                           or food.cuisine_type in (:cuisineTypeCodes))
+                      and (:categoryCount = 0
+                           or food.category in (:categoryCodes))
+                    """,
+            nativeQuery = true
+    )
+    long countPersonalizedCandidates(
+            @Param("cuisineTypeCodes") Collection<String> cuisineTypeCodes,
+            @Param("cuisineTypeCount") int cuisineTypeCount,
+            @Param("categoryCodes") Collection<String> categoryCodes,
+            @Param("categoryCount") int categoryCount
+    );
+
+    /**
+     * 전체 랜덤 정렬 없이 ID순 후보 구간을 조회한다.
+     *
+     * @param cuisineTypeCodes 요리 유형 코드 목록
+     * @param cuisineTypeCount 실제 요리 유형 필터 개수
+     * @param categoryCodes 카테고리 코드 목록
+     * @param categoryCount 실제 카테고리 필터 개수
+     * @param limit 조회할 후보 ID 개수
+     * @param offset ID 정렬 결과에서 건너뛸 행 수
+     * @return ID 오름차순 후보 음식 식별자
+     */
+    @Query(
+            value = """
+                    select food.id
+                    from foods food
+                    where (:cuisineTypeCount = 0
+                           or food.cuisine_type in (:cuisineTypeCodes))
+                      and (:categoryCount = 0
+                           or food.category in (:categoryCodes))
+                    order by food.id
+                    limit :limit offset :offset
+                    """,
+            nativeQuery = true
+    )
+    List<Long> findPersonalizedCandidateIds(
+            @Param("cuisineTypeCodes") Collection<String> cuisineTypeCodes,
+            @Param("cuisineTypeCount") int cuisineTypeCount,
+            @Param("categoryCodes") Collection<String> categoryCodes,
+            @Param("categoryCount") int categoryCount,
+            @Param("limit") int limit,
+            @Param("offset") long offset
+    );
+
+    /**
+     * 후보 음식과 점수 계산에 필요한 태그를 한 번에 조회한다.
+     *
+     * @param ids 후보 음식 식별자
+     * @return 태그가 초기화된 후보 음식 목록
+     */
+    @Query("""
+            select distinct food
+            from Food food
+            left join fetch food.tags
+            where food.id in :ids
+            """)
+    List<Food> findAllPersonalizedCandidatesByIdIn(
+            @Param("ids") Collection<Long> ids
+    );
+
+    /**
      * 주어진 ID 컬렉션에 해당하는 모든 음식을 조회한다.
      *
      * @param ids 조회할 음식의 ID를 담고 있는 {@code Collection<Long>} 객체.

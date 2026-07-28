@@ -28,7 +28,7 @@
   <rect x="482" y="400" width="235" height="60" class="box batch"/><text x="600" y="427" class="label">Redis 선호도 캐시</text><text x="600" y="446" class="note">집계 커밋 후 무효화 · TTL 30분</text>
   <path d="M600 230 V285" class="line"/><path d="M600 345 V400" class="line"/>
   <path d="M325 342 C405 342 405 200 482 200" class="line"/>
-  <rect x="874" y="135" width="235" height="55" class="box"/><text x="992" y="168" class="label">무작위 후보군 조회</text>
+  <rect x="874" y="135" width="235" height="55" class="box"/><text x="992" y="160" class="label">ID 구간 후보군 조회</text><text x="992" y="178" class="note">전체 RAND 정렬 없음</text>
   <rect x="874" y="245" width="235" height="70" class="box"/><text x="992" y="274" class="label">후보별 점수 계산</text><text x="992" y="294" class="note">선호 점수 − 최근 선택 감점</text>
   <rect x="874" y="370" width="235" height="55" class="box"/><text x="992" y="403" class="label">점수순 정렬 · 상위 N개</text>
   <rect x="874" y="465" width="235" height="55" class="box"/><text x="992" y="498" class="label">추천 응답</text>

@@ -15,6 +15,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
@@ -31,7 +32,23 @@ import lombok.NoArgsConstructor;
  * @since 2026-06-25
  */
 @Entity
-@Table(name = "foods")
+@Table(
+        name = "foods",
+        indexes = {
+                @Index(
+                        name = "idx_food_cuisine_type_id",
+                        columnList = "cuisine_type, id"
+                ),
+                @Index(
+                        name = "idx_food_category_id",
+                        columnList = "category, id"
+                ),
+                @Index(
+                        name = "idx_food_cuisine_type_category_id",
+                        columnList = "cuisine_type, category, id"
+                )
+        }
+)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Food {

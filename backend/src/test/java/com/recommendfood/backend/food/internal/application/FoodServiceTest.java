@@ -3,6 +3,8 @@ package com.recommendfood.backend.food.internal.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
@@ -71,8 +73,15 @@ class FoodServiceTest {
         FoodRecommendationSummary secondSummary = recommendationSummary(2L);
         given(personalizedProperties.enabled()).willReturn(true);
         given(personalizedProperties.candidatePoolMultiplier()).willReturn(5);
-        given(foodRepository.findRandomFoods(any(Pageable.class)))
-                .willReturn(List.of(third, second, first));
+        given(foodRepository.countPersonalizedCandidates(
+                any(), anyInt(), any(), anyInt()
+        )).willReturn(3L);
+        given(foodRepository.findPersonalizedCandidateIds(
+                any(), anyInt(), any(), anyInt(), anyInt(), anyLong()
+        )).willReturn(List.of(3L, 2L, 1L));
+        given(foodRepository.findAllPersonalizedCandidatesByIdIn(
+                List.of(3L, 2L, 1L)
+        )).willReturn(List.of(first, third, second));
         given(preferenceScoreProvider.calculateScores(eq(memberId), any()))
                 .willReturn(Map.of(
                         1L, new BigDecimal("6.0"),
@@ -85,9 +94,14 @@ class FoodServiceTest {
                 .getPersonalizedRecommendedFoods(memberId, 2, null, Set.of());
 
         assertThat(result).containsExactly(firstSummary, secondSummary);
-        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(foodRepository).findRandomFoods(pageableCaptor.capture());
-        assertThat(pageableCaptor.getValue().getPageSize()).isEqualTo(10);
+        verify(foodRepository).findPersonalizedCandidateIds(
+                List.of("__NO_CUISINE_TYPE_FILTER__"),
+                0,
+                List.of("__NO_CATEGORY_FILTER__"),
+                0,
+                3,
+                0
+        );
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<FoodSearchPreferenceCandidate>> candidatesCaptor =
                 ArgumentCaptor.forClass(List.class);
@@ -98,13 +112,54 @@ class FoodServiceTest {
                 .containsExactly(3L, 2L, 1L);
     }
 
+    @DisplayName("후보가 조회 범위보다 많으면 ID 정렬 결과의 무작위 구간만 읽는다")
+    @Test
+    void personalizedRecommendationsReadRandomIdWindow() {
+        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        Food food = scoringFood(1L, "JP", "NOODLE", List.of("SPICY"));
+        FoodRecommendationSummary summary = recommendationSummary(1L);
+        given(personalizedProperties.enabled()).willReturn(true);
+        given(personalizedProperties.candidatePoolMultiplier()).willReturn(5);
+        given(foodRepository.countPersonalizedCandidates(
+                any(), anyInt(), any(), anyInt()
+        )).willReturn(100L);
+        given(foodRepository.findPersonalizedCandidateIds(
+                any(), anyInt(), any(), anyInt(), anyInt(), anyLong()
+        )).willReturn(List.of(1L));
+        given(foodRepository.findAllPersonalizedCandidatesByIdIn(List.of(1L)))
+                .willReturn(List.of(food));
+        given(preferenceScoreProvider.calculateScores(eq(memberId), any()))
+                .willReturn(Map.of(1L, BigDecimal.ONE));
+        given(foodSummaryMapper.toRecommendationSummary(food)).willReturn(summary);
+
+        assertThat(foodService.getPersonalizedRecommendedFoods(
+                memberId,
+                1,
+                Set.of("JP"),
+                Set.of("NOODLE")
+        )).containsExactly(summary);
+
+        ArgumentCaptor<Long> offsetCaptor = ArgumentCaptor.forClass(Long.class);
+        verify(foodRepository).findPersonalizedCandidateIds(
+                eq(List.of("JP")),
+                eq(1),
+                eq(List.of("NOODLE")),
+                eq(1),
+                eq(5),
+                offsetCaptor.capture()
+        );
+        assertThat(offsetCaptor.getValue()).isBetween(0L, 95L);
+    }
+
     @DisplayName("개인화 추천 후보가 없으면 검색 선호도 점수를 조회하지 않는다")
     @Test
     void personalizedRecommendationsSkipScoringForEmptyCandidates() {
         UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
         given(personalizedProperties.enabled()).willReturn(true);
         given(personalizedProperties.candidatePoolMultiplier()).willReturn(5);
-        given(foodRepository.findRandomFoods(any(Pageable.class))).willReturn(List.of());
+        given(foodRepository.countPersonalizedCandidates(
+                any(), anyInt(), any(), anyInt()
+        )).willReturn(0L);
 
         assertThat(foodService.getPersonalizedRecommendedFoods(
                 memberId,
@@ -113,6 +168,57 @@ class FoodServiceTest {
                 null
         )).isEmpty();
         verify(preferenceScoreProvider, never()).calculateScores(any(), any());
+    }
+
+    @DisplayName("후보 개수 조회 후 ID 결과가 비면 엔티티와 점수를 조회하지 않는다")
+    @Test
+    void personalizedRecommendationsSkipScoringWhenCandidateIdsDisappear() {
+        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        given(personalizedProperties.enabled()).willReturn(true);
+        given(personalizedProperties.candidatePoolMultiplier()).willReturn(5);
+        given(foodRepository.countPersonalizedCandidates(
+                any(), anyInt(), any(), anyInt()
+        )).willReturn(1L);
+        given(foodRepository.findPersonalizedCandidateIds(
+                any(), anyInt(), any(), anyInt(), anyInt(), anyLong()
+        )).willReturn(List.of());
+
+        assertThat(foodService.getPersonalizedRecommendedFoods(
+                memberId,
+                2,
+                null,
+                null
+        )).isEmpty();
+        verify(foodRepository, never()).findAllPersonalizedCandidatesByIdIn(any());
+        verify(preferenceScoreProvider, never()).calculateScores(any(), any());
+    }
+
+    @DisplayName("ID 조회 후 삭제된 후보는 점수 계산 대상에서 제외한다")
+    @Test
+    void personalizedRecommendationsIgnoreMissingCandidateEntities() {
+        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        Food food = scoringFood(1L, "JP", "NOODLE", List.of("SPICY"));
+        FoodRecommendationSummary summary = recommendationSummary(1L);
+        given(personalizedProperties.enabled()).willReturn(true);
+        given(personalizedProperties.candidatePoolMultiplier()).willReturn(2);
+        given(foodRepository.countPersonalizedCandidates(
+                any(), anyInt(), any(), anyInt()
+        )).willReturn(2L);
+        given(foodRepository.findPersonalizedCandidateIds(
+                any(), anyInt(), any(), anyInt(), anyInt(), anyLong()
+        )).willReturn(List.of(1L, 2L));
+        given(foodRepository.findAllPersonalizedCandidatesByIdIn(List.of(1L, 2L)))
+                .willReturn(List.of(food));
+        given(preferenceScoreProvider.calculateScores(eq(memberId), any()))
+                .willReturn(Map.of(1L, BigDecimal.ONE));
+        given(foodSummaryMapper.toRecommendationSummary(food)).willReturn(summary);
+
+        assertThat(foodService.getPersonalizedRecommendedFoods(
+                memberId,
+                1,
+                null,
+                null
+        )).containsExactly(summary);
     }
 
     @DisplayName("개인화 추천이 비활성화되면 기존 무작위 추천을 반환한다")
@@ -144,7 +250,13 @@ class FoodServiceTest {
         given(personalizedProperties.enabled()).willReturn(true);
         given(personalizedProperties.fallbackEnabled()).willReturn(true);
         given(personalizedProperties.candidatePoolMultiplier()).willReturn(2);
-        given(foodRepository.findRandomFoods(any(Pageable.class)))
+        given(foodRepository.countPersonalizedCandidates(
+                any(), anyInt(), any(), anyInt()
+        )).willReturn(2L);
+        given(foodRepository.findPersonalizedCandidateIds(
+                any(), anyInt(), any(), anyInt(), anyInt(), anyLong()
+        )).willReturn(List.of(1L, 2L));
+        given(foodRepository.findAllPersonalizedCandidatesByIdIn(List.of(1L, 2L)))
                 .willReturn(List.of(first, second));
         given(preferenceScoreProvider.calculateScores(eq(memberId), any()))
                 .willThrow(new IllegalStateException("preference unavailable"));
@@ -166,7 +278,14 @@ class FoodServiceTest {
         given(personalizedProperties.enabled()).willReturn(true);
         given(personalizedProperties.fallbackEnabled()).willReturn(false);
         given(personalizedProperties.candidatePoolMultiplier()).willReturn(1);
-        given(foodRepository.findRandomFoods(any(Pageable.class))).willReturn(List.of(food));
+        given(foodRepository.countPersonalizedCandidates(
+                any(), anyInt(), any(), anyInt()
+        )).willReturn(1L);
+        given(foodRepository.findPersonalizedCandidateIds(
+                any(), anyInt(), any(), anyInt(), anyInt(), anyLong()
+        )).willReturn(List.of(1L));
+        given(foodRepository.findAllPersonalizedCandidatesByIdIn(List.of(1L)))
+                .willReturn(List.of(food));
         given(preferenceScoreProvider.calculateScores(eq(memberId), any()))
                 .willThrow(new IllegalStateException("preference unavailable"));
 

@@ -3,11 +3,14 @@ package com.recommendfood.backend.food.internal.application;
 import static com.recommendfood.common.utils.TextUtils.isBlank;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -103,7 +106,11 @@ public class FoodService implements FoodCatalog {
         int candidatePoolSize =
                 Math.multiplyExact(limit, personalizedProperties.candidatePoolMultiplier());
         List<Food> candidates =
-                findRandomCandidateFoods(candidatePoolSize, cuisineTypeCodes, categoryCodes);
+                findPersonalizedCandidateFoods(
+                        candidatePoolSize,
+                        cuisineTypeCodes,
+                        categoryCodes
+                );
         if (candidates.isEmpty()) {
             personalizedMetrics.recordEmpty();
             return List.of();
@@ -152,6 +159,84 @@ public class FoodService implements FoodCatalog {
         );
         personalizedMetrics.recordSuccess();
         return recommendations;
+    }
+
+    /**
+     * 전체 {@code ORDER BY RAND()} 없이 개인화 점수 계산 후보 구간을 선택한다.
+     *
+     * <p>필터 결과 개수를 조회한 뒤 ID 오름차순 결과의 시작 위치만 무작위로 정한다.
+     * 선택된 ID의 음식과 태그는 fetch join 한 번으로 읽고 최초 ID 순서를 복원한다.</p>
+     *
+     * @param limit 점수를 계산할 최대 후보 개수
+     * @param cuisineTypeCodes 추천 대상 요리 유형 코드
+     * @param categoryCodes 추천 대상 카테고리 코드
+     * @return 태그까지 초기화된 개인화 추천 후보
+     */
+    private List<Food> findPersonalizedCandidateFoods(
+            int limit,
+            Set<String> cuisineTypeCodes,
+            Set<String> categoryCodes
+    ) {
+        List<String> normalizedCuisineTypes = queryCodes(
+                cuisineTypeCodes,
+                "__NO_CUISINE_TYPE_FILTER__"
+        );
+        List<String> normalizedCategories = queryCodes(
+                categoryCodes,
+                "__NO_CATEGORY_FILTER__"
+        );
+        int cuisineTypeCount = filterCount(cuisineTypeCodes);
+        int categoryCount = filterCount(categoryCodes);
+        long total = foodRepository.countPersonalizedCandidates(
+                normalizedCuisineTypes,
+                cuisineTypeCount,
+                normalizedCategories,
+                categoryCount
+        );
+        if (total == 0) {
+            return List.of();
+        }
+
+        int candidateCount = (int) Math.min(total, limit);
+        long maxOffset = total - candidateCount;
+        long offset = maxOffset == 0
+                ? 0
+                : ThreadLocalRandom.current().nextLong(maxOffset + 1);
+        List<Long> candidateIds = foodRepository.findPersonalizedCandidateIds(
+                normalizedCuisineTypes,
+                cuisineTypeCount,
+                normalizedCategories,
+                categoryCount,
+                candidateCount,
+                offset
+        );
+        if (candidateIds.isEmpty()) {
+            return List.of();
+        }
+
+        Map<Long, Food> foodsById = new HashMap<>();
+        foodRepository.findAllPersonalizedCandidatesByIdIn(candidateIds)
+                .forEach(food -> foodsById.put(food.getId(), food));
+        return candidateIds.stream()
+                .map(foodsById::get)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+    }
+
+    /**
+     * 선택 필터 코드를 DB IN 조건에 안전하게 전달할 목록으로 변환한다.
+     */
+    private List<String> queryCodes(Collection<String> codes, String emptySentinel) {
+        return codes == null || codes.isEmpty()
+                ? List.of(emptySentinel)
+                : List.copyOf(codes);
+    }
+
+    /**
+     * null을 포함한 선택 필터 코드 개수를 반환한다.
+     */
+    private int filterCount(Collection<String> codes) {
+        return codes == null ? 0 : codes.size();
     }
 
     /**
