@@ -30,6 +30,8 @@ import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceAggrega
 import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceType;
 import com.recommendfood.common.domain.searchhistory.FoodSelectionEvent;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+
 @DataJpaTest
 @Import({
         FoodSearchPreferenceQueryService.class,
@@ -198,6 +200,11 @@ class FoodSearchHistoryRecommendationIntegrationTest {
         @Bean
         FoodSearchPreferenceCacheProperties cacheProperties() {
             return new FoodSearchPreferenceCacheProperties(Duration.ofMinutes(30));
+        }
+
+        @Bean
+        FoodSearchPreferenceCacheMetrics preferenceCacheMetrics() {
+            return new FoodSearchPreferenceCacheMetrics(new SimpleMeterRegistry());
         }
 
         @Bean

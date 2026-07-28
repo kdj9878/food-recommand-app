@@ -98,10 +98,16 @@ public class FoodService implements FoodCatalog {
             Set<String> cuisineTypeCodes,
             Set<String> categoryCodes
     ) {
+        long startedAtNanos = System.nanoTime();
         if (!personalizedProperties.enabled()) {
-            personalizedMetrics.recordDisabledFallback();
             log.debug("개인화 추천이 비활성화되어 무작위 추천으로 대체합니다.");
-            return getRecommendedFoods(limit, cuisineTypeCodes, categoryCodes);
+            List<FoodRecommendationSummary> recommendations =
+                    getRecommendedFoods(limit, cuisineTypeCodes, categoryCodes);
+            personalizedMetrics.recordDisabledFallback(
+                    startedAtNanos,
+                    recommendations.size()
+            );
+            return recommendations;
         }
         int candidatePoolSize =
                 Math.multiplyExact(limit, personalizedProperties.candidatePoolMultiplier());
@@ -110,9 +116,9 @@ public class FoodService implements FoodCatalog {
                         candidatePoolSize,
                         cuisineTypeCodes,
                         categoryCodes
-                );
+        );
         if (candidates.isEmpty()) {
-            personalizedMetrics.recordEmpty();
+            personalizedMetrics.recordEmpty(startedAtNanos);
             return List.of();
         }
         List<FoodSearchPreferenceCandidate> scoringCandidates = candidates.stream()
@@ -123,20 +129,25 @@ public class FoodService implements FoodCatalog {
             scores = preferenceScoreProvider.calculateScores(memberId, scoringCandidates);
         } catch (RuntimeException exception) {
             if (!personalizedProperties.fallbackEnabled()) {
-                personalizedMetrics.recordFailure();
+                personalizedMetrics.recordFailure(startedAtNanos, candidates.size());
                 throw exception;
             }
-            personalizedMetrics.recordFailureFallback();
             log.warn(
                     "개인화 추천 점수 계산에 실패하여 기존 후보 순서로 대체합니다. "
                             + "candidateCount={}, reason={}",
                     candidates.size(),
                     exception.getClass().getSimpleName()
             );
-            return candidates.stream()
+            List<FoodRecommendationSummary> recommendations = candidates.stream()
                     .limit(limit)
                     .map(foodSummaryMapper::toRecommendationSummary)
                     .toList();
+            personalizedMetrics.recordFailureFallback(
+                    startedAtNanos,
+                    candidates.size(),
+                    recommendations.size()
+            );
+            return recommendations;
         }
 
         List<FoodRecommendationSummary> recommendations = candidates.stream()
@@ -157,7 +168,11 @@ public class FoodService implements FoodCatalog {
                 candidates.size(),
                 recommendations.size()
         );
-        personalizedMetrics.recordSuccess();
+        personalizedMetrics.recordSuccess(
+                startedAtNanos,
+                candidates.size(),
+                recommendations.size()
+        );
         return recommendations;
     }
 

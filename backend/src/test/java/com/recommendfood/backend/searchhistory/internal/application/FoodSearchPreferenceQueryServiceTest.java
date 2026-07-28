@@ -39,6 +39,9 @@ class FoodSearchPreferenceQueryServiceTest {
     @Mock
     FoodSearchPreferenceAggregateRepository repository;
 
+    @Mock
+    FoodSearchPreferenceCacheMetrics metrics;
+
     FoodSearchPreferenceQueryService service;
 
     @BeforeEach
@@ -46,7 +49,8 @@ class FoodSearchPreferenceQueryServiceTest {
         service = new FoodSearchPreferenceQueryService(
                 cache,
                 repository,
-                new FoodSearchPreferenceCacheProperties(TTL)
+                new FoodSearchPreferenceCacheProperties(TTL),
+                metrics
         );
     }
 
@@ -60,6 +64,7 @@ class FoodSearchPreferenceQueryServiceTest {
 
         verify(repository, never()).findAllByMemberIdAndPolicyVersion(MEMBER_ID, POLICY_VERSION);
         verify(cache, never()).put(MEMBER_ID, POLICY_VERSION, cached, TTL);
+        verify(metrics).recordHit();
     }
 
     @DisplayName("캐시 miss 시 DB 집계 결과를 조회하고 Redis에 저장한다")
@@ -74,6 +79,7 @@ class FoodSearchPreferenceQueryServiceTest {
 
         assertThat(result).containsExactly(preference());
         verify(cache).put(MEMBER_ID, POLICY_VERSION, result, TTL);
+        verify(metrics).recordMiss();
     }
 
     @DisplayName("집계 결과가 없어도 빈 목록을 Redis에 저장한다")
@@ -100,6 +106,8 @@ class FoodSearchPreferenceQueryServiceTest {
 
         assertThat(service.findPreferences(MEMBER_ID, POLICY_VERSION))
                 .containsExactly(preference());
+        verify(metrics).recordReadFailure();
+        verify(metrics, never()).recordMiss();
     }
 
     @DisplayName("Redis 저장 장애가 발생해도 DB 조회 결과를 반환한다")
@@ -115,6 +123,8 @@ class FoodSearchPreferenceQueryServiceTest {
 
         assertThat(service.findPreferences(MEMBER_ID, POLICY_VERSION))
                 .containsExactly(preference);
+        verify(metrics).recordMiss();
+        verify(metrics).recordWriteFailure();
     }
 
     private FoodSearchPreferenceAggregate aggregate() {

@@ -103,12 +103,34 @@ API에서 집계 결과를 찾지 못해 검색 점수가 모두 0이 될 수 �
 - `recommend.food.recommendation.requests`의 `result` 태그
   (`unauthenticated`, `personalized_success`, `empty`, `disabled_fallback`,
   `failure_fallback`, `failure`)
-- 개인화 추천 요청 수와 비인증 무작위 추천 요청 수
-- Redis hit/miss 및 Redis 장애 fallback 비율
-- 점수 계산 실패 fallback 비율
-- 개인화 추천 응답 시간과 후보군 크기
+- `recommend.food.recommendation.duration`의 결과별 처리 시간
+- `recommend.food.recommendation.candidates`의 결과별 평가 후보 수
+- `recommend.food.recommendation.results`의 결과별 반환 음식 수
+- `recommend.food.search.preference.cache.requests`의 `result` 태그
+  (`hit`, `miss`, `read_failure`, `write_failure`)
 - 정책 버전별 집계 결과 보유 회원 수
 - 개인화 적용 전후 선택률과 추천 다양성
+
+회원 ID, 검색 조건, 정책 버전처럼 값의 종류가 계속 늘어나는 정보는 metric tag에 넣지 않는다.
+Prometheus 지표명은 위 Micrometer 이름의 `.`이 `_`로 변환되고 counter에는 `_total`,
+timer histogram에는 `_seconds_bucket`이 붙는다.
+
+### 6.1 초기 알림 기준
+
+다음 기준은 최근 10분간 관련 요청이 100건 이상일 때만 평가한다. 낮은 트래픽에서
+단일 장애나 배포 직후 cold cache가 과도한 알림으로 이어지는 것을 방지하기 위함이다.
+
+| 심각도 | 알림 | 기준 | 지속 시간 | 일차 대응 |
+| --- | --- | --- | --- | --- |
+| critical | 개인화 추천 실패율 증가 | `failure` 비율 1% 초과 | 10분 | 오류 로그와 DB/Redis 의존성 확인, 필요 시 개인화 비활성화 |
+| warning | 점수 계산 fallback 증가 | `failure_fallback` 비율 5% 초과 | 10분 | 검색 선호도 조회와 점수 계산 오류 확인 |
+| warning | 개인화 추천 지연 증가 | p95 처리 시간 500ms 초과 | 10분 | 후보 조회 쿼리, DB pool, Redis 지연 확인 |
+| warning | 검색 선호도 캐시 장애 증가 | `read_failure`와 `write_failure` 비율 합계 5% 초과 | 10분 | Redis 연결, timeout, 메모리 상태 확인 |
+| warning | 검색 선호도 캐시 hit율 저하 | hit율 70% 미만 | 15분 | TTL, 배치 무효화 빈도와 key 분포 확인 |
+
+실행 가능한 Prometheus 규칙은
+[`prometheus-personalized-recommendation-alerts.yml`](prometheus-personalized-recommendation-alerts.yml)에
+정의한다. 운영 트래픽 기준선이 확보되면 임계값을 재조정한다.
 
 관리자 인증과 지표 저장소가 준비되기 전까지 별도 운영 지표 API를 외부에 노출하지 않는다.
 

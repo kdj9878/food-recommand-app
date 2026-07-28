@@ -23,6 +23,7 @@ public class FoodSearchPreferenceQueryService {
     private final FoodSearchPreferenceCache cache;
     private final FoodSearchPreferenceAggregateRepository repository;
     private final FoodSearchPreferenceCacheProperties properties;
+    private final FoodSearchPreferenceCacheMetrics metrics;
 
     /**
      * 검색 선호도 조회 서비스를 생성한다.
@@ -30,15 +31,18 @@ public class FoodSearchPreferenceQueryService {
      * @param cache 검색 선호도 캐시
      * @param repository 영속화된 집계 결과의 읽기 전용 저장소
      * @param properties 캐시 정책 설정
+     * @param metrics 검색 선호도 캐시 운영 지표
      */
     public FoodSearchPreferenceQueryService(
             FoodSearchPreferenceCache cache,
             FoodSearchPreferenceAggregateRepository repository,
-            FoodSearchPreferenceCacheProperties properties
+            FoodSearchPreferenceCacheProperties properties,
+            FoodSearchPreferenceCacheMetrics metrics
     ) {
         this.cache = cache;
         this.repository = repository;
         this.properties = properties;
+        this.metrics = metrics;
     }
 
     /**
@@ -56,9 +60,12 @@ public class FoodSearchPreferenceQueryService {
         try {
             var cached = cache.find(memberId, policyVersion);
             if (cached.isPresent()) {
+                metrics.recordHit();
                 return cached.get();
             }
+            metrics.recordMiss();
         } catch (RuntimeException exception) {
+            metrics.recordReadFailure();
             log.warn("Redis 검색 선호도 조회에 실패하여 DB 조회로 대체합니다.", exception);
         }
 
@@ -71,6 +78,7 @@ public class FoodSearchPreferenceQueryService {
         try {
             cache.put(memberId, policyVersion, preferences, properties.ttl());
         } catch (RuntimeException exception) {
+            metrics.recordWriteFailure();
             log.warn("Redis 검색 선호도 저장에 실패했습니다.", exception);
         }
         return preferences;

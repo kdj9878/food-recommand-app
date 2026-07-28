@@ -1,0 +1,115 @@
+groups:
+  - name: personalized-food-recommendation
+    rules:
+      - alert: PersonalizedRecommendationFailureRateHigh
+        expr: |
+          (
+            sum(increase(recommend_food_recommendation_requests_total{result="failure"}[10m]))
+            /
+            clamp_min(
+              sum(increase(recommend_food_recommendation_requests_total{
+                result=~"personalized_success|empty|failure_fallback|failure"
+              }[10m])),
+              1
+            )
+          ) > 0.01
+          and
+          sum(increase(recommend_food_recommendation_requests_total{
+            result=~"personalized_success|empty|failure_fallback|failure"
+          }[10m])) >= 100
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "개인화 추천 실패율이 1%를 초과했습니다"
+          description: "최근 10분 개인화 추천 요청이 100건 이상이며 failure 비율이 1%를 초과했습니다."
+
+      - alert: PersonalizedRecommendationFallbackRateHigh
+        expr: |
+          (
+            sum(increase(recommend_food_recommendation_requests_total{
+              result="failure_fallback"
+            }[10m]))
+            /
+            clamp_min(
+              sum(increase(recommend_food_recommendation_requests_total{
+                result=~"personalized_success|empty|failure_fallback|failure"
+              }[10m])),
+              1
+            )
+          ) > 0.05
+          and
+          sum(increase(recommend_food_recommendation_requests_total{
+            result=~"personalized_success|empty|failure_fallback|failure"
+          }[10m])) >= 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "개인화 추천 fallback 비율이 5%를 초과했습니다"
+          description: "검색 선호도 조회 또는 점수 계산 경로의 장애를 확인하세요."
+
+      - alert: PersonalizedRecommendationLatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (
+              rate(recommend_food_recommendation_duration_seconds_bucket[10m])
+            )
+          ) > 0.5
+          and
+          sum(increase(recommend_food_recommendation_requests_total{
+            result=~"personalized_success|empty|failure_fallback|failure"
+          }[10m])) >= 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "개인화 추천 p95 처리 시간이 500ms를 초과했습니다"
+          description: "후보 조회 쿼리, DB connection pool과 Redis 지연을 확인하세요."
+
+      - alert: FoodSearchPreferenceCacheFailureRateHigh
+        expr: |
+          (
+            sum(increase(recommend_food_search_preference_cache_requests_total{
+              result=~"read_failure|write_failure"
+            }[10m]))
+            /
+            clamp_min(
+              sum(increase(recommend_food_search_preference_cache_requests_total[10m])),
+              1
+            )
+          ) > 0.05
+          and
+          sum(increase(recommend_food_search_preference_cache_requests_total[10m])) >= 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "검색 선호도 Redis 캐시 장애 비율이 5%를 초과했습니다"
+          description: "Redis 연결, timeout과 메모리 상태를 확인하세요."
+
+      - alert: FoodSearchPreferenceCacheHitRateLow
+        expr: |
+          (
+            sum(increase(recommend_food_search_preference_cache_requests_total{
+              result="hit"
+            }[15m]))
+            /
+            clamp_min(
+              sum(increase(recommend_food_search_preference_cache_requests_total{
+                result=~"hit|miss|read_failure"
+              }[15m])),
+              1
+            )
+          ) < 0.70
+          and
+          sum(increase(recommend_food_search_preference_cache_requests_total{
+            result=~"hit|miss|read_failure"
+          }[15m])) >= 100
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "검색 선호도 Redis 캐시 hit율이 70% 미만입니다"
+          description: "TTL, 배치 무효화 빈도와 Redis key 분포를 확인하세요."
