@@ -127,6 +127,57 @@ class FoodSearchPreferenceQueryServiceTest {
         verify(metrics).recordWriteFailure();
     }
 
+    @DisplayName("정책 버전을 전환하거나 되돌려도 버전별 캐시와 DB 결과를 분리한다")
+    @Test
+    void isolatesPreferencesAcrossPolicyTransitionAndRollback() {
+        String nextPolicyVersion = "v2";
+        List<FoodSearchPreference> current = List.of(preference());
+        FoodSearchPreferenceAggregate nextAggregate =
+                FoodSearchPreferenceAggregate.create(
+                        MEMBER_ID,
+                        FoodSearchPreferenceType.CUISINE_TYPE,
+                        "KR",
+                        new BigDecimal("7.00000000"),
+                        nextPolicyVersion,
+                        CALCULATED_AT
+                );
+        given(cache.find(MEMBER_ID, POLICY_VERSION))
+                .willReturn(Optional.of(current));
+        given(cache.find(MEMBER_ID, nextPolicyVersion))
+                .willReturn(Optional.empty());
+        given(repository.findAllByMemberIdAndPolicyVersion(
+                MEMBER_ID,
+                nextPolicyVersion
+        )).willReturn(List.of(nextAggregate));
+
+        assertThat(service.findPreferences(MEMBER_ID, POLICY_VERSION))
+                .isEqualTo(current);
+        assertThat(service.findPreferences(MEMBER_ID, nextPolicyVersion))
+                .singleElement()
+                .satisfies(preference -> {
+                    assertThat(preference.preferenceKey()).isEqualTo("KR");
+                    assertThat(preference.score()).isEqualByComparingTo("7.0");
+                });
+        assertThat(service.findPreferences(MEMBER_ID, POLICY_VERSION))
+                .isEqualTo(current);
+
+        verify(cache).put(
+                MEMBER_ID,
+                nextPolicyVersion,
+                List.of(new FoodSearchPreference(
+                        FoodSearchPreferenceType.CUISINE_TYPE,
+                        "KR",
+                        new BigDecimal("7.00000000"),
+                        CALCULATED_AT
+                )),
+                TTL
+        );
+        verify(repository, never()).findAllByMemberIdAndPolicyVersion(
+                MEMBER_ID,
+                POLICY_VERSION
+        );
+    }
+
     private FoodSearchPreferenceAggregate aggregate() {
         return FoodSearchPreferenceAggregate.create(
                 MEMBER_ID,
