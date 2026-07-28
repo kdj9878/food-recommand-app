@@ -1,5 +1,6 @@
 package com.recommendfood.batch.repository;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -31,5 +32,34 @@ public interface FoodSearchPreferenceAggregateRepository
     int deleteAggregationResults(
             @Param("memberId") UUID memberId,
             @Param("policyVersion") String policyVersion
+    );
+
+    /**
+     * 정책 버전과 계산 시각에 해당하는 집계 결과 보유 회원 수를 조회한다.
+     */
+    @Query("""
+            select count(distinct aggregate.memberId)
+            from FoodSearchPreferenceAggregate aggregate
+            where aggregate.policyVersion = :policyVersion
+              and aggregate.calculatedAt = :calculatedAt
+            """)
+    long countAggregatedMembers(
+            @Param("policyVersion") String policyVersion,
+            @Param("calculatedAt") Instant calculatedAt
+    );
+
+    /**
+     * 정책 버전과 계산 시각에 해당하는 0 이하 점수 결과 수를 조회한다.
+     */
+    @Query("""
+            select count(aggregate)
+            from FoodSearchPreferenceAggregate aggregate
+            where aggregate.policyVersion = :policyVersion
+              and aggregate.calculatedAt = :calculatedAt
+              and aggregate.score <= 0
+            """)
+    long countInvalidScores(
+            @Param("policyVersion") String policyVersion,
+            @Param("calculatedAt") Instant calculatedAt
     );
 }

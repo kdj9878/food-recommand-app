@@ -23,6 +23,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import com.recommendfood.batch.service.FoodSearchPreferenceAggregationCoordinator;
+import com.recommendfood.batch.service.FoodSearchPreferenceAggregationQualityValidator;
 
 import jakarta.persistence.EntityManagerFactory;
 
@@ -30,7 +31,10 @@ import jakarta.persistence.EntityManagerFactory;
  * 회원별 음식 검색 선호도를 chunk 단위로 집계하는 Spring Batch Job 구성이다.
  */
 @Configuration
-@EnableConfigurationProperties(FoodSearchPreferenceAggregationProperties.class)
+@EnableConfigurationProperties({
+        FoodSearchPreferenceAggregationProperties.class,
+        FoodSearchPreferenceAggregationQualityProperties.class
+})
 class FoodSearchPreferenceAggregationBatchConfig {
 
     private static final Logger log =
@@ -42,11 +46,28 @@ class FoodSearchPreferenceAggregationBatchConfig {
     @Bean
     Job foodSearchPreferenceAggregationJob(
             JobRepository jobRepository,
-            @Qualifier("foodSearchPreferenceAggregationStep") Step step
+            @Qualifier("foodSearchPreferenceAggregationStep") Step step,
+            FoodSearchPreferenceAggregationQualityListener qualityListener
     ) {
         return new JobBuilder("foodSearchPreferenceAggregationJob", jobRepository)
                 .start(step)
+                .listener(qualityListener)
                 .build();
+    }
+
+    /**
+     * 집계 Job 완료 후 실행할 품질 검증 listener를 생성한다.
+     */
+    @Bean
+    FoodSearchPreferenceAggregationQualityListener
+            foodSearchPreferenceAggregationQualityListener(
+                    FoodSearchPreferenceAggregationQualityValidator validator,
+                    FoodSearchPreferenceAggregationQualityProperties properties
+            ) {
+        return new FoodSearchPreferenceAggregationQualityListener(
+                validator,
+                properties
+        );
     }
 
     /**

@@ -34,4 +34,17 @@ public interface FoodSearchSessionBatchRepository
             @Param("memberId") UUID memberId,
             @Param("searchedAt") Instant searchedAt
     );
+
+    /**
+     * 조회 시작 시각 이후 검색 이력이 있는 고유 회원 수를 조회한다.
+     *
+     * @param searchedAt 조회 시작 시각
+     * @return 집계 대상 회원 수
+     */
+    @Query("""
+            select count(distinct session.memberId)
+            from FoodSearchSession session
+            where session.searchedAt >= :searchedAt
+            """)
+    long countAggregationTargetMembers(@Param("searchedAt") Instant searchedAt);
 }
