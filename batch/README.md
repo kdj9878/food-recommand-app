@@ -151,6 +151,16 @@ food-search:
     half-life: 30d
     lookback-period: 90d
     policy-version: v1
+    repeat-decay:
+      window: 1d
+      rate: 0.5
+    behavior-weight:
+      search-selection-weight: 6.0
+      recommendation-selection-weight: 8.0
+    quality:
+      enabled: true
+      minimum-member-coverage: 0.9
+      fail-on-violation: false
 ```
 
 처리 방식:
@@ -166,6 +176,20 @@ food-search:
 - Redis 무효화 실패 시 DB 집계는 유지하고 캐시 TTL 만료 또는 다음 배치에서 복구
 - 정규화 검색어가 실제 음식명과 정확히 일치할 때만 음식 점수 반영
 - 실패 후 Job을 재실행해도 집계 행이 중복되지 않음
+- 동일 조건 반복 검색은 설정된 시간 창과 감쇠율로 기여도를 축소
+- 검색 결과 선택과 추천 결과 선택은 별도 행동 가중치로 음식 점수에 합산
+- Job 완료 후 집계 대상 대비 결과 보유 회원 비율과 0 이하 점수를 검증
+
+## 개인화 추천 품질 집계 배치
+
+`foodRecommendationQualityAggregationJob`은 매일 UTC 기준 전날의 추천 노출·선택을
+`food_recommendation_quality_aggregates`에 다시 계산해 저장합니다.
+
+- 추천 음식 단위 노출 수와 선택률
+- 선택된 음식의 평균 노출 위치
+- 고유 음식 비율인 추천 다양성
+- `1 - 다양성`으로 계산한 반복 노출 비율
+- 기본 스케줄: 매일 05:30
 
 ## 실행
 

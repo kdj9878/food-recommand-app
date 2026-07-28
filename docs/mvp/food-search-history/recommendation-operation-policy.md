@@ -76,6 +76,10 @@ fallback은 같은 요청에서 이미 조회한 후보를 사용한다. 장애 
 | `FOOD_SEARCH_POLICY_MINIMUM_MEMBER_COUNT` | `1` | 새 정책으로 집계되어야 하는 최소 고유 회원 수 |
 | `FOOD_SEARCH_POLICY_MAXIMUM_AGGREGATE_AGE` | `2d` | 새 정책의 최신 집계 결과에 허용할 최대 경과 시간 |
 | `FOOD_SEARCH_PREFERENCE_CACHE_TTL` | `30m` | 검색 선호도 Redis 캐시 TTL |
+| `FOOD_SEARCH_REPEAT_DECAY_WINDOW` | `1d` | 동일 조건 반복 검색 감쇠 시간 창 |
+| `FOOD_SEARCH_REPEAT_DECAY_RATE` | `0.5` | 반복 횟수마다 적용할 기여도 감쇠율 |
+| `FOOD_SEARCH_SELECTION_BEHAVIOR_WEIGHT` | `6.0` | 검색 결과 음식 선택 기본 점수 |
+| `FOOD_RECOMMENDATION_SELECTION_BEHAVIOR_WEIGHT` | `8.0` | 추천 결과 음식 선택 기본 점수 |
 
 API와 배치는 같은 `FOOD_SEARCH_SCORE_POLICY_VERSION`을 사용해야 한다. 버전이 다르면
 API에서 집계 결과를 찾지 못해 검색 점수가 모두 0이 될 수 있다.
