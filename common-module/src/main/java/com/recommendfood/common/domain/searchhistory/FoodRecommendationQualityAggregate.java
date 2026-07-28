@@ -12,6 +12,7 @@ import org.springframework.data.domain.Persistable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
@@ -25,6 +26,10 @@ import lombok.Getter;
 @Entity
 @Table(
         name = "food_recommendation_quality_aggregates",
+        indexes = @Index(
+                name = "idx_food_recommendation_quality_retention",
+                columnList = "aggregation_date, policy_version, id"
+        ),
         uniqueConstraints = @UniqueConstraint(
                 name = "uk_food_recommendation_quality_date_policy",
                 columnNames = {"aggregation_date", "policy_version"}

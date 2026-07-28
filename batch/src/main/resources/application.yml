@@ -78,6 +78,12 @@ food-search:
   recommendation-quality-aggregation:
     enabled: ${FOOD_RECOMMENDATION_QUALITY_AGGREGATION_ENABLED:true}
     cron: ${FOOD_RECOMMENDATION_QUALITY_AGGREGATION_CRON:0 30 5 * * *}
+  recommendation-quality-retention:
+    enabled: ${FOOD_RECOMMENDATION_QUALITY_RETENTION_ENABLED:true}
+    cron: ${FOOD_RECOMMENDATION_QUALITY_RETENTION_CRON:0 30 6 * * *}
+    retention-period: ${FOOD_RECOMMENDATION_QUALITY_RETENTION_PERIOD:P24M}
+    delete-chunk-size: ${FOOD_RECOMMENDATION_QUALITY_RETENTION_DELETE_CHUNK_SIZE:1000}
+    protected-policy-versions: ${FOOD_RECOMMENDATION_QUALITY_PROTECTED_POLICY_VERSIONS:}
   preference-aggregation:
     enabled: true
     cron: "0 0 5 * * *"
