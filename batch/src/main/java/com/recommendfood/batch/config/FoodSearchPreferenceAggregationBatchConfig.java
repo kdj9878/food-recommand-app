@@ -1,6 +1,7 @@
 package com.recommendfood.batch.config;
 
 import java.time.Instant;
+import java.time.Clock;
 import java.util.Map;
 import java.util.UUID;
 
@@ -24,6 +25,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import com.recommendfood.batch.service.FoodSearchPreferenceAggregationCoordinator;
 import com.recommendfood.batch.service.FoodSearchPreferenceAggregationQualityValidator;
+import com.recommendfood.batch.repository.FoodSearchPreferenceAggregationRunRepository;
 
 import jakarta.persistence.EntityManagerFactory;
 
@@ -42,6 +44,11 @@ class FoodSearchPreferenceAggregationBatchConfig {
     private static final Logger log =
             LoggerFactory.getLogger(FoodSearchPreferenceAggregationBatchConfig.class);
 
+    @Bean
+    Clock foodSearchPreferenceAggregationClock() {
+        return Clock.systemUTC();
+    }
+
     /**
      * 음식 검색 선호도 집계 Job을 생성한다.
      */
@@ -49,12 +56,28 @@ class FoodSearchPreferenceAggregationBatchConfig {
     Job foodSearchPreferenceAggregationJob(
             JobRepository jobRepository,
             @Qualifier("foodSearchPreferenceAggregationStep") Step step,
-            FoodSearchPreferenceAggregationQualityListener qualityListener
+            FoodSearchPreferenceAggregationQualityListener qualityListener,
+            FoodSearchPreferenceAggregationRunListener runListener
     ) {
         return new JobBuilder("foodSearchPreferenceAggregationJob", jobRepository)
                 .start(step)
                 .listener(qualityListener)
+                .listener(runListener)
                 .build();
+    }
+
+    @Bean
+    FoodSearchPreferenceAggregationRunListener
+            foodSearchPreferenceAggregationRunListener(
+                    FoodSearchPreferenceAggregationRunRepository repository,
+                    FoodSearchPreferenceAggregationProperties properties,
+                    Clock clock
+            ) {
+        return new FoodSearchPreferenceAggregationRunListener(
+                repository,
+                properties,
+                clock
+        );
     }
 
     /**
