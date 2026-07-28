@@ -70,6 +70,9 @@ mukbang:
     delete-batch-size: 1000
 
 food-search:
+  recommendation-quality-aggregation:
+    enabled: ${FOOD_RECOMMENDATION_QUALITY_AGGREGATION_ENABLED:true}
+    cron: ${FOOD_RECOMMENDATION_QUALITY_AGGREGATION_CRON:0 30 5 * * *}
   preference-aggregation:
     enabled: true
     cron: "0 0 5 * * *"
