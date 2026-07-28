@@ -70,6 +70,11 @@ mukbang:
     delete-batch-size: 1000
 
 food-search:
+  history-retention:
+    enabled: ${FOOD_SEARCH_HISTORY_RETENTION_ENABLED:true}
+    cron: ${FOOD_SEARCH_HISTORY_RETENTION_CRON:0 0 6 * * *}
+    retention-period: ${FOOD_SEARCH_HISTORY_RETENTION_PERIOD:90d}
+    delete-chunk-size: ${FOOD_SEARCH_HISTORY_RETENTION_DELETE_CHUNK_SIZE:1000}
   recommendation-quality-aggregation:
     enabled: ${FOOD_RECOMMENDATION_QUALITY_AGGREGATION_ENABLED:true}
     cron: ${FOOD_RECOMMENDATION_QUALITY_AGGREGATION_CRON:0 30 5 * * *}

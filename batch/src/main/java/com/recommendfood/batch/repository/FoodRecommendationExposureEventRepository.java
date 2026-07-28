@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,6 +16,17 @@ import com.recommendfood.common.domain.searchhistory.FoodRecommendationExposureE
  */
 public interface FoodRecommendationExposureEventRepository
         extends JpaRepository<FoodRecommendationExposureEvent, UUID> {
+
+    @Query("""
+            select event.id
+            from FoodRecommendationExposureEvent event
+            where event.exposedAt < :cutoff
+            order by event.exposedAt, event.id
+            """)
+    List<UUID> findRetentionIds(
+            @Param("cutoff") Instant cutoff,
+            Pageable pageable
+    );
 
     @Query("""
             select count(event)

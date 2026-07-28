@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,6 +16,17 @@ import com.recommendfood.common.domain.searchhistory.FoodSearchSession;
  */
 public interface FoodSearchSessionBatchRepository
         extends JpaRepository<FoodSearchSession, UUID> {
+
+    @Query("""
+            select session.id
+            from FoodSearchSession session
+            where session.searchedAt < :cutoff
+            order by session.searchedAt, session.id
+            """)
+    List<UUID> findRetentionIds(
+            @Param("cutoff") Instant cutoff,
+            Pageable pageable
+    );
 
     /**
      * 회원의 조회 시작 시각 이후 검색 세션을 시간순으로 반환한다.

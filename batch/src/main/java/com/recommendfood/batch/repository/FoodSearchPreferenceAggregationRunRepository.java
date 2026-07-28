@@ -20,4 +20,10 @@ public interface FoodSearchPreferenceAggregationRunRepository
                     FoodSearchPreferenceAggregationRunStatus status,
                     Instant calculatedAt
             );
+
+    boolean existsByPolicyVersionAndStatusAndCalculatedAtGreaterThanEqual(
+            String policyVersion,
+            FoodSearchPreferenceAggregationRunStatus status,
+            Instant calculatedAt
+    );
 }

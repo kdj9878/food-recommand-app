@@ -4,7 +4,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.recommendfood.common.domain.searchhistory.FoodSelectionEvent;
 
@@ -13,6 +16,17 @@ import com.recommendfood.common.domain.searchhistory.FoodSelectionEvent;
  */
 public interface FoodSelectionEventBatchRepository
         extends JpaRepository<FoodSelectionEvent, UUID> {
+
+    @Query("""
+            select event.id
+            from FoodSelectionEvent event
+            where event.occurredAt < :cutoff
+            order by event.occurredAt, event.id
+            """)
+    List<UUID> findRetentionIds(
+            @Param("cutoff") Instant cutoff,
+            Pageable pageable
+    );
 
     List<FoodSelectionEvent>
             findAllByMemberIdAndOccurredAtGreaterThanEqualOrderByOccurredAtAscIdAsc(
