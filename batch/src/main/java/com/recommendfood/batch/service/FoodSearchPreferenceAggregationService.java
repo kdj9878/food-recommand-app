@@ -23,10 +23,13 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
+import com.recommendfood.batch.config.FoodSearchBehaviorWeightProperties;
 import com.recommendfood.batch.config.FoodSearchRepeatDecayProperties;
 import com.recommendfood.batch.repository.FoodRepository;
+import com.recommendfood.batch.repository.FoodRecommendationExposureEventRepository;
 import com.recommendfood.batch.repository.FoodSearchPreferenceAggregateRepository;
 import com.recommendfood.batch.repository.FoodSearchSessionBatchRepository;
+import com.recommendfood.batch.repository.FoodSelectionEventBatchRepository;
 import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceAggregate;
 import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceType;
 import com.recommendfood.common.domain.searchhistory.FoodSearchSession;
@@ -47,6 +50,9 @@ public class FoodSearchPreferenceAggregationService {
     private final FoodRepository foodRepository;
     private final FoodSearchPreferenceAggregationProperties properties;
     private final FoodSearchRepeatDecayProperties repeatDecayProperties;
+    private final FoodSearchBehaviorWeightProperties behaviorWeightProperties;
+    private final FoodSelectionEventBatchRepository selectionRepository;
+    private final FoodRecommendationExposureEventRepository recommendationEventRepository;
 
     /**
      * 배치용 회원 검색 선호도 집계 서비스를 생성한다.
@@ -56,19 +62,28 @@ public class FoodSearchPreferenceAggregationService {
      * @param foodRepository 정확한 음식명 매핑 저장소
      * @param properties 점수 및 배치 설정
      * @param repeatDecayProperties 반복 검색 감쇠 설정
+     * @param behaviorWeightProperties 선택 행동 가중치 설정
+     * @param selectionRepository 확정 검색 결과 선택 이벤트 저장소
+     * @param recommendationEventRepository 추천 결과 선택 이벤트 저장소
      */
     public FoodSearchPreferenceAggregationService(
             FoodSearchSessionBatchRepository sessionRepository,
             FoodSearchPreferenceAggregateRepository aggregateRepository,
             FoodRepository foodRepository,
             FoodSearchPreferenceAggregationProperties properties,
-            FoodSearchRepeatDecayProperties repeatDecayProperties
+            FoodSearchRepeatDecayProperties repeatDecayProperties,
+            FoodSearchBehaviorWeightProperties behaviorWeightProperties,
+            FoodSelectionEventBatchRepository selectionRepository,
+            FoodRecommendationExposureEventRepository recommendationEventRepository
     ) {
         this.sessionRepository = sessionRepository;
         this.aggregateRepository = aggregateRepository;
         this.foodRepository = foodRepository;
         this.properties = properties;
         this.repeatDecayProperties = repeatDecayProperties;
+        this.behaviorWeightProperties = behaviorWeightProperties;
+        this.selectionRepository = selectionRepository;
+        this.recommendationEventRepository = recommendationEventRepository;
     }
 
     /**
@@ -89,6 +104,7 @@ public class FoodSearchPreferenceAggregationService {
                 foodIdsByName,
                 calculatedAt
         );
+        addSelectionScores(memberId, searchedAt, calculatedAt, scores);
         List<FoodSearchPreferenceAggregate> aggregates =
                 toAggregates(memberId, scores, calculatedAt);
 
@@ -167,6 +183,60 @@ public class FoodSearchPreferenceAggregationService {
             );
         }
         return scores;
+    }
+
+    private void addSelectionScores(
+            UUID memberId,
+            Instant from,
+            Instant calculatedAt,
+            Map<PreferenceKey, BigDecimal> scores
+    ) {
+        selectionRepository
+                .findAllByMemberIdAndOccurredAtGreaterThanEqualOrderByOccurredAtAscIdAsc(
+                        memberId,
+                        from
+                )
+                .forEach(event -> addBehaviorScore(
+                        scores,
+                        event.getFoodId(),
+                        event.getOccurredAt(),
+                        calculatedAt,
+                        behaviorWeightProperties.searchSelectionWeight()
+                ));
+        recommendationEventRepository
+                .findAllByMemberIdAndSelectedAtGreaterThanEqualOrderBySelectedAtAscIdAsc(
+                        memberId,
+                        from
+                )
+                .forEach(event -> addBehaviorScore(
+                        scores,
+                        event.getFoodId(),
+                        event.getSelectedAt(),
+                        calculatedAt,
+                        behaviorWeightProperties.recommendationSelectionWeight()
+                ));
+    }
+
+    private void addBehaviorScore(
+            Map<PreferenceKey, BigDecimal> scores,
+            long foodId,
+            Instant occurredAt,
+            Instant calculatedAt,
+            BigDecimal baseScore
+    ) {
+        Duration elapsed = Duration.between(occurredAt, calculatedAt);
+        if (elapsed.isNegative()) {
+            elapsed = Duration.ZERO;
+        }
+        double weight = Math.pow(
+                0.5,
+                seconds(elapsed) / seconds(properties.halfLife())
+        );
+        scores.merge(
+                new PreferenceKey(FoodSearchPreferenceType.FOOD, Long.toString(foodId)),
+                baseScore.multiply(BigDecimal.valueOf(weight)),
+                BigDecimal::add
+        );
     }
 
     /**

@@ -34,7 +34,8 @@ import jakarta.persistence.EntityManagerFactory;
 @EnableConfigurationProperties({
         FoodSearchPreferenceAggregationProperties.class,
         FoodSearchPreferenceAggregationQualityProperties.class,
-        FoodSearchRepeatDecayProperties.class
+        FoodSearchRepeatDecayProperties.class,
+        FoodSearchBehaviorWeightProperties.class
 })
 class FoodSearchPreferenceAggregationBatchConfig {
 

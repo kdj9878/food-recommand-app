@@ -1,6 +1,7 @@
 package com.recommendfood.batch.repository;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -68,4 +69,10 @@ public interface FoodRecommendationExposureEventRepository
             @Param("from") Instant from,
             @Param("to") Instant to
     );
+
+    List<FoodRecommendationExposureEvent>
+            findAllByMemberIdAndSelectedAtGreaterThanEqualOrderBySelectedAtAscIdAsc(
+                    UUID memberId,
+                    Instant selectedAt
+            );
 }

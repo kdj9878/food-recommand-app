@@ -26,14 +26,19 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
+import com.recommendfood.batch.config.FoodSearchBehaviorWeightProperties;
 import com.recommendfood.batch.config.FoodSearchRepeatDecayProperties;
 import com.recommendfood.batch.repository.FoodRepository;
+import com.recommendfood.batch.repository.FoodRecommendationExposureEventRepository;
 import com.recommendfood.batch.repository.FoodSearchPreferenceAggregateRepository;
 import com.recommendfood.batch.repository.FoodSearchSessionBatchRepository;
+import com.recommendfood.batch.repository.FoodSelectionEventBatchRepository;
 import com.recommendfood.common.domain.Food;
+import com.recommendfood.common.domain.searchhistory.FoodRecommendationExposureEvent;
 import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceAggregate;
 import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceType;
 import com.recommendfood.common.domain.searchhistory.FoodSearchSession;
+import com.recommendfood.common.domain.searchhistory.FoodSelectionEvent;
 
 @ExtendWith(MockitoExtension.class)
 class FoodSearchPreferenceAggregationServiceTest {
@@ -51,6 +56,12 @@ class FoodSearchPreferenceAggregationServiceTest {
     @Mock
     FoodRepository foodRepository;
 
+    @Mock
+    FoodSelectionEventBatchRepository selectionRepository;
+
+    @Mock
+    FoodRecommendationExposureEventRepository recommendationEventRepository;
+
     FoodSearchPreferenceAggregationService service;
 
     @BeforeEach
@@ -63,7 +74,13 @@ class FoodSearchPreferenceAggregationServiceTest {
                 new FoodSearchRepeatDecayProperties(
                         Duration.ofDays(1),
                         decimal("0.5")
-                )
+                ),
+                new FoodSearchBehaviorWeightProperties(
+                        decimal("6.0"),
+                        decimal("8.0")
+                ),
+                selectionRepository,
+                recommendationEventRepository
         );
     }
 
@@ -217,6 +234,44 @@ class FoodSearchPreferenceAggregationServiceTest {
                 .singleElement()
                 .extracting(FoodSearchPreferenceAggregate::getScore)
                 .isEqualTo(expected);
+    }
+
+    @DisplayName("검색 결과 선택과 추천 결과 선택 행동을 음식 선호도 점수에 반영한다")
+    @Test
+    void addsSelectionBehaviorScores() {
+        given(sessionRepository.findAggregationTargets(
+                MEMBER_ID,
+                CALCULATED_AT.minus(Duration.ofDays(90))
+        )).willReturn(List.of());
+        FoodSelectionEvent searchSelection = mock(FoodSelectionEvent.class);
+        given(searchSelection.getFoodId()).willReturn(10L);
+        given(searchSelection.getOccurredAt()).willReturn(CALCULATED_AT);
+        given(selectionRepository
+                .findAllByMemberIdAndOccurredAtGreaterThanEqualOrderByOccurredAtAscIdAsc(
+                        MEMBER_ID,
+                        CALCULATED_AT.minus(Duration.ofDays(90))
+                )).willReturn(List.of(searchSelection));
+        FoodRecommendationExposureEvent recommendationSelection =
+                mock(FoodRecommendationExposureEvent.class);
+        given(recommendationSelection.getFoodId()).willReturn(10L);
+        given(recommendationSelection.getSelectedAt()).willReturn(CALCULATED_AT);
+        given(recommendationEventRepository
+                .findAllByMemberIdAndSelectedAtGreaterThanEqualOrderBySelectedAtAscIdAsc(
+                        MEMBER_ID,
+                        CALCULATED_AT.minus(Duration.ofDays(90))
+                )).willReturn(List.of(recommendationSelection));
+
+        service.aggregate(MEMBER_ID, CALCULATED_AT);
+
+        assertThat(savedAggregates())
+                .singleElement()
+                .satisfies(aggregate -> {
+                    assertThat(aggregate.getPreferenceType())
+                            .isEqualTo(FoodSearchPreferenceType.FOOD);
+                    assertThat(aggregate.getPreferenceKey()).isEqualTo("10");
+                    assertThat(aggregate.getScore())
+                            .isEqualByComparingTo("14.00000000");
+                });
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

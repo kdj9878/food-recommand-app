@@ -87,6 +87,9 @@ food-search:
     repeat-decay:
       window: ${FOOD_SEARCH_REPEAT_DECAY_WINDOW:1d}
       rate: ${FOOD_SEARCH_REPEAT_DECAY_RATE:0.5}
+    behavior-weight:
+      search-selection-weight: ${FOOD_SEARCH_SELECTION_BEHAVIOR_WEIGHT:6.0}
+      recommendation-selection-weight: ${FOOD_RECOMMENDATION_SELECTION_BEHAVIOR_WEIGHT:8.0}
     quality:
       enabled: ${FOOD_SEARCH_AGGREGATION_QUALITY_ENABLED:true}
       minimum-member-coverage: ${FOOD_SEARCH_AGGREGATION_MINIMUM_MEMBER_COVERAGE:0.9}
