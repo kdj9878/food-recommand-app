@@ -57,6 +57,13 @@ FOOD_SEARCH_POLICY_MAXIMUM_AGGREGATE_AGE={배치 주기를 포함한 허용 시�
 
 `foodRecommendationQualityAggregationJob`은 UTC 기준 전날 데이터를 매일 집계한다.
 
+온라인 요청 상태는
+[Grafana 개인화 추천 대시보드](grafana-personalized-recommendation-dashboard.json)를
+import해 확인한다. import할 때 `${DS_PROMETHEUS}`에 운영 Prometheus datasource를
+연결한다. 대시보드의 실패율, fallback 비율, p95와 캐시 지표는
+[Prometheus 알림 규칙](prometheus-personalized-recommendation-alerts.yml)과 같은
+metric을 사용한다.
+
 | 지표 | 해석 | 확인 사항 |
 | --- | --- | --- |
 | 선택률 | 추천 음식 노출 대비 선택 비율 | 이전 정책 및 비인증 기준선과 비교 |
