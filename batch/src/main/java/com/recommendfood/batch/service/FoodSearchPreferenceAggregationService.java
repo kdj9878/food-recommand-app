@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
+import com.recommendfood.batch.config.FoodSearchRepeatDecayProperties;
 import com.recommendfood.batch.repository.FoodRepository;
 import com.recommendfood.batch.repository.FoodSearchPreferenceAggregateRepository;
 import com.recommendfood.batch.repository.FoodSearchSessionBatchRepository;
@@ -45,6 +46,7 @@ public class FoodSearchPreferenceAggregationService {
     private final FoodSearchPreferenceAggregateRepository aggregateRepository;
     private final FoodRepository foodRepository;
     private final FoodSearchPreferenceAggregationProperties properties;
+    private final FoodSearchRepeatDecayProperties repeatDecayProperties;
 
     /**
      * 배치용 회원 검색 선호도 집계 서비스를 생성한다.
@@ -53,17 +55,20 @@ public class FoodSearchPreferenceAggregationService {
      * @param aggregateRepository 집계 결과 저장소
      * @param foodRepository 정확한 음식명 매핑 저장소
      * @param properties 점수 및 배치 설정
+     * @param repeatDecayProperties 반복 검색 감쇠 설정
      */
     public FoodSearchPreferenceAggregationService(
             FoodSearchSessionBatchRepository sessionRepository,
             FoodSearchPreferenceAggregateRepository aggregateRepository,
             FoodRepository foodRepository,
-            FoodSearchPreferenceAggregationProperties properties
+            FoodSearchPreferenceAggregationProperties properties,
+            FoodSearchRepeatDecayProperties repeatDecayProperties
     ) {
         this.sessionRepository = sessionRepository;
         this.aggregateRepository = aggregateRepository;
         this.foodRepository = foodRepository;
         this.properties = properties;
+        this.repeatDecayProperties = repeatDecayProperties;
     }
 
     /**
@@ -123,6 +128,7 @@ public class FoodSearchPreferenceAggregationService {
             Instant calculatedAt
     ) {
         Map<PreferenceKey, BigDecimal> scores = new LinkedHashMap<>();
+        Map<PreferenceKey, RepeatState> repeatStates = new LinkedHashMap<>();
         for (FoodSearchSession session : sessions) {
             Long foodId = foodIdsByName.get(session.getNormalizedQuery());
             if (foodId != null) {
@@ -131,7 +137,8 @@ public class FoodSearchPreferenceAggregationService {
                         FoodSearchPreferenceType.FOOD,
                         foodId.toString(),
                         session.getSearchedAt(),
-                        calculatedAt
+                        calculatedAt,
+                        repeatStates
                 );
             }
             addScores(
@@ -139,21 +146,24 @@ public class FoodSearchPreferenceAggregationService {
                     FoodSearchPreferenceType.CUISINE_TYPE,
                     codes(session.getCuisineTypeCodes()),
                     session.getSearchedAt(),
-                    calculatedAt
+                    calculatedAt,
+                    repeatStates
             );
             addScores(
                     scores,
                     FoodSearchPreferenceType.CATEGORY,
                     codes(session.getCategoryCodes()),
                     session.getSearchedAt(),
-                    calculatedAt
+                    calculatedAt,
+                    repeatStates
             );
             addScores(
                     scores,
                     FoodSearchPreferenceType.TAG,
                     codes(session.getTagCodes()),
                     session.getSearchedAt(),
-                    calculatedAt
+                    calculatedAt,
+                    repeatStates
             );
         }
         return scores;
@@ -167,16 +177,19 @@ public class FoodSearchPreferenceAggregationService {
             FoodSearchPreferenceType type,
             Collection<String> keys,
             Instant searchedAt,
-            Instant calculatedAt
+            Instant calculatedAt,
+            Map<PreferenceKey, RepeatState> repeatStates
     ) {
         if (keys.isEmpty()) {
             return;
         }
-        BigDecimal contribution = calculateContribution(type, searchedAt, calculatedAt);
-        keys.forEach(key -> scores.merge(
-                new PreferenceKey(type, key),
-                contribution,
-                BigDecimal::add
+        keys.forEach(key -> addScore(
+                scores,
+                type,
+                key,
+                searchedAt,
+                calculatedAt,
+                repeatStates
         ));
     }
 
@@ -188,13 +201,36 @@ public class FoodSearchPreferenceAggregationService {
             FoodSearchPreferenceType type,
             String key,
             Instant searchedAt,
-            Instant calculatedAt
+            Instant calculatedAt,
+            Map<PreferenceKey, RepeatState> repeatStates
     ) {
+        PreferenceKey preferenceKey = new PreferenceKey(type, key);
+        int repetition = repetition(preferenceKey, searchedAt, repeatStates);
+        BigDecimal decay = repeatDecayProperties.rate().pow(repetition);
         scores.merge(
-                new PreferenceKey(type, key),
-                calculateContribution(type, searchedAt, calculatedAt),
+                preferenceKey,
+                calculateContribution(type, searchedAt, calculatedAt)
+                        .multiply(decay),
                 BigDecimal::add
         );
+    }
+
+    private int repetition(
+            PreferenceKey key,
+            Instant searchedAt,
+            Map<PreferenceKey, RepeatState> repeatStates
+    ) {
+        RepeatState previous = repeatStates.get(key);
+        int repetition = 0;
+        if (previous != null) {
+            Duration interval = Duration.between(previous.searchedAt(), searchedAt);
+            if (!interval.isNegative()
+                    && interval.compareTo(repeatDecayProperties.window()) <= 0) {
+                repetition = previous.repetition() + 1;
+            }
+        }
+        repeatStates.put(key, new RepeatState(searchedAt, repetition));
+        return repetition;
     }
 
     /**
@@ -286,5 +322,8 @@ public class FoodSearchPreferenceAggregationService {
      * 조건별 점수 Map의 검색 조건 식별자이다.
      */
     private record PreferenceKey(FoodSearchPreferenceType type, String key) {
+    }
+
+    private record RepeatState(Instant searchedAt, int repetition) {
     }
 }

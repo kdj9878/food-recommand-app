@@ -84,6 +84,9 @@ food-search:
     half-life: ${FOOD_SEARCH_SCORE_HALF_LIFE:30d}
     lookback-period: ${FOOD_SEARCH_SCORE_LOOKBACK_PERIOD:90d}
     policy-version: ${FOOD_SEARCH_SCORE_POLICY_VERSION:v1}
+    repeat-decay:
+      window: ${FOOD_SEARCH_REPEAT_DECAY_WINDOW:1d}
+      rate: ${FOOD_SEARCH_REPEAT_DECAY_RATE:0.5}
     quality:
       enabled: ${FOOD_SEARCH_AGGREGATION_QUALITY_ENABLED:true}
       minimum-member-coverage: ${FOOD_SEARCH_AGGREGATION_MINIMUM_MEMBER_COVERAGE:0.9}

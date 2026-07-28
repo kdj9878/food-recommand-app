@@ -26,6 +26,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
+import com.recommendfood.batch.config.FoodSearchRepeatDecayProperties;
 import com.recommendfood.batch.repository.FoodRepository;
 import com.recommendfood.batch.repository.FoodSearchPreferenceAggregateRepository;
 import com.recommendfood.batch.repository.FoodSearchSessionBatchRepository;
@@ -58,7 +59,11 @@ class FoodSearchPreferenceAggregationServiceTest {
                 sessionRepository,
                 aggregateRepository,
                 foodRepository,
-                properties()
+                properties(),
+                new FoodSearchRepeatDecayProperties(
+                        Duration.ofDays(1),
+                        decimal("0.5")
+                )
         );
     }
 
@@ -174,6 +179,44 @@ class FoodSearchPreferenceAggregationServiceTest {
                 .singleElement()
                 .extracting(FoodSearchPreferenceAggregate::getScore)
                 .isEqualTo(decimal("0.00000000"));
+    }
+
+    @DisplayName("시간 창 안의 동일 조건 반복 검색은 횟수에 따라 기여도를 감쇠한다")
+    @Test
+    void decaysRepeatedSearchContribution() {
+        FoodSearchSession first = session(
+                "",
+                "JP",
+                "",
+                "",
+                CALCULATED_AT.minus(Duration.ofHours(2))
+        );
+        FoodSearchSession second = session(
+                "",
+                "JP",
+                "",
+                "",
+                CALCULATED_AT.minus(Duration.ofHours(1))
+        );
+        given(sessionRepository.findAggregationTargets(
+                MEMBER_ID,
+                CALCULATED_AT.minus(Duration.ofDays(90))
+        )).willReturn(List.of(first, second));
+
+        service.aggregate(MEMBER_ID, CALCULATED_AT);
+
+        double firstWeight = Math.pow(0.5, 2.0 / (30 * 24));
+        double secondWeight = Math.pow(0.5, 1.0 / (30 * 24));
+        BigDecimal expected = decimal("3.0")
+                .multiply(BigDecimal.valueOf(firstWeight))
+                .add(decimal("3.0")
+                        .multiply(BigDecimal.valueOf(secondWeight))
+                        .multiply(decimal("0.5")))
+                .setScale(8, java.math.RoundingMode.HALF_UP);
+        assertThat(savedAggregates())
+                .singleElement()
+                .extracting(FoodSearchPreferenceAggregate::getScore)
+                .isEqualTo(expected);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
