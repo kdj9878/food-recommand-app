@@ -93,6 +93,10 @@ Rollback 순서:
 
 ## 6. 장애 대응
 
+배포 전 검증 절차와 합격 기준은
+[개인화 추천 부하 및 장애 복구 검증](personalized-recommendation-load-test.md)을
+따른다.
+
 ### Redis 장애
 
 - 추천은 DB 집계 결과로 fallback되는지 확인한다.

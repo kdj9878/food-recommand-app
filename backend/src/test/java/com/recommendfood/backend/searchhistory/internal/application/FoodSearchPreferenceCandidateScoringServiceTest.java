@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -11,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.LongStream;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -99,5 +103,48 @@ class FoodSearchPreferenceCandidateScoringServiceTest {
                 penaltyCalculator,
                 recentSelectionQueryService
         );
+    }
+
+    @DisplayName("대량 후보도 선호도와 최근 선택 시각을 각각 한 번만 조회한다")
+    @Test
+    void scoresLargeCandidateSetWithTwoBulkReads() {
+        List<FoodSearchPreferenceCandidate> candidates = LongStream
+                .rangeClosed(1, 1_000)
+                .mapToObj(foodId -> new FoodSearchPreferenceCandidate(
+                        foodId,
+                        "JP",
+                        "NOODLE",
+                        Set.of("SPICY")
+                ))
+                .toList();
+        Set<Long> foodIds = LongStream.rangeClosed(1, 1_000)
+                .boxed()
+                .collect(Collectors.toUnmodifiableSet());
+        given(preferenceQueryService.findPreferences(MEMBER_ID, POLICY_VERSION))
+                .willReturn(List.of());
+        given(recentSelectionQueryService.findLatestSelections(
+                MEMBER_ID,
+                foodIds
+        )).willReturn(Map.of());
+        given(scoreCalculator.calculate(any(), any()))
+                .willReturn(BigDecimal.ONE);
+        given(penaltyCalculator.calculate(null)).willReturn(BigDecimal.ZERO);
+        var service = new FoodSearchPreferenceCandidateScoringService(
+                preferenceQueryService,
+                scoreCalculator,
+                penaltyCalculator,
+                recentSelectionQueryService,
+                new FoodSearchPreferencePolicyProperties(POLICY_VERSION)
+        );
+
+        Map<Long, BigDecimal> scores =
+                service.calculateScores(MEMBER_ID, candidates);
+
+        assertThat(scores).hasSize(1_000);
+        assertThat(scores.values()).containsOnly(BigDecimal.ONE);
+        verify(preferenceQueryService, times(1))
+                .findPreferences(MEMBER_ID, POLICY_VERSION);
+        verify(recentSelectionQueryService, times(1))
+                .findLatestSelections(MEMBER_ID, foodIds);
     }
 }

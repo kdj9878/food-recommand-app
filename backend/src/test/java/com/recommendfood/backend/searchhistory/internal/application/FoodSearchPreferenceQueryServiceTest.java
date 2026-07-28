@@ -127,6 +127,34 @@ class FoodSearchPreferenceQueryServiceTest {
         verify(metrics).recordWriteFailure();
     }
 
+    @DisplayName("Redis 읽기와 쓰기가 모두 실패해도 DB 집계 결과를 반환한다")
+    @Test
+    void returnsDatabaseResultWhenRedisIsUnavailable() {
+        given(cache.find(MEMBER_ID, POLICY_VERSION))
+                .willThrow(new IllegalStateException("redis read unavailable"));
+        given(repository.findAllByMemberIdAndPolicyVersion(
+                MEMBER_ID,
+                POLICY_VERSION
+        )).willReturn(List.of(aggregate()));
+        willThrow(new IllegalStateException("redis write unavailable"))
+                .given(cache)
+                .put(
+                        MEMBER_ID,
+                        POLICY_VERSION,
+                        List.of(preference()),
+                        TTL
+                );
+
+        assertThat(service.findPreferences(MEMBER_ID, POLICY_VERSION))
+                .containsExactly(preference());
+        verify(repository).findAllByMemberIdAndPolicyVersion(
+                MEMBER_ID,
+                POLICY_VERSION
+        );
+        verify(metrics).recordReadFailure();
+        verify(metrics).recordWriteFailure();
+    }
+
     @DisplayName("정책 버전을 전환하거나 되돌려도 버전별 캐시와 DB 결과를 분리한다")
     @Test
     void isolatesPreferencesAcrossPolicyTransitionAndRollback() {
