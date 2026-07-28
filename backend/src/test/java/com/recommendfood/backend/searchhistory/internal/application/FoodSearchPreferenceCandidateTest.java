@@ -19,7 +19,7 @@ class FoodSearchPreferenceCandidateTest {
         Set<String> tags = new LinkedHashSet<>();
         tags.add("SPICY");
         var candidate =
-                new FoodSearchPreferenceCandidate(1L, "JP", "NOODLE", tags, null);
+                new FoodSearchPreferenceCandidate(1L, "JP", "NOODLE", tags);
 
         tags.add("MILD");
 
@@ -32,22 +32,21 @@ class FoodSearchPreferenceCandidateTest {
     @Test
     void rejectsInvalidCandidateAttributes() {
         assertThatThrownBy(() ->
-                new FoodSearchPreferenceCandidate(0L, "JP", "NOODLE", Set.of(), null))
+                new FoodSearchPreferenceCandidate(0L, "JP", "NOODLE", Set.of()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("음식 ID는 1 이상이어야 합니다.");
         assertThatThrownBy(() ->
-                new FoodSearchPreferenceCandidate(1L, " ", "NOODLE", Set.of(), null))
+                new FoodSearchPreferenceCandidate(1L, " ", "NOODLE", Set.of()))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() ->
-                new FoodSearchPreferenceCandidate(1L, "JP", " ", Set.of(), null))
+                new FoodSearchPreferenceCandidate(1L, "JP", " ", Set.of()))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() ->
                 new FoodSearchPreferenceCandidate(
                         1L,
                         "JP",
                         "NOODLE",
-                        Set.of(" "),
-                        null
+                        Set.of(" ")
                 ))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("태그 코드는 공백일 수 없습니다.");

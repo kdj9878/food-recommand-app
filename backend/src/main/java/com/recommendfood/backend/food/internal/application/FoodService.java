@@ -193,8 +193,6 @@ public class FoodService implements FoodCatalog {
     /**
      * 음식 엔티티의 원본 코드를 검색 선호도 점수 입력 모델로 변환한다.
      *
-     * <p>최근 선택 이력 저장소가 아직 없으므로 마지막 선택 시각은 {@code null}로 전달한다.</p>
-     *
      * @param food 변환할 음식 후보 엔티티
      * @return 검색 선호도 점수 계산용 후보
      */
@@ -203,8 +201,7 @@ public class FoodService implements FoodCatalog {
                 food.getId(),
                 food.getCuisineType(),
                 food.getCategory(),
-                Set.copyOf(food.getTags()),
-                null
+                Set.copyOf(food.getTags())
         );
     }
 

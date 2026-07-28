@@ -77,7 +77,7 @@ class FoodSearchPreferenceCandidateScoreCalculatorTest {
     }
 
     private FoodSearchPreferenceCandidate candidate(Set<String> tags) {
-        return new FoodSearchPreferenceCandidate(7L, "JP", "NOODLE", tags, null);
+        return new FoodSearchPreferenceCandidate(7L, "JP", "NOODLE", tags);
     }
 
     private FoodSearchPreference preference(

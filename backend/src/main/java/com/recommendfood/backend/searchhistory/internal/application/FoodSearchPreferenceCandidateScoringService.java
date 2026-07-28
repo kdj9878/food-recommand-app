@@ -1,10 +1,12 @@
 package com.recommendfood.backend.searchhistory.internal.application;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
@@ -21,6 +23,7 @@ public class FoodSearchPreferenceCandidateScoringService
     private final FoodSearchPreferenceQueryService preferenceQueryService;
     private final FoodSearchPreferenceCandidateScoreCalculator scoreCalculator;
     private final FoodRecentSelectionPenaltyCalculator penaltyCalculator;
+    private final FoodRecentSelectionQueryService recentSelectionQueryService;
     private final FoodSearchPreferencePolicyProperties policyProperties;
 
     /**
@@ -29,17 +32,20 @@ public class FoodSearchPreferenceCandidateScoringService
      * @param preferenceQueryService Redis 우선 검색 선호도 조회 서비스
      * @param scoreCalculator 음식 후보 점수 계산기
      * @param penaltyCalculator 최근 선택 음식 감점 계산기
+     * @param recentSelectionQueryService 후보별 마지막 선택 시각 조회 서비스
      * @param policyProperties 조회할 점수 정책 버전 설정
      */
     public FoodSearchPreferenceCandidateScoringService(
             FoodSearchPreferenceQueryService preferenceQueryService,
             FoodSearchPreferenceCandidateScoreCalculator scoreCalculator,
             FoodRecentSelectionPenaltyCalculator penaltyCalculator,
+            FoodRecentSelectionQueryService recentSelectionQueryService,
             FoodSearchPreferencePolicyProperties policyProperties
     ) {
         this.preferenceQueryService = preferenceQueryService;
         this.scoreCalculator = scoreCalculator;
         this.penaltyCalculator = penaltyCalculator;
+        this.recentSelectionQueryService = recentSelectionQueryService;
         this.policyProperties = policyProperties;
     }
 
@@ -56,11 +62,18 @@ public class FoodSearchPreferenceCandidateScoringService
         }
         List<FoodSearchPreference> preferences =
                 preferenceQueryService.findPreferences(memberId, policyProperties.version());
+        Map<Long, Instant> latestSelections =
+                recentSelectionQueryService.findLatestSelections(
+                        memberId,
+                        candidates.stream()
+                                .map(FoodSearchPreferenceCandidate::foodId)
+                                .collect(Collectors.toUnmodifiableSet())
+                );
         Map<Long, BigDecimal> scores = new LinkedHashMap<>();
         for (FoodSearchPreferenceCandidate candidate : candidates) {
             BigDecimal preferenceScore = scoreCalculator.calculate(candidate, preferences);
             BigDecimal recentSelectionPenalty =
-                    penaltyCalculator.calculate(candidate.lastSelectedAt());
+                    penaltyCalculator.calculate(latestSelections.get(candidate.foodId()));
             scores.put(candidate.foodId(), preferenceScore.subtract(recentSelectionPenalty));
         }
         return Map.copyOf(scores);

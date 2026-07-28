@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -36,6 +37,9 @@ class FoodSearchPreferenceCandidateScoringServiceTest {
     @Mock
     FoodRecentSelectionPenaltyCalculator penaltyCalculator;
 
+    @Mock
+    FoodRecentSelectionQueryService recentSelectionQueryService;
+
     @DisplayName("검색 선호도 점수에서 최근 선택 감점을 차감한다")
     @Test
     void subtractsRecentSelectionPenaltyFromPreferenceScore() {
@@ -44,8 +48,7 @@ class FoodSearchPreferenceCandidateScoringServiceTest {
                 7L,
                 "JP",
                 "NOODLE",
-                Set.of("SPICY"),
-                lastSelectedAt
+                Set.of("SPICY")
         );
         List<FoodSearchPreference> preferences = List.of(new FoodSearchPreference(
                 FoodSearchPreferenceType.CUISINE_TYPE,
@@ -55,6 +58,8 @@ class FoodSearchPreferenceCandidateScoringServiceTest {
         ));
         given(preferenceQueryService.findPreferences(MEMBER_ID, POLICY_VERSION))
                 .willReturn(preferences);
+        given(recentSelectionQueryService.findLatestSelections(MEMBER_ID, Set.of(7L)))
+                .willReturn(Map.of(7L, lastSelectedAt));
         given(scoreCalculator.calculate(candidate, preferences))
                 .willReturn(new BigDecimal("6.0"));
         given(penaltyCalculator.calculate(lastSelectedAt))
@@ -63,12 +68,15 @@ class FoodSearchPreferenceCandidateScoringServiceTest {
                 preferenceQueryService,
                 scoreCalculator,
                 penaltyCalculator,
+                recentSelectionQueryService,
                 new FoodSearchPreferencePolicyProperties(POLICY_VERSION)
         );
 
         assertThat(service.calculateScores(MEMBER_ID, List.of(candidate)))
                 .containsEntry(7L, new BigDecimal("-4.0"));
         verify(preferenceQueryService).findPreferences(MEMBER_ID, POLICY_VERSION);
+        verify(recentSelectionQueryService)
+                .findLatestSelections(MEMBER_ID, Set.of(7L));
         verify(scoreCalculator).calculate(candidate, preferences);
         verify(penaltyCalculator).calculate(lastSelectedAt);
     }
@@ -80,10 +88,16 @@ class FoodSearchPreferenceCandidateScoringServiceTest {
                 preferenceQueryService,
                 scoreCalculator,
                 penaltyCalculator,
+                recentSelectionQueryService,
                 new FoodSearchPreferencePolicyProperties(POLICY_VERSION)
         );
 
         assertThat(service.calculateScores(MEMBER_ID, List.of())).isEmpty();
-        verifyNoInteractions(preferenceQueryService, scoreCalculator, penaltyCalculator);
+        verifyNoInteractions(
+                preferenceQueryService,
+                scoreCalculator,
+                penaltyCalculator,
+                recentSelectionQueryService
+        );
     }
 }

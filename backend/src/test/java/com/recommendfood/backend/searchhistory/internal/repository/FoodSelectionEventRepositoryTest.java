@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
@@ -59,14 +60,49 @@ class FoodSelectionEventRepositoryTest {
         assertThat(repository.count()).isEqualTo(2);
     }
 
+    @DisplayName("회원의 후보 음식별 가장 최근 선택 시각만 조회한다")
+    @Test
+    void findsLatestSelectionForEachCandidateFood() {
+        Instant older = Instant.parse("2026-07-20T12:00:00Z");
+        Instant latest = Instant.parse("2026-07-27T12:00:00Z");
+        Instant anotherFood = Instant.parse("2026-07-25T12:00:00Z");
+        repository.save(event(MEMBER_ID, UUID.randomUUID(), 10L, older));
+        repository.save(event(MEMBER_ID, UUID.randomUUID(), 10L, latest));
+        repository.save(event(MEMBER_ID, UUID.randomUUID(), 20L, anotherFood));
+        repository.save(event(MEMBER_ID, UUID.randomUUID(), 30L, latest));
+        repository.save(event(UUID.randomUUID(), UUID.randomUUID(), 10L, latest.plusSeconds(60)));
+        repository.flush();
+
+        var selections = repository.findLatestSelections(MEMBER_ID, Set.of(10L, 20L));
+
+        assertThat(selections)
+                .extracting(
+                        FoodRecentSelectionProjection::getFoodId,
+                        FoodRecentSelectionProjection::getLastSelectedAt
+                )
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple(10L, latest),
+                        org.assertj.core.groups.Tuple.tuple(20L, anotherFood)
+                );
+    }
+
     private FoodSelectionEvent event(UUID memberId, UUID eventId) {
+        return event(memberId, eventId, 10L, OCCURRED_AT);
+    }
+
+    private FoodSelectionEvent event(
+            UUID memberId,
+            UUID eventId,
+            long foodId,
+            Instant occurredAt
+    ) {
         return FoodSelectionEvent.create(
                 memberId,
                 eventId,
                 SESSION_ID,
-                10L,
+                foodId,
                 0,
-                OCCURRED_AT
+                occurredAt
         );
     }
 }

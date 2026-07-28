@@ -21,7 +21,7 @@
   <rect x="90" y="135" width="235" height="55" class="box online"/><text x="208" y="168" class="label">확정 검색</text>
   <rect x="90" y="225" width="235" height="55" class="box online"/><text x="208" y="250" class="label">Redis 5분 중복 제거</text><text x="208" y="268" class="note">신규 검색만 통과</text>
   <rect x="90" y="315" width="235" height="55" class="box online"/><text x="208" y="348" class="label">검색 세션 DB 저장</text>
-  <rect x="90" y="410" width="235" height="55" class="box future"/><text x="208" y="435" class="label">음식 선택 이벤트 저장</text><text x="208" y="453" class="note">최근 선택 연결 예정</text>
+  <rect x="90" y="410" width="235" height="55" class="box online"/><text x="208" y="435" class="label">음식 선택 이벤트 저장</text><text x="208" y="453" class="note">최근 선택 감점 입력</text>
   <path d="M208 190 V225" class="line"/><path d="M208 280 V315" class="line"/>
   <rect x="482" y="170" width="235" height="60" class="box batch"/><text x="600" y="196" class="label">검색 이력 집계</text><text x="600" y="215" class="note">기본 점수 + 30일 반감기</text>
   <rect x="482" y="285" width="235" height="60" class="box batch"/><text x="600" y="312" class="label">회원별 조건 선호도 DB</text><text x="600" y="331" class="note">정책 버전별 저장</text>
@@ -34,5 +34,5 @@
   <rect x="874" y="465" width="235" height="55" class="box"/><text x="992" y="498" class="label">추천 응답</text>
   <path d="M992 190 V245" class="line"/><path d="M992 315 V370" class="line"/><path d="M992 425 V465" class="line"/>
   <path d="M717 430 C810 430 790 280 874 280" class="line"/>
-  <path d="M325 438 C610 545 760 350 874 295" class="line dash"/>
+  <path d="M325 438 C610 545 760 350 874 295" class="line"/>
 </svg>

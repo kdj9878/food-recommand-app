@@ -26,5 +26,5 @@
   <rect x="880" y="490" width="255" height="65" class="b"/><text x="1007" y="518" class="l">30일 초과 · 이력 없음</text><text x="1007" y="540" class="n">감점 없음</text>
   <rect x="290" y="610" width="620" height="50" class="b p"/><text x="600" y="640" class="l">최종 점수 내림차순 → 동점이면 음식 ID 오름차순 → 상위 limit개 반환</text>
   <path d="M1025 370C1025 585 910 635 910 635" class="a"/>
-  <text x="740" y="590" class="n">선택 이벤트 → lastSelectedAt 연결은 아직 예정</text>
+  <text x="740" y="590" class="n">선택 이벤트에서 후보별 최근 선택 시각 일괄 조회</text>
 </svg>
