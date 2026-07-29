@@ -5,6 +5,7 @@ import '../config/api_config.dart';
 import '../config/api_constants.dart';
 import '../models/ai_recipe.dart';
 import '../models/food_item.dart';
+import '../models/food_recommendation_result.dart';
 import '../models/food_search_filter.dart';
 import '../models/food_search_options.dart';
 import '../models/food_search_record.dart';
@@ -19,9 +20,14 @@ import 'auth_session_store.dart';
 import 'authenticated_request_executor.dart';
 import 'food_repository.dart';
 import 'food_search_history_repository.dart';
+import 'personalized_food_recommendation_repository.dart';
 
 /// 백엔드 추천 음식 API에서 음식 데이터를 가져오는 저장소입니다.
-class ApiFoodRepository implements FoodRepository, FoodSearchHistoryRepository {
+class ApiFoodRepository
+    implements
+        FoodRepository,
+        FoodSearchHistoryRepository,
+        PersonalizedFoodRecommendationRepository {
   /// 추천 음식 API 저장소를 만듭니다.
   ApiFoodRepository({
     ApiConfig apiConfig = const ApiConfig(),
@@ -64,6 +70,33 @@ class ApiFoodRepository implements FoodRepository, FoodSearchHistoryRepository {
         .whereType<Map<String, Object?>>()
         .map(_foodFromJson)
         .toList();
+  }
+
+  @override
+  Future<FoodRecommendationResult> getPersonalizedRecommendedFoods({
+    RecommendationFilter filter = const RecommendationFilter(),
+  }) {
+    final uri = Uri.parse(
+      '${_apiConfig.baseUrl}/api/foods/recommendations',
+    ).replace(queryParameters: _recommendationQueryParameters(filter));
+    return _authorized(
+      () => _executor.execute((accessToken) async {
+        final decoded = await _getJsonList(
+          uri,
+          accessToken: accessToken,
+          requestFailureMessage: '추천 음식 정보를 불러오지 못했습니다.',
+          connectionFailureMessage: '추천 음식 서버에 연결할 수 없습니다.',
+          timeoutMessage: '추천 음식 서버 응답이 지연되고 있습니다.',
+          formatFailureMessage: '추천 음식 응답 형식이 올바르지 않습니다.',
+        );
+        return FoodRecommendationResult(
+          foods: decoded
+              .whereType<Map<String, Object?>>()
+              .map(_foodFromJson)
+              .toList(),
+        );
+      }),
+    );
   }
 
   Map<String, Object> _recommendationQueryParameters(

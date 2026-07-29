@@ -4,6 +4,7 @@ import '../models/food_item.dart';
 import '../models/recommendation_filter.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
+import '../repositories/personalized_food_recommendation_repository.dart';
 
 class FoodRecommendationController extends ChangeNotifier {
   FoodRecommendationController({
@@ -60,12 +61,18 @@ class FoodRecommendationController extends ChangeNotifier {
 
   Future<List<FoodItem>> _loadMemberRecommendations() async {
     final preferences = await _authRepository.getRecommendationPreferences();
-    return _foodRepository.getRecommendedFoods(
-      filter: RecommendationFilter(
-        cuisineTypes: preferences.cuisineTypeCodes,
-        categories: preferences.categoryCodes,
-      ),
+    final filter = RecommendationFilter(
+      cuisineTypes: preferences.cuisineTypeCodes,
+      categories: preferences.categoryCodes,
     );
+    final repository = _foodRepository;
+    if (repository is PersonalizedFoodRecommendationRepository) {
+      final result =
+          await (repository as PersonalizedFoodRecommendationRepository)
+              .getPersonalizedRecommendedFoods(filter: filter);
+      return result.foods;
+    }
+    return repository.getRecommendedFoods(filter: filter);
   }
 
   bool moveNext() {

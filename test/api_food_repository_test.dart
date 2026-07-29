@@ -123,6 +123,26 @@ void main() {
       'position': 2,
     });
   });
+
+  test('로그인 회원의 추천 요청에 인증 토큰을 전달', () async {
+    final sessionStore = MemoryAuthSessionStore()
+      ..saveAccessToken('access-token');
+    final apiClient = _FakeApiClient(
+      const ApiResponse(statusCode: 200, body: '[]'),
+    );
+    final repository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: apiClient,
+    );
+
+    final result = await repository.getPersonalizedRecommendedFoods();
+
+    expect(result.foods, isEmpty);
+    expect(apiClient.lastRequest?.method, ApiHttpMethod.get);
+    expect(apiClient.lastRequest?.uri.path, '/api/foods/recommendations');
+    expect(apiClient.lastRequest?.accessToken, 'access-token');
+  });
 }
 
 class _FakeApiClient implements ApiClient {
