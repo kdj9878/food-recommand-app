@@ -12,6 +12,7 @@ import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../repositories/food_search_history_repository.dart';
 import '../widgets/search_option_dropdown.dart';
+import '../utils/event_id_generator.dart';
 import 'food_detail_screen.dart';
 
 /// 전체 음식 목록을 이름과 옵션으로 검색하는 전용 화면입니다.
@@ -53,6 +54,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   String? _searchErrorMessage;
   bool _isLoadingOptions = true;
   bool _isLoadingFoods = false;
+  String? _searchSessionId;
 
   @override
   void initState() {
@@ -163,12 +165,17 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       setState(() {
         _foods = foods;
         _isLoadingFoods = false;
+        _searchSessionId = null;
       });
       if (confirmed &&
           (_userProfile ?? widget.userProfile).isLoggedIn &&
           widget.foodRepository is FoodSearchHistoryRepository) {
-        await (widget.foodRepository as FoodSearchHistoryRepository)
-            .recordFoodSearch(filter: filter, resultCount: foods.length);
+        final record =
+            await (widget.foodRepository as FoodSearchHistoryRepository)
+                .recordFoodSearch(filter: filter, resultCount: foods.length);
+        if (mounted && requestId == _searchRequestId) {
+          setState(() => _searchSessionId = record.searchSessionId);
+        }
       }
     } on FoodApiException catch (error) {
       if (!mounted || requestId != _searchRequestId) {
@@ -181,6 +188,11 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       }
       _showSearchError(error.toString());
     }
+  }
+
+  void _confirmSearch(String _) {
+    _searchDebounce?.cancel();
+    unawaited(_searchFoods(confirmed: true));
   }
 
   void _toggleCuisineType(String code) {
@@ -213,6 +225,25 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   }
 
   Future<void> _openFoodDetail(FoodItem food) async {
+    final sessionId = _searchSessionId;
+    if (sessionId != null &&
+        widget.foodRepository is FoodSearchHistoryRepository) {
+      final position = _foods.indexWhere(
+        (candidate) => candidate.id == food.id,
+      );
+      if (position >= 0) {
+        unawaited(
+          (widget.foodRepository as FoodSearchHistoryRepository)
+              .recordFoodSelection(
+                searchSessionId: sessionId,
+                eventId: generateEventId(),
+                foodId: food.id,
+                position: position,
+              )
+              .catchError((_) {}),
+        );
+      }
+    }
     final profile = await Navigator.of(context).push<UserProfile?>(
       MaterialPageRoute<UserProfile?>(
         builder: (_) => FoodDetailScreen(
@@ -250,7 +281,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
               controller: _searchController,
               focusNode: _searchFocusNode,
               onBackPressed: () => Navigator.of(context).pop(_userProfile),
-              onSubmitted: (_) => _searchFoods(confirmed: true),
+              onSubmitted: _confirmSearch,
             ),
             const SizedBox(height: 20),
             if (_isLoadingOptions)

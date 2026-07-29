@@ -88,6 +88,41 @@ void main() {
       'resultCount': 3,
     });
   });
+
+  test('확정 검색 세션과 결과 위치로 음식 선택 이벤트를 저장', () async {
+    final sessionStore = MemoryAuthSessionStore()
+      ..saveAccessToken('access-token');
+    final apiClient = _FakeApiClient(
+      const ApiResponse(
+        statusCode: 200,
+        body:
+            '{"eventId":"event-id","duplicate":false,'
+            '"occurredAt":"2026-07-29T00:00:00Z"}',
+      ),
+    );
+    final repository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: apiClient,
+    );
+
+    await repository.recordFoodSelection(
+      searchSessionId: 'session-id',
+      eventId: 'event-id',
+      foodId: '42',
+      position: 2,
+    );
+
+    expect(
+      apiClient.lastRequest?.uri.path,
+      '/api/me/food-searches/session-id/selections',
+    );
+    expect(apiClient.lastRequest?.jsonBody, {
+      'eventId': 'event-id',
+      'foodId': 42,
+      'position': 2,
+    });
+  });
 }
 
 class _FakeApiClient implements ApiClient {

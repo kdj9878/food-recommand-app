@@ -158,6 +158,37 @@ class ApiFoodRepository implements FoodRepository, FoodSearchHistoryRepository {
     );
   }
 
+  @override
+  Future<void> recordFoodSelection({
+    required String searchSessionId,
+    required String eventId,
+    required String foodId,
+    required int position,
+  }) {
+    final uri = Uri.parse(
+      '${_apiConfig.baseUrl}/api/me/food-searches/'
+      '${Uri.encodeComponent(searchSessionId)}/selections',
+    );
+    return _authorized(
+      () => _executor.execute(
+        (accessToken) => _sendJsonMap(
+          ApiHttpMethod.post,
+          uri,
+          accessToken: accessToken,
+          jsonBody: {
+            'eventId': eventId,
+            'foodId': int.parse(foodId),
+            'position': position,
+          },
+          requestFailureMessage: '검색 결과 선택 이력을 저장하지 못했습니다.',
+          connectionFailureMessage: '검색 이력 서버에 연결할 수 없습니다.',
+          timeoutMessage: '검색 이력 서버 응답이 지연되고 있습니다.',
+          formatFailureMessage: '검색 선택 응답 형식이 올바르지 않습니다.',
+        ),
+      ),
+    );
+  }
+
   Map<String, Object> _searchQueryParameters(FoodSearchFilter filter) {
     final queryParameters = <String, Object>{};
     if (filter.query.trim().isNotEmpty) {

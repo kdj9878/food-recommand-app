@@ -74,6 +74,12 @@ void main() {
 
     expect(repository.recordedFilter?.query, '마라');
     expect(repository.recordedResultCount, greaterThan(0));
+
+    await tester.tap(find.byKey(const ValueKey('foodSearchResult-마라탕')));
+    await tester.pumpAndSettle();
+    expect(repository.selectedSearchSessionId, 'session-id');
+    expect(repository.selectedFoodId, isNotEmpty);
+    expect(repository.selectedPosition, greaterThanOrEqualTo(0));
   });
 
   testWidgets('검색 필터는 선택값을 표시하고 외부를 누르면 닫힘', (tester) async {
@@ -146,6 +152,9 @@ class _SearchHistoryFoodRepository extends TestFoodRepository
     implements FoodSearchHistoryRepository {
   FoodSearchFilter? recordedFilter;
   int? recordedResultCount;
+  String? selectedSearchSessionId;
+  String? selectedFoodId;
+  int? selectedPosition;
 
   @override
   Future<FoodSearchRecord> recordFoodSearch({
@@ -159,6 +168,18 @@ class _SearchHistoryFoodRepository extends TestFoodRepository
       duplicate: false,
       searchedAt: DateTime.utc(2026, 7, 29),
     );
+  }
+
+  @override
+  Future<void> recordFoodSelection({
+    required String searchSessionId,
+    required String eventId,
+    required String foodId,
+    required int position,
+  }) async {
+    selectedSearchSessionId = searchSessionId;
+    selectedFoodId = foodId;
+    selectedPosition = position;
   }
 }
 

@@ -7,4 +7,11 @@ abstract interface class FoodSearchHistoryRepository {
     required FoodSearchFilter filter,
     required int resultCount,
   });
+
+  Future<void> recordFoodSelection({
+    required String searchSessionId,
+    required String eventId,
+    required String foodId,
+    required int position,
+  });
 }
