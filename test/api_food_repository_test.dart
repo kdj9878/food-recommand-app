@@ -3,7 +3,9 @@ import 'package:recommend_food_app/config/api_config.dart';
 import 'package:recommend_food_app/config/api_constants.dart';
 import 'package:recommend_food_app/repositories/api_client.dart';
 import 'package:recommend_food_app/repositories/api_food_repository.dart';
+import 'package:recommend_food_app/repositories/auth_session_store.dart';
 import 'package:recommend_food_app/repositories/food_repository.dart';
+import 'package:recommend_food_app/models/food_search_filter.dart';
 
 void main() {
   test('주입한 API 클라이언트로 추천 음식 요청과 응답 변환', () async {
@@ -50,6 +52,41 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('인증 토큰과 확정 검색 조건으로 검색 이력을 저장', () async {
+    final sessionStore = MemoryAuthSessionStore()
+      ..saveAccessToken('access-token');
+    final apiClient = _FakeApiClient(
+      const ApiResponse(
+        statusCode: 200,
+        body:
+            '{"searchSessionId":"session-id","duplicate":false,'
+            '"searchedAt":"2026-07-29T00:00:00Z"}',
+      ),
+    );
+    final repository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: apiClient,
+    );
+
+    final result = await repository.recordFoodSearch(
+      filter: const FoodSearchFilter(query: ' 라멘 ', cuisineTypeCodes: ['JP']),
+      resultCount: 3,
+    );
+
+    expect(result.searchSessionId, 'session-id');
+    expect(apiClient.lastRequest?.method, ApiHttpMethod.post);
+    expect(apiClient.lastRequest?.uri.path, '/api/me/food-searches');
+    expect(apiClient.lastRequest?.accessToken, 'access-token');
+    expect(apiClient.lastRequest?.jsonBody, {
+      'query': '라멘',
+      'cuisineTypeCodes': ['JP'],
+      'categoryCodes': <String>[],
+      'tagCodes': <String>[],
+      'resultCount': 3,
+    });
   });
 }
 

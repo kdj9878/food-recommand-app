@@ -4,7 +4,10 @@ import 'package:recommend_food_app/app/recommend_food_app.dart';
 import 'package:recommend_food_app/data/mock_foods.dart';
 import 'package:recommend_food_app/models/food_item.dart';
 import 'package:recommend_food_app/models/food_search_filter.dart';
+import 'package:recommend_food_app/models/food_search_record.dart';
+import 'package:recommend_food_app/models/user_profile.dart';
 import 'package:recommend_food_app/repositories/food_repository.dart';
+import 'package:recommend_food_app/repositories/food_search_history_repository.dart';
 
 import 'helpers/deferred_food_repository.dart';
 import 'helpers/test_food_repository.dart';
@@ -53,6 +56,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('foodSearchResult-마라탕')), findsOneWidget);
+  });
+
+  testWidgets('로그인 회원이 키보드 검색을 확정하면 검색 이력을 저장', (tester) async {
+    final repository = _SearchHistoryFoodRepository();
+    await tester.pumpWidget(
+      RecommendFoodApp(
+        foodRepository: repository,
+        userProfile: const UserProfile.signedIn(),
+      ),
+    );
+    await tester.tap(find.byTooltip('음식 검색'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '마라');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+
+    expect(repository.recordedFilter?.query, '마라');
+    expect(repository.recordedResultCount, greaterThan(0));
   });
 
   testWidgets('검색 필터는 선택값을 표시하고 외부를 누르면 닫힘', (tester) async {
@@ -119,6 +140,26 @@ void main() {
     expect(find.text(mockFoods.first.name), findsOneWidget);
     expect(find.text('이전 검색 실패'), findsNothing);
   });
+}
+
+class _SearchHistoryFoodRepository extends TestFoodRepository
+    implements FoodSearchHistoryRepository {
+  FoodSearchFilter? recordedFilter;
+  int? recordedResultCount;
+
+  @override
+  Future<FoodSearchRecord> recordFoodSearch({
+    required FoodSearchFilter filter,
+    required int resultCount,
+  }) async {
+    recordedFilter = filter;
+    recordedResultCount = resultCount;
+    return FoodSearchRecord(
+      searchSessionId: 'session-id',
+      duplicate: false,
+      searchedAt: DateTime.utc(2026, 7, 29),
+    );
+  }
 }
 
 class _SearchFailureFoodRepository extends TestFoodRepository {

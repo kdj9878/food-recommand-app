@@ -7,6 +7,7 @@ import '../models/ai_recipe.dart';
 import '../models/food_item.dart';
 import '../models/food_search_filter.dart';
 import '../models/food_search_options.dart';
+import '../models/food_search_record.dart';
 import '../models/mukbang_video.dart';
 import '../models/recommendation_filter.dart';
 import '../models/recommendation_option.dart';
@@ -17,9 +18,10 @@ import 'api_client.dart';
 import 'auth_session_store.dart';
 import 'authenticated_request_executor.dart';
 import 'food_repository.dart';
+import 'food_search_history_repository.dart';
 
 /// 백엔드 추천 음식 API에서 음식 데이터를 가져오는 저장소입니다.
-class ApiFoodRepository implements FoodRepository {
+class ApiFoodRepository implements FoodRepository, FoodSearchHistoryRepository {
   /// 추천 음식 API 저장소를 만듭니다.
   ApiFoodRepository({
     ApiConfig apiConfig = const ApiConfig(),
@@ -113,6 +115,47 @@ class ApiFoodRepository implements FoodRepository {
         .whereType<Map<String, Object?>>()
         .map(_foodFromJson)
         .toList();
+  }
+
+  @override
+  Future<FoodSearchRecord> recordFoodSearch({
+    required FoodSearchFilter filter,
+    required int resultCount,
+  }) {
+    final uri = Uri.parse('${_apiConfig.baseUrl}/api/me/food-searches');
+    return _authorized(
+      () => _executor.execute((accessToken) async {
+        final decoded = await _sendJsonMap(
+          ApiHttpMethod.post,
+          uri,
+          accessToken: accessToken,
+          jsonBody: {
+            'query': filter.query.trim(),
+            'cuisineTypeCodes': filter.cuisineTypeCodes,
+            'categoryCodes': filter.categoryCodes,
+            'tagCodes': filter.tagCodes,
+            'resultCount': resultCount,
+          },
+          requestFailureMessage: '검색 이력을 저장하지 못했습니다.',
+          connectionFailureMessage: '검색 이력 서버에 연결할 수 없습니다.',
+          timeoutMessage: '검색 이력 서버 응답이 지연되고 있습니다.',
+          formatFailureMessage: '검색 이력 응답 형식이 올바르지 않습니다.',
+        );
+        final searchSessionId = decoded['searchSessionId'];
+        final duplicate = decoded['duplicate'];
+        final searchedAt = decoded['searchedAt'];
+        if (searchSessionId is! String ||
+            duplicate is! bool ||
+            searchedAt is! String) {
+          throw const FoodApiException('검색 이력 응답 형식이 올바르지 않습니다.');
+        }
+        return FoodSearchRecord(
+          searchSessionId: searchSessionId,
+          duplicate: duplicate,
+          searchedAt: DateTime.parse(searchedAt),
+        );
+      }),
+    );
   }
 
   Map<String, Object> _searchQueryParameters(FoodSearchFilter filter) {
@@ -354,6 +397,45 @@ class ApiFoodRepository implements FoodRepository {
       throw FoodApiException(connectionFailureMessage);
     } on ApiTimeoutException {
       throw FoodApiException(timeoutMessage);
+    }
+  }
+
+  Future<Map<String, Object?>> _sendJsonMap(
+    ApiHttpMethod method,
+    Uri uri, {
+    required String accessToken,
+    required Map<String, Object?> jsonBody,
+    required String requestFailureMessage,
+    required String connectionFailureMessage,
+    required String timeoutMessage,
+    required String formatFailureMessage,
+  }) async {
+    try {
+      final response = await _apiClient.send(
+        ApiRequest(
+          method: method,
+          uri: uri,
+          accessToken: accessToken,
+          jsonBody: jsonBody,
+        ),
+      );
+      if (response.statusCode == HttpStatus.unauthorized) {
+        throw const UnauthorizedRequestException();
+      }
+      if (!response.isSuccessful) {
+        throw FoodApiException(requestFailureMessage);
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, Object?>) {
+        throw FoodApiException(formatFailureMessage);
+      }
+      return decoded;
+    } on ApiConnectionException {
+      throw FoodApiException(connectionFailureMessage);
+    } on ApiTimeoutException {
+      throw FoodApiException(timeoutMessage);
+    } on FormatException {
+      throw FoodApiException(formatFailureMessage);
     }
   }
 

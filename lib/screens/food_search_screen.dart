@@ -10,6 +10,7 @@ import '../models/recommendation_option.dart';
 import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
+import '../repositories/food_search_history_repository.dart';
 import '../widgets/search_option_dropdown.dart';
 import 'food_detail_screen.dart';
 
@@ -132,7 +133,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     });
   }
 
-  Future<void> _searchFoods() async {
+  Future<void> _searchFoods({bool confirmed = false}) async {
     if (!_hasSearchCondition) {
       setState(() {
         _foods = const [];
@@ -149,14 +150,13 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     });
 
     try {
-      final foods = await widget.foodRepository.searchFoods(
-        FoodSearchFilter(
-          query: _searchController.text,
-          cuisineTypeCodes: _selectedCuisineTypeCodes.toList(),
-          categoryCodes: _selectedCategoryCodes.toList(),
-          tagCodes: _selectedTagCodes.toList(),
-        ),
+      final filter = FoodSearchFilter(
+        query: _searchController.text,
+        cuisineTypeCodes: _selectedCuisineTypeCodes.toList(),
+        categoryCodes: _selectedCategoryCodes.toList(),
+        tagCodes: _selectedTagCodes.toList(),
       );
+      final foods = await widget.foodRepository.searchFoods(filter);
       if (!mounted || requestId != _searchRequestId) {
         return;
       }
@@ -164,6 +164,12 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
         _foods = foods;
         _isLoadingFoods = false;
       });
+      if (confirmed &&
+          (_userProfile ?? widget.userProfile).isLoggedIn &&
+          widget.foodRepository is FoodSearchHistoryRepository) {
+        await (widget.foodRepository as FoodSearchHistoryRepository)
+            .recordFoodSearch(filter: filter, resultCount: foods.length);
+      }
     } on FoodApiException catch (error) {
       if (!mounted || requestId != _searchRequestId) {
         return;
@@ -244,6 +250,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
               controller: _searchController,
               focusNode: _searchFocusNode,
               onBackPressed: () => Navigator.of(context).pop(_userProfile),
+              onSubmitted: (_) => _searchFoods(confirmed: true),
             ),
             const SizedBox(height: 20),
             if (_isLoadingOptions)
@@ -288,6 +295,7 @@ class _SearchTopBar extends StatelessWidget {
     required this.controller,
     required this.focusNode,
     required this.onBackPressed,
+    required this.onSubmitted,
   });
 
   static const double _iconSize = 24;
@@ -296,6 +304,7 @@ class _SearchTopBar extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final VoidCallback onBackPressed;
+  final ValueChanged<String> onSubmitted;
 
   @override
   Widget build(BuildContext context) {
@@ -319,6 +328,7 @@ class _SearchTopBar extends StatelessWidget {
               controller: controller,
               focusNode: focusNode,
               textInputAction: TextInputAction.search,
+              onSubmitted: onSubmitted,
               decoration: InputDecoration(
                 hintText: '음식 이름을 입력하세요.',
                 prefixIcon: const Icon(Icons.search_rounded, size: _iconSize),
