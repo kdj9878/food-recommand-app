@@ -170,11 +170,15 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       if (confirmed &&
           (_userProfile ?? widget.userProfile).isLoggedIn &&
           widget.foodRepository is FoodSearchHistoryRepository) {
-        final record =
-            await (widget.foodRepository as FoodSearchHistoryRepository)
-                .recordFoodSearch(filter: filter, resultCount: foods.length);
-        if (mounted && requestId == _searchRequestId) {
-          setState(() => _searchSessionId = record.searchSessionId);
+        try {
+          final record =
+              await (widget.foodRepository as FoodSearchHistoryRepository)
+                  .recordFoodSearch(filter: filter, resultCount: foods.length);
+          if (mounted && requestId == _searchRequestId) {
+            setState(() => _searchSessionId = record.searchSessionId);
+          }
+        } catch (_) {
+          // 이력 저장 실패는 검색 결과 표시를 막지 않습니다.
         }
       }
     } on FoodApiException catch (error) {
