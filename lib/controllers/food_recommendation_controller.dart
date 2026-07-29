@@ -6,6 +6,7 @@ import '../models/recommendation_filter.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../repositories/personalized_food_recommendation_repository.dart';
+import '../utils/event_id_generator.dart';
 
 class FoodRecommendationController extends ChangeNotifier {
   FoodRecommendationController({
@@ -26,6 +27,7 @@ class FoodRecommendationController extends ChangeNotifier {
   int _requestId = 0;
   bool _disposed = false;
   String? _recommendationExposureId;
+  final Set<int> _recordedSelectionPositions = {};
 
   List<FoodItem> get foods => _foods;
   int get currentIndex => _currentIndex;
@@ -54,6 +56,7 @@ class FoodRecommendationController extends ChangeNotifier {
           .take(_maxRecommendationCount)
           .toList(growable: false);
       _recommendationExposureId = result.exposureId;
+      _recordedSelectionPositions.clear();
       _currentIndex = 0;
       _isLoading = false;
       notifyListeners();
@@ -101,6 +104,29 @@ class FoodRecommendationController extends ChangeNotifier {
     _currentIndex -= 1;
     notifyListeners();
     return true;
+  }
+
+  Future<void> recordCurrentRecommendationSelection() async {
+    final exposureId = _recommendationExposureId;
+    final repository = _foodRepository;
+    final position = _currentIndex;
+    if (exposureId == null ||
+        repository is! PersonalizedFoodRecommendationRepository ||
+        !_recordedSelectionPositions.add(position)) {
+      return;
+    }
+    try {
+      await (repository as PersonalizedFoodRecommendationRepository)
+          .recordRecommendationSelection(
+            exposureId: exposureId,
+            eventId: generateEventId(),
+            foodId: currentFood.id,
+            position: position,
+          );
+    } catch (_) {
+      _recordedSelectionPositions.remove(position);
+      rethrow;
+    }
   }
 
   @override

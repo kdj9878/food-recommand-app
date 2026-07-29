@@ -148,6 +148,42 @@ void main() {
     expect(apiClient.lastRequest?.uri.path, '/api/foods/recommendations');
     expect(apiClient.lastRequest?.accessToken, 'access-token');
   });
+
+  test('추천 노출 식별자와 현재 위치로 추천 선택 이벤트를 저장', () async {
+    final sessionStore = MemoryAuthSessionStore()
+      ..saveAccessToken('access-token');
+    final apiClient = _FakeApiClient(
+      const ApiResponse(
+        statusCode: 200,
+        body:
+            '{"eventId":"event-id","duplicate":false,'
+            '"occurredAt":"2026-07-29T00:00:00Z"}',
+      ),
+    );
+    final repository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: apiClient,
+    );
+
+    await repository.recordRecommendationSelection(
+      exposureId: 'exposure-id',
+      eventId: 'event-id',
+      foodId: '42',
+      position: 1,
+    );
+
+    expect(
+      apiClient.lastRequest?.uri.path,
+      '/api/me/food-searches/recommendation-exposures/'
+      'exposure-id/selections',
+    );
+    expect(apiClient.lastRequest?.jsonBody, {
+      'eventId': 'event-id',
+      'foodId': 42,
+      'position': 1,
+    });
+  });
 }
 
 class _FakeApiClient implements ApiClient {

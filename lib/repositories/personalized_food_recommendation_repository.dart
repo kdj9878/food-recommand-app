@@ -6,4 +6,11 @@ abstract interface class PersonalizedFoodRecommendationRepository {
   Future<FoodRecommendationResult> getPersonalizedRecommendedFoods({
     RecommendationFilter filter = const RecommendationFilter(),
   });
+
+  Future<void> recordRecommendationSelection({
+    required String exposureId,
+    required String eventId,
+    required String foodId,
+    required int position,
+  });
 }

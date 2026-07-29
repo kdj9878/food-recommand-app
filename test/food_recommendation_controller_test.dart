@@ -26,8 +26,9 @@ void main() {
   });
 
   test('개인화 추천 응답의 노출 식별자를 목록과 함께 보관', () async {
+    final repository = _PersonalizedFoodRepository();
     final controller = FoodRecommendationController(
-      foodRepository: _PersonalizedFoodRepository(),
+      foodRepository: repository,
       authRepository: const MockAuthRepository(),
     );
 
@@ -35,12 +36,21 @@ void main() {
 
     expect(controller.recommendationExposureId, 'exposure-id');
     expect(controller.foods, isNotEmpty);
+    await controller.recordCurrentRecommendationSelection();
+    await controller.recordCurrentRecommendationSelection();
+    expect(repository.selectedExposureId, 'exposure-id');
+    expect(repository.selectedPosition, 0);
+    expect(repository.selectionCallCount, 1);
     controller.dispose();
   });
 }
 
 class _PersonalizedFoodRepository extends TestFoodRepository
     implements PersonalizedFoodRecommendationRepository {
+  String? selectedExposureId;
+  int? selectedPosition;
+  int selectionCallCount = 0;
+
   @override
   Future<FoodRecommendationResult> getPersonalizedRecommendedFoods({
     RecommendationFilter filter = const RecommendationFilter(),
@@ -49,5 +59,17 @@ class _PersonalizedFoodRepository extends TestFoodRepository
       foods: mockFoods,
       exposureId: 'exposure-id',
     );
+  }
+
+  @override
+  Future<void> recordRecommendationSelection({
+    required String exposureId,
+    required String eventId,
+    required String foodId,
+    required int position,
+  }) async {
+    selectedExposureId = exposureId;
+    selectedPosition = position;
+    selectionCallCount += 1;
   }
 }

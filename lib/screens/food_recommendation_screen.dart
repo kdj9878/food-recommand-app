@@ -258,6 +258,11 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     if (_isResettingRecommendations || !_recommendationController.hasFoods) {
       return;
     }
+    unawaited(
+      _recommendationController
+          .recordCurrentRecommendationSelection()
+          .catchError((_) {}),
+    );
 
     final profile = await Navigator.of(context).push<UserProfile?>(
       MaterialPageRoute<UserProfile?>(
