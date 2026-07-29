@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/food_item.dart';
+import '../models/food_recommendation_result.dart';
 import '../models/recommendation_filter.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
@@ -24,6 +25,7 @@ class FoodRecommendationController extends ChangeNotifier {
   String? _errorMessage;
   int _requestId = 0;
   bool _disposed = false;
+  String? _recommendationExposureId;
 
   List<FoodItem> get foods => _foods;
   int get currentIndex => _currentIndex;
@@ -31,6 +33,7 @@ class FoodRecommendationController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get hasFoods => _foods.isNotEmpty;
   FoodItem get currentFood => _foods[_currentIndex];
+  String? get recommendationExposureId => _recommendationExposureId;
 
   Future<void> load({required bool isLoggedIn}) async {
     final requestId = ++_requestId;
@@ -39,13 +42,18 @@ class FoodRecommendationController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final foods = isLoggedIn
+      final result = isLoggedIn
           ? await _loadMemberRecommendations()
-          : await _foodRepository.getRecommendedFoods();
+          : FoodRecommendationResult(
+              foods: await _foodRepository.getRecommendedFoods(),
+            );
       if (requestId != _requestId) {
         return;
       }
-      _foods = foods.take(_maxRecommendationCount).toList(growable: false);
+      _foods = result.foods
+          .take(_maxRecommendationCount)
+          .toList(growable: false);
+      _recommendationExposureId = result.exposureId;
       _currentIndex = 0;
       _isLoading = false;
       notifyListeners();
@@ -59,7 +67,7 @@ class FoodRecommendationController extends ChangeNotifier {
     }
   }
 
-  Future<List<FoodItem>> _loadMemberRecommendations() async {
+  Future<FoodRecommendationResult> _loadMemberRecommendations() async {
     final preferences = await _authRepository.getRecommendationPreferences();
     final filter = RecommendationFilter(
       cuisineTypes: preferences.cuisineTypeCodes,
@@ -70,9 +78,11 @@ class FoodRecommendationController extends ChangeNotifier {
       final result =
           await (repository as PersonalizedFoodRecommendationRepository)
               .getPersonalizedRecommendedFoods(filter: filter);
-      return result.foods;
+      return result;
     }
-    return repository.getRecommendedFoods(filter: filter);
+    return FoodRecommendationResult(
+      foods: await repository.getRecommendedFoods(filter: filter),
+    );
   }
 
   bool moveNext() {

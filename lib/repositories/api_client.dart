@@ -19,12 +19,19 @@ class ApiRequest {
 }
 
 class ApiResponse {
-  const ApiResponse({required this.statusCode, required this.body});
+  const ApiResponse({
+    required this.statusCode,
+    required this.body,
+    this.headers = const {},
+  });
 
   final int statusCode;
   final String body;
+  final Map<String, String> headers;
 
   bool get isSuccessful => statusCode >= 200 && statusCode < 300;
+
+  String? header(String name) => headers[name.toLowerCase()];
 }
 
 abstract interface class ApiClient {
@@ -61,7 +68,15 @@ class IoApiClient implements ApiClient {
           .transform(utf8.decoder)
           .join()
           .timeout(timeout);
-      return ApiResponse(statusCode: response.statusCode, body: body);
+      final headers = <String, String>{};
+      response.headers.forEach((name, values) {
+        headers[name.toLowerCase()] = values.join(',');
+      });
+      return ApiResponse(
+        statusCode: response.statusCode,
+        body: body,
+        headers: headers,
+      );
     } on SocketException catch (error) {
       throw ApiConnectionException(error);
     } on HttpException catch (error) {

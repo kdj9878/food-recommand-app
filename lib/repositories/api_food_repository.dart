@@ -81,22 +81,54 @@ class ApiFoodRepository
     ).replace(queryParameters: _recommendationQueryParameters(filter));
     return _authorized(
       () => _executor.execute((accessToken) async {
-        final decoded = await _getJsonList(
+        final response = await _sendAuthenticatedJsonList(
           uri,
           accessToken: accessToken,
-          requestFailureMessage: '추천 음식 정보를 불러오지 못했습니다.',
-          connectionFailureMessage: '추천 음식 서버에 연결할 수 없습니다.',
-          timeoutMessage: '추천 음식 서버 응답이 지연되고 있습니다.',
-          formatFailureMessage: '추천 음식 응답 형식이 올바르지 않습니다.',
         );
         return FoodRecommendationResult(
-          foods: decoded
+          foods: response.values
               .whereType<Map<String, Object?>>()
               .map(_foodFromJson)
               .toList(),
+          exposureId: response.exposureId,
         );
       }),
     );
+  }
+
+  Future<_PersonalizedRecommendationResponse> _sendAuthenticatedJsonList(
+    Uri uri, {
+    required String accessToken,
+  }) async {
+    try {
+      final response = await _apiClient.send(
+        ApiRequest(
+          method: ApiHttpMethod.get,
+          uri: uri,
+          accessToken: accessToken,
+        ),
+      );
+      if (response.statusCode == HttpStatus.unauthorized) {
+        throw const UnauthorizedRequestException();
+      }
+      if (!response.isSuccessful) {
+        throw const FoodApiException('추천 음식 정보를 불러오지 못했습니다.');
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is! List) {
+        throw const FoodApiException('추천 음식 응답 형식이 올바르지 않습니다.');
+      }
+      return _PersonalizedRecommendationResponse(
+        values: decoded,
+        exposureId: response.header('x-recommendation-exposure-id'),
+      );
+    } on ApiConnectionException {
+      throw const FoodApiException('추천 음식 서버에 연결할 수 없습니다.');
+    } on ApiTimeoutException {
+      throw const FoodApiException('추천 음식 서버 응답이 지연되고 있습니다.');
+    } on FormatException {
+      throw const FoodApiException('추천 음식 응답 형식이 올바르지 않습니다.');
+    }
   }
 
   Map<String, Object> _recommendationQueryParameters(
@@ -695,4 +727,14 @@ class ApiFoodRepository
       throw const FoodApiException('로그인 세션이 만료되었습니다.');
     }
   }
+}
+
+class _PersonalizedRecommendationResponse {
+  const _PersonalizedRecommendationResponse({
+    required this.values,
+    required this.exposureId,
+  });
+
+  final List<Object?> values;
+  final String? exposureId;
 }

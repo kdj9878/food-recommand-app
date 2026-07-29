@@ -128,7 +128,11 @@ void main() {
     final sessionStore = MemoryAuthSessionStore()
       ..saveAccessToken('access-token');
     final apiClient = _FakeApiClient(
-      const ApiResponse(statusCode: 200, body: '[]'),
+      const ApiResponse(
+        statusCode: 200,
+        body: '[]',
+        headers: {'x-recommendation-exposure-id': 'exposure-id'},
+      ),
     );
     final repository = ApiFoodRepository(
       apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
@@ -139,6 +143,7 @@ void main() {
     final result = await repository.getPersonalizedRecommendedFoods();
 
     expect(result.foods, isEmpty);
+    expect(result.exposureId, 'exposure-id');
     expect(apiClient.lastRequest?.method, ApiHttpMethod.get);
     expect(apiClient.lastRequest?.uri.path, '/api/foods/recommendations');
     expect(apiClient.lastRequest?.accessToken, 'access-token');
