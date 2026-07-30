@@ -41,7 +41,6 @@ class FoodSearchScreen extends StatefulWidget {
 class _FoodSearchScreenState extends State<FoodSearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
-  Timer? _searchDebounce;
   int _searchRequestId = 0;
 
   FoodSearchOptions? _options;
@@ -54,6 +53,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   String? _searchErrorMessage;
   bool _isLoadingOptions = true;
   bool _isLoadingFoods = false;
+  bool _hasExecutedSearch = false;
   String? _searchSessionId;
 
   @override
@@ -66,7 +66,6 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
     _searchController.removeListener(_scheduleSearch);
     _searchController.dispose();
     _searchFocusNode.dispose();
@@ -116,23 +115,12 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       _searchErrorMessage = message;
       _foods = const [];
       _isLoadingFoods = false;
+      _hasExecutedSearch = true;
     });
   }
 
   void _scheduleSearch() {
-    _searchDebounce?.cancel();
-    if (!_hasSearchCondition) {
-      _searchRequestId += 1;
-      setState(() {
-        _foods = const [];
-        _searchErrorMessage = null;
-        _isLoadingFoods = false;
-      });
-      return;
-    }
-    _searchDebounce = Timer(const Duration(milliseconds: 220), () {
-      unawaited(_searchFoods());
-    });
+    _resetSearchResult();
   }
 
   Future<void> _searchFoods({bool confirmed = false}) async {
@@ -141,6 +129,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
         _foods = const [];
         _searchErrorMessage = null;
         _isLoadingFoods = false;
+        _hasExecutedSearch = false;
       });
       return;
     }
@@ -149,6 +138,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     setState(() {
       _isLoadingFoods = true;
       _searchErrorMessage = null;
+      _hasExecutedSearch = true;
     });
 
     try {
@@ -195,29 +185,53 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   }
 
   void _confirmSearch(String _) {
-    _searchDebounce?.cancel();
+    _confirmCurrentConditions();
+  }
+
+  void _confirmCurrentConditions() {
+    _searchFocusNode.unfocus();
     unawaited(_searchFoods(confirmed: true));
   }
 
   void _toggleCuisineType(String code) {
-    setState(() {
+    _changeFilter(() {
       _selectedCuisineTypeCodes = _toggleCode(_selectedCuisineTypeCodes, code);
     });
-    unawaited(_searchFoods());
   }
 
   void _toggleCategory(String code) {
-    setState(() {
+    _changeFilter(() {
       _selectedCategoryCodes = _toggleCode(_selectedCategoryCodes, code);
     });
-    unawaited(_searchFoods());
   }
 
   void _toggleTag(String code) {
-    setState(() {
+    _changeFilter(() {
       _selectedTagCodes = _toggleCode(_selectedTagCodes, code);
     });
-    unawaited(_searchFoods());
+  }
+
+  void _changeFilter(VoidCallback change) {
+    _searchRequestId += 1;
+    setState(() {
+      change();
+      _foods = const [];
+      _searchErrorMessage = null;
+      _isLoadingFoods = false;
+      _hasExecutedSearch = false;
+      _searchSessionId = null;
+    });
+  }
+
+  void _resetSearchResult() {
+    _searchRequestId += 1;
+    setState(() {
+      _foods = const [];
+      _searchErrorMessage = null;
+      _isLoadingFoods = false;
+      _hasExecutedSearch = false;
+      _searchSessionId = null;
+    });
   }
 
   Set<String> _toggleCode(Set<String> selectedCodes, String code) {
@@ -307,15 +321,29 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
               ),
               if (_hasSearchCondition) ...[
                 const SizedBox(height: 18),
-                const Divider(height: 1, color: AppColors.divider),
-                const SizedBox(height: 18),
-                _FoodResultSection(
-                  isLoading: _isLoadingFoods,
-                  errorMessage: _searchErrorMessage,
-                  foods: _foods,
-                  onRetry: _searchFoods,
-                  onFoodSelected: _openFoodDetail,
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: const ValueKey('confirmFoodSearchButton'),
+                    onPressed: _isLoadingFoods
+                        ? null
+                        : _confirmCurrentConditions,
+                    icon: const Icon(Icons.search_rounded),
+                    label: const Text('이 조건으로 검색'),
+                  ),
                 ),
+                if (_hasExecutedSearch) ...[
+                  const SizedBox(height: 18),
+                  const Divider(height: 1, color: AppColors.divider),
+                  const SizedBox(height: 18),
+                  _FoodResultSection(
+                    isLoading: _isLoadingFoods,
+                    errorMessage: _searchErrorMessage,
+                    foods: _foods,
+                    onRetry: _searchFoods,
+                    onFoodSelected: _openFoodDetail,
+                  ),
+                ],
               ],
             ],
           ],

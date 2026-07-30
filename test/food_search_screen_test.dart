@@ -30,9 +30,12 @@ void main() {
     expect(find.text('마라탕'), findsNothing);
 
     await tester.enterText(find.byType(TextField), '마라');
-    await tester.pump(const Duration(milliseconds: 240));
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const ValueKey('foodSearchResult-마라탕')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('confirmFoodSearchButton')));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse);
     expect(find.byKey(const ValueKey('foodSearchResult-마라탕')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('foodSearchResult-마라탕')));
     await tester.pumpAndSettle();
@@ -52,7 +55,8 @@ void main() {
     await tester.tap(find.byTooltip('음식 검색'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '마라');
-    await tester.pump(const Duration(milliseconds: 240));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('confirmFoodSearchButton')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('foodSearchResult-마라탕')), findsOneWidget);
@@ -79,6 +83,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.selectedSearchSessionId, 'session-id');
     expect(repository.selectedFoodId, isNotEmpty);
+    expect(repository.selectedPosition, greaterThanOrEqualTo(0));
+  });
+
+  testWidgets('로그인 회원이 필터 조건을 확정하면 선택 이벤트를 연결', (tester) async {
+    final repository = _SearchHistoryFoodRepository();
+    await tester.pumpWidget(
+      RecommendFoodApp(
+        foodRepository: repository,
+        userProfile: const UserProfile.signedIn(),
+      ),
+    );
+    await tester.tap(find.byTooltip('음식 검색'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('요리 유형 선택'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('중국'));
+    await tester.pumpAndSettle();
+    expect(find.text('이 조건으로 검색'), findsOneWidget);
+    expect(find.byKey(const ValueKey('foodSearchResult-마라탕')), findsNothing);
+    expect(repository.recordedFilter, isNull);
+
+    await tester.tap(find.byKey(const ValueKey('confirmFoodSearchButton')));
+    await tester.pumpAndSettle();
+
+    expect(repository.recordedFilter?.query, isEmpty);
+    expect(repository.recordedFilter?.cuisineTypeCodes, contains('CN'));
+    expect(repository.recordedResultCount, greaterThan(0));
+
+    await tester.tap(find.byKey(const ValueKey('foodSearchResult-마라탕')));
+    await tester.pumpAndSettle();
+    expect(repository.selectedSearchSessionId, 'session-id');
     expect(repository.selectedPosition, greaterThanOrEqualTo(0));
   });
 
@@ -117,7 +153,8 @@ void main() {
     await tester.tap(find.byTooltip('음식 검색'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '마라');
-    await tester.pump(const Duration(milliseconds: 240));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('confirmFoodSearchButton')));
     await tester.pumpAndSettle();
 
     expect(find.text('요리 유형'), findsOneWidget);
@@ -133,9 +170,13 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), '이전 검색');
-    await tester.pump(const Duration(milliseconds: 240));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('confirmFoodSearchButton')));
+    await tester.pump();
     await tester.enterText(find.byType(TextField), '최신 검색');
-    await tester.pump(const Duration(milliseconds: 240));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('confirmFoodSearchButton')));
+    await tester.pump();
 
     foodRepository.completeSearch('최신 검색', [mockFoods.first]);
     await tester.pump();
