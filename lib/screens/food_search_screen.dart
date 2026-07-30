@@ -12,7 +12,7 @@ import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../repositories/food_search_history_repository.dart';
 import '../widgets/search_option_dropdown.dart';
-import '../utils/event_id_generator.dart';
+import '../utils/idempotent_event_delivery_tracker.dart';
 import 'food_detail_screen.dart';
 
 /// 전체 음식 목록을 이름과 옵션으로 검색하는 전용 화면입니다.
@@ -55,6 +55,8 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   bool _isLoadingFoods = false;
   bool _hasExecutedSearch = false;
   String? _searchSessionId;
+  final IdempotentEventDeliveryTracker<int> _selectionDeliveryTracker =
+      IdempotentEventDeliveryTracker<int>();
 
   @override
   void initState() {
@@ -156,6 +158,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
         _foods = foods;
         _isLoadingFoods = false;
         _searchSessionId = null;
+        _selectionDeliveryTracker.clear();
       });
       if (confirmed &&
           (_userProfile ?? widget.userProfile).isLoggedIn &&
@@ -220,6 +223,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       _isLoadingFoods = false;
       _hasExecutedSearch = false;
       _searchSessionId = null;
+      _selectionDeliveryTracker.clear();
     });
   }
 
@@ -231,6 +235,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       _isLoadingFoods = false;
       _hasExecutedSearch = false;
       _searchSessionId = null;
+      _selectionDeliveryTracker.clear();
     });
   }
 
@@ -251,12 +256,17 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       );
       if (position >= 0) {
         unawaited(
-          (widget.foodRepository as FoodSearchHistoryRepository)
-              .recordFoodSelection(
-                searchSessionId: sessionId,
-                eventId: generateEventId(),
-                foodId: food.id,
-                position: position,
+          _selectionDeliveryTracker
+              .deliver(
+                position,
+                (eventId) =>
+                    (widget.foodRepository as FoodSearchHistoryRepository)
+                        .recordFoodSelection(
+                          searchSessionId: sessionId,
+                          eventId: eventId,
+                          foodId: food.id,
+                          position: position,
+                        ),
               )
               .catchError((_) {}),
         );

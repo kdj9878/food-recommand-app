@@ -6,7 +6,7 @@ import '../models/recommendation_filter.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../repositories/personalized_food_recommendation_repository.dart';
-import '../utils/event_id_generator.dart';
+import '../utils/idempotent_event_delivery_tracker.dart';
 
 class FoodRecommendationController extends ChangeNotifier {
   FoodRecommendationController({
@@ -27,7 +27,8 @@ class FoodRecommendationController extends ChangeNotifier {
   int _requestId = 0;
   bool _disposed = false;
   String? _recommendationExposureId;
-  final Set<int> _recordedSelectionPositions = {};
+  final IdempotentEventDeliveryTracker<int> _selectionDeliveryTracker =
+      IdempotentEventDeliveryTracker<int>();
 
   List<FoodItem> get foods => _foods;
   int get currentIndex => _currentIndex;
@@ -56,7 +57,7 @@ class FoodRecommendationController extends ChangeNotifier {
           .take(_maxRecommendationCount)
           .toList(growable: false);
       _recommendationExposureId = result.exposureId;
-      _recordedSelectionPositions.clear();
+      _selectionDeliveryTracker.clear();
       _currentIndex = 0;
       _isLoading = false;
       notifyListeners();
@@ -111,22 +112,19 @@ class FoodRecommendationController extends ChangeNotifier {
     final repository = _foodRepository;
     final position = _currentIndex;
     if (exposureId == null ||
-        repository is! PersonalizedFoodRecommendationRepository ||
-        !_recordedSelectionPositions.add(position)) {
+        repository is! PersonalizedFoodRecommendationRepository) {
       return;
     }
-    try {
-      await (repository as PersonalizedFoodRecommendationRepository)
+    await _selectionDeliveryTracker.deliver(
+      position,
+      (eventId) => (repository as PersonalizedFoodRecommendationRepository)
           .recordRecommendationSelection(
             exposureId: exposureId,
-            eventId: generateEventId(),
+            eventId: eventId,
             foodId: currentFood.id,
             position: position,
-          );
-    } catch (_) {
-      _recordedSelectionPositions.remove(position);
-      rethrow;
-    }
+          ),
+    );
   }
 
   @override

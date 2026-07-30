@@ -43,6 +43,25 @@ void main() {
     expect(repository.selectionCallCount, 1);
     controller.dispose();
   });
+
+  test('추천 선택 전송 실패 후 같은 이벤트 ID로 재시도', () async {
+    final repository = _PersonalizedFoodRepository()..failNextSelection = true;
+    final controller = FoodRecommendationController(
+      foodRepository: repository,
+      authRepository: const MockAuthRepository(),
+    );
+    await controller.load(isLoggedIn: true);
+
+    await expectLater(
+      controller.recordCurrentRecommendationSelection(),
+      throwsStateError,
+    );
+    await controller.recordCurrentRecommendationSelection();
+
+    expect(repository.selectionEventIds, hasLength(2));
+    expect(repository.selectionEventIds.toSet(), hasLength(1));
+    controller.dispose();
+  });
 }
 
 class _PersonalizedFoodRepository extends TestFoodRepository
@@ -50,6 +69,8 @@ class _PersonalizedFoodRepository extends TestFoodRepository
   String? selectedExposureId;
   int? selectedPosition;
   int selectionCallCount = 0;
+  bool failNextSelection = false;
+  final List<String> selectionEventIds = [];
 
   @override
   Future<FoodRecommendationResult> getPersonalizedRecommendedFoods({
@@ -71,5 +92,10 @@ class _PersonalizedFoodRepository extends TestFoodRepository
     selectedExposureId = exposureId;
     selectedPosition = position;
     selectionCallCount += 1;
+    selectionEventIds.add(eventId);
+    if (failNextSelection) {
+      failNextSelection = false;
+      throw StateError('network failure');
+    }
   }
 }
