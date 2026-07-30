@@ -6,6 +6,7 @@ import 'package:recommend_food_app/repositories/api_food_repository.dart';
 import 'package:recommend_food_app/repositories/auth_session_store.dart';
 import 'package:recommend_food_app/repositories/food_repository.dart';
 import 'package:recommend_food_app/models/food_search_filter.dart';
+import 'package:recommend_food_app/services/pending_behavior_event_queue.dart';
 
 void main() {
   test('주입한 API 클라이언트로 추천 음식 요청과 응답 변환', () async {
@@ -183,6 +184,46 @@ void main() {
       'foodId': 42,
       'position': 1,
     });
+  });
+
+  test('선택 이벤트 전송 실패 후 같은 eventId로 재전송', () async {
+    final sessionStore = MemoryAuthSessionStore()
+      ..saveAccessToken('access-token');
+    final store = MemoryPendingBehaviorEventStore();
+    final queue = PendingBehaviorEventQueue(store: store);
+    final failedRepository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: _ThrowingApiClient(const ApiConnectionException('연결 실패')),
+      pendingBehaviorEventQueue: queue,
+    );
+
+    await expectLater(
+      failedRepository.recordFoodSelection(
+        searchSessionId: 'session-id',
+        eventId: 'event-id',
+        foodId: '42',
+        position: 2,
+      ),
+      throwsA(isA<FoodApiException>()),
+    );
+    expect((await store.read()).single.eventId, 'event-id');
+    expect((await store.read()).single.attemptCount, 1);
+
+    final apiClient = _FakeApiClient(
+      const ApiResponse(statusCode: 200, body: '{}'),
+    );
+    final restoredRepository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: apiClient,
+      pendingBehaviorEventQueue: PendingBehaviorEventQueue(store: store),
+    );
+
+    await restoredRepository.flushPendingBehaviorEvents();
+
+    expect(apiClient.lastRequest?.jsonBody?['eventId'], 'event-id');
+    expect(await store.read(), isEmpty);
   });
 }
 

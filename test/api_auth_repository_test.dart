@@ -182,6 +182,7 @@ void main() {
     await store.saveRefreshToken('refresh-token');
     final tokenRefresher = _TestTokenRefresher();
     final authenticator = _TestAuthenticator();
+    var pendingBehaviorEventsCleared = false;
     String? receivedRefreshToken;
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
@@ -199,6 +200,9 @@ void main() {
       apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
       sessionStore: store,
       tokenRefresher: tokenRefresher,
+      clearPendingBehaviorEvents: () async {
+        pendingBehaviorEventsCleared = true;
+      },
     );
 
     await repository.signOut();
@@ -207,6 +211,7 @@ void main() {
     expect(store.accessToken, isNull);
     expect(await store.readRefreshToken(), isNull);
     expect(authenticator.signOutCalled, isTrue);
+    expect(pendingBehaviorEventsCleared, isTrue);
     expect(receivedRefreshToken, 'refresh-token');
   });
 

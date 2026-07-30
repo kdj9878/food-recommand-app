@@ -20,6 +20,7 @@ import '../screens/session_restore_failure_screen.dart';
 import '../services/advertising_identifier_service.dart';
 import '../services/installation_session_reset_service.dart';
 import '../services/onboarding_progress_store.dart';
+import '../services/pending_behavior_event_queue.dart';
 import 'app_constants.dart';
 import 'global_error_handler.dart';
 import 'recommend_food_app.dart';
@@ -129,6 +130,15 @@ class _AppBootstrapState extends State<AppBootstrap> {
       sessionStore: sessionStore,
       tokenRefresher: tokenRefresher,
     );
+    final pendingBehaviorEventQueue = PendingBehaviorEventQueue(
+      store: SharedPreferencesPendingBehaviorEventStore(),
+    );
+    final foodRepository = ApiFoodRepository(
+      apiConfig: apiConfig,
+      sessionStore: sessionStore,
+      authenticatedRequestExecutor: requestExecutor,
+      pendingBehaviorEventQueue: pendingBehaviorEventQueue,
+    );
     final authRepository = ApiAuthRepository(
       apiConfig: apiConfig,
       sessionStore: sessionStore,
@@ -139,9 +149,13 @@ class _AppBootstrapState extends State<AppBootstrap> {
         clientId: env.googleClientId,
         serverClientId: env.googleServerClientId,
       ),
+      clearPendingBehaviorEvents: foodRepository.clearPendingBehaviorEvents,
     );
 
     final restoredProfile = await authRepository.restoreSession();
+    if (restoredProfile != null) {
+      await foodRepository.flushPendingBehaviorEvents();
+    }
     final onboardingProgressStore = SharedPreferencesOnboardingProgressStore();
     // 독립적인 로컬 저장소 조회를 병렬 실행해 시작 화면 체류 시간 단축
     // 결과 순서는 아래 RecommendFoodApp 생성자의 튜토리얼 플래그 순서와 동일
@@ -155,11 +169,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
     await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     return RecommendFoodApp(
       key: const ValueKey('recommendFoodApp'),
-      foodRepository: ApiFoodRepository(
-        apiConfig: apiConfig,
-        sessionStore: sessionStore,
-        authenticatedRequestExecutor: requestExecutor,
-      ),
+      foodRepository: foodRepository,
       authRepository: authRepository,
       userProfile: restoredProfile ?? const UserProfile.guest(),
       onboardingProgressStore: onboardingProgressStore,

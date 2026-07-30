@@ -14,6 +14,7 @@ import '../models/recommendation_filter.dart';
 import '../models/recommendation_option.dart';
 import '../models/recommendation_preferences.dart';
 import '../models/sort_option.dart';
+import '../services/pending_behavior_event_queue.dart';
 import 'api_response_parser.dart';
 import 'api_client.dart';
 import 'auth_session_store.dart';
@@ -34,14 +35,18 @@ class ApiFoodRepository
     AuthSessionStore? sessionStore,
     AuthenticatedRequestExecutor? authenticatedRequestExecutor,
     ApiClient? apiClient,
+    PendingBehaviorEventQueue? pendingBehaviorEventQueue,
   }) : _apiConfig = apiConfig,
        _sessionStore = sessionStore ?? MemoryAuthSessionStore(),
        _authenticatedRequestExecutor = authenticatedRequestExecutor,
-       _apiClient = apiClient ?? const IoApiClient();
+       _apiClient = apiClient ?? const IoApiClient(),
+       _pendingBehaviorEventQueue =
+           pendingBehaviorEventQueue ?? PendingBehaviorEventQueue();
 
   final ApiConfig _apiConfig;
   final AuthSessionStore _sessionStore;
   final ApiClient _apiClient;
+  final PendingBehaviorEventQueue _pendingBehaviorEventQueue;
   AuthenticatedRequestExecutor? _authenticatedRequestExecutor;
 
   AuthenticatedRequestExecutor get _executor =>
@@ -137,10 +142,21 @@ class ApiFoodRepository
     required String eventId,
     required String foodId,
     required int position,
-  }) {
+  }) => _recordPendingBehaviorEvent(
+    PendingBehaviorEvent(
+      type: PendingBehaviorEventType.recommendationSelection,
+      contextId: exposureId,
+      eventId: eventId,
+      foodId: foodId,
+      position: position,
+      createdAt: DateTime.now().toUtc(),
+    ),
+  );
+
+  Future<void> _sendRecommendationSelection(PendingBehaviorEvent event) {
     final uri = Uri.parse(
-      '${_apiConfig.baseUrl}/api/me/food-searches/'
-      'recommendation-exposures/${Uri.encodeComponent(exposureId)}/selections',
+      '${_apiConfig.baseUrl}/api/me/food-searches/recommendation-exposures/'
+      '${Uri.encodeComponent(event.contextId)}/selections',
     );
     return _authorized(
       () => _executor.execute(
@@ -149,9 +165,9 @@ class ApiFoodRepository
           uri,
           accessToken: accessToken,
           jsonBody: {
-            'eventId': eventId,
-            'foodId': int.parse(foodId),
-            'position': position,
+            'eventId': event.eventId,
+            'foodId': int.parse(event.foodId),
+            'position': event.position,
           },
           requestFailureMessage: '추천 음식 선택 이력을 저장하지 못했습니다.',
           connectionFailureMessage: '추천 이력 서버에 연결할 수 없습니다.',
@@ -260,10 +276,21 @@ class ApiFoodRepository
     required String eventId,
     required String foodId,
     required int position,
-  }) {
+  }) => _recordPendingBehaviorEvent(
+    PendingBehaviorEvent(
+      type: PendingBehaviorEventType.foodSearchSelection,
+      contextId: searchSessionId,
+      eventId: eventId,
+      foodId: foodId,
+      position: position,
+      createdAt: DateTime.now().toUtc(),
+    ),
+  );
+
+  Future<void> _sendFoodSelection(PendingBehaviorEvent event) {
     final uri = Uri.parse(
       '${_apiConfig.baseUrl}/api/me/food-searches/'
-      '${Uri.encodeComponent(searchSessionId)}/selections',
+      '${Uri.encodeComponent(event.contextId)}/selections',
     );
     return _authorized(
       () => _executor.execute(
@@ -272,9 +299,9 @@ class ApiFoodRepository
           uri,
           accessToken: accessToken,
           jsonBody: {
-            'eventId': eventId,
-            'foodId': int.parse(foodId),
-            'position': position,
+            'eventId': event.eventId,
+            'foodId': int.parse(event.foodId),
+            'position': event.position,
           },
           requestFailureMessage: '검색 결과 선택 이력을 저장하지 못했습니다.',
           connectionFailureMessage: '검색 이력 서버에 연결할 수 없습니다.',
@@ -284,6 +311,43 @@ class ApiFoodRepository
       ),
     );
   }
+
+  Future<void> _recordPendingBehaviorEvent(PendingBehaviorEvent event) async {
+    await _pendingBehaviorEventQueue.enqueue(event);
+    try {
+      await _sendPendingBehaviorEvent(event);
+      await _pendingBehaviorEventQueue.remove(event.eventId);
+    } on Object {
+      await _pendingBehaviorEventQueue.recordFailure(event.eventId);
+      rethrow;
+    }
+  }
+
+  /// 보관 중인 행동 이벤트를 생성 시 사용한 멱등 ID로 다시 전송
+  Future<void> flushPendingBehaviorEvents() async {
+    final events = await _pendingBehaviorEventQueue.pendingEvents();
+    for (final event in events) {
+      try {
+        await _sendPendingBehaviorEvent(event);
+        await _pendingBehaviorEventQueue.remove(event.eventId);
+      } on Object {
+        await _pendingBehaviorEventQueue.recordFailure(event.eventId);
+      }
+    }
+  }
+
+  /// 로그아웃이나 회원 탈퇴 후 보관 중인 회원 행동 이벤트를 제거
+  Future<void> clearPendingBehaviorEvents() =>
+      _pendingBehaviorEventQueue.clear();
+
+  Future<void> _sendPendingBehaviorEvent(PendingBehaviorEvent event) =>
+      switch (event.type) {
+        PendingBehaviorEventType.foodSearchSelection => _sendFoodSelection(
+          event,
+        ),
+        PendingBehaviorEventType.recommendationSelection =>
+          _sendRecommendationSelection(event),
+      };
 
   Map<String, Object> _searchQueryParameters(FoodSearchFilter filter) {
     final queryParameters = <String, Object>{};

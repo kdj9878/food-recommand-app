@@ -29,10 +29,12 @@ class ApiAuthRepository implements AuthRepository {
     required AuthSessionStore sessionStore,
     AuthTokenRefresher? tokenRefresher,
     ApiClient? apiClient,
+    Future<void> Function()? clearPendingBehaviorEvents,
   }) : _authenticator = authenticator,
        _apiConfig = apiConfig,
        _sessionStore = sessionStore,
-       _apiClient = apiClient ?? const IoApiClient() {
+       _apiClient = apiClient ?? const IoApiClient(),
+       _clearPendingBehaviorEvents = clearPendingBehaviorEvents {
     _tokenRefresher =
         tokenRefresher ??
         AuthTokenRefreshService(
@@ -50,6 +52,7 @@ class ApiAuthRepository implements AuthRepository {
   final ApiConfig _apiConfig;
   final AuthSessionStore _sessionStore;
   final ApiClient _apiClient;
+  final Future<void> Function()? _clearPendingBehaviorEvents;
   late final AuthTokenRefresher _tokenRefresher;
   late final AuthenticatedRequestExecutor _authenticatedRequestExecutor;
   final String deviceId;
@@ -175,6 +178,14 @@ class ApiAuthRepository implements AuthRepository {
       'clear local session',
       _sessionStore.clearSession,
     );
+    final clearPendingBehaviorEvents = _clearPendingBehaviorEvents;
+    if (clearPendingBehaviorEvents != null) {
+      await _runBestEffortCleanup(
+        reason,
+        'clear pending behavior events',
+        clearPendingBehaviorEvents,
+      );
+    }
     await _runBestEffortCleanup(
       reason,
       'sign out SSO provider',
