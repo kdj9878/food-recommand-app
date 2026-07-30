@@ -7,7 +7,10 @@ class RouletteIcon extends StatelessWidget {
   /// 크기와 색상을 지정하여 룰렛 아이콘을 만듭니다.
   const RouletteIcon({this.size = 28, required this.color, super.key});
 
+  /// 아이콘의 가로·세로 크기
   final double size;
+
+  /// 룰렛 선과 포인터에 적용할 색상
   final Color color;
 
   @override

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 class AppConfigurationException implements Exception {
   const AppConfigurationException(this.message);
 
+  /// 환경 설정 검증 실패 사유
   final String message;
 
   @override

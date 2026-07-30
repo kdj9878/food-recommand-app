@@ -4,6 +4,7 @@ import 'dart:io';
 
 import '../config/api_constants.dart';
 
+/// 공통 HTTP 클라이언트에 전달하는 API 요청
 class ApiRequest {
   const ApiRequest({
     required this.method,
@@ -12,12 +13,20 @@ class ApiRequest {
     this.jsonBody,
   });
 
+  /// HTTP 요청 메서드
   final ApiHttpMethod method;
+
+  /// 요청 대상 URI
   final Uri uri;
+
+  /// Bearer 인증에 사용할 Access Token
   final String? accessToken;
+
+  /// JSON으로 인코딩할 요청 본문
   final Map<String, Object?>? jsonBody;
 }
 
+/// 공통 HTTP 클라이언트가 반환하는 API 응답
 class ApiResponse {
   const ApiResponse({
     required this.statusCode,
@@ -25,22 +34,33 @@ class ApiResponse {
     this.headers = const {},
   });
 
+  /// HTTP 응답 상태 코드
   final int statusCode;
+
+  /// UTF-8로 디코딩한 응답 본문
   final String body;
+
+  /// 소문자 이름으로 정규화한 응답 헤더
   final Map<String, String> headers;
 
+  /// 상태 코드가 2xx 범위인지 여부
   bool get isSuccessful => statusCode >= 200 && statusCode < 300;
 
+  /// 대소문자를 구분하지 않고 응답 헤더 값을 반환
   String? header(String name) => headers[name.toLowerCase()];
 }
 
+/// API 요청 전송 구현을 교체하기 위한 경계
 abstract interface class ApiClient {
+  /// 요청을 전송하고 상태 코드, 본문, 헤더를 반환
   Future<ApiResponse> send(ApiRequest request);
 }
 
+/// `HttpClient` 기반 API 요청 전송 구현
 class IoApiClient implements ApiClient {
   const IoApiClient({this.timeout = const Duration(seconds: 5)});
 
+  /// 연결, 응답, 본문 수신에 공통 적용하는 제한 시간
   final Duration timeout;
 
   @override
@@ -89,14 +109,18 @@ class IoApiClient implements ApiClient {
   }
 }
 
+/// 서버 연결 또는 HTTP 연결 계층에서 발생한 오류
 class ApiConnectionException implements Exception {
   const ApiConnectionException(this.cause);
 
+  /// 연결 실패의 원본 예외
   final Object cause;
 }
 
+/// 제한 시간 안에 API 응답을 받지 못한 오류
 class ApiTimeoutException implements Exception {
   const ApiTimeoutException(this.cause);
 
+  /// 시간 초과의 원본 예외
   final Object cause;
 }

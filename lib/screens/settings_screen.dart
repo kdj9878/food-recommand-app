@@ -34,8 +34,10 @@ class SettingsScreen extends StatefulWidget {
   /// 현재 사용자 프로필입니다.
   final UserProfile userProfile;
 
+  /// 추천 조건 설정 안내 표시 여부
   final bool showRecommendationSettingsTutorial;
 
+  /// 추천 조건을 저장한 뒤 실행할 콜백
   final Future<void> Function()? onRecommendationSettingsSaved;
 
   @override

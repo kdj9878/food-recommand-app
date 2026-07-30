@@ -10,6 +10,7 @@ class InterstitialAdService {
   InterstitialAd? _ad;
   bool _isLoading = false;
 
+  /// 준비된 광고가 없을 때 전면 광고 로드를 시작
   void load() {
     if (_ad != null || _isLoading) {
       return;
@@ -33,6 +34,7 @@ class InterstitialAdService {
     );
   }
 
+  /// 준비된 전면 광고를 표시하고 닫힐 때까지 대기
   Future<void> showIfReady() async {
     final ad = _ad;
     if (ad == null) {
@@ -70,6 +72,7 @@ class InterstitialAdService {
     );
   }
 
+  /// 준비된 광고 리소스를 해제
   void dispose() {
     _ad?.dispose();
     _ad = null;

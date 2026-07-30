@@ -58,26 +58,37 @@ class FoodRecommendationScreen extends StatefulWidget {
   /// 상단 인증 영역에 표시할 사용자 상태입니다.
   final UserProfile userProfile;
 
+  /// 추천 카드 제스처 안내 표시 여부
   final bool showGestureHint;
 
+  /// 추천 카드 제스처 안내 종료 콜백
   final VoidCallback? onGestureHintDismissed;
 
+  /// 핵심 추천 기능 튜토리얼 표시 여부
   final bool showCoreTutorial;
 
+  /// 핵심 추천 기능 튜토리얼 완료 콜백
   final Future<void> Function()? onCoreTutorialCompleted;
 
+  /// 좋아요 기능 안내 표시 여부
   final bool showLikeTutorial;
 
+  /// 좋아요 기능 안내 완료 콜백
   final VoidCallback? onLikeTutorialCompleted;
 
+  /// 룰렛 기능 안내 표시 여부
   final bool showRouletteTutorial;
 
+  /// 룰렛 기능 안내 완료 콜백
   final VoidCallback? onRouletteTutorialCompleted;
 
+  /// 추천 화면에서 회원가입을 마친 뒤 실행할 콜백
   final Future<void> Function()? onRegistrationCompleted;
 
+  /// 회원가입 직후 기능 안내 표시 여부
   final bool showPostSignupTutorial;
 
+  /// 회원가입 직후 기능 안내 완료 콜백
   final Future<void> Function()? onPostSignupTutorialCompleted;
 
   @override

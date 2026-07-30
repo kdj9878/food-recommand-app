@@ -32,6 +32,7 @@ class ProfileMenuScreen extends StatefulWidget {
   /// Debug 빌드에서 Crashlytics 테스트 충돌을 실행할 때 호출됩니다.
   final VoidCallback? onCrashlyticsTestPressed;
 
+  /// 추천 조건 설정 메뉴 안내 표시 여부
   final bool showSettingsTutorial;
 
   @override

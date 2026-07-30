@@ -1,7 +1,15 @@
 import 'recommendation_core_tutorial_controller.dart';
 
-enum RecommendationCoreTutorialTarget { recommendationCard, searchButton }
+/// 튜토리얼 오버레이가 강조할 화면 요소
+enum RecommendationCoreTutorialTarget {
+  /// 현재 추천 음식 카드
+  recommendationCard,
 
+  /// 상단 음식 검색 버튼
+  searchButton,
+}
+
+/// 튜토리얼 단계별 문구와 강조 영역 설정
 class RecommendationCoreTutorialConfig {
   const RecommendationCoreTutorialConfig({
     required this.message,
@@ -10,12 +18,20 @@ class RecommendationCoreTutorialConfig {
     this.instruction,
   });
 
+  /// 강조 영역에 표시할 기본 안내 문구
   final String message;
+
+  /// 사용자가 수행할 행동을 보충하는 문구
   final String? instruction;
+
+  /// 오버레이가 강조할 화면 요소
   final RecommendationCoreTutorialTarget spotlightTarget;
+
+  /// 강조 영역 바깥에 추가할 여백
   final double spotlightPadding;
 }
 
+/// 핵심 추천 기능 튜토리얼 단계별 화면 설정
 const recommendationCoreTutorialConfigs =
     <RecommendationCoreTutorialStep, RecommendationCoreTutorialConfig>{
       RecommendationCoreTutorialStep.swipe: RecommendationCoreTutorialConfig(

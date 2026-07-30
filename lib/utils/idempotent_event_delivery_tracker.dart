@@ -2,6 +2,7 @@ import 'event_id_generator.dart';
 
 /// 같은 행동 키의 이벤트 전송에 동일한 멱등 ID를 재사용합니다.
 class IdempotentEventDeliveryTracker<K> {
+  /// 행동별 이벤트 ID를 생성하는 전송 추적기를 구성
   IdempotentEventDeliveryTracker({String Function()? eventIdGenerator})
     : _eventIdGenerator = eventIdGenerator ?? generateEventId;
 

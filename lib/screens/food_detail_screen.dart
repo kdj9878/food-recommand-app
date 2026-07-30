@@ -46,14 +46,19 @@ class FoodDetailScreen extends StatefulWidget {
   /// 인증 기능을 제공하는 저장소입니다.
   final AuthRepository authRepository;
 
+  /// 상세 탭 핵심 기능 안내 표시 여부
   final bool showCoreTabTutorial;
 
+  /// 상세 탭 핵심 기능 안내 완료 콜백
   final VoidCallback? onCoreTabTutorialCompleted;
 
+  /// 좋아요 기능 안내 표시 여부
   final bool showLikeTutorial;
 
+  /// 좋아요 기능 안내 완료 콜백
   final VoidCallback? onLikeTutorialCompleted;
 
+  /// 상세 화면에서 회원가입을 마친 뒤 실행할 콜백
   final Future<void> Function()? onRegistrationCompleted;
 
   @override

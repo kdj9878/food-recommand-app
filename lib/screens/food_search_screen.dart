@@ -74,6 +74,10 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     super.dispose();
   }
 
+  /// 검색 옵션만 먼저 조회하고 사용자가 검색을 확정하기 전까지 결과는 조회하지 않음
+  ///
+  /// 옵션 조회 실패와 음식 검색 실패를 별도 상태로 관리해 옵션 재시도가 기존
+  /// 검색 결과 상태를 잘못 재사용하지 않게 한다.
   Future<void> _loadInitialData() async {
     setState(() {
       _isLoadingOptions = true;
@@ -125,8 +129,14 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     _resetSearchResult();
   }
 
+  /// 검색어·필터 조건으로 음식을 조회하고 확정 검색이면 회원 이력도 저장
+  ///
+  /// [confirmed]가 `false`인 호출은 결과 조회에만 사용하고 검색 세션을 만들지
+  /// 않는다. 요청 ID가 최신인 응답만 화면에 적용해 조건 변경 전 응답이 현재
+  /// 결과를 덮어쓰는 것을 막는다. 이력 저장 실패는 결과 표시와 분리한다.
   Future<void> _searchFoods({bool confirmed = false}) async {
     if (!_hasSearchCondition) {
+      // 빈 조건으로 전체 음식이 노출되지 않도록 미검색 초기 상태로 복원
       setState(() {
         _foods = const [];
         _searchErrorMessage = null;
@@ -152,6 +162,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       );
       final foods = await widget.foodRepository.searchFoods(filter);
       if (!mounted || requestId != _searchRequestId) {
+        // 화면 종료 또는 조건 변경 뒤 도착한 오래된 검색 응답은 폐기
         return;
       }
       setState(() {
@@ -163,6 +174,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       if (confirmed &&
           (_userProfile ?? widget.userProfile).isLoggedIn &&
           widget.foodRepository is FoodSearchHistoryRepository) {
+        // 명시적으로 확정한 회원 검색만 개인화 학습용 검색 세션으로 기록
         try {
           final record =
               await (widget.foodRepository as FoodSearchHistoryRepository)
@@ -171,7 +183,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
             setState(() => _searchSessionId = record.searchSessionId);
           }
         } catch (_) {
-          // 이력 저장 실패는 검색 결과 표시를 막지 않습니다.
+          // 행동 이력 장애가 사용자의 검색 기능까지 실패시키지 않도록 분리
         }
       }
     } on FoodApiException catch (error) {
@@ -191,6 +203,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     _confirmCurrentConditions();
   }
 
+  /// 현재 검색 조건을 확정하고 키보드를 닫은 뒤 결과 조회를 시작
   void _confirmCurrentConditions() {
     _searchFocusNode.unfocus();
     unawaited(_searchFoods(confirmed: true));
@@ -214,7 +227,12 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     });
   }
 
+  /// 필터 변경을 적용하고 기존 결과와 검색 세션의 선택 추적 상태를 무효화
+  ///
+  /// 필터 선택만으로 검색을 실행하지 않으며 사용자가 다시 확정해야 새 결과가
+  /// 표시된다.
   void _changeFilter(VoidCallback change) {
+    // 진행 중 요청이 완료돼도 변경 전 조건의 결과를 적용하지 못하도록 무효화
     _searchRequestId += 1;
     setState(() {
       change();
@@ -227,6 +245,9 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     });
   }
 
+  /// 검색어 변경 시 기존 결과와 확정 검색 세션을 초기화
+  ///
+  /// 입력만으로 자동 검색하지 않고 검색 버튼을 누르기 전까지 미검색 상태를 유지한다.
   void _resetSearchResult() {
     _searchRequestId += 1;
     setState(() {
@@ -239,6 +260,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     });
   }
 
+  /// 선택된 필터 코드 집합에서 코드를 추가하거나 제거한 새 집합을 반환
   Set<String> _toggleCode(Set<String> selectedCodes, String code) {
     final nextCodes = Set<String>.of(selectedCodes);
     if (!nextCodes.remove(code)) {
@@ -247,6 +269,10 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     return nextCodes;
   }
 
+  /// 선택 이벤트를 비동기로 기록한 뒤 음식 상세 화면을 표시
+  ///
+  /// 확정 검색 세션이 있을 때만 결과 위치와 음식 ID를 기록한다. 이벤트 전송
+  /// 실패는 상세 화면 진입을 막지 않으며, 저장소의 임시 큐가 후속 재전송을 담당한다.
   Future<void> _openFoodDetail(FoodItem food) async {
     final sessionId = _searchSessionId;
     if (sessionId != null &&
@@ -255,6 +281,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
         (candidate) => candidate.id == food.id,
       );
       if (position >= 0) {
+        // 분석 이벤트 응답을 기다리지 않고 사용자가 즉시 상세 화면으로 이동하게 함
         unawaited(
           _selectionDeliveryTracker
               .deliver(

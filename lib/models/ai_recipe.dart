@@ -1,10 +1,15 @@
+/// AI 레시피에 포함된 단일 재료와 사용량
 class AiRecipeIngredient {
   const AiRecipeIngredient({required this.name, required this.amount});
 
+  /// 재료 이름
   final String name;
+
+  /// 레시피에 필요한 재료 분량
   final String amount;
 }
 
+/// 음식 상세 화면에 표시할 AI 생성 레시피
 class AiRecipe {
   const AiRecipe({
     required this.summary,
@@ -16,11 +21,24 @@ class AiRecipe {
     required this.steps,
   });
 
+  /// 레시피 요약
   final String summary;
+
+  /// 조리 분량
   final String serving;
+
+  /// 예상 조리 시간
   final int cookingTimeMinutes;
+
+  /// 조리 난이도
   final String difficulty;
+
+  /// 레시피 생성 또는 출처 유형
   final String sourceType;
+
+  /// 조리에 필요한 재료 목록
   final List<AiRecipeIngredient> ingredients;
+
+  /// 순서대로 수행할 조리 단계
   final List<String> steps;
 }

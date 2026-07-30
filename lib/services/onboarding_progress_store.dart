@@ -2,22 +2,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// 온보딩과 추천 카드 제스처 안내의 노출 상태를 저장합니다.
 abstract interface class OnboardingProgressStore {
+  /// 현재 버전의 전체 온보딩 표시 필요 여부를 반환
   Future<bool> shouldShowOnboarding();
 
+  /// 현재 버전의 전체 온보딩을 완료 처리
   Future<void> completeOnboarding();
 
+  /// 추천 카드 제스처 안내 표시 필요 여부를 반환
   Future<bool> shouldShowGestureHint();
 
+  /// 추천 카드 제스처 안내를 완료 처리
   Future<void> completeGestureHint();
 
+  /// 좋아요 기능 안내 표시 필요 여부를 반환
   Future<bool> shouldShowLikeTutorial();
 
+  /// 좋아요 기능 안내를 완료 처리
   Future<void> completeLikeTutorial();
 
+  /// 룰렛 기능 안내가 예약됐는지 반환
   Future<bool> shouldShowRouletteTutorial();
 
+  /// 다음 적절한 시점에 룰렛 기능 안내가 표시되도록 예약
   Future<void> scheduleRouletteTutorial();
 
+  /// 예약된 룰렛 기능 안내를 완료 처리
   Future<void> completeRouletteTutorial();
 }
 
@@ -28,6 +37,7 @@ class SharedPreferencesOnboardingProgressStore
     SharedPreferencesAsync? preferences,
   }) : _preferences = preferences ?? SharedPreferencesAsync();
 
+  /// 콘텐츠 변경 시 기존 완료 상태를 무효화하는 온보딩 버전
   static const currentOnboardingVersion = 2;
   static const _onboardingVersionKey = 'completed_onboarding_version';
   static const _gestureHintCompletedKey =

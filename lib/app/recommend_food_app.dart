@@ -35,14 +35,19 @@ class RecommendFoodApp extends StatefulWidget {
   /// 첫 화면에 전달할 사용자 로그인 상태입니다.
   final UserProfile userProfile;
 
+  /// 튜토리얼 완료 상태를 저장할 로컬 저장소
   final OnboardingProgressStore? onboardingProgressStore;
 
+  /// 앱 시작 시 전체 온보딩 표시 여부
   final bool showOnboarding;
 
+  /// 추천 카드 제스처 안내 표시 여부
   final bool showGestureHint;
 
+  /// 좋아요 기능 안내 표시 여부
   final bool showLikeTutorial;
 
+  /// 룰렛 기능 안내 표시 여부
   final bool showRouletteTutorial;
 
   @override

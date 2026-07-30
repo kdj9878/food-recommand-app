@@ -11,6 +11,7 @@ class AdvertisingIdentifierService {
     'recommend_food_app/advertising_identifier',
   );
 
+  /// iOS 광고 추적 권한과 식별자 정보를 디버그 로그로 출력
   static Future<void> logCurrentInfo() async {
     if (!Platform.isIOS) {
       return;

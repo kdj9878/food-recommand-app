@@ -9,6 +9,7 @@ sealed class SettingsResult {
 final class SettingsProfileUpdated extends SettingsResult {
   const SettingsProfileUpdated(this.profile);
 
+  /// 변경 완료된 최신 회원 프로필
   final UserProfile profile;
 }
 

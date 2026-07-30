@@ -53,8 +53,13 @@ class _AppBootstrapState extends State<AppBootstrap> {
     unawaited(_start());
   }
 
+  /// 플랫폼 서비스와 저장소를 초기화하고 준비된 앱 또는 복구 화면을 표시
+  ///
+  /// 중복 실행은 무시한다. 시작 화면이 최소 시간 동안 보이도록 앱 생성과
+  /// 대기 시간을 병렬로 진행하며, 오류 종류에 따라 재시도 가능 여부를 구분한다.
   Future<void> _start() async {
     if (_isStarting) {
+      // 재시도 버튼 연타로 저장소 복원과 토큰 갱신이 중복 실행되는 상황 방지
       return;
     }
     _isStarting = true;
@@ -71,6 +76,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
       await minimumLaunchTime;
       _show(app);
     } on SessionRestoreException catch (error) {
+      // 네트워크 등 일시 실패는 사용자가 같은 초기화 흐름을 재시도할 수 있게 표시
       await minimumLaunchTime;
       _showFailure(error.message);
     } on DeviceIdStorageException catch (error) {
@@ -82,6 +88,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
       await minimumLaunchTime;
       _showFailure('기기 인증 정보를 안전하게 저장할 수 없습니다. 다시 시도해 주세요.');
     } on AppConfigurationException {
+      // 잘못된 배포 설정은 재시도로 바뀌지 않으므로 별도 실패 화면 사용
       await minimumLaunchTime;
       _showConfigurationFailure();
     } catch (error, stackTrace) {
@@ -113,6 +120,10 @@ class _AppBootstrapState extends State<AppBootstrap> {
     }
   }
 
+  /// 환경 설정, 인증 저장소, Repository를 연결하고 기존 로그인 상태를 복원
+  ///
+  /// 로그인 복원에 성공하면 화면 노출 전에 미전송 행동 이벤트를 재전송한다.
+  /// 튜토리얼 플래그는 서로 독립적이므로 병렬 조회해 시작 시간을 줄인다.
   Future<RecommendFoodApp> _createApp() async {
     final env = await AppEnv.load();
     final apiConfig = ApiConfig(baseUrl: env.apiBaseUrl);
@@ -154,11 +165,11 @@ class _AppBootstrapState extends State<AppBootstrap> {
 
     final restoredProfile = await authRepository.restoreSession();
     if (restoredProfile != null) {
+      // 인증이 확인된 회원에게만 이전 실행의 행동 이벤트를 귀속해 재전송
       await foodRepository.flushPendingBehaviorEvents();
     }
     final onboardingProgressStore = SharedPreferencesOnboardingProgressStore();
-    // 독립적인 로컬 저장소 조회를 병렬 실행해 시작 화면 체류 시간 단축
-    // 결과 순서는 아래 RecommendFoodApp 생성자의 튜토리얼 플래그 순서와 동일
+    // 독립적인 로컬 조회를 병렬 실행하며 배열 순서는 앱 생성자의 플래그와 일치
     final onboardingResults = await Future.wait<bool>([
       onboardingProgressStore.shouldShowOnboarding(),
       onboardingProgressStore.shouldShowGestureHint(),

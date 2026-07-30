@@ -17,6 +17,7 @@ class FoodItem {
     this.aiRecipe,
   });
 
+  /// 서버 음식 데이터를 식별하는 ID
   final String id;
 
   /// 화면에 표시할 음식 이름입니다.

@@ -44,6 +44,7 @@ class PendingBehaviorEvent {
   /// 서버 전송에 실패한 누적 횟수
   final int attemptCount;
 
+  /// 전송 실패 횟수를 한 번 증가시킨 새 이벤트를 반환
   PendingBehaviorEvent incrementAttempt() => PendingBehaviorEvent(
     type: type,
     contextId: contextId,
@@ -54,6 +55,7 @@ class PendingBehaviorEvent {
     attemptCount: attemptCount + 1,
   );
 
+  /// 로컬 저장소에 기록할 JSON 객체로 변환
   Map<String, Object> toJson() => {
     'type': type.name,
     'contextId': contextId,
@@ -64,6 +66,7 @@ class PendingBehaviorEvent {
     'attemptCount': attemptCount,
   };
 
+  /// 저장된 JSON 객체를 이벤트로 변환하며 형식이 잘못되면 `null`을 반환
   static PendingBehaviorEvent? fromJson(Object? value) {
     if (value is! Map<String, Object?>) {
       return null;
@@ -100,10 +103,13 @@ class PendingBehaviorEvent {
 
 /// 미전송 행동 이벤트 목록의 영속화 경계
 abstract interface class PendingBehaviorEventStore {
+  /// 저장된 미전송 이벤트 목록을 반환
   Future<List<PendingBehaviorEvent>> read();
 
+  /// 미전송 이벤트 전체 목록을 저장
   Future<void> write(List<PendingBehaviorEvent> events);
 
+  /// 저장된 미전송 이벤트를 모두 제거
   Future<void> clear();
 }
 
@@ -192,16 +198,22 @@ class PendingBehaviorEventQueue {
   final DateTime Function() _now;
   Future<void> _pendingOperation = Future.value();
 
-  /// 이벤트를 중복 없이 보관
+  /// 이벤트를 서버 전송 전에 중복 없이 보관
+  ///
+  /// 같은 이벤트 ID가 이미 있으면 최초 생성 시각과 누적 실패 횟수를 유지한다.
+  /// 저장 작업은 직렬화되어 동시 선택으로 인한 목록 갱신 유실을 방지한다.
   Future<void> enqueue(PendingBehaviorEvent event) => _serialize(() async {
     final events = await _activeEvents();
     if (events.any((candidate) => candidate.eventId == event.eventId)) {
+      // 화면 재시도에서 다시 등록돼도 기존 이벤트의 재시도 상태를 보존
       return;
     }
     await _store.write([...events, event]);
   });
 
-  /// 전송 성공한 이벤트를 제거
+  /// 서버가 수락한 이벤트를 이벤트 ID 기준으로 제거
+  ///
+  /// 서버가 멱등 중복 응답을 반환한 경우에도 성공 처리 후 호출할 수 있다.
   Future<void> remove(String eventId) => _serialize(() async {
     final events = await _activeEvents();
     await _store.write(
@@ -209,7 +221,10 @@ class PendingBehaviorEventQueue {
     );
   });
 
-  /// 전송 실패 횟수를 올리고 한도에 도달한 이벤트를 폐기
+  /// 실패 횟수를 증가시키고 재시도 한도에 도달한 이벤트를 폐기
+  ///
+  /// 실패 원인은 구분하지 않으며 [maxAttempts] 이상 실패한 이벤트를 제거해
+  /// 영구 오류로 인한 무한 재전송을 방지한다.
   Future<void> recordFailure(String eventId) => _serialize(() async {
     final events = await _activeEvents();
     await _store.write(
@@ -223,7 +238,9 @@ class PendingBehaviorEventQueue {
     );
   });
 
-  /// 현재 전송 가능한 이벤트를 반환하며 만료 데이터도 함께 정리
+  /// 현재 재전송 가능한 이벤트를 반환하고 만료 데이터도 함께 정리
+  ///
+  /// 보존 기간과 재시도 한도를 벗어난 이벤트는 반환하지 않고 저장소에서도 제거한다.
   Future<List<PendingBehaviorEvent>> pendingEvents() => _serialize(() async {
     final events = await _activeEvents();
     await _store.write(events);
@@ -238,6 +255,7 @@ class PendingBehaviorEventQueue {
     return (await _store.read())
         .where(
           (event) =>
+              // 오래된 행동이 뒤늦게 개인화 점수에 반영되는 상황도 함께 차단
               event.createdAt.toUtc().isAfter(expiresAfter) &&
               event.attemptCount < maxAttempts,
         )
@@ -245,7 +263,9 @@ class PendingBehaviorEventQueue {
   }
 
   Future<T> _serialize<T>(Future<T> Function() operation) {
+    // SharedPreferences의 read-modify-write가 겹치지 않도록 이전 작업 뒤에 연결
     final result = _pendingOperation.then((_) => operation());
+    // 한 작업의 실패가 이후 큐 작업 실행까지 중단시키지 않도록 체인을 복구
     _pendingOperation = result.then<void>((_) {}, onError: (_, _) {});
     return result;
   }

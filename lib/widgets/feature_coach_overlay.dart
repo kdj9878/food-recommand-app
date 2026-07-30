@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 
 import '../app/app_constants.dart';
 
+/// 화면 크기를 기준으로 튜토리얼 강조 영역을 계산
 typedef CoachSpotlightBuilder = Rect Function(Size size);
 
 /// 감싼 위젯의 화면 좌표를 튜토리얼 강조 영역으로 전달합니다.
@@ -13,6 +14,7 @@ class CoachSpotlightTarget extends SingleChildRenderObjectWidget {
     super.key,
   });
 
+  /// 대상 위젯의 화면 좌표가 변경될 때 호출
   final ValueChanged<Rect> onRectChanged;
 
   @override
@@ -81,12 +83,25 @@ class FeatureCoachOverlay extends StatefulWidget {
     super.key,
   });
 
+  /// 오버레이 아래에 표시할 실제 화면
   final Widget child;
+
+  /// 튜토리얼 오버레이 표시 여부
   final bool isVisible;
+
+  /// 현재 화면 크기로 강조 영역을 계산하는 함수
   final CoachSpotlightBuilder spotlightBuilder;
+
+  /// 강조 영역 주변에 표시할 안내 문구
   final String message;
+
+  /// 기본 안내 아래에 표시할 보충 문구
   final String? instruction;
+
+  /// 사용자가 안내를 건너뛸 때 실행할 콜백
   final VoidCallback onSkip;
+
+  /// 강조 대상 바깥에 추가할 여백
   final double spotlightPadding;
 
   @override

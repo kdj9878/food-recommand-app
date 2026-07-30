@@ -36,8 +36,10 @@ class LikedFoodsRouletteScreen extends StatefulWidget {
   /// 상세 화면에 전달할 현재 사용자 정보입니다.
   final UserProfile userProfile;
 
+  /// 룰렛 사용법 안내 표시 여부
   final bool showTutorial;
 
+  /// 룰렛 사용법 안내 완료 콜백
   final VoidCallback? onTutorialCompleted;
 
   @override

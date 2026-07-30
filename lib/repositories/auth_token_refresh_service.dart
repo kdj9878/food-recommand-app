@@ -7,7 +7,10 @@ import 'auth_session_store.dart';
 
 /// Refresh Token rotation과 갱신된 토큰 저장을 한 곳에서 관리합니다.
 abstract interface class AuthTokenRefresher {
+  /// Refresh Token으로 세션을 갱신하고 성공 여부를 반환
   Future<bool> refresh();
+
+  /// 진행 중이거나 저장된 토큰 갱신 세대를 무효화
   Future<void> invalidate();
 }
 
@@ -27,7 +30,10 @@ class AuthTokenRefreshService implements AuthTokenRefresher {
   Future<bool>? _refreshInFlight;
   int _generation = 0;
 
-  /// 동시에 호출되더라도 하나의 Refresh 요청만 실행합니다.
+  /// 저장된 Refresh Token으로 인증 토큰 쌍을 회전
+  ///
+  /// 동시에 호출되면 진행 중인 Future를 공유한다. 토큰 부재, 서버 오류,
+  /// 응답 형식 오류, 저장 실패는 세션을 정리하고 `false`로 반환한다.
   @override
   Future<bool> refresh() {
     final existing = _refreshInFlight;
@@ -41,6 +47,7 @@ class AuthTokenRefreshService implements AuthTokenRefresher {
   }
 
   @override
+  /// 이후 완료되는 이전 갱신 결과가 세션을 덮어쓰지 않도록 무효화
   Future<void> invalidate() async {
     _generation++;
     final invalidated = _refreshInFlight;
@@ -52,6 +59,7 @@ class AuthTokenRefreshService implements AuthTokenRefresher {
     try {
       final refreshToken = await _sessionStore.readRefreshToken();
       if (refreshToken == null || refreshToken.isEmpty) {
+        // 토큰이 없는 상태도 자동 로그인 불가 상태로 통일해 잔여 세션을 정리
         return _clearFailedSession(generation);
       }
       final response = await _apiClient.send(
@@ -62,14 +70,19 @@ class AuthTokenRefreshService implements AuthTokenRefresher {
         ),
       );
       if (!response.isSuccessful) {
+        // 만료 또는 서버 오류 응답의 Refresh Token을 반복 사용하지 않음
         return _clearFailedSession(generation);
       }
       final tokens = _parseTokenPair(response.body);
       if (tokens == null) {
+        // 불완전한 토큰 쌍은 저장하지 않고 기존 세션까지 폐기
         return _clearFailedSession(generation);
       }
 
-      if (generation != _generation) return false;
+      if (generation != _generation) {
+        // 요청 도중 로그아웃됐다면 늦은 응답으로 세션을 되살리지 않음
+        return false;
+      }
       await _sessionStore.saveSession(
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,

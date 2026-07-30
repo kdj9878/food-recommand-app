@@ -46,11 +46,15 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
+/// 인증 세션 만료를 사용자 흐름에 전달하는 예외
 class SessionExpiredAuthException extends AuthException {
   const SessionExpiredAuthException() : super('로그인 세션이 만료되었습니다.');
 }
 
+/// 앱 시작 중 기존 로그인 상태를 복원하지 못한 예외
 class SessionRestoreException implements Exception {
   const SessionRestoreException(this.message);
+
+  /// 사용자에게 표시할 세션 복원 실패 메시지
   final String message;
 }

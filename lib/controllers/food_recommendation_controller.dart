@@ -8,6 +8,7 @@ import '../repositories/food_repository.dart';
 import '../repositories/personalized_food_recommendation_repository.dart';
 import '../utils/idempotent_event_delivery_tracker.dart';
 
+/// 추천 음식 목록의 조회, 이동, 선택 이벤트 전송 상태를 관리
 class FoodRecommendationController extends ChangeNotifier {
   FoodRecommendationController({
     required FoodRepository foodRepository,
@@ -30,14 +31,32 @@ class FoodRecommendationController extends ChangeNotifier {
   final IdempotentEventDeliveryTracker<int> _selectionDeliveryTracker =
       IdempotentEventDeliveryTracker<int>();
 
+  /// 현재 추천 음식 목록
   List<FoodItem> get foods => _foods;
+
+  /// 화면에 표시 중인 추천 음식 위치
   int get currentIndex => _currentIndex;
+
+  /// 추천 목록 조회 진행 여부
   bool get isLoading => _isLoading;
+
+  /// 최근 추천 목록 조회 실패 메시지
   String? get errorMessage => _errorMessage;
+
+  /// 표시할 추천 음식 존재 여부
   bool get hasFoods => _foods.isNotEmpty;
+
+  /// 현재 위치의 추천 음식
   FoodItem get currentFood => _foods[_currentIndex];
+
+  /// 현재 추천 응답의 노출 식별자
   String? get recommendationExposureId => _recommendationExposureId;
 
+  /// 로그인 상태에 맞는 추천 목록을 조회하고 첫 음식으로 이동
+  ///
+  /// 로그인 회원은 서버 추천 조건과 개인화 API를 사용하고 게스트는 일반 추천을
+  /// 사용한다. 이전 요청보다 늦게 완료된 응답은 요청 ID로 무시하며, 새 목록이
+  /// 적용될 때 선택 이벤트의 멱등 전송 상태도 초기화한다.
   Future<void> load({required bool isLoggedIn}) async {
     final requestId = ++_requestId;
     _isLoading = true;
@@ -51,6 +70,7 @@ class FoodRecommendationController extends ChangeNotifier {
               foods: await _foodRepository.getRecommendedFoods(),
             );
       if (requestId != _requestId) {
+        // 새로 시작한 조회 결과를 오래된 응답이 덮어쓰지 않도록 무시
         return;
       }
       _foods = result.foods
@@ -63,6 +83,7 @@ class FoodRecommendationController extends ChangeNotifier {
       notifyListeners();
     } catch (error) {
       if (requestId != _requestId) {
+        // 오래된 요청의 실패 메시지도 현재 화면 상태에 반영하지 않음
         return;
       }
       _errorMessage = error.toString();
@@ -79,6 +100,7 @@ class FoodRecommendationController extends ChangeNotifier {
     );
     final repository = _foodRepository;
     if (repository is PersonalizedFoodRecommendationRepository) {
+      // 노출 ID가 필요한 선택 이벤트를 위해 개인화 확장 저장소를 우선 사용
       final result =
           await (repository as PersonalizedFoodRecommendationRepository)
               .getPersonalizedRecommendedFoods(filter: filter);
@@ -89,6 +111,7 @@ class FoodRecommendationController extends ChangeNotifier {
     );
   }
 
+  /// 다음 추천 음식으로 이동하고 성공 여부를 반환
   bool moveNext() {
     if (_foods.isEmpty || _currentIndex == _foods.length - 1) {
       return false;
@@ -98,6 +121,7 @@ class FoodRecommendationController extends ChangeNotifier {
     return true;
   }
 
+  /// 이전 추천 음식으로 이동하고 성공 여부를 반환
   bool movePrevious() {
     if (_foods.isEmpty || _currentIndex == 0) {
       return false;
@@ -107,12 +131,18 @@ class FoodRecommendationController extends ChangeNotifier {
     return true;
   }
 
+  /// 현재 추천 음식 선택을 노출 ID 및 결과 위치와 함께 저장
+  ///
+  /// 개인화 노출 ID가 없거나 저장소가 선택 이벤트 API를 지원하지 않으면
+  /// 아무 작업도 하지 않는다. 같은 위치의 중복 탭과 동시 전송은 추적기가
+  /// 차단하고 실패 재시도에는 동일한 이벤트 ID를 사용한다.
   Future<void> recordCurrentRecommendationSelection() async {
     final exposureId = _recommendationExposureId;
     final repository = _foodRepository;
     final position = _currentIndex;
     if (exposureId == null ||
         repository is! PersonalizedFoodRecommendationRepository) {
+      // 일반 추천과 테스트 저장소에는 서버가 연결할 추천 노출이 없음
       return;
     }
     await _selectionDeliveryTracker.deliver(

@@ -312,7 +312,12 @@ class ApiFoodRepository
     );
   }
 
+  /// 선택 행동을 로컬에 먼저 보관한 뒤 서버로 전송
+  ///
+  /// 성공하면 큐에서 제거한다. 실패하면 횟수를 기록하고 원래 예외를 다시
+  /// 전달하므로 화면 흐름과 다음 앱 시작 시 재전송을 동시에 지원한다.
   Future<void> _recordPendingBehaviorEvent(PendingBehaviorEvent event) async {
+    // 요청 도중 앱이 종료돼도 동일한 멱등 ID로 재전송할 수 있도록 선저장
     await _pendingBehaviorEventQueue.enqueue(event);
     try {
       await _sendPendingBehaviorEvent(event);
@@ -323,7 +328,10 @@ class ApiFoodRepository
     }
   }
 
-  /// 보관 중인 행동 이벤트를 생성 시 사용한 멱등 ID로 다시 전송
+  /// 보관 중인 이벤트를 최초 생성한 멱등 ID로 순차 재전송
+  ///
+  /// 개별 실패는 뒤 이벤트 전송을 막지 않는다. 성공 이벤트는 즉시 제거하고
+  /// 실패 이벤트는 실패 횟수만 증가시켜 다음 복구 시도 대상으로 남긴다.
   Future<void> flushPendingBehaviorEvents() async {
     final events = await _pendingBehaviorEventQueue.pendingEvents();
     for (final event in events) {
@@ -331,6 +339,7 @@ class ApiFoodRepository
         await _sendPendingBehaviorEvent(event);
         await _pendingBehaviorEventQueue.remove(event.eventId);
       } on Object {
+        // 하나의 영구 오류나 일시 장애가 나머지 이벤트 처리를 막지 않음
         await _pendingBehaviorEventQueue.recordFailure(event.eventId);
       }
     }

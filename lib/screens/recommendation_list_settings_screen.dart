@@ -31,6 +31,7 @@ class RecommendationListSettingsScreen extends StatefulWidget {
   /// 회원가입 직후 추천 조건을 처음 설정할 때 사용법을 안내합니다.
   final bool showTutorial;
 
+  /// 추천 조건 설정 안내 완료 콜백
   final VoidCallback? onTutorialCompleted;
 
   @override

@@ -5,6 +5,7 @@ import '../models/mukbang_video.dart';
 import '../models/sort_option.dart';
 import '../repositories/food_repository.dart';
 
+/// 음식 상세 정보, 좋아요 상태, 먹방 영상 페이지 상태를 관리
 class FoodDetailController extends ChangeNotifier {
   FoodDetailController({
     required FoodRepository foodRepository,
@@ -12,6 +13,7 @@ class FoodDetailController extends ChangeNotifier {
   }) : _foodRepository = foodRepository,
        _food = food;
 
+  /// 먹방 영상 API를 한 번에 조회하는 개수
   static const mukbangVideoPageSize = 10;
 
   final FoodRepository _foodRepository;
@@ -32,18 +34,40 @@ class FoodDetailController extends ChangeNotifier {
   int _mukbangVideosRequestId = 0;
   bool _disposed = false;
 
+  /// 현재 상세 화면에 표시하는 음식
   FoodItem get food => _food;
+
+  /// 현재 음식의 좋아요 여부
   bool get isLiked => _isLiked;
+
+  /// 음식 상세 정보 조회 진행 여부
   bool get isLoadingDetail => _isLoadingDetail;
+
+  /// 좋아요 상태 조회 진행 여부
   bool get isLoadingLikeStatus => _isLoadingLikeStatus;
+
+  /// 좋아요 변경 요청 진행 여부
   bool get isUpdatingLike => _isUpdatingLike;
+
+  /// 현재까지 조회한 먹방 영상 목록
   List<MukbangVideo> get mukbangVideos => _mukbangVideos;
+
+  /// 먹방 영상 목록에 적용한 정렬 기준
   SortOption get mukbangVideoSortOption => _mukbangVideoSortOption;
+
+  /// 추가로 조회할 먹방 영상 페이지 존재 여부
   bool get hasMoreMukbangVideos => _hasMoreMukbangVideos;
+
+  /// 첫 먹방 영상 페이지 조회 진행 여부
   bool get isLoadingMukbangVideos => _isLoadingMukbangVideos;
+
+  /// 다음 먹방 영상 페이지 조회 진행 여부
   bool get isLoadingMoreMukbangVideos => _isLoadingMoreMukbangVideos;
+
+  /// 먹방 영상 조회 실패 메시지
   String? get mukbangVideosError => _mukbangVideosError;
 
+  /// 최신 음식 상세 정보를 조회해 현재 모델을 갱신
   Future<void> loadFoodDetail() async {
     if (_isLoadingDetail) return;
     _isLoadingDetail = true;
@@ -56,6 +80,10 @@ class FoodDetailController extends ChangeNotifier {
     }
   }
 
+  /// 서버의 좋아요 목록을 기준으로 현재 음식 상태를 갱신
+  ///
+  /// 좋아요 상태 조회 실패는 상세 콘텐츠 이용을 막지 않으므로 오류를 노출하지
+  /// 않고 기존 상태를 유지한다.
   Future<void> loadLikeStatus() async {
     _isLoadingLikeStatus = true;
     notifyListeners();
@@ -63,13 +91,17 @@ class FoodDetailController extends ChangeNotifier {
       final likedFoods = await _foodRepository.getLikedFoods();
       _isLiked = likedFoods.any((food) => food.id == _food.id);
     } catch (_) {
-      // 좋아요 상태 조회 실패는 상세 화면 진입을 막지 않습니다.
+      // 보조 상태 조회 실패만으로 상세 화면 전체를 오류 상태로 만들지 않음
     } finally {
       _isLoadingLikeStatus = false;
       notifyListeners();
     }
   }
 
+  /// 좋아요 상태를 낙관적으로 변경하고 실패하면 이전 상태로 복원
+  ///
+  /// 요청 중 추가 탭은 무시한다. 서버 요청이 실패하면 UI를 원래 값으로 되돌린
+  /// 뒤 예외를 다시 전달해 화면이 사용자 메시지를 표시할 수 있게 한다.
   Future<void> toggleLike() async {
     if (_isUpdatingLike) return;
     final previousValue = _isLiked;
@@ -91,11 +123,13 @@ class FoodDetailController extends ChangeNotifier {
     }
   }
 
+  /// 먹방 영상 첫 페이지를 아직 조회하지 않은 경우 로드
   void loadMukbangVideos() {
     if (_hasLoadedMukbangVideos || _isLoadingMukbangVideos) return;
     _loadMukbangVideosPage(reset: true);
   }
 
+  /// 조회 가능한 다음 먹방 영상 페이지를 로드
   void loadMoreMukbangVideos() {
     if (!_hasLoadedMukbangVideos ||
         !_hasMoreMukbangVideos ||
@@ -106,6 +140,7 @@ class FoodDetailController extends ChangeNotifier {
     _loadMukbangVideosPage(reset: false);
   }
 
+  /// 먹방 영상 오류와 페이지 상태를 초기화한 뒤 다시 조회
   void retryMukbangVideos() {
     _hasLoadedMukbangVideos = false;
     _hasMoreMukbangVideos = true;
@@ -115,6 +150,7 @@ class FoodDetailController extends ChangeNotifier {
     loadMukbangVideos();
   }
 
+  /// 먹방 영상 정렬 기준을 변경하고 첫 페이지부터 다시 조회
   void changeMukbangVideoSortOption(SortOption sortOption) {
     if (_mukbangVideoSortOption == sortOption) return;
     // 진행 중인 이전 정렬 요청을 무효화해 새 목록 덮어쓰기 방지

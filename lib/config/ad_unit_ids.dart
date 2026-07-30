@@ -16,6 +16,7 @@ class AdUnitIds {
   static const _productionIosInterstitial =
       'ca-app-pub-5596812659800871/9108757302';
 
+  /// 음식 상세 화면에 표시할 현재 플랫폼의 배너 광고 단위 ID
   static String get detailBanner {
     if (Platform.isIOS) {
       return kReleaseMode ? _productionIosBanner : _testIosBanner;
@@ -23,6 +24,7 @@ class AdUnitIds {
     return _testAndroidBanner;
   }
 
+  /// 추천 목록 초기화 시 표시할 현재 플랫폼의 전면 광고 단위 ID
   static String get recommendationResetInterstitial {
     if (Platform.isIOS) {
       return kReleaseMode ? _productionIosInterstitial : _testIosInterstitial;
