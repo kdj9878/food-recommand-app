@@ -15,6 +15,19 @@ import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceAggrega
 public interface FoodSearchPreferenceAggregationRunRepository
         extends JpaRepository<FoodSearchPreferenceAggregationRun, UUID> {
 
+    /**
+     * 정책 버전과 계산 기준 시각으로 동일한 집계 실행 결과를 조회한다.
+     *
+     * @param policyVersion 점수 정책 버전
+     * @param calculatedAt 집계 계산 기준 시각
+     * @return 동일한 집계 실행 결과
+     */
+    Optional<FoodSearchPreferenceAggregationRun>
+            findByPolicyVersionAndCalculatedAt(
+                    String policyVersion,
+                    Instant calculatedAt
+            );
+
     Optional<FoodSearchPreferenceAggregationRun>
             findFirstByStatusAndCalculatedAtGreaterThanEqualOrderByCalculatedAtDesc(
                     FoodSearchPreferenceAggregationRunStatus status,

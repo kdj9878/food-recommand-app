@@ -46,4 +46,47 @@ class FoodSearchPreferenceAggregationRunTest {
                 FoodSearchPreferenceAggregationRunStatus.COMPLETED
         )).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void updatesRetryResult() {
+        Instant calculatedAt = Instant.parse("2026-07-01T00:00:00Z");
+        Instant firstCompletedAt = Instant.parse("2026-07-01T00:10:00Z");
+        Instant retryCompletedAt = Instant.parse("2026-07-01T00:20:00Z");
+        FoodSearchPreferenceAggregationRun run =
+                FoodSearchPreferenceAggregationRun.create(
+                        "v2",
+                        calculatedAt,
+                        firstCompletedAt,
+                        FoodSearchPreferenceAggregationRunStatus.FAILED
+                );
+
+        run.updateResult(
+                retryCompletedAt,
+                FoodSearchPreferenceAggregationRunStatus.COMPLETED
+        );
+
+        assertThat(run.getCalculatedAt()).isEqualTo(calculatedAt);
+        assertThat(run.getCompletedAt()).isEqualTo(retryCompletedAt);
+        assertThat(run.getStatus())
+                .isEqualTo(FoodSearchPreferenceAggregationRunStatus.COMPLETED);
+    }
+
+    @Test
+    void rejectsMissingRetryResult() {
+        Instant now = Instant.parse("2026-07-01T00:00:00Z");
+        FoodSearchPreferenceAggregationRun run =
+                FoodSearchPreferenceAggregationRun.create(
+                        "v2",
+                        now,
+                        now,
+                        FoodSearchPreferenceAggregationRunStatus.FAILED
+                );
+
+        assertThatThrownBy(() -> run.updateResult(
+                null,
+                FoodSearchPreferenceAggregationRunStatus.COMPLETED
+        )).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> run.updateResult(now, null))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

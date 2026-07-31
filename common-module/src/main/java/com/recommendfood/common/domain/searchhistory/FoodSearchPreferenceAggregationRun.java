@@ -75,6 +75,23 @@ public class FoodSearchPreferenceAggregationRun {
         return run;
     }
 
+    /**
+     * 동일한 집계 실행 키의 최종 결과를 갱신한다.
+     *
+     * <p>실패하거나 중단된 Job을 같은 정책 버전과 계산 기준 시각으로 재실행할 때
+     * 기존 행을 유지하면서 최신 종료 결과만 반영한다.</p>
+     *
+     * @param completedAt 최신 Job 종료 시각
+     * @param status 최신 Job 실행 결과
+     */
+    public void updateResult(
+            Instant completedAt,
+            FoodSearchPreferenceAggregationRunStatus status
+    ) {
+        this.completedAt = requireNonNull(completedAt, "Job 종료 시각");
+        this.status = requireNonNull(status, "Job 실행 결과");
+    }
+
     public String getPolicyVersion() {
         return policyVersion;
     }
