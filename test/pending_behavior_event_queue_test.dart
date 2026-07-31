@@ -3,7 +3,7 @@ import 'package:recommend_food_app/services/pending_behavior_event_queue.dart';
 
 void main() {
   test('같은 eventId는 한 번만 보관하고 성공 시 제거', () async {
-    final queue = PendingBehaviorEventQueue();
+    final queue = PendingBehaviorEventQueue(now: () => _fixedNow);
     final event = _event();
 
     await queue.enqueue(event);
@@ -17,7 +17,10 @@ void main() {
   });
 
   test('실패 횟수가 한도에 도달하면 이벤트를 폐기', () async {
-    final queue = PendingBehaviorEventQueue(maxAttempts: 2);
+    final queue = PendingBehaviorEventQueue(
+      maxAttempts: 2,
+      now: () => _fixedNow,
+    );
     final event = _event();
     await queue.enqueue(event);
 
@@ -49,7 +52,7 @@ void main() {
   });
 
   test('clear는 보관된 회원 행동 이벤트를 모두 제거', () async {
-    final queue = PendingBehaviorEventQueue();
+    final queue = PendingBehaviorEventQueue(now: () => _fixedNow);
     await queue.enqueue(_event());
 
     await queue.clear();
@@ -57,6 +60,8 @@ void main() {
     expect(await queue.pendingEvents(), isEmpty);
   });
 }
+
+final _fixedNow = DateTime.utc(2026, 7, 30);
 
 PendingBehaviorEvent _event({
   String eventId = 'event-id',
@@ -67,5 +72,5 @@ PendingBehaviorEvent _event({
   eventId: eventId,
   foodId: '42',
   position: 1,
-  createdAt: createdAt ?? DateTime.utc(2026, 7, 30),
+  createdAt: createdAt ?? _fixedNow,
 );
