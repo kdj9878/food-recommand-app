@@ -1,6 +1,7 @@
 package com.recommendfood.backend.searchhistory.internal.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -11,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+
+import jakarta.persistence.PersistenceException;
 
 import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceAggregate;
 import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceType;
@@ -69,6 +72,16 @@ class FoodSearchPreferenceAggregateRepositoryTest {
                 .contains(CALCULATED_AT.plusSeconds(60));
         assertThat(repository.countMembersByPolicyVersion("missing")).isZero();
         assertThat(repository.findLatestCalculatedAtByPolicyVersion("missing")).isEmpty();
+    }
+
+    @DisplayName("같은 회원·조건·정책 버전의 선호도 집계를 중복 저장할 수 없다")
+    @Test
+    void enforcesMemberConditionPolicyUniqueness() {
+        entityManager.persistAndFlush(aggregate(MEMBER_ID, "v2", "JP"));
+
+        assertThatThrownBy(() -> entityManager.persistAndFlush(
+                aggregate(MEMBER_ID, "v2", "JP")
+        )).isInstanceOf(PersistenceException.class);
     }
 
     private FoodSearchPreferenceAggregate aggregate(

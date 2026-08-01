@@ -1,6 +1,7 @@
 package com.recommendfood.backend.searchhistory.internal.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 import java.util.List;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import com.recommendfood.common.domain.searchhistory.FoodRecommendationExposureEvent;
 @DataJpaTest
@@ -76,6 +78,29 @@ class FoodRecommendationExposureEventRepositoryTest {
                     assertThat(saved.getSelectedAt())
                             .isEqualTo(EXPOSED_AT.plusSeconds(30));
                 });
+    }
+
+    @DisplayName("같은 추천 노출에서 동일한 위치를 중복 저장할 수 없다")
+    @Test
+    void enforcesExposurePositionUniqueness() {
+        repository.saveAndFlush(event(10L, 0));
+
+        assertThatThrownBy(() -> repository.saveAndFlush(event(20L, 0)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @DisplayName("같은 회원의 추천 선택 이벤트 ID를 중복 연결할 수 없다")
+    @Test
+    void enforcesMemberSelectionEventUniqueness() {
+        FoodRecommendationExposureEvent first = event(10L, 0);
+        first.select(SELECTION_EVENT_ID, EXPOSED_AT.plusSeconds(10));
+        repository.saveAndFlush(first);
+
+        FoodRecommendationExposureEvent second = event(20L, 1);
+        second.select(SELECTION_EVENT_ID, EXPOSED_AT.plusSeconds(20));
+
+        assertThatThrownBy(() -> repository.saveAndFlush(second))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     private FoodRecommendationExposureEvent event(long foodId, int position) {
