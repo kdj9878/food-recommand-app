@@ -43,10 +43,16 @@ import lombok.Getter;
                         "policy_version"
                 }
         ),
-        indexes = @Index(
-                name = "idx_food_search_preference_member_policy",
-                columnList = "member_id, policy_version"
-        )
+        indexes = {
+                @Index(
+                        name = "idx_food_search_preference_member_policy",
+                        columnList = "member_id, policy_version"
+                ),
+                @Index(
+                        name = "idx_food_search_preference_policy_calculated",
+                        columnList = "policy_version, calculated_at, member_id"
+                )
+        }
 )
 @Getter
 public class FoodSearchPreferenceAggregate implements Persistable<UUID> {

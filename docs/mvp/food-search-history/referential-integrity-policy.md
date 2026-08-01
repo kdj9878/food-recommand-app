@@ -53,3 +53,6 @@ DB의 `RESTRICT` 정책은 순서가 잘못된 삭제를 거부하는 안전장�
 
 외래키 DDL과 기존 데이터 정리 쿼리는 전체 마이그레이션 파일을 작성하는 단계에서
 추가한다.
+
+Repository 쿼리와 지원 인덱스의 연결은
+[검색 이력 Repository 인덱스 추적성](repository-index-traceability.md)에서 관리한다.
