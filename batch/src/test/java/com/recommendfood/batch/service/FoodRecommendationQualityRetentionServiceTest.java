@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import com.recommendfood.batch.config.FoodRecommendationQualityRetentionProperties;
 import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+
 class FoodRecommendationQualityRetentionServiceTest {
 
     @Test
@@ -39,7 +41,8 @@ class FoodRecommendationQualityRetentionServiceTest {
                         List.of("v2", "v2", " ")
                 ),
                 aggregationProperties,
-                chunkService
+                chunkService,
+                new FoodSearchDataLifecycleMetrics(new SimpleMeterRegistry())
         );
 
         int deleted = service.retain(LocalDate.of(2026, 7, 28));

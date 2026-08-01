@@ -24,18 +24,38 @@ public class FoodRecommendationQualityRetentionService {
     private final FoodRecommendationQualityRetentionProperties properties;
     private final FoodSearchPreferenceAggregationProperties aggregationProperties;
     private final FoodRecommendationQualityRetentionChunkService chunkService;
+    private final FoodSearchDataLifecycleMetrics metrics;
 
     public FoodRecommendationQualityRetentionService(
             FoodRecommendationQualityRetentionProperties properties,
             FoodSearchPreferenceAggregationProperties aggregationProperties,
-            FoodRecommendationQualityRetentionChunkService chunkService
+            FoodRecommendationQualityRetentionChunkService chunkService,
+            FoodSearchDataLifecycleMetrics metrics
     ) {
         this.properties = properties;
         this.aggregationProperties = aggregationProperties;
         this.chunkService = chunkService;
+        this.metrics = metrics;
     }
 
     public int retain(LocalDate requestedDate) {
+        long startedAtNanos = System.nanoTime();
+        try {
+            return retain(requestedDate, startedAtNanos);
+        } catch (RuntimeException exception) {
+            metrics.recordQualityFailure(startedAtNanos);
+            throw exception;
+        }
+    }
+
+    /**
+     * 활성·롤백 정책을 보호하면서 만료된 추천 품질 집계를 삭제한다.
+     *
+     * @param requestedDate 보존 작업 요청 일자
+     * @param startedAtNanos 처리를 시작한 단조 시계 시각
+     * @return 전체 삭제 행 수
+     */
+    private int retain(LocalDate requestedDate, long startedAtNanos) {
         LocalDate cutoff = requestedDate.minus(properties.retentionPeriod());
         LinkedHashSet<String> protectedVersions = new LinkedHashSet<>(
                 properties.protectedPolicyVersions()
@@ -58,6 +78,7 @@ public class FoodRecommendationQualityRetentionService {
                 cutoff,
                 total
         );
+        metrics.recordQualitySuccess(startedAtNanos, total);
         return total;
     }
 }

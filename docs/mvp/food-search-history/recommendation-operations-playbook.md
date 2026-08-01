@@ -64,6 +64,9 @@ import해 확인한다. import할 때 `${DS_PROMETHEUS}`에 운영 Prometheus da
 [Prometheus 알림 규칙](prometheus-personalized-recommendation-alerts.yml)과 같은
 metric을 사용한다.
 
+Prometheus target 등록, UI 접속과 Grafana datasource·대시보드 import 절차는
+[Prometheus·Grafana 운영 접속 가이드](monitoring-access-guide.md)를 따른다.
+
 | 지표 | 해석 | 확인 사항 |
 | --- | --- | --- |
 | 선택률 | 추천 음식 노출 대비 선택 비율 | 이전 정책 및 비인증 기준선과 비교 |

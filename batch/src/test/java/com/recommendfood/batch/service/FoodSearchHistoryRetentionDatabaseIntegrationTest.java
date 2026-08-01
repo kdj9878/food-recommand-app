@@ -32,6 +32,8 @@ import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceAggrega
 import com.recommendfood.common.domain.searchhistory.FoodSearchSession;
 import com.recommendfood.common.domain.searchhistory.FoodSelectionEvent;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+
 /**
  * 검색 이력 보존 배치의 경계 조건과 chunk 트랜잭션을 H2 DB로 검증한다.
  */
@@ -176,7 +178,8 @@ class FoodSearchHistoryRetentionDatabaseIntegrationTest {
                 ),
                 aggregationProperties("v1"),
                 runRepository,
-                retentionChunkService
+                retentionChunkService,
+                new FoodSearchDataLifecycleMetrics(new SimpleMeterRegistry())
         );
     }
 

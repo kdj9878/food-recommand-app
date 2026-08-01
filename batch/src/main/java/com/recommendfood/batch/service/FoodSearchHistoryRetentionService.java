@@ -24,20 +24,40 @@ public class FoodSearchHistoryRetentionService {
     private final FoodSearchPreferenceAggregationProperties aggregationProperties;
     private final FoodSearchPreferenceAggregationRunRepository runRepository;
     private final FoodSearchHistoryRetentionChunkService chunkService;
+    private final FoodSearchDataLifecycleMetrics metrics;
 
     public FoodSearchHistoryRetentionService(
             FoodSearchHistoryRetentionProperties properties,
             FoodSearchPreferenceAggregationProperties aggregationProperties,
             FoodSearchPreferenceAggregationRunRepository runRepository,
-            FoodSearchHistoryRetentionChunkService chunkService
+            FoodSearchHistoryRetentionChunkService chunkService,
+            FoodSearchDataLifecycleMetrics metrics
     ) {
         this.properties = properties;
         this.aggregationProperties = aggregationProperties;
         this.runRepository = runRepository;
         this.chunkService = chunkService;
+        this.metrics = metrics;
     }
 
     public Result retain(Instant requestedAt) {
+        long startedAtNanos = System.nanoTime();
+        try {
+            return retain(requestedAt, startedAtNanos);
+        } catch (RuntimeException exception) {
+            metrics.recordHistoryFailure(startedAtNanos);
+            throw exception;
+        }
+    }
+
+    /**
+     * 집계 완료 여부를 확인하고 만료된 검색 이력 원본을 유형별로 삭제한다.
+     *
+     * @param requestedAt 보존 작업 요청 시각
+     * @param startedAtNanos 처리를 시작한 단조 시계 시각
+     * @return 삭제 기준과 유형별 삭제 결과
+     */
+    private Result retain(Instant requestedAt, long startedAtNanos) {
         Instant cutoff = requestedAt.minus(properties.retentionPeriod());
         boolean aggregationCompleted = runRepository
                 .existsByPolicyVersionAndStatusAndCalculatedAtGreaterThanEqual(
@@ -50,6 +70,7 @@ public class FoodSearchHistoryRetentionService {
                     "집계 완료 기록이 없어 검색 이력 원본 삭제를 생략합니다. cutoff={}",
                     cutoff
             );
+            metrics.recordHistorySkipped(startedAtNanos);
             return new Result(cutoff, 0, 0, 0, true);
         }
 
@@ -78,9 +99,21 @@ public class FoodSearchHistoryRetentionService {
                 selections,
                 sessions
         );
+        metrics.recordHistorySuccess(
+                startedAtNanos,
+                exposures,
+                selections,
+                sessions
+        );
         return new Result(cutoff, exposures, selections, sessions, false);
     }
 
+    /**
+     * 마지막 chunk가 설정 크기보다 작아질 때까지 삭제를 반복한다.
+     *
+     * @param deletion 한 chunk를 삭제하는 작업
+     * @return 전체 삭제 행 수
+     */
     private int deleteAll(ChunkDeletion deletion) {
         int total = 0;
         int deleted;

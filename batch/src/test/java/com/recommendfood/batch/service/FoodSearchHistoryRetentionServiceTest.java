@@ -16,6 +16,8 @@ import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
 import com.recommendfood.batch.repository.FoodSearchPreferenceAggregationRunRepository;
 import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceAggregationRunStatus;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -93,7 +95,8 @@ class FoodSearchHistoryRetentionServiceTest {
                 properties,
                 aggregationProperties,
                 repository,
-                chunkService
+                chunkService,
+                new FoodSearchDataLifecycleMetrics(new SimpleMeterRegistry())
         );
     }
 }

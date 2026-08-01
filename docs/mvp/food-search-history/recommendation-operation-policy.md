@@ -139,7 +139,28 @@ timer histogram에는 `_seconds_bucket`이 붙는다.
 [`prometheus-personalized-recommendation-alerts.yml`](prometheus-personalized-recommendation-alerts.yml)에
 정의한다. 운영 트래픽 기준선이 확보되면 임계값을 재조정한다.
 
+### 6.2 데이터 수명주기 지표
+
+검색 이력 원본과 추천 품질 집계 보존 배치는 다음 지표를 제공한다.
+
+| Micrometer 지표 | 태그 | 설명 |
+| --- | --- | --- |
+| `recommend.food.data.lifecycle.deleted` | `data_type` | 원본·집계 유형별 삭제 행 수 |
+| `recommend.food.data.lifecycle.skipped` | `operation`, `reason` | 집계 미완료 등으로 삭제를 생략한 횟수 |
+| `recommend.food.data.lifecycle.last.success.timestamp` | `operation` | 마지막 성공 Unix 시각(초) |
+| `recommend.food.data.lifecycle.duration` | `operation`, `result` | 성공·생략·실패별 처리 시간 |
+| `recommend.food.data.lifecycle.failures` | `operation` | 보존 작업 실패 횟수 |
+
+`operation`은 `search_history_retention` 또는
+`recommendation_quality_retention`처럼 고정된 값만 사용한다. `data_type`도 원본·집계
+테이블 종류로 제한한다. 회원 ID, 검색 조건, 정책 버전은 metric tag에 포함하지 않는다.
+
+마지막 성공 시각은 삭제 건수가 0건이어도 보존 작업이 정상 완료되면 갱신한다. 집계
+미완료로 검색 이력 삭제를 생략한 경우에는 성공 시각을 갱신하지 않고 생략 지표만 기록한다.
+
 관리자 인증과 지표 저장소가 준비되기 전까지 별도 운영 지표 API를 외부에 노출하지 않는다.
+Prometheus와 Grafana의 접속 및 설정 절차는
+[Prometheus·Grafana 운영 접속 가이드](monitoring-access-guide.md)를 따른다.
 
 ## 7. 배포와 정책 변경 절차
 

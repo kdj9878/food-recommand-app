@@ -22,6 +22,8 @@ import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
 import com.recommendfood.batch.repository.FoodRecommendationQualityAggregateRepository;
 import com.recommendfood.common.domain.searchhistory.FoodRecommendationQualityAggregate;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+
 /**
  * 추천 품질 보존 배치가 활성·롤백 정책 데이터를 보호하는지 H2 DB로 검증한다.
  */
@@ -61,7 +63,8 @@ class FoodRecommendationQualityRetentionDatabaseIntegrationTest {
                         List.of("v2")
                 ),
                 aggregationProperties("v3"),
-                chunkService
+                chunkService,
+                new FoodSearchDataLifecycleMetrics(new SimpleMeterRegistry())
         );
 
         assertThat(service.retain(REQUESTED_DATE)).isEqualTo(1);

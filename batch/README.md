@@ -59,6 +59,10 @@ SPRING_PROFILES_ACTIVE=prod
 
 `.env`나 환경변수에 DB 접속 정보가 없으면 애플리케이션은 시작하지 않습니다.
 
+Prometheus 지표 endpoint와 Grafana 대시보드 연결 방법은
+[Prometheus·Grafana 운영 접속 가이드](../docs/mvp/food-search-history/monitoring-access-guide.md)를
+참고합니다.
+
 IDE에서 직접 실행할 때는 `src/main/resources/application.yml`이 실행 클래스패스에 복사되어 있어야 합니다. Gradle `bootRun`은 이 과정을 자동으로 수행합니다.
 
 ## 수집 배치

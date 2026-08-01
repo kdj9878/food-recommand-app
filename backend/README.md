@@ -38,6 +38,10 @@ SPRING_PROFILES_ACTIVE=prod
 
 로컬 개발에서는 이 환경변수를 생략하며 기본값인 `ddl-auto=update`를 사용합니다.
 
+Prometheus 지표 endpoint와 Grafana 대시보드 연결 방법은
+[Prometheus·Grafana 운영 접속 가이드](../docs/mvp/food-search-history/monitoring-access-guide.md)를
+참고합니다.
+
 검색 이력 API를 사용하려면 Redis가 필요합니다. 기본 연결 주소는 `localhost:6379`이며,
 Redis 장애 시 검색 이력은 중복 판정을 생략하고 DB에 한 번 저장하는 방식으로 fallback합니다.
 검색 선호도 조회는 Redis 캐시를 우선 사용하며, cache miss나 Redis 장애 시 DB에 저장된
