@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 class SearchHistoryIndexMappingTest {
 
@@ -17,6 +18,12 @@ class SearchHistoryIndexMappingTest {
                 FoodSearchSession.class,
                 "idx_food_search_session_member_searched",
                 "member_id, searched_at, id"
+        );
+        assertUniqueConstraint(
+                FoodSearchSession.class,
+                "uk_food_search_session_id_member",
+                "id",
+                "member_id"
         );
     }
 
@@ -31,6 +38,11 @@ class SearchHistoryIndexMappingTest {
                 FoodSelectionEvent.class,
                 "idx_food_selection_event_member_occurred",
                 "member_id, occurred_at, id"
+        );
+        assertIndex(
+                FoodSelectionEvent.class,
+                "idx_food_selection_event_session_member",
+                "search_session_id, member_id"
         );
     }
 
@@ -80,5 +92,20 @@ class SearchHistoryIndexMappingTest {
                 .singleElement()
                 .extracting(Index::columnList)
                 .isEqualTo(columnList);
+    }
+
+    private void assertUniqueConstraint(
+            Class<?> entityType,
+            String constraintName,
+            String... columnNames
+    ) {
+        Table table = entityType.getAnnotation(Table.class);
+
+        assertThat(table).isNotNull();
+        assertThat(Arrays.stream(table.uniqueConstraints())
+                .filter(constraint -> constraint.name().equals(constraintName)))
+                .singleElement()
+                .extracting(UniqueConstraint::columnNames)
+                .isEqualTo(columnNames);
     }
 }

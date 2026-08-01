@@ -15,6 +15,7 @@ import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 
 /**
@@ -27,6 +28,10 @@ import lombok.Getter;
 @Entity
 @Table(
         name = "food_search_sessions",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_food_search_session_id_member",
+                columnNames = {"id", "member_id"}
+        ),
         indexes = {
                 @Index(
                         name = "idx_food_search_session_retention",

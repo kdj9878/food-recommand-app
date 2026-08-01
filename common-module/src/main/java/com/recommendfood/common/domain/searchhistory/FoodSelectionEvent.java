@@ -43,6 +43,10 @@ import lombok.Getter;
                 @Index(
                         name = "idx_food_selection_event_member_occurred",
                         columnList = "member_id, occurred_at, id"
+                ),
+                @Index(
+                        name = "idx_food_selection_event_session_member",
+                        columnList = "search_session_id, member_id"
                 )
         }
 )
