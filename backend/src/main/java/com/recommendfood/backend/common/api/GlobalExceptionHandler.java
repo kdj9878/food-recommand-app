@@ -9,6 +9,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -96,6 +97,37 @@ class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException exception) {
         return badRequest(exception.getMessage(), List.of());
+    }
+
+    /**
+     * 존재하지 않는 API 경로나 정적 리소스 요청을 404 응답으로 변환한다.
+     *
+     * <p>내부 리소스 구조나 예외 메시지를 응답에 노출하지 않는다.</p>
+     *
+     * @param exception 존재하지 않는 리소스 요청 예외
+     * @param request 요청 경로와 메서드를 제공하는 HTTP 요청
+     * @return HTTP 상태 코드 404와 표준 오류 응답
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    ResponseEntity<ApiErrorResponse> handleNoResourceFound(
+            NoResourceFoundException exception,
+            HttpServletRequest request
+    ) {
+        log.debug(
+                "요청한 리소스를 찾을 수 없습니다. method={}, uri={}, resourcePath={}",
+                request.getMethod(),
+                request.getRequestURI(),
+                exception.getResourcePath()
+        );
+        HttpStatus status = HttpStatus.NOT_FOUND;
+        return ResponseEntity
+                .status(status)
+                .body(ApiErrorResponse.of(
+                        status.value(),
+                        status.getReasonPhrase(),
+                        "Resource not found.",
+                        List.of()
+                ));
     }
 
     /**
