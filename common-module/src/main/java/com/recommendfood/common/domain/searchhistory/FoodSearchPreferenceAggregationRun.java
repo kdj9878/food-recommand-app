@@ -20,10 +20,16 @@ import jakarta.persistence.UniqueConstraint;
 @Entity
 @Table(
         name = "food_search_preference_aggregation_runs",
-        indexes = @Index(
-                name = "idx_food_search_preference_aggregation_run_retention",
-                columnList = "status, calculated_at"
-        ),
+        indexes = {
+                @Index(
+                        name = "idx_food_search_preference_aggregation_run_retention",
+                        columnList = "status, calculated_at"
+                ),
+                @Index(
+                        name = "idx_food_search_preference_aggregation_run_policy_status",
+                        columnList = "policy_version, status, calculated_at"
+                )
+        },
         uniqueConstraints = @UniqueConstraint(
                 name = "uk_food_search_preference_aggregation_run",
                 columnNames = {"policy_version", "calculated_at"}

@@ -27,10 +27,16 @@ import lombok.Getter;
 @Entity
 @Table(
         name = "food_search_sessions",
-        indexes = @Index(
+        indexes = {
+                @Index(
                         name = "idx_food_search_session_retention",
                         columnList = "searched_at, id"
+                ),
+                @Index(
+                        name = "idx_food_search_session_member_searched",
+                        columnList = "member_id, searched_at, id"
                 )
+        }
 )
 @Getter
 public class FoodSearchSession implements Persistable<UUID> {

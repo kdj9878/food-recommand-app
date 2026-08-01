@@ -41,7 +41,19 @@ import lombok.Getter;
                 ),
                 @Index(
                         name = "idx_food_recommendation_exposure_quality",
-                        columnList = "exposed_at, selected_at"
+                        columnList = "policy_version, exposed_at"
+                ),
+                @Index(
+                        name = "idx_food_recommendation_exposure_retention",
+                        columnList = "exposed_at, id"
+                ),
+                @Index(
+                        name = "idx_food_recommendation_exposure_member_food_selected",
+                        columnList = "member_id, food_id, selected_at"
+                ),
+                @Index(
+                        name = "idx_food_recommendation_exposure_member_selected",
+                        columnList = "member_id, selected_at, id"
                 )
         }
 )
