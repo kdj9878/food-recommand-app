@@ -118,6 +118,17 @@ Release 구성에는 HTTPS 백엔드 주소가 필요합니다.
 
 앱은 세로 모드 사용을 기준으로 작성되어 있습니다.
 
+## 모니터링
+
+Backend와 Batch의 `/actuator/prometheus`는 원본 지표 endpoint이며 Prometheus UI가
+아닙니다. 지표 수집과 조회를 위해서는 애플리케이션과 별도의 Prometheus 서버를
+설치·실행해야 하며, 기본 UI 주소는 `http://localhost:9090`입니다. Grafana를 사용할
+경우 실행 중인 Prometheus 서버를 datasource로 연결합니다.
+
+실행과 연결 절차는
+[Prometheus·Grafana 운영 접속 가이드](docs/mvp/food-search-history/monitoring-access-guide.md)를
+참고합니다.
+
 ## iOS Firebase와 Crashlytics
 
 iOS는 빌드 모드에 따라 Firebase 프로젝트를 구분합니다.

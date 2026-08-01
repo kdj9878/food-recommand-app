@@ -59,7 +59,12 @@ SPRING_PROFILES_ACTIVE=prod
 
 `.env`나 환경변수에 DB 접속 정보가 없으면 애플리케이션은 시작하지 않습니다.
 
-Prometheus 지표 endpoint와 Grafana 대시보드 연결 방법은
+`/actuator/prometheus`는 Prometheus가 수집할 원본 지표만 제공하며 UI를 제공하지
+않습니다. 지표 검색과 그래프를 사용하려면 애플리케이션과 별도로 Prometheus 서버를
+설치·실행한 뒤 기본 주소인 `http://localhost:9090`에 접속해야 합니다. Grafana
+대시보드는 Prometheus 서버를 datasource로 연결해 사용합니다.
+
+Prometheus 서버 기동, target 등록과 Grafana 대시보드 연결 방법은
 [Prometheus·Grafana 운영 접속 가이드](../docs/mvp/food-search-history/monitoring-access-guide.md)를
 참고합니다.
 
