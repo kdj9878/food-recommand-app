@@ -10,6 +10,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
@@ -25,6 +26,10 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(
         name = "liked_foods",
+        indexes = @Index(
+                name = "idx_liked_food_member_created",
+                columnList = "member_id, created_at, id"
+        ),
         uniqueConstraints = @UniqueConstraint(
                 name = "uk_liked_food_member_food",
                 columnNames = {"member_id", "food_id"}

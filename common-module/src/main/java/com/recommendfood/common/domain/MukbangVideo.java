@@ -8,6 +8,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -25,6 +26,20 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(
         name = "mukbang_videos",
+        indexes = {
+                @Index(
+                        name = "idx_mukbang_video_food_uploaded",
+                        columnList = "food_id, uploaded_at, id"
+                ),
+                @Index(
+                        name = "idx_mukbang_video_food_likes",
+                        columnList = "food_id, likes, id"
+                ),
+                @Index(
+                        name = "idx_mukbang_video_food_views",
+                        columnList = "food_id, views, id"
+                )
+        },
         uniqueConstraints = @UniqueConstraint(
                 name = "uk_mukbang_video_food_video_id",
                 columnNames = {"food_id", "video_id"}

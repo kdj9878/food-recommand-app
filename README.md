@@ -11,6 +11,7 @@
 | `assets/images/foods/` | 백엔드가 제공하는 음식 이미지 |
 | `docs/app/` | Flutter 앱 아키텍처와 주요 흐름 문서 |
 | `docs/api/` | 백엔드 API 엔드포인트별 명세 |
+| `docs/database/` | Repository 쿼리와 데이터베이스 인덱스 추적 문서 |
 | `.env.example` | 앱 환경 설정 예시 |
 | `.env` | 로컬 앱 환경 설정. Flutter asset으로 포함되며 Git 추적에서 제외됨 |
 | `backend/` | 음식 추천 API 서버 |
@@ -197,6 +198,7 @@ API access log는 요청 시작과 완료 시점에 각각 출력됩니다. 완�
 
 - Flutter 앱: [docs/app/README.md](docs/app/README.md)
 - API 명세: [docs/api/README.md](docs/api/README.md)
+- Repository 인덱스 추적성: [docs/database/repository-index-traceability.md](docs/database/repository-index-traceability.md)
 - 백엔드: [backend/README.md](backend/README.md)
 - 배치: [batch/README.md](batch/README.md)
 

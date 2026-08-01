@@ -1,0 +1,84 @@
+# Repository 인덱스 추적성
+
+## 목적
+
+검색 이력 외 테이블의 주요 Repository 조회·삭제 조건과 이를 지원하는 JPA 엔티티
+인덱스·유일성 제약을 연결한다. 검색 이력 테이블은
+[검색 이력 Repository 인덱스 추적성](../mvp/food-search-history/repository-index-traceability.md)에서
+별도로 관리한다.
+
+아래 이름은 `@Table(indexes)`, `@Table(uniqueConstraints)`, `@Column(unique)`을
+기준으로 한다. 엔티티 매핑은 인덱스 사용을 보장하지 않으므로 운영 반영 전 실제 데이터로
+`EXPLAIN`을 확인해야 한다. 운영 프로파일의 `ddl-auto=validate`는 인덱스를 생성하지 않으므로
+신규 인덱스는 운영 스키마 변경 절차로 별도 반영한다.
+
+## 음식과 상세 콘텐츠
+
+| Repository 작업 | 주요 조건과 정렬 | 지원 인덱스·제약 |
+| --- | --- | --- |
+| `FoodRepository.findRandomFoodsByCuisineTypeIn` | `cuisine_type`, 무작위 정렬 | `idx_food_cuisine_type_id`로 필터 지원, `RAND()`는 별도 정렬 |
+| `FoodRepository.findRandomFoodsByCategoryIn` | `category`, 무작위 정렬 | `idx_food_category_id`로 필터 지원, `RAND()`는 별도 정렬 |
+| `FoodRepository.findRandomFoodsByCuisineTypeInAndCategoryIn` | `cuisine_type`, `category`, 무작위 정렬 | `idx_food_cuisine_type_category_id`로 필터 지원, `RAND()`는 별도 정렬 |
+| 개인화 후보 개수·ID 구간 조회 | 선택적 `cuisine_type`, `category`, `id` 정렬 | 필터 조합에 따라 `idx_food_cuisine_type_id`, `idx_food_category_id`, `idx_food_cuisine_type_category_id` |
+| `FoodRepository.searchFoods` 태그 조건 | `food_id`, `tag` | `uk_food_tags_food_id_tag` |
+| `FoodRepository.findByCuisineTypeAndCategoryAndName` (Batch) | `cuisine_type`, `category`, `name` | `idx_food_cuisine_type_category_id`로 앞선 필터 지원 후 `name` 잔여 조건 평가 |
+| `MukbangVideoRepository.findByFood_Id` 최신순 | `food_id`, `uploaded_at`, `id` | `idx_mukbang_video_food_uploaded` |
+| `MukbangVideoRepository.findByFood_Id` 좋아요순 | `food_id`, `likes`, `id` | `idx_mukbang_video_food_likes` |
+| `MukbangVideoRepository.findByFood_Id` 조회수순 | `food_id`, `views`, `id` | `idx_mukbang_video_food_views` |
+| `MukbangVideoRepository.findByFoodAndVideoId` (Batch) | `food_id`, `video_id` | `uk_mukbang_video_food_video_id` |
+| AI 레시피의 음식별 일대일 조회 | `food_id` | `food_ai_recipes.food_id`의 unique 컬럼 제약 |
+| 옵션 Repository 정렬 조회 | `option_cd` | 각 옵션 테이블의 PK (`option_cd`) |
+
+`FoodRepository.searchFoods`의 `name LIKE '%keyword%'`와
+`FoodRepository.findAllByNormalizedNameIn`의 `lower(name)`은 일반 B-tree 인덱스로 직접
+지원되지 않는다. 음식 데이터 증가로 검색 지연이 발생하면 전문 검색 인덱스 또는 정규화된
+별도 검색 컬럼을 검토한다.
+
+## 회원과 인증
+
+| Repository 작업 | 주요 조건과 정렬 | 지원 인덱스·제약 |
+| --- | --- | --- |
+| `MemberProfileRepository.findBySsoProviderAndSsoExternalId` | `sso_provider`, `sso_external_id` | `uk_member_profile_sso_account` |
+| `MemberRefreshTokenRepository.findByTokenHash` 및 잠금 조회 | `token_hash` | `uk_member_refresh_token_hash` |
+| 토큰 재사용 탐지 후 패밀리 잠금·폐기 | `token_family_id` | `idx_member_refresh_token_family` |
+| 회원의 전체 로그인 세션 조회·폐기 | `member_id` | `idx_member_refresh_token_member` |
+
+## 좋아요
+
+| Repository 작업 | 주요 조건과 정렬 | 지원 인덱스·제약 |
+| --- | --- | --- |
+| `LikedFoodRepository.findByMemberIdOrderByCreatedAtDesc` | `member_id`, `created_at`, `id` | `idx_liked_food_member_created` |
+| 좋아요 존재 확인·단건 삭제 | `member_id`, `food_id` | `uk_liked_food_member_food` |
+| 회원 탈퇴 시 좋아요 전체 삭제 | `member_id` | `idx_liked_food_member_created` 또는 `uk_liked_food_member_food`의 선두 컬럼 |
+
+## 먹방 수집 배치
+
+| Repository 작업 | 주요 조건과 정렬 | 지원 인덱스·제약 |
+| --- | --- | --- |
+| 검색 결과 목록 조회 | `cuisine_type`, `food_name`, `query`, `result_order`, `id` | `idx_mukbang_search_result_retention` |
+| 검색 결과 중복 확인 | `cuisine_type`, `food_name`, `query`, `video_id` | `uk_mukbang_search_result` |
+| 조합별 상위 결과 보존 삭제 | `cuisine_type`, `food_name`, `query`, `result_order`, `id` | `idx_mukbang_search_result_retention` |
+| `FoodCollectionCursorRepository.findByCuisineType` | `cuisine_type` | `food_collection_cursors.cuisine_type`의 unique 컬럼 제약 |
+
+## 엔티티 매핑 검증 테스트
+
+| 모듈 | 검증 테스트 | 범위 |
+| --- | --- | --- |
+| `common-module` | `DomainIndexMappingTest` | 음식 필터, 음식 태그, 먹방 영상 |
+| `backend` | `BackendIndexMappingTest` | 회원, 리프레시 토큰, 좋아요 |
+| `batch` | `BatchIndexMappingTest` | 먹방 검색 결과, 수집 커서 |
+| `common-module` | `SearchHistoryIndexMappingTest` | 검색 이력·집계·추천 품질 |
+
+테스트는 인덱스 이름과 컬럼 순서가 Repository 쿼리 계약에서 이탈하는 것을 방지한다.
+실제 운영 DB에 인덱스가 존재하는지와 옵티마이저가 사용하는지는 별도의 스키마 점검 및
+`EXPLAIN`으로 확인한다.
+
+## 변경 규칙
+
+Repository 조건이나 정렬을 변경할 때 다음 항목을 함께 수행한다.
+
+1. 등호·범위 조건과 정렬을 기준으로 복합 인덱스 컬럼 순서를 검토한다.
+2. 해당 모듈의 `*IndexMappingTest`를 갱신한다.
+3. 이 문서 또는 검색 이력 전용 추적 문서를 갱신한다.
+4. 운영 스키마 변경 DDL과 롤백 절차를 준비한다.
+5. 운영과 유사한 데이터 분포에서 `EXPLAIN`과 실행 시간을 확인한다.
