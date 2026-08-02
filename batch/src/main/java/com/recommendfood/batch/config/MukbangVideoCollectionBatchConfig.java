@@ -2,7 +2,6 @@ package com.recommendfood.batch.config;
 
 import com.recommendfood.batch.service.MukbangCollectionResult;
 import com.recommendfood.batch.service.MukbangCollectionService;
-import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.batch.core.Job;
@@ -18,7 +17,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
 @Configuration
-@RequiredArgsConstructor
 @EnableConfigurationProperties(MukbangCollectionProperties.class)
 class MukbangVideoCollectionBatchConfig {
 
