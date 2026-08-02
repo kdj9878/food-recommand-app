@@ -36,6 +36,12 @@ import com.recommendfood.common.domain.MukbangVideo;
 
 import lombok.RequiredArgsConstructor;
 
+/**
+ * 음식 시드를 순회하며 YouTube 먹방 동영상과 AI 레시피 정보를 수집한다.
+ *
+ * <p>요리 유형별 커서를 이용해 수집 대상을 순환하고, 실행별 API 할당량 안에서 검색 결과와
+ * 동영상 메타데이터를 저장한다. 전체 수집 작업은 하나의 트랜잭션으로 처리된다.</p>
+ */
 @Service
 @RequiredArgsConstructor
 public class MukbangCollectionService {

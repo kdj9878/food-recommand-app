@@ -26,6 +26,11 @@ public final class YoutubeQuotaTracker {
     private final int limitUnits;
     private int usedUnits;
 
+    /**
+     * 한 번의 수집 작업에서 사용할 수 있는 YouTube API 할당량 추적기를 생성한다.
+     *
+     * @param limitUnits 실행 중 소비할 수 있는 최대 할당량 단위
+     */
     public YoutubeQuotaTracker(int limitUnits) {
         this.limitUnits = limitUnits;
     }

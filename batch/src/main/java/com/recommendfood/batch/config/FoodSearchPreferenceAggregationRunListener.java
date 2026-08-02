@@ -22,6 +22,13 @@ public class FoodSearchPreferenceAggregationRunListener
     private final FoodSearchPreferenceAggregationProperties properties;
     private final Clock clock;
 
+    /**
+     * 집계 실행 결과 저장에 필요한 저장소, 정책 설정과 기준 시계를 구성한다.
+     *
+     * @param repository 집계 실행 결과 저장소
+     * @param properties 집계 정책 버전 설정
+     * @param clock 완료 시각을 제공하는 시계
+     */
     public FoodSearchPreferenceAggregationRunListener(
             FoodSearchPreferenceAggregationRunRepository repository,
             FoodSearchPreferenceAggregationProperties properties,

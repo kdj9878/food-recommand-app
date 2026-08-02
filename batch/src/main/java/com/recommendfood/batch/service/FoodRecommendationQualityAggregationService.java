@@ -26,6 +26,13 @@ public class FoodRecommendationQualityAggregationService {
     private final FoodRecommendationQualityAggregateRepository aggregateRepository;
     private final FoodSearchPreferenceAggregationProperties preferenceProperties;
 
+    /**
+     * 추천 노출 이벤트와 집계 결과 저장소를 사용하는 품질 집계 서비스를 생성한다.
+     *
+     * @param eventRepository 추천 노출·선택 이벤트 저장소
+     * @param aggregateRepository 추천 품질 집계 결과 저장소
+     * @param preferenceProperties 현재 집계 정책 버전 설정
+     */
     public FoodRecommendationQualityAggregationService(
             FoodRecommendationExposureEventRepository eventRepository,
             FoodRecommendationQualityAggregateRepository aggregateRepository,
@@ -38,6 +45,13 @@ public class FoodRecommendationQualityAggregationService {
 
     /**
      * 지정한 UTC 일자의 추천 품질 결과를 다시 계산해 저장한다.
+     *
+     * <p>해당 일자와 현재 정책 버전의 기존 결과를 삭제한 뒤 다시 저장한다. 노출이 없으면
+     * 선택률과 음식 다양성 비율은 0이며, 평균 선택 위치는 {@code null}이다.</p>
+     *
+     * @param aggregationDate UTC 기준 집계 일자
+     * @param calculatedAt 결과가 계산된 시각
+     * @return 다시 계산해 저장한 추천 품질 집계 결과
      */
     @Transactional
     public FoodRecommendationQualityAggregate aggregate(

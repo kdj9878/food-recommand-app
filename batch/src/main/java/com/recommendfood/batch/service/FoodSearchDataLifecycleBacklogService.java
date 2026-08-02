@@ -23,6 +23,14 @@ public class FoodSearchDataLifecycleBacklogService {
     private final FoodSearchSessionBatchRepository sessionRepository;
     private final FoodRecommendationQualityAggregateRepository qualityRepository;
 
+    /**
+     * 데이터 유형별 저장소를 사용하는 수명 주기 backlog 조회 서비스를 생성한다.
+     *
+     * @param exposureRepository 추천 노출 이벤트 저장소
+     * @param selectionRepository 음식 선택 이벤트 저장소
+     * @param sessionRepository 검색 세션 저장소
+     * @param qualityRepository 추천 품질 집계 저장소
+     */
     public FoodSearchDataLifecycleBacklogService(
             FoodRecommendationExposureEventRepository exposureRepository,
             FoodSelectionEventBatchRepository selectionRepository,

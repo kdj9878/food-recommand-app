@@ -10,12 +10,20 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+/**
+ * YouTube Data API에서 먹방 동영상 식별자와 메타데이터를 조회한다.
+ */
 @Component
 public class YoutubeMukbangClient {
 
     private final RestClient restClient;
     private final String youtubeWatchUrl;
 
+    /**
+     * 설정된 API 기본 URL과 동영상 시청 URL을 사용하는 클라이언트를 생성한다.
+     *
+     * @param properties YouTube API 및 동영상 URL 설정
+     */
     public YoutubeMukbangClient(MukbangCollectionProperties properties) {
         this.restClient = RestClient.builder()
                 .baseUrl(properties.youtubeApiBaseUrl())
