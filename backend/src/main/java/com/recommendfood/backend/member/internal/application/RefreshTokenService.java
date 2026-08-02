@@ -22,8 +22,11 @@ import com.recommendfood.backend.member.internal.repository.MemberRefreshTokenRe
 import lombok.RequiredArgsConstructor;
 
 /**
- * Refresh Token을 발급·회전·폐기합니다.
- * 원문은 클라이언트에만 반환하고 서버에는 SHA-256 해시만 저장합니다.
+ * 로그인 세션의 Refresh Token을 발급·회전·폐기하는 서비스입니다.
+ *
+ * <p>Refresh Token 원문은 발급 응답으로 한 번만 반환하며 서버에는 SHA-256 해시만
+ * 저장합니다. 한 기기에서 rotation으로 이어진 토큰은 같은 패밀리 식별자를 공유하므로,
+ * 이미 교체된 토큰의 재사용이 감지되면 패밀리 전체를 폐기할 수 있습니다.</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -36,12 +39,35 @@ public class RefreshTokenService {
     private final Clock clock;
     private final AuthProperties authProperties;
 
+    /**
+     * 회원과 기기 정보를 사용해 새로운 로그인 세션의 토큰 쌍을 발급합니다.
+     *
+     * <p>새 토큰 패밀리를 생성하고 Refresh Token 해시를 저장한 뒤 Access Token과
+     * Refresh Token 원문을 함께 반환합니다.</p>
+     *
+     * @param member 토큰을 발급할 회원
+     * @param device 세션을 식별할 기기 및 플랫폼 정보
+     * @return 발급된 Access Token과 Refresh Token 및 각 만료 시간
+     */
     @Transactional
     public AuthTokenPair issue(MemberProfile member, DeviceSessionInfo device) {
         return createTokenPair(member, device, UUID.randomUUID());
     }
 
-    /** 같은 원본 토큰의 동시 rotation은 repository의 행 잠금으로 직렬화됩니다. */
+    /**
+     * 유효한 Refresh Token을 폐기하고 같은 패밀리에 속하는 새 토큰 쌍으로 교체합니다.
+     *
+     * <p>같은 원본 토큰의 동시 요청은 해시 조회의 비관적 쓰기 잠금으로 직렬화합니다.
+     * 이미 {@link RefreshTokenRevocationReason#ROTATED} 처리된 토큰이 다시 제출되면 재사용으로
+     * 판단하여 패밀리 전체를 {@link RefreshTokenRevocationReason#REUSE_DETECTED}로 폐기합니다.
+     * 이 폐기 결과는 재사용 예외가 발생해도 커밋되어야 하므로 해당 예외를 rollback 대상에서
+     * 제외합니다.</p>
+     *
+     * @param rawToken 클라이언트가 제출한 Refresh Token 원문
+     * @return 기존 기기 정보와 토큰 패밀리를 승계해 새로 발급된 토큰 쌍
+     * @throws RefreshTokenReuseException 이미 교체된 Refresh Token의 재사용이 감지된 경우
+     * @throws ApiAuthenticationException 토큰이 없거나 만료 또는 폐기되어 사용할 수 없는 경우
+     */
     @Transactional(noRollbackFor = RefreshTokenReuseException.class)
     public AuthTokenPair rotate(String rawToken) {
         MemberRefreshToken stored = repository.findByTokenHashForUpdate(hash(rawToken))
@@ -65,12 +91,25 @@ public class RefreshTokenService {
         );
     }
 
+    /**
+     * 로그아웃 요청에 사용된 Refresh Token을 폐기합니다.
+     *
+     * <p>일치하는 토큰이 없어도 성공하는 멱등 연산이며, 조회에는 행 잠금을 사용하지 않습니다.</p>
+     *
+     * @param rawToken 폐기할 Refresh Token 원문
+     */
     @Transactional
     public void revoke(String rawToken) {
         repository.findByTokenHash(hash(rawToken))
                 .ifPresent(token -> token.revoke(Instant.now(clock), RefreshTokenRevocationReason.LOGOUT));
     }
 
+    /**
+     * 회원이 보유한 모든 Refresh Token을 지정된 사유로 폐기합니다.
+     *
+     * @param memberId 전체 세션을 폐기할 회원 식별자
+     * @param reason 계정 탈퇴나 보안 초기화 등 전체 폐기 사유
+     */
     @Transactional
     public void revokeAllForMember(UUID memberId, RefreshTokenRevocationReason reason) {
         Instant now = Instant.now(clock);

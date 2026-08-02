@@ -10,6 +10,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * {@code app.auth} 프리픽스를 가지는 설정값들을 매핑함.
  * </p>
  *
+ * @param jwtSecret Access Token 서명과 검증에 사용하는 비밀키
+ * @param accessTokenExpireTime Access Token 유효 기간
+ * @param refreshTokenExpireTime Refresh Token 유효 기간
  * @see ConfigurationProperties
  */
 @ConfigurationProperties(prefix = "app.auth")
