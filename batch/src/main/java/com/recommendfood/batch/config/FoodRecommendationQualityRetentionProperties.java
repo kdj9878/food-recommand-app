@@ -23,6 +23,14 @@ public record FoodRecommendationQualityRetentionProperties(
         List<String> protectedPolicyVersions
 ) {
 
+    /**
+     * 추천 품질 집계 보존 설정을 검증하고 문자열 기반 설정을 정규화한다.
+     *
+     * <p>cron과 양수인 보존 기간·chunk 크기를 요구한다. 보호 정책 버전은 빈 값을 제거하고,
+     * 앞뒤 공백 제거와 중복 제거를 거친 불변 목록으로 보관한다.</p>
+     *
+     * @throws IllegalArgumentException cron이 비어 있거나 보존 기간 또는 chunk 크기가 유효하지 않은 경우
+     */
     public FoodRecommendationQualityRetentionProperties {
         if (cron == null || cron.isBlank()) {
             throw new IllegalArgumentException(

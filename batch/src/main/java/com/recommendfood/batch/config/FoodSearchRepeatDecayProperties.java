@@ -19,6 +19,11 @@ public record FoodSearchRepeatDecayProperties(
         BigDecimal rate
 ) {
 
+    /**
+     * 반복 검색 감쇠 설정의 시간 창과 감쇠율 범위를 검증한다.
+     *
+     * @throws IllegalArgumentException 시간 창이 양수가 아니거나 감쇠율이 {@code 0 < rate <= 1}을 벗어나는 경우
+     */
     public FoodSearchRepeatDecayProperties {
         requirePositive(window, "반복 검색 감쇠 시간 창");
         requirePositive(rate, "반복 검색 감쇠율");

@@ -18,6 +18,11 @@ public record FoodSearchBehaviorWeightProperties(
         BigDecimal recommendationSelectionWeight
 ) {
 
+    /**
+     * 검색 및 추천 결과 선택 가중치가 모두 양수인지 검증한다.
+     *
+     * @throws IllegalArgumentException 가중치가 없거나 0 이하인 경우
+     */
     public FoodSearchBehaviorWeightProperties {
         requirePositive(searchSelectionWeight, "검색 결과 선택 행동 점수");
         requirePositive(recommendationSelectionWeight, "추천 결과 선택 행동 점수");

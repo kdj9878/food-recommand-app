@@ -20,6 +20,11 @@ public record FoodSearchHistoryRetentionProperties(
         int deleteChunkSize
 ) {
 
+    /**
+     * 검색 이력 보존 설정을 검증하고 cron의 앞뒤 공백을 제거한다.
+     *
+     * @throws IllegalArgumentException cron이 비어 있거나 보존 기간 또는 chunk 크기가 유효하지 않은 경우
+     */
     public FoodSearchHistoryRetentionProperties {
         if (cron == null || cron.isBlank()) {
             throw new IllegalArgumentException("검색 이력 보존 cron이 필요합니다.");

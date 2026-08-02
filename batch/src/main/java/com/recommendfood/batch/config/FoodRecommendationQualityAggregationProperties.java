@@ -14,6 +14,11 @@ public record FoodRecommendationQualityAggregationProperties(
         String cron
 ) {
 
+    /**
+     * 추천 품질 집계 설정을 생성하면서 cron 필수 여부를 검증하고 앞뒤 공백을 제거한다.
+     *
+     * @throws IllegalArgumentException cron이 비어 있는 경우
+     */
     public FoodRecommendationQualityAggregationProperties {
         if (cron == null || cron.isBlank()) {
             throw new IllegalArgumentException("추천 품질 집계 cron이 필요합니다.");
