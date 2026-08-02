@@ -4,6 +4,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
 
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 
@@ -22,4 +27,14 @@ public interface MemberProfileRepository extends JpaRepository<MemberProfile, UU
      *         (멤버가 존재하지 않을 경우 빈 {@code Optional} 반환)
      */
     Optional<MemberProfile> findBySsoProviderAndSsoExternalId(String ssoProvider, String ssoExternalId);
+
+    /**
+     * 회원별 동의 상태 변경을 직렬화하기 위해 회원 행을 쓰기 잠금으로 조회한다.
+     *
+     * @param memberId 잠글 회원 ID
+     * @return 조회된 회원 프로필
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select member from MemberProfile member where member.id = :memberId")
+    Optional<MemberProfile> findByIdForUpdate(@Param("memberId") UUID memberId);
 }

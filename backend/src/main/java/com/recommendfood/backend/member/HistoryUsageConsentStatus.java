@@ -7,6 +7,7 @@ import java.time.Instant;
  *
  * @param consented 현재 동의 여부
  * @param policyVersion 마지막으로 동의한 정책 버전
+ * @param currentPolicyVersion 현재 서버가 요구하는 정책 버전
  * @param agreedAt 마지막 동의 시각
  * @param withdrawnAt 마지막 철회 시각
  * @param updatedAt 동의 상태 마지막 변경 시각
@@ -14,6 +15,7 @@ import java.time.Instant;
 public record HistoryUsageConsentStatus(
         boolean consented,
         String policyVersion,
+        String currentPolicyVersion,
         Instant agreedAt,
         Instant withdrawnAt,
         Instant updatedAt
@@ -24,7 +26,14 @@ public record HistoryUsageConsentStatus(
      *
      * @return 시각과 정책 버전이 없는 미동의 상태
      */
-    public static HistoryUsageConsentStatus notConsented() {
-        return new HistoryUsageConsentStatus(false, null, null, null, null);
+    public static HistoryUsageConsentStatus notConsented(String currentPolicyVersion) {
+        return new HistoryUsageConsentStatus(
+                false,
+                null,
+                currentPolicyVersion,
+                null,
+                null,
+                null
+        );
     }
 }

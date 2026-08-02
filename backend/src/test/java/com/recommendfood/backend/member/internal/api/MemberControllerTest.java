@@ -4,14 +4,17 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Set;
 import java.util.UUID;
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +25,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import com.recommendfood.backend.common.JwtTokenService;
 import com.recommendfood.backend.member.internal.application.MemberService;
+import com.recommendfood.backend.member.HistoryUsageConsentStatus;
+import com.recommendfood.backend.member.internal.application.HistoryUsageConsentCommandService;
+import com.recommendfood.backend.member.internal.application.HistoryUsageConsentQueryService;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 import com.recommendfood.backend.member.internal.records.MemberRecommendationPreferencesCommand;
 
@@ -33,6 +39,8 @@ class MemberControllerTest {
     @Autowired MockMvc mockMvc;
     @MockitoBean MemberService memberService;
     @MockitoBean JwtTokenService jwtTokenService;
+    @MockitoBean HistoryUsageConsentQueryService historyUsageConsentQueryService;
+    @MockitoBean HistoryUsageConsentCommandService historyUsageConsentCommandService;
 
     @DisplayName("프로필 조회는 JWT의 회원 ID를 사용한다")
     @Test
@@ -88,6 +96,68 @@ class MemberControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"cuisineTypeCodes\":[\"KR\"],\"categoryCodes\":[\"SOUP\"]}"))
                 .andExpect(status().isOk());
+    }
+
+    @DisplayName("이력 활용 동의 상태 조회는 JWT 회원 ID를 사용한다")
+    @Test
+    void historyUsageConsentUsesMemberIdFromJwt() throws Exception {
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+        given(historyUsageConsentQueryService.getConsentStatus(MEMBER_ID)).willReturn(
+                new HistoryUsageConsentStatus(
+                        false,
+                        null,
+                        "privacy-v1",
+                        null,
+                        null,
+                        null
+                )
+        );
+
+        mockMvc.perform(get("/api/me/privacy/history-usage-consent")
+                        .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.consented").value(false))
+                .andExpect(jsonPath("$.currentPolicyVersion").value("privacy-v1"));
+    }
+
+    @DisplayName("이력 활용 동의 변경은 동의 여부와 정책 버전을 전달한다")
+    @Test
+    void updateHistoryUsageConsentUsesMemberIdFromJwt() throws Exception {
+        Instant agreedAt = Instant.parse("2026-08-02T00:00:00Z");
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+        given(historyUsageConsentCommandService.updateConsent(eq(MEMBER_ID), any())).willReturn(
+                new HistoryUsageConsentStatus(
+                        true,
+                        "privacy-v1",
+                        "privacy-v1",
+                        agreedAt,
+                        null,
+                        agreedAt
+                )
+        );
+
+        mockMvc.perform(put("/api/me/privacy/history-usage-consent")
+                        .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"consented\":true,\"policyVersion\":\"privacy-v1\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.consented").value(true))
+                .andExpect(jsonPath("$.policyVersion").value("privacy-v1"))
+                .andExpect(jsonPath("$.agreedAt").value("2026-08-02T00:00:00Z"));
+
+        verify(historyUsageConsentCommandService).updateConsent(eq(MEMBER_ID), any());
+    }
+
+    @DisplayName("이력 활용 동의 변경에서 동의 여부는 필수다")
+    @Test
+    void updateHistoryUsageConsentRequiresConsentFlag() throws Exception {
+        mockMvc.perform(put("/api/me/privacy/history-usage-consent")
+                        .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"policyVersion\":\"privacy-v1\"}"))
+                .andExpect(status().isBadRequest());
+
+        verify(historyUsageConsentCommandService, never()).updateConsent(any(), any());
     }
 
     @DisplayName("회원 탈퇴는 JWT의 회원 ID를 사용한다")
