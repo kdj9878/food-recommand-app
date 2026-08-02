@@ -4,6 +4,9 @@ import com.recommendfood.batch.entity.FoodCollectionCursor;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+/**
+ * 요리 유형별 먹방 수집 진행 위치를 저장한다.
+ */
 public interface FoodCollectionCursorRepository extends JpaRepository<FoodCollectionCursor, Long> {
 
     /**

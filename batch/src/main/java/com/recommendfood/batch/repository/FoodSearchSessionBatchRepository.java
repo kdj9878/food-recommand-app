@@ -17,6 +17,13 @@ import com.recommendfood.common.domain.searchhistory.FoodSearchSession;
 public interface FoodSearchSessionBatchRepository
         extends JpaRepository<FoodSearchSession, UUID> {
 
+    /**
+     * 기준 시각보다 오래된 검색 세션 식별자를 오래된 순서로 조회한다.
+     *
+     * @param cutoff 삭제 대상에서 제외되는 보존 경계 시각
+     * @param pageable 조회할 최대 건수와 페이지 정보
+     * @return 검색 시각과 식별자 오름차순으로 정렬된 삭제 대상 식별자
+     */
     @Query("""
             select session.id
             from FoodSearchSession session

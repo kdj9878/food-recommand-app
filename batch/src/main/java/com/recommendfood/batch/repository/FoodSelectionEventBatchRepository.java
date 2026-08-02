@@ -17,6 +17,13 @@ import com.recommendfood.common.domain.searchhistory.FoodSelectionEvent;
 public interface FoodSelectionEventBatchRepository
         extends JpaRepository<FoodSelectionEvent, UUID> {
 
+    /**
+     * 기준 시각보다 오래된 음식 선택 이벤트 식별자를 오래된 순서로 조회한다.
+     *
+     * @param cutoff 삭제 대상에서 제외되는 보존 경계 시각
+     * @param pageable 조회할 최대 건수와 페이지 정보
+     * @return 발생 시각과 식별자 오름차순으로 정렬된 삭제 대상 식별자
+     */
     @Query("""
             select event.id
             from FoodSelectionEvent event
@@ -36,6 +43,13 @@ public interface FoodSelectionEventBatchRepository
      */
     long countByOccurredAtLessThan(Instant cutoff);
 
+    /**
+     * 회원의 기준 시각 이후 음식 선택 이벤트를 발생 시각순으로 조회한다.
+     *
+     * @param memberId 회원 식별자
+     * @param occurredAt 조회에 포함되는 발생 시작 시각
+     * @return 발생 시각과 식별자 오름차순으로 정렬된 선택 이벤트
+     */
     List<FoodSelectionEvent>
             findAllByMemberIdAndOccurredAtGreaterThanEqualOrderByOccurredAtAscIdAsc(
                     UUID memberId,

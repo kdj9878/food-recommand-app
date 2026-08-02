@@ -8,6 +8,9 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+/**
+ * YouTube 먹방 검색 결과를 조회하고 검색 조건별 보존 한도를 적용한다.
+ */
 public interface MukbangSearchResultRepository extends JpaRepository<MukbangSearchResult, Long> {
 
     /**

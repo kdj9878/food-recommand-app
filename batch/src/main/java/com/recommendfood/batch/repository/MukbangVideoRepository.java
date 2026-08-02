@@ -5,6 +5,9 @@ import com.recommendfood.common.domain.MukbangVideo;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+/**
+ * 음식에 연결된 먹방 동영상을 저장하고 중복 수집 여부를 조회한다.
+ */
 public interface MukbangVideoRepository extends JpaRepository<MukbangVideo, Long> {
 
     /**

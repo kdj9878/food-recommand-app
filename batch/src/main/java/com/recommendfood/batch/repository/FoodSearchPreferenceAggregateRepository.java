@@ -36,6 +36,10 @@ public interface FoodSearchPreferenceAggregateRepository
 
     /**
      * 정책 버전과 계산 시각에 해당하는 집계 결과 보유 회원 수를 조회한다.
+     *
+     * @param policyVersion 점수 정책 버전
+     * @param calculatedAt 집계 계산 기준 시각
+     * @return 집계 결과가 하나 이상 존재하는 고유 회원 수
      */
     @Query("""
             select count(distinct aggregate.memberId)
@@ -50,6 +54,10 @@ public interface FoodSearchPreferenceAggregateRepository
 
     /**
      * 정책 버전과 계산 시각에 해당하는 0 이하 점수 결과 수를 조회한다.
+     *
+     * @param policyVersion 점수 정책 버전
+     * @param calculatedAt 집계 계산 기준 시각
+     * @return 품질 기준을 위반한 집계 결과 수
      */
     @Query("""
             select count(aggregate)
