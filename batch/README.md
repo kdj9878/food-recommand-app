@@ -56,6 +56,8 @@ SPRING_PROFILES_ACTIVE=prod
 
 따라서 운영 배포 전에 엔티티용 스키마와 Spring Batch 메타데이터 테이블을 별도
 마이그레이션으로 준비해야 합니다. 로컬 개발에서는 이 환경변수를 생략합니다.
+검색 이력 스키마와 배치 활성화 순서는
+[`docs/database/search-history-migration-deployment.md`](../docs/database/search-history-migration-deployment.md)를 따릅니다.
 
 `.env`나 환경변수에 DB 접속 정보가 없으면 애플리케이션은 시작하지 않습니다.
 

@@ -35,6 +35,8 @@ SPRING_PROFILES_ACTIVE=prod
 설정합니다. 따라서 애플리케이션이 운영 DB 스키마를 자동으로 변경하지 않고,
 엔티티와 스키마가 일치하지 않으면 기동에 실패합니다. 운영 스키마 변경은
 애플리케이션 실행 전에 별도 마이그레이션으로 반영해야 합니다.
+검색 이력 스키마의 생성·검증·배포 순서는
+[`docs/database/search-history-migration-deployment.md`](../docs/database/search-history-migration-deployment.md)를 따릅니다.
 
 로컬 개발에서는 이 환경변수를 생략하며 기본값인 `ddl-auto=update`를 사용합니다.
 
@@ -244,7 +246,8 @@ app:
 - 인증된 추천 요청의 후보군을 검색 선호도 점수순으로 재정렬하는 개인화 추천
 - 개인화 기능 스위치와 점수 계산 장애 시 무작위 후보 fallback
 
-상호작용 이벤트 및 보존 배치는 후속 구현 범위입니다. 이벤트 수집과 보존 기준은 루트의
+검색·추천 결과 선택 이벤트와 추천 노출 수집은 구현되어 있으며, 상세 조회·좋아요·먹방
+조회 이벤트는 후속 범위입니다. 이벤트 수집과 보존 기준은 루트의
 [`docs/mvp/food-search-history/event-retention-policy.md`](../docs/mvp/food-search-history/event-retention-policy.md)를 따릅니다.
 
 ### 설정 모듈
