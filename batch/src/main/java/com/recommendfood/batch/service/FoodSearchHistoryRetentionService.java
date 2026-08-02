@@ -13,6 +13,10 @@ import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceAggrega
 
 /**
  * 집계 완료가 확인된 검색 이력 원본을 보존 기간에 따라 정리한다.
+ *
+ * <p>검색 이력이 집계에 반영되기 전에 유실되지 않도록 현재 정책 버전의 완료 기록을 먼저 확인한다.
+ * 삭제할 때는 외래 키 의존 관계에 맞춰 추천 노출, 음식 선택, 검색 세션 순서로 처리하며, 각 chunk는
+ * {@link FoodSearchHistoryRetentionChunkService}의 독립 트랜잭션에서 커밋된다.
  */
 @Service
 public class FoodSearchHistoryRetentionService {
@@ -27,6 +31,16 @@ public class FoodSearchHistoryRetentionService {
     private final FoodSearchDataLifecycleMetrics metrics;
     private final FoodSearchDataLifecycleBacklogService backlogService;
 
+    /**
+     * 검색 이력 보존 작업에 필요한 설정과 협력 객체를 구성한다.
+     *
+     * @param properties 검색 이력 보존 기간과 삭제 chunk 설정
+     * @param aggregationProperties 검색 선호도 집계 정책 설정
+     * @param runRepository 검색 선호도 집계 실행 기록 저장소
+     * @param chunkService 검색 이력 chunk 삭제 서비스
+     * @param metrics 데이터 수명 주기 관측 지표
+     * @param backlogService 삭제 대상 backlog 조회 서비스
+     */
     public FoodSearchHistoryRetentionService(
             FoodSearchHistoryRetentionProperties properties,
             FoodSearchPreferenceAggregationProperties aggregationProperties,
@@ -43,6 +57,15 @@ public class FoodSearchHistoryRetentionService {
         this.backlogService = backlogService;
     }
 
+    /**
+     * 요청 시각을 기준으로 보존 기간이 지난 검색 이력 원본을 삭제한다.
+     *
+     * <p>현재 집계 정책의 완료 기록이 삭제 경계 이후에 없으면 삭제를 생략한다. 삭제 중 실패하면
+     * 실패 지표를 기록하고 예외를 다시 전달하며, 앞서 독립 트랜잭션으로 커밋된 chunk는 유지된다.
+     *
+     * @param requestedAt 보존 기간의 기준이 되는 작업 요청 시각
+     * @return 삭제 경계, 유형별 삭제 행 수와 작업 생략 여부
+     */
     public Result retain(Instant requestedAt) {
         long startedAtNanos = System.nanoTime();
         try {
@@ -134,6 +157,15 @@ public class FoodSearchHistoryRetentionService {
         int delete();
     }
 
+    /**
+     * 검색 이력 보존 작업의 처리 결과다.
+     *
+     * @param cutoff 삭제 대상에서 제외되는 보존 경계 시각
+     * @param exposureCount 삭제한 추천 노출 이벤트 수
+     * @param selectionCount 삭제한 음식 선택 이벤트 수
+     * @param sessionCount 삭제한 검색 세션 수
+     * @param skipped 집계 완료 기록이 없어 삭제를 생략했는지 여부
+     */
     public record Result(
             Instant cutoff,
             int exposureCount,

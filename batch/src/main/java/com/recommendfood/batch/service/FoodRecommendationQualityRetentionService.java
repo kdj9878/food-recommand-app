@@ -13,6 +13,10 @@ import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
 
 /**
  * 활성·롤백 정책을 제외한 만료 추천 품질 집계를 정리한다.
+ *
+ * <p>설정에 명시된 롤백 보호 정책과 현재 활성 집계 정책을 중복 없이 보호한다. 삭제는
+ * {@link FoodRecommendationQualityRetentionChunkService}의 독립 트랜잭션 단위로 반복되므로,
+ * 후속 chunk가 실패해도 앞서 커밋된 삭제 결과는 유지된다.
  */
 @Service
 public class FoodRecommendationQualityRetentionService {
@@ -27,6 +31,15 @@ public class FoodRecommendationQualityRetentionService {
     private final FoodSearchDataLifecycleMetrics metrics;
     private final FoodSearchDataLifecycleBacklogService backlogService;
 
+    /**
+     * 추천 품질 집계 보존 작업에 필요한 설정과 협력 객체를 구성한다.
+     *
+     * @param properties 추천 품질 보존 기간, 보호 정책과 삭제 chunk 설정
+     * @param aggregationProperties 현재 활성 검색 선호도 집계 정책 설정
+     * @param chunkService 추천 품질 집계 chunk 삭제 서비스
+     * @param metrics 데이터 수명 주기 관측 지표
+     * @param backlogService 삭제 대상 backlog 조회 서비스
+     */
     public FoodRecommendationQualityRetentionService(
             FoodRecommendationQualityRetentionProperties properties,
             FoodSearchPreferenceAggregationProperties aggregationProperties,
@@ -41,6 +54,15 @@ public class FoodRecommendationQualityRetentionService {
         this.backlogService = backlogService;
     }
 
+    /**
+     * 요청 일자를 기준으로 보존 기간이 지난 추천 품질 집계를 삭제한다.
+     *
+     * <p>기준 일자와 같은 집계는 보존하며, 설정된 롤백 정책과 현재 활성 정책 버전의 집계는
+     * 일자와 관계없이 삭제하지 않는다. 처리 중 실패하면 실패 지표를 기록하고 예외를 다시 전달한다.
+     *
+     * @param requestedDate 보존 기간의 기준이 되는 작업 요청 일자
+     * @return 모든 독립 트랜잭션에서 삭제한 집계 행 수의 합계
+     */
     public int retain(LocalDate requestedDate) {
         long startedAtNanos = System.nanoTime();
         try {
