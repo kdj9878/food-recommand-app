@@ -20,6 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.recommendfood.batch.config.FoodRecommendationQualityRetentionProperties;
 import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
 import com.recommendfood.batch.repository.FoodRecommendationQualityAggregateRepository;
+import com.recommendfood.batch.repository.FoodRecommendationExposureEventRepository;
+import com.recommendfood.batch.repository.FoodSearchSessionBatchRepository;
+import com.recommendfood.batch.repository.FoodSelectionEventBatchRepository;
 import com.recommendfood.common.domain.searchhistory.FoodRecommendationQualityAggregate;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -40,6 +43,15 @@ class FoodRecommendationQualityRetentionDatabaseIntegrationTest {
 
     @Autowired
     FoodRecommendationQualityRetentionChunkService chunkService;
+
+    @Autowired
+    FoodRecommendationExposureEventRepository exposureRepository;
+
+    @Autowired
+    FoodSelectionEventBatchRepository selectionRepository;
+
+    @Autowired
+    FoodSearchSessionBatchRepository sessionRepository;
 
     @AfterEach
     void cleanUp() {
@@ -64,7 +76,13 @@ class FoodRecommendationQualityRetentionDatabaseIntegrationTest {
                 ),
                 aggregationProperties("v3"),
                 chunkService,
-                new FoodSearchDataLifecycleMetrics(new SimpleMeterRegistry())
+                new FoodSearchDataLifecycleMetrics(new SimpleMeterRegistry()),
+                new FoodSearchDataLifecycleBacklogService(
+                        exposureRepository,
+                        selectionRepository,
+                        sessionRepository,
+                        repository
+                )
         );
 
         assertThat(service.retain(REQUESTED_DATE)).isEqualTo(1);

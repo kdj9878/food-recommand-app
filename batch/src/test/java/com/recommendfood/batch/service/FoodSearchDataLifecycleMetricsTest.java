@@ -21,6 +21,10 @@ class FoodSearchDataLifecycleMetricsTest {
         metrics.recordHistoryFailure(startedAtNanos);
         metrics.recordQualitySuccess(startedAtNanos, 4);
         metrics.recordQualityFailure(startedAtNanos);
+        metrics.recordHistoryBacklog(
+                new FoodSearchDataLifecycleBacklogService.HistoryBacklog(7, 6, 5)
+        );
+        metrics.recordQualityBacklog(4);
 
         assertThat(deleted(registry, "recommendation_exposure_event")).isEqualTo(3);
         assertThat(deleted(registry, "food_selection_event")).isEqualTo(2);
@@ -45,6 +49,14 @@ class FoodSearchDataLifecycleMetricsTest {
                 .isEqualTo(1);
         assertThat(lastSuccess(registry, "search_history_retention")).isPositive();
         assertThat(lastSuccess(registry, "recommendation_quality_retention")).isPositive();
+        assertThat(consecutiveFailures(registry, "search_history_retention"))
+                .isEqualTo(1);
+        assertThat(consecutiveFailures(registry, "recommendation_quality_retention"))
+                .isEqualTo(1);
+        assertThat(backlog(registry, "recommendation_exposure_event")).isEqualTo(7);
+        assertThat(backlog(registry, "food_selection_event")).isEqualTo(6);
+        assertThat(backlog(registry, "food_search_session")).isEqualTo(5);
+        assertThat(backlog(registry, "recommendation_quality_aggregate")).isEqualTo(4);
     }
 
     @DisplayName("데이터 수명주기 지표에 회원 식별자 태그를 등록하지 않는다")
@@ -63,6 +75,23 @@ class FoodSearchDataLifecycleMetricsTest {
                 .flatExtracting(meter -> meter.getId().getTags())
                 .extracting(tag -> tag.getKey().toLowerCase())
                 .noneMatch(key -> key.contains("member"));
+    }
+
+    @DisplayName("성공하면 해당 보존 작업의 연속 실패 횟수를 초기화한다")
+    @Test
+    void resetsConsecutiveFailuresAfterSuccess() {
+        var registry = new SimpleMeterRegistry();
+        var metrics = new FoodSearchDataLifecycleMetrics(registry);
+
+        metrics.recordHistoryFailure(System.nanoTime());
+        metrics.recordHistoryFailure(System.nanoTime());
+        assertThat(consecutiveFailures(registry, "search_history_retention"))
+                .isEqualTo(2);
+
+        metrics.recordHistorySuccess(System.nanoTime(), 0, 0, 0);
+
+        assertThat(consecutiveFailures(registry, "search_history_retention"))
+                .isZero();
     }
 
     /**
@@ -123,6 +152,37 @@ class FoodSearchDataLifecycleMetricsTest {
     private double lastSuccess(SimpleMeterRegistry registry, String operation) {
         return registry.get(FoodSearchDataLifecycleMetrics.LAST_SUCCESS_METRIC)
                 .tag("operation", operation)
+                .gauge()
+                .value();
+    }
+
+    /**
+     * 작업별 연속 실패 횟수를 조회한다.
+     *
+     * @param registry 테스트 지표 저장소
+     * @param operation 수명주기 작업 종류
+     * @return 현재 연속 실패 횟수
+     */
+    private double consecutiveFailures(
+            SimpleMeterRegistry registry,
+            String operation
+    ) {
+        return registry.get(FoodSearchDataLifecycleMetrics.CONSECUTIVE_FAILURE_METRIC)
+                .tag("operation", operation)
+                .gauge()
+                .value();
+    }
+
+    /**
+     * 데이터 유형별 삭제 대상 적체 수를 조회한다.
+     *
+     * @param registry 테스트 지표 저장소
+     * @param dataType 원본 또는 집계 데이터 종류
+     * @return 현재 삭제 대상 수
+     */
+    private double backlog(SimpleMeterRegistry registry, String dataType) {
+        return registry.get(FoodSearchDataLifecycleMetrics.BACKLOG_METRIC)
+                .tag("data_type", dataType)
                 .gauge()
                 .value();
     }

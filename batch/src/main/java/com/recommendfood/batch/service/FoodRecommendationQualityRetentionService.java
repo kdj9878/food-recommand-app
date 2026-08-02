@@ -25,17 +25,20 @@ public class FoodRecommendationQualityRetentionService {
     private final FoodSearchPreferenceAggregationProperties aggregationProperties;
     private final FoodRecommendationQualityRetentionChunkService chunkService;
     private final FoodSearchDataLifecycleMetrics metrics;
+    private final FoodSearchDataLifecycleBacklogService backlogService;
 
     public FoodRecommendationQualityRetentionService(
             FoodRecommendationQualityRetentionProperties properties,
             FoodSearchPreferenceAggregationProperties aggregationProperties,
             FoodRecommendationQualityRetentionChunkService chunkService,
-            FoodSearchDataLifecycleMetrics metrics
+            FoodSearchDataLifecycleMetrics metrics,
+            FoodSearchDataLifecycleBacklogService backlogService
     ) {
         this.properties = properties;
         this.aggregationProperties = aggregationProperties;
         this.chunkService = chunkService;
         this.metrics = metrics;
+        this.backlogService = backlogService;
     }
 
     public int retain(LocalDate requestedDate) {
@@ -62,6 +65,7 @@ public class FoodRecommendationQualityRetentionService {
         );
         protectedVersions.add(aggregationProperties.policyVersion());
         List<String> versions = List.copyOf(protectedVersions);
+        metrics.recordQualityBacklog(backlogService.quality(cutoff, versions));
 
         int total = 0;
         int deleted;
@@ -79,6 +83,7 @@ public class FoodRecommendationQualityRetentionService {
                 total
         );
         metrics.recordQualitySuccess(startedAtNanos, total);
+        metrics.recordQualityBacklog(backlogService.quality(cutoff, versions));
         return total;
     }
 }

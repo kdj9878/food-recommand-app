@@ -24,6 +24,9 @@ public class FoodSearchDataLifecycleMetrics {
             "recommend.food.data.lifecycle.last.success.timestamp";
     static final String DURATION_METRIC = "recommend.food.data.lifecycle.duration";
     static final String FAILURE_METRIC = "recommend.food.data.lifecycle.failures";
+    static final String CONSECUTIVE_FAILURE_METRIC =
+            "recommend.food.data.lifecycle.consecutive.failures";
+    static final String BACKLOG_METRIC = "recommend.food.data.lifecycle.backlog";
 
     private static final String HISTORY_OPERATION = "search_history_retention";
     private static final String QUALITY_OPERATION = "recommendation_quality_retention";
@@ -34,6 +37,12 @@ public class FoodSearchDataLifecycleMetrics {
     private final Counter qualityFailures;
     private final AtomicLong historyLastSuccessEpochSeconds = new AtomicLong();
     private final AtomicLong qualityLastSuccessEpochSeconds = new AtomicLong();
+    private final AtomicLong historyConsecutiveFailures = new AtomicLong();
+    private final AtomicLong qualityConsecutiveFailures = new AtomicLong();
+    private final AtomicLong exposureBacklog = new AtomicLong();
+    private final AtomicLong selectionBacklog = new AtomicLong();
+    private final AtomicLong sessionBacklog = new AtomicLong();
+    private final AtomicLong qualityBacklog = new AtomicLong();
 
     /**
      * 데이터 수명주기 지표와 마지막 성공 시각 gauge를 등록한다.
@@ -52,6 +61,12 @@ public class FoodSearchDataLifecycleMetrics {
         qualityFailures = failureCounter(QUALITY_OPERATION);
         lastSuccessGauge(HISTORY_OPERATION, historyLastSuccessEpochSeconds);
         lastSuccessGauge(QUALITY_OPERATION, qualityLastSuccessEpochSeconds);
+        consecutiveFailureGauge(HISTORY_OPERATION, historyConsecutiveFailures);
+        consecutiveFailureGauge(QUALITY_OPERATION, qualityConsecutiveFailures);
+        backlogGauge("recommendation_exposure_event", exposureBacklog);
+        backlogGauge("food_selection_event", selectionBacklog);
+        backlogGauge("food_search_session", sessionBacklog);
+        backlogGauge("recommendation_quality_aggregate", qualityBacklog);
     }
 
     /**
@@ -71,6 +86,7 @@ public class FoodSearchDataLifecycleMetrics {
         deleted("recommendation_exposure_event", exposureCount);
         deleted("food_selection_event", selectionCount);
         deleted("food_search_session", sessionCount);
+        historyConsecutiveFailures.set(0);
         recordSuccess(HISTORY_OPERATION, startedAtNanos, historyLastSuccessEpochSeconds);
     }
 
@@ -91,6 +107,7 @@ public class FoodSearchDataLifecycleMetrics {
      */
     public void recordHistoryFailure(long startedAtNanos) {
         historyFailures.increment();
+        historyConsecutiveFailures.incrementAndGet();
         duration(HISTORY_OPERATION, "failure", startedAtNanos);
     }
 
@@ -102,6 +119,7 @@ public class FoodSearchDataLifecycleMetrics {
      */
     public void recordQualitySuccess(long startedAtNanos, int deletedCount) {
         deleted("recommendation_quality_aggregate", deletedCount);
+        qualityConsecutiveFailures.set(0);
         recordSuccess(QUALITY_OPERATION, startedAtNanos, qualityLastSuccessEpochSeconds);
     }
 
@@ -112,7 +130,30 @@ public class FoodSearchDataLifecycleMetrics {
      */
     public void recordQualityFailure(long startedAtNanos) {
         qualityFailures.increment();
+        qualityConsecutiveFailures.incrementAndGet();
         duration(QUALITY_OPERATION, "failure", startedAtNanos);
+    }
+
+    /**
+     * 검색 이력 원본 유형별 삭제 대상 적체 수를 갱신한다.
+     *
+     * @param backlog Repository에서 조회한 유형별 삭제 대상 수
+     */
+    public void recordHistoryBacklog(
+            FoodSearchDataLifecycleBacklogService.HistoryBacklog backlog
+    ) {
+        exposureBacklog.set(backlog.exposureCount());
+        selectionBacklog.set(backlog.selectionCount());
+        sessionBacklog.set(backlog.sessionCount());
+    }
+
+    /**
+     * 추천 품질 집계 삭제 대상 적체 수를 갱신한다.
+     *
+     * @param count 삭제 대상 집계 수
+     */
+    public void recordQualityBacklog(long count) {
+        qualityBacklog.set(count);
     }
 
     /**
@@ -191,6 +232,32 @@ public class FoodSearchDataLifecycleMetrics {
                 .description("데이터 수명주기 작업의 마지막 성공 Unix 시각")
                 .tag("operation", operation)
                 .baseUnit("seconds")
+                .register(registry);
+    }
+
+    /**
+     * 작업별 연속 실패 횟수를 제공하는 gauge를 등록한다.
+     *
+     * @param operation 수명주기 작업 종류
+     * @param value 연속 실패 횟수를 보관하는 값
+     */
+    private void consecutiveFailureGauge(String operation, AtomicLong value) {
+        Gauge.builder(CONSECUTIVE_FAILURE_METRIC, value, AtomicLong::doubleValue)
+                .description("데이터 수명주기 작업의 연속 실패 횟수")
+                .tag("operation", operation)
+                .register(registry);
+    }
+
+    /**
+     * 데이터 유형별 삭제 대상 적체 수를 제공하는 gauge를 등록한다.
+     *
+     * @param dataType 원본 또는 집계 데이터 종류
+     * @param value 삭제 대상 수를 보관하는 값
+     */
+    private void backlogGauge(String dataType, AtomicLong value) {
+        Gauge.builder(BACKLOG_METRIC, value, AtomicLong::doubleValue)
+                .description("보존 기간이 지나 삭제 대상이 된 행 수")
+                .tag("data_type", dataType)
                 .register(registry);
     }
 

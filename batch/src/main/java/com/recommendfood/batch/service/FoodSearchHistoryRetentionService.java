@@ -25,19 +25,22 @@ public class FoodSearchHistoryRetentionService {
     private final FoodSearchPreferenceAggregationRunRepository runRepository;
     private final FoodSearchHistoryRetentionChunkService chunkService;
     private final FoodSearchDataLifecycleMetrics metrics;
+    private final FoodSearchDataLifecycleBacklogService backlogService;
 
     public FoodSearchHistoryRetentionService(
             FoodSearchHistoryRetentionProperties properties,
             FoodSearchPreferenceAggregationProperties aggregationProperties,
             FoodSearchPreferenceAggregationRunRepository runRepository,
             FoodSearchHistoryRetentionChunkService chunkService,
-            FoodSearchDataLifecycleMetrics metrics
+            FoodSearchDataLifecycleMetrics metrics,
+            FoodSearchDataLifecycleBacklogService backlogService
     ) {
         this.properties = properties;
         this.aggregationProperties = aggregationProperties;
         this.runRepository = runRepository;
         this.chunkService = chunkService;
         this.metrics = metrics;
+        this.backlogService = backlogService;
     }
 
     public Result retain(Instant requestedAt) {
@@ -59,6 +62,7 @@ public class FoodSearchHistoryRetentionService {
      */
     private Result retain(Instant requestedAt, long startedAtNanos) {
         Instant cutoff = requestedAt.minus(properties.retentionPeriod());
+        metrics.recordHistoryBacklog(backlogService.history(cutoff));
         boolean aggregationCompleted = runRepository
                 .existsByPolicyVersionAndStatusAndCalculatedAtGreaterThanEqual(
                         aggregationProperties.policyVersion(),
@@ -105,6 +109,7 @@ public class FoodSearchHistoryRetentionService {
                 selections,
                 sessions
         );
+        metrics.recordHistoryBacklog(backlogService.history(cutoff));
         return new Result(cutoff, exposures, selections, sessions, false);
     }
 

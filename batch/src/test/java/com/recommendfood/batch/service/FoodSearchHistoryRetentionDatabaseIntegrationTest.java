@@ -23,6 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.recommendfood.batch.config.FoodSearchHistoryRetentionProperties;
 import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
 import com.recommendfood.batch.repository.FoodRecommendationExposureEventRepository;
+import com.recommendfood.batch.repository.FoodRecommendationQualityAggregateRepository;
 import com.recommendfood.batch.repository.FoodSearchPreferenceAggregationRunRepository;
 import com.recommendfood.batch.repository.FoodSearchSessionBatchRepository;
 import com.recommendfood.batch.repository.FoodSelectionEventBatchRepository;
@@ -57,6 +58,9 @@ class FoodSearchHistoryRetentionDatabaseIntegrationTest {
 
     @Autowired
     FoodSearchPreferenceAggregationRunRepository runRepository;
+
+    @Autowired
+    FoodRecommendationQualityAggregateRepository qualityRepository;
 
     @Autowired
     FoodSearchHistoryRetentionChunkService chunkService;
@@ -179,7 +183,13 @@ class FoodSearchHistoryRetentionDatabaseIntegrationTest {
                 aggregationProperties("v1"),
                 runRepository,
                 retentionChunkService,
-                new FoodSearchDataLifecycleMetrics(new SimpleMeterRegistry())
+                new FoodSearchDataLifecycleMetrics(new SimpleMeterRegistry()),
+                new FoodSearchDataLifecycleBacklogService(
+                        exposureRepository,
+                        selectionRepository,
+                        sessionRepository,
+                        qualityRepository
+                )
         );
     }
 

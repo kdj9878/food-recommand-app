@@ -42,7 +42,8 @@ class FoodRecommendationQualityRetentionServiceTest {
                 ),
                 aggregationProperties,
                 chunkService,
-                new FoodSearchDataLifecycleMetrics(new SimpleMeterRegistry())
+                new FoodSearchDataLifecycleMetrics(new SimpleMeterRegistry()),
+                mock(FoodSearchDataLifecycleBacklogService.class)
         );
 
         int deleted = service.retain(LocalDate.of(2026, 7, 28));

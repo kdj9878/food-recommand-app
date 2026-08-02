@@ -91,12 +91,18 @@ class FoodSearchHistoryRetentionServiceTest {
         FoodSearchPreferenceAggregationProperties aggregationProperties =
                 mock(FoodSearchPreferenceAggregationProperties.class);
         when(aggregationProperties.policyVersion()).thenReturn("v1");
+        FoodSearchDataLifecycleBacklogService backlogService =
+                mock(FoodSearchDataLifecycleBacklogService.class);
+        when(backlogService.history(any())).thenReturn(
+                new FoodSearchDataLifecycleBacklogService.HistoryBacklog(0, 0, 0)
+        );
         return new FoodSearchHistoryRetentionService(
                 properties,
                 aggregationProperties,
                 repository,
                 chunkService,
-                new FoodSearchDataLifecycleMetrics(new SimpleMeterRegistry())
+                new FoodSearchDataLifecycleMetrics(new SimpleMeterRegistry()),
+                backlogService
         );
     }
 }

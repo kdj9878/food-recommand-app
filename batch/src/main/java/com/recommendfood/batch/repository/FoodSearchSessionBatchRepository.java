@@ -29,6 +29,14 @@ public interface FoodSearchSessionBatchRepository
     );
 
     /**
+     * 보존 만료 기준보다 오래된 검색 세션 수를 조회한다.
+     *
+     * @param cutoff 보존 만료 기준 시각
+     * @return 삭제 대상 검색 세션 수
+     */
+    long countBySearchedAtLessThan(Instant cutoff);
+
+    /**
      * 회원의 조회 시작 시각 이후 검색 세션을 시간순으로 반환한다.
      *
      * @param memberId 회원 식별자

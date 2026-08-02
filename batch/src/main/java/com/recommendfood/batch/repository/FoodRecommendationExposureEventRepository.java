@@ -28,6 +28,14 @@ public interface FoodRecommendationExposureEventRepository
             Pageable pageable
     );
 
+    /**
+     * 보존 만료 기준보다 오래된 추천 노출 이벤트 수를 조회한다.
+     *
+     * @param cutoff 보존 만료 기준 시각
+     * @return 삭제 대상 추천 노출 이벤트 수
+     */
+    long countByExposedAtLessThan(Instant cutoff);
+
     @Query("""
             select count(event)
             from FoodRecommendationExposureEvent event

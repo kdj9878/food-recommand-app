@@ -154,6 +154,119 @@
       ],
       "title": "요청당 후보 및 결과 수",
       "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "id": 6,
+      "targets": [
+        {
+          "expr": "((time() - recommend_food_data_lifecycle_last_success_timestamp_seconds) / 3600) and on(operation) (recommend_food_data_lifecycle_last_success_timestamp_seconds > 0)",
+          "legendFormat": "{{operation}}",
+          "refId": "A"
+        }
+      ],
+      "title": "보존 배치 마지막 성공 경과 시간",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "id": 7,
+      "targets": [
+        {
+          "expr": "recommend_food_data_lifecycle_consecutive_failures",
+          "legendFormat": "연속 실패 {{operation}}",
+          "refId": "A"
+        },
+        {
+          "expr": "increase(recommend_food_data_lifecycle_skipped_total{operation=\"search_history_retention\",reason=\"aggregation_incomplete\"}[48h])",
+          "legendFormat": "48시간 삭제 생략",
+          "refId": "B"
+        }
+      ],
+      "title": "보존 배치 실패 및 삭제 차단",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "id": 8,
+      "targets": [
+        {
+          "expr": "recommend_food_data_lifecycle_backlog",
+          "legendFormat": "{{data_type}}",
+          "refId": "A"
+        }
+      ],
+      "title": "보존 기간 경과 삭제 대상",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "id": 9,
+      "targets": [
+        {
+          "expr": "sum by (data_type) (rate(recommend_food_data_lifecycle_deleted_total[5m]))",
+          "legendFormat": "{{data_type}}",
+          "refId": "A"
+        }
+      ],
+      "title": "보존 배치 삭제 처리량",
+      "type": "timeseries"
     }
   ],
   "schemaVersion": 39,
@@ -172,5 +285,5 @@
   "timezone": "browser",
   "title": "개인화 음식 추천 운영",
   "uid": "personalized-food-recommendation",
-  "version": 1
+  "version": 2
 }

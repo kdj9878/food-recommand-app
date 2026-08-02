@@ -113,3 +113,74 @@ groups:
         annotations:
           summary: "검색 선호도 Redis 캐시 hit율이 70% 미만입니다"
           description: "TTL, 배치 무효화 빈도와 Redis key 분포를 확인하세요."
+
+  - name: food-search-data-lifecycle
+    rules:
+      - alert: FoodSearchRetentionBatchNotRunning
+        expr: |
+          (
+            recommend_food_data_lifecycle_last_success_timestamp_seconds > 0
+            and
+            time() - recommend_food_data_lifecycle_last_success_timestamp_seconds > 93600
+          )
+          or
+          (
+            recommend_food_data_lifecycle_last_success_timestamp_seconds == 0
+            and on()
+            time() - max(process_start_time_seconds{
+              application="recommend-food-batch"
+            }) > 93600
+          )
+        for: 30m
+        labels:
+          severity: critical
+        annotations:
+          summary: "검색 데이터 보존 배치가 장시간 성공하지 못했습니다"
+          description: "{{ $labels.operation }} 작업의 마지막 성공 이후 26시간 이상 경과했습니다. 스케줄과 Job 실행 상태를 확인하세요."
+
+      - alert: FoodSearchRetentionBatchConsecutiveFailures
+        expr: |
+          recommend_food_data_lifecycle_consecutive_failures >= 3
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "검색 데이터 보존 배치가 연속 실패했습니다"
+          description: "{{ $labels.operation }} 작업이 3회 이상 연속 실패했습니다. Batch 로그와 DB 상태를 확인하세요."
+
+      - alert: FoodSearchHistoryDeletionBlocked
+        expr: |
+          increase(recommend_food_data_lifecycle_skipped_total{
+            operation="search_history_retention",
+            reason="aggregation_incomplete"
+          }[48h]) >= 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "집계 미완료로 검색 이력 삭제가 계속 차단되고 있습니다"
+          description: "최근 48시간 동안 검색 이력 원본 삭제가 2회 이상 생략됐습니다. 선호도 집계 완료 상태를 확인하세요."
+
+      - alert: FoodSearchHistoryRetentionBacklogHigh
+        expr: |
+          sum(recommend_food_data_lifecycle_backlog{
+            data_type=~"recommendation_exposure_event|food_selection_event|food_search_session"
+          }) > 100000
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "검색 이력 원본 삭제 대상이 적체되고 있습니다"
+          description: "보존 기간이 지난 검색 이력 원본이 100,000건을 초과했습니다. 배치 처리량과 실패 상태를 확인하세요."
+
+      - alert: FoodRecommendationQualityRetentionBacklogHigh
+        expr: |
+          recommend_food_data_lifecycle_backlog{
+            data_type="recommendation_quality_aggregate"
+          } > 10000
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "추천 품질 집계 삭제 대상이 적체되고 있습니다"
+          description: "보존 기간이 지난 비보호 추천 품질 집계가 10,000건을 초과했습니다. 보호 정책과 보존 배치를 확인하세요."

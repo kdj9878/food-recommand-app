@@ -150,6 +150,8 @@ timer histogram에는 `_seconds_bucket`이 붙는다.
 | `recommend.food.data.lifecycle.last.success.timestamp` | `operation` | 마지막 성공 Unix 시각(초) |
 | `recommend.food.data.lifecycle.duration` | `operation`, `result` | 성공·생략·실패별 처리 시간 |
 | `recommend.food.data.lifecycle.failures` | `operation` | 보존 작업 실패 횟수 |
+| `recommend.food.data.lifecycle.consecutive.failures` | `operation` | 성공 시 0으로 초기화되는 연속 실패 횟수 |
+| `recommend.food.data.lifecycle.backlog` | `data_type` | 보존 기간이 지나 삭제 대상이 된 행 수 |
 
 `operation`은 `search_history_retention` 또는
 `recommendation_quality_retention`처럼 고정된 값만 사용한다. `data_type`도 원본·집계
@@ -157,6 +159,18 @@ timer histogram에는 `_seconds_bucket`이 붙는다.
 
 마지막 성공 시각은 삭제 건수가 0건이어도 보존 작업이 정상 완료되면 갱신한다. 집계
 미완료로 검색 이력 삭제를 생략한 경우에는 성공 시각을 갱신하지 않고 생략 지표만 기록한다.
+
+보존 배치 알림은 다음 초기 기준을 사용한다.
+
+| 심각도 | 알림 | 기준 | 지속 시간 |
+| --- | --- | --- | --- |
+| critical | 보존 배치 장기 미실행 | 마지막 성공 이후 26시간 초과 | 30분 |
+| critical | 보존 배치 연속 실패 | 동일 작업 3회 이상 연속 실패 | 5분 |
+| warning | 검색 이력 삭제 차단 | 집계 미완료 생략이 48시간 동안 2회 이상 | 10분 |
+| warning | 검색 이력 원본 적체 | 만료된 원본 합계 100,000건 초과 | 30분 |
+| warning | 추천 품질 집계 적체 | 만료된 비보호 집계 10,000건 초과 | 30분 |
+
+적체 임계값은 초기값이며 운영 데이터 증가율과 정상 삭제 처리량을 확보한 뒤 조정한다.
 
 관리자 인증과 지표 저장소가 준비되기 전까지 별도 운영 지표 API를 외부에 노출하지 않는다.
 Prometheus와 Grafana의 접속 및 설정 절차는

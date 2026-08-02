@@ -41,4 +41,22 @@ public interface FoodRecommendationQualityAggregateRepository
             @Param("protectedVersions") List<String> protectedVersions,
             Pageable pageable
     );
+
+    /**
+     * 보호 정책을 제외한 만료 추천 품질 집계 수를 조회한다.
+     *
+     * @param cutoff 보존 만료 기준 일자
+     * @param protectedVersions 활성·롤백 보호 정책 버전
+     * @return 삭제 대상 추천 품질 집계 수
+     */
+    @Query("""
+            select count(aggregate)
+            from FoodRecommendationQualityAggregate aggregate
+            where aggregate.aggregationDate < :cutoff
+              and aggregate.policyVersion not in :protectedVersions
+            """)
+    long countRetentionTargets(
+            @Param("cutoff") LocalDate cutoff,
+            @Param("protectedVersions") List<String> protectedVersions
+    );
 }
