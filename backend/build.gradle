@@ -56,6 +56,12 @@ tasks.named('test') {
     finalizedBy tasks.named('jacocoTestReport')
 }
 
+tasks.withType(Javadoc).configureEach {
+    // Spring 진입점과 Lombok 생성자 등의 누락 문서는 허용하되,
+    // 잘못된 태그·링크·HTML 같은 실제 문서 오류는 계속 검증한다.
+    options.addBooleanOption('Xdoclint:all,-missing', true)
+}
+
 def coverageExclusions = [
         '**/*Application*',
         '**/*Config*',
