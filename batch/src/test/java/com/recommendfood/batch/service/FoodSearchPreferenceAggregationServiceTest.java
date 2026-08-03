@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import java.math.BigDecimal;
@@ -28,11 +29,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
 import com.recommendfood.batch.config.FoodSearchBehaviorWeightProperties;
 import com.recommendfood.batch.config.FoodSearchRepeatDecayProperties;
+import com.recommendfood.batch.config.HistoryUsageConsentBatchProperties;
 import com.recommendfood.batch.repository.FoodRepository;
 import com.recommendfood.batch.repository.FoodRecommendationExposureEventRepository;
 import com.recommendfood.batch.repository.FoodSearchPreferenceAggregateRepository;
 import com.recommendfood.batch.repository.FoodSearchSessionBatchRepository;
 import com.recommendfood.batch.repository.FoodSelectionEventBatchRepository;
+import com.recommendfood.batch.repository.MemberHistoryUsageConsentBatchRepository;
 import com.recommendfood.common.domain.Food;
 import com.recommendfood.common.domain.searchhistory.FoodRecommendationExposureEvent;
 import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceAggregate;
@@ -62,10 +65,18 @@ class FoodSearchPreferenceAggregationServiceTest {
     @Mock
     FoodRecommendationExposureEventRepository recommendationEventRepository;
 
+    @Mock
+    MemberHistoryUsageConsentBatchRepository consentRepository;
+
     FoodSearchPreferenceAggregationService service;
 
     @BeforeEach
     void setUp() {
+        given(consentRepository.existsByMemberIdAndStateAndPolicyVersion(
+                MEMBER_ID,
+                "CONSENTED",
+                "privacy-v1"
+        )).willReturn(true);
         service = new FoodSearchPreferenceAggregationService(
                 sessionRepository,
                 aggregateRepository,
@@ -80,8 +91,52 @@ class FoodSearchPreferenceAggregationServiceTest {
                         decimal("8.0")
                 ),
                 selectionRepository,
-                recommendationEventRepository
+                recommendationEventRepository,
+                consentRepository,
+                new HistoryUsageConsentBatchProperties("privacy-v1")
         );
+    }
+
+    @DisplayName("미동의 회원은 기존 집계만 삭제하고 새 결과를 계산하지 않는다")
+    @Test
+    void removesExistingAggregatesForMemberWithoutConsent() {
+        given(consentRepository.existsByMemberIdAndStateAndPolicyVersion(
+                MEMBER_ID,
+                "CONSENTED",
+                "privacy-v1"
+        )).willReturn(false);
+
+        int aggregateCount = service.aggregate(MEMBER_ID, CALCULATED_AT);
+
+        assertThat(aggregateCount).isZero();
+        verify(aggregateRepository).deleteAllAggregationResults(MEMBER_ID);
+        verify(sessionRepository, never()).findAggregationTargets(any(), any());
+        verify(aggregateRepository, never()).saveAll(any());
+    }
+
+    @DisplayName("집계 계산 도중 동의를 철회하면 계산 결과를 저장하지 않는다")
+    @Test
+    void preventsSavingWhenConsentIsWithdrawnDuringAggregation() {
+        given(consentRepository.existsByMemberIdAndStateAndPolicyVersion(
+                MEMBER_ID,
+                "CONSENTED",
+                "privacy-v1"
+        )).willReturn(true, false);
+        FoodSearchSession session = session(
+                "라멘",
+                "JP",
+                "NOODLE",
+                "HOT",
+                CALCULATED_AT
+        );
+        given(sessionRepository.findAggregationTargets(any(), any()))
+                .willReturn(List.of(session));
+
+        int aggregateCount = service.aggregate(MEMBER_ID, CALCULATED_AT);
+
+        assertThat(aggregateCount).isZero();
+        verify(aggregateRepository).deleteAllAggregationResults(MEMBER_ID);
+        verify(aggregateRepository, never()).saveAll(any());
     }
 
     @DisplayName("회원 검색 세션을 조건별 최근성 점수로 집계하고 이전 결과를 교체한다")

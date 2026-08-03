@@ -25,6 +25,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import com.recommendfood.batch.service.FoodSearchPreferenceAggregationCoordinator;
 import com.recommendfood.batch.service.FoodSearchPreferenceAggregationQualityValidator;
+import com.recommendfood.batch.service.FoodSearchPreferenceConsentCleanupService;
 import com.recommendfood.batch.repository.FoodSearchPreferenceAggregationRunRepository;
 
 import jakarta.persistence.EntityManagerFactory;
@@ -37,7 +38,8 @@ import jakarta.persistence.EntityManagerFactory;
         FoodSearchPreferenceAggregationProperties.class,
         FoodSearchPreferenceAggregationQualityProperties.class,
         FoodSearchRepeatDecayProperties.class,
-        FoodSearchBehaviorWeightProperties.class
+        FoodSearchBehaviorWeightProperties.class,
+        HistoryUsageConsentBatchProperties.class
 })
 class FoodSearchPreferenceAggregationBatchConfig {
 
@@ -55,15 +57,36 @@ class FoodSearchPreferenceAggregationBatchConfig {
     @Bean
     Job foodSearchPreferenceAggregationJob(
             JobRepository jobRepository,
+            @Qualifier("foodSearchPreferenceConsentCleanupStep") Step cleanupStep,
             @Qualifier("foodSearchPreferenceAggregationStep") Step step,
             FoodSearchPreferenceAggregationQualityListener qualityListener,
             FoodSearchPreferenceAggregationRunListener runListener
     ) {
         return new JobBuilder("foodSearchPreferenceAggregationJob", jobRepository)
-                .start(step)
+                .start(cleanupStep)
+                .next(step)
                 .listener(qualityListener)
                 .listener(runListener)
                 .build();
+    }
+
+    /**
+     * 집계 대상 조회 전에 미동의 회원의 기존 집계와 캐시를 정리하는 Step을 생성한다.
+     */
+    @Bean
+    Step foodSearchPreferenceConsentCleanupStep(
+            JobRepository jobRepository,
+            PlatformTransactionManager transactionManager,
+            FoodSearchPreferenceConsentCleanupService cleanupService
+    ) {
+        return new StepBuilder(
+                "foodSearchPreferenceConsentCleanupStep",
+                jobRepository
+        ).tasklet((contribution, context) -> {
+            int memberCount = cleanupService.cleanup();
+            log.info("미동의 회원 검색 선호도 집계를 정리했습니다. memberCount={}", memberCount);
+            return null;
+        }, transactionManager).build();
     }
 
     @Bean
@@ -121,6 +144,7 @@ class FoodSearchPreferenceAggregationBatchConfig {
     ItemReader<UUID> foodSearchPreferenceMemberReader(
             EntityManagerFactory entityManagerFactory,
             FoodSearchPreferenceAggregationProperties properties,
+            HistoryUsageConsentBatchProperties consentProperties,
             @Value("#{jobParameters['calculatedAt']}") String calculatedAt
     ) {
         Instant referenceTime = Instant.parse(calculatedAt);
@@ -131,11 +155,20 @@ class FoodSearchPreferenceAggregationBatchConfig {
                         select distinct session.memberId
                         from FoodSearchSession session
                         where session.searchedAt >= :searchedAt
+                          and exists (
+                              select consent.memberId
+                              from MemberHistoryUsageConsentView consent
+                              where consent.memberId = session.memberId
+                                and consent.state = 'CONSENTED'
+                                and consent.policyVersion = :policyVersion
+                          )
                         order by session.memberId
                         """)
                 .parameterValues(Map.of(
                         "searchedAt",
-                        referenceTime.minus(properties.lookbackPeriod())
+                        referenceTime.minus(properties.lookbackPeriod()),
+                        "policyVersion",
+                        consentProperties.policyVersion()
                 ))
                 .pageSize(properties.memberChunkSize())
                 .transacted(false)

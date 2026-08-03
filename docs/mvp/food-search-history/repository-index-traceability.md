@@ -34,14 +34,14 @@
 | 선택 이벤트 보존 대상 조회 | `occurred_at`, `id` | `idx_food_selection_event_retention` |
 | 회원별 선택 집계 대상 조회 | `member_id`, `occurred_at`, `id` | `idx_food_selection_event_member_occurred` |
 | 추천 노출 보존 대상 조회 | `exposed_at`, `id` | `idx_food_recommendation_exposure_retention` |
-| 정책별 추천 품질 집계 | `policy_version`, `exposed_at` | `idx_food_recommendation_exposure_quality` |
+| 유형·정책별 추천 품질 집계 | `policy_version`, `recommendation_type`, `exposed_at` | `idx_food_recommendation_exposure_quality` |
 | 회원별 추천 선택 집계 | `member_id`, `selected_at`, `id` | `idx_food_recommendation_exposure_member_selected` |
 | 회원별 선호도 교체 | `member_id`, `policy_version` | `idx_food_search_preference_member_policy` |
 | 집계 품질 검증 | `policy_version`, `calculated_at`, `member_id` | `idx_food_search_preference_policy_calculated` |
 | 집계 실행 멱등 조회 | `policy_version`, `calculated_at` | `uk_food_search_preference_aggregation_run` |
 | 집계 완료 여부 조회 | `policy_version`, `status`, `calculated_at` | `idx_food_search_preference_aggregation_run_policy_status` |
 | 집계 실행 보존 조회 | `status`, `calculated_at` | `idx_food_search_preference_aggregation_run_retention` |
-| 추천 품질 결과 조회·교체 | `aggregation_date`, `policy_version` | `uk_food_recommendation_quality_date_policy` |
+| 추천 품질 결과 조회·교체 | `aggregation_date`, `policy_version`, `recommendation_type` | `uk_food_recommendation_quality_date_policy_type` |
 | 추천 품질 결과 보존 조회 | `aggregation_date`, `policy_version`, `id` | `idx_food_recommendation_quality_retention` |
 
 ## 변경 규칙

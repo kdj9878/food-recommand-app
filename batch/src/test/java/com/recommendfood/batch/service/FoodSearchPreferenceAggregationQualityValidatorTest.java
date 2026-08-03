@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
 import com.recommendfood.batch.config.FoodSearchPreferenceAggregationQualityProperties;
+import com.recommendfood.batch.config.HistoryUsageConsentBatchProperties;
 import com.recommendfood.batch.repository.FoodSearchPreferenceAggregateRepository;
 import com.recommendfood.batch.repository.FoodSearchSessionBatchRepository;
 
@@ -35,7 +36,8 @@ class FoodSearchPreferenceAggregationQualityValidatorTest {
     @Test
     void acceptsValidAggregationOutput() {
         given(sessionRepository.countAggregationTargetMembers(
-                CALCULATED_AT.minus(Duration.ofDays(90))
+                CALCULATED_AT.minus(Duration.ofDays(90)),
+                "privacy-v1"
         )).willReturn(100L);
         given(aggregateRepository.countAggregatedMembers("v2", CALCULATED_AT))
                 .willReturn(95L);
@@ -52,7 +54,8 @@ class FoodSearchPreferenceAggregationQualityValidatorTest {
     @Test
     void treatsEmptyTargetAsFullCoverage() {
         given(sessionRepository.countAggregationTargetMembers(
-                CALCULATED_AT.minus(Duration.ofDays(90))
+                CALCULATED_AT.minus(Duration.ofDays(90)),
+                "privacy-v1"
         )).willReturn(0L);
         given(aggregateRepository.countAggregatedMembers("v2", CALCULATED_AT))
                 .willReturn(0L);
@@ -67,7 +70,8 @@ class FoodSearchPreferenceAggregationQualityValidatorTest {
     @Test
     void returnsInvalidResultForWarningMode() {
         given(sessionRepository.countAggregationTargetMembers(
-                CALCULATED_AT.minus(Duration.ofDays(90))
+                CALCULATED_AT.minus(Duration.ofDays(90)),
+                "privacy-v1"
         )).willReturn(100L);
         given(aggregateRepository.countAggregatedMembers("v2", CALCULATED_AT))
                 .willReturn(89L);
@@ -84,7 +88,8 @@ class FoodSearchPreferenceAggregationQualityValidatorTest {
     @Test
     void rejectsInvalidResultForFailureMode() {
         given(sessionRepository.countAggregationTargetMembers(
-                CALCULATED_AT.minus(Duration.ofDays(90))
+                CALCULATED_AT.minus(Duration.ofDays(90)),
+                "privacy-v1"
         )).willReturn(100L);
         given(aggregateRepository.countAggregatedMembers("v2", CALCULATED_AT))
                 .willReturn(80L);
@@ -107,7 +112,8 @@ class FoodSearchPreferenceAggregationQualityValidatorTest {
                         true,
                         new BigDecimal("0.9"),
                         failOnViolation
-                )
+                ),
+                new HistoryUsageConsentBatchProperties("privacy-v1")
         );
     }
 

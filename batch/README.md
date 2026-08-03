@@ -44,6 +44,7 @@ FOOD_SEARCH_TAG_BASE_SCORE=1.0
 FOOD_SEARCH_SCORE_HALF_LIFE=30d
 FOOD_SEARCH_SCORE_LOOKBACK_PERIOD=90d
 FOOD_SEARCH_SCORE_POLICY_VERSION=v1
+HISTORY_USAGE_CONSENT_POLICY_VERSION=privacy-v1
 SPRING_PROFILES_ACTIVE=prod
 ```
 
@@ -189,6 +190,8 @@ food-search:
 - 실패 후 Job을 재실행해도 집계 행이 중복되지 않음
 - 동일 조건 반복 검색은 설정된 시간 창과 감쇠율로 기여도를 축소
 - 검색 결과 선택과 추천 결과 선택은 별도 행동 가중치로 음식 점수에 합산
+- 현재 이력 활용 정책에 동의한 회원만 집계 대상으로 조회
+- 집계 시작과 저장 직전에 동의를 확인하고 철회 회원의 기존 정책별 집계를 모두 삭제
 - Job 완료 후 집계 대상 대비 결과 보유 회원 비율과 0 이하 점수를 검증
 - Job 종료 상태는 정책 버전과 `calculatedAt` 조합을 멱등 키로 한 행에 저장
 - 동일 상태의 종료 통지는 최초 완료 시각을 보존하고 추가 저장하지 않음
@@ -205,6 +208,7 @@ food-search:
 - 선택된 음식의 평균 노출 위치
 - 고유 음식 비율인 추천 다양성
 - `1 - 다양성`으로 계산한 반복 노출 비율
+- 공통 추천과 개인화 추천을 별도 결과 행으로 저장
 - 기본 스케줄: 매일 05:30
 
 ## 실행

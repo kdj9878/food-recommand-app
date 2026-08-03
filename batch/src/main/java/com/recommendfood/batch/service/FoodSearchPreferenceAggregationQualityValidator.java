@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
 import com.recommendfood.batch.config.FoodSearchPreferenceAggregationQualityProperties;
+import com.recommendfood.batch.config.HistoryUsageConsentBatchProperties;
 import com.recommendfood.batch.repository.FoodSearchPreferenceAggregateRepository;
 import com.recommendfood.batch.repository.FoodSearchSessionBatchRepository;
 
@@ -26,6 +27,7 @@ public class FoodSearchPreferenceAggregationQualityValidator {
     private final FoodSearchPreferenceAggregateRepository aggregateRepository;
     private final FoodSearchPreferenceAggregationProperties aggregationProperties;
     private final FoodSearchPreferenceAggregationQualityProperties qualityProperties;
+    private final HistoryUsageConsentBatchProperties consentProperties;
 
     /**
      * 집계 품질 검증기를 생성한다.
@@ -34,17 +36,20 @@ public class FoodSearchPreferenceAggregationQualityValidator {
      * @param aggregateRepository 집계 결과 저장소
      * @param aggregationProperties 집계 정책 설정
      * @param qualityProperties 품질 기준 설정
+     * @param consentProperties 현재 이력 활용 동의 정책 설정
      */
     public FoodSearchPreferenceAggregationQualityValidator(
             FoodSearchSessionBatchRepository sessionRepository,
             FoodSearchPreferenceAggregateRepository aggregateRepository,
             FoodSearchPreferenceAggregationProperties aggregationProperties,
-            FoodSearchPreferenceAggregationQualityProperties qualityProperties
+            FoodSearchPreferenceAggregationQualityProperties qualityProperties,
+            HistoryUsageConsentBatchProperties consentProperties
     ) {
         this.sessionRepository = sessionRepository;
         this.aggregateRepository = aggregateRepository;
         this.aggregationProperties = aggregationProperties;
         this.qualityProperties = qualityProperties;
+        this.consentProperties = consentProperties;
     }
 
     /**
@@ -56,7 +61,8 @@ public class FoodSearchPreferenceAggregationQualityValidator {
      */
     public Result validate(Instant calculatedAt) {
         long targetMemberCount = sessionRepository.countAggregationTargetMembers(
-                calculatedAt.minus(aggregationProperties.lookbackPeriod())
+                calculatedAt.minus(aggregationProperties.lookbackPeriod()),
+                consentProperties.policyVersion()
         );
         long aggregatedMemberCount = aggregateRepository.countAggregatedMembers(
                 aggregationProperties.policyVersion(),

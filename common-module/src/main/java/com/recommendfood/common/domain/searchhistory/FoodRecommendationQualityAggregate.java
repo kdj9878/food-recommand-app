@@ -13,6 +13,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
@@ -31,8 +33,8 @@ import lombok.Getter;
                 columnList = "aggregation_date, policy_version, id"
         ),
         uniqueConstraints = @UniqueConstraint(
-                name = "uk_food_recommendation_quality_date_policy",
-                columnNames = {"aggregation_date", "policy_version"}
+                name = "uk_food_recommendation_quality_date_policy_type",
+                columnNames = {"aggregation_date", "policy_version", "recommendation_type"}
         )
 )
 @Getter
@@ -61,6 +63,11 @@ public class FoodRecommendationQualityAggregate implements Persistable<UUID> {
      */
     @Column(name = "policy_version", nullable = false, updatable = false, length = 30)
     private String policyVersion;
+
+    /** 공통 추천과 개인화 추천을 구분하는 품질 집계 유형 */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "recommendation_type", nullable = false, updatable = false, length = 20)
+    private FoodRecommendationType recommendationType;
 
     /**
      * 집계 일자에 노출된 추천 음식 항목 수
@@ -136,6 +143,47 @@ public class FoodRecommendationQualityAggregate implements Persistable<UUID> {
             BigDecimal repeatExposureRate,
             Instant calculatedAt
     ) {
+        return create(
+                aggregationDate,
+                policyVersion,
+                FoodRecommendationType.PERSONALIZED,
+                exposureCount,
+                selectionCount,
+                selectionRate,
+                averageSelectedPosition,
+                foodDiversityRate,
+                repeatExposureRate,
+                calculatedAt
+        );
+    }
+
+    /**
+     * 추천 유형별 일별 추천 품질 집계 결과를 생성한다.
+     *
+     * @param aggregationDate 추천 품질을 집계한 UTC 기준 일자
+     * @param policyVersion 집계 대상 검색 점수 정책 버전
+     * @param recommendationType 공통 또는 개인화 추천 유형
+     * @param exposureCount 추천 음식 노출 항목 수
+     * @param selectionCount 추천 음식 선택 수
+     * @param selectionRate 전체 노출 대비 선택 비율
+     * @param averageSelectedPosition 선택된 음식의 평균 0 기반 위치
+     * @param foodDiversityRate 전체 노출 대비 서로 다른 음식 비율
+     * @param repeatExposureRate 반복 노출 비율
+     * @param calculatedAt 배치 계산 시각
+     * @return 신규 추천 유형별 일별 품질 집계 결과
+     */
+    public static FoodRecommendationQualityAggregate create(
+            LocalDate aggregationDate,
+            String policyVersion,
+            FoodRecommendationType recommendationType,
+            long exposureCount,
+            long selectionCount,
+            BigDecimal selectionRate,
+            BigDecimal averageSelectedPosition,
+            BigDecimal foodDiversityRate,
+            BigDecimal repeatExposureRate,
+            Instant calculatedAt
+    ) {
         FoodRecommendationQualityAggregate aggregate =
                 new FoodRecommendationQualityAggregate();
         aggregate.id = UUID.randomUUID();
@@ -147,6 +195,7 @@ public class FoodRecommendationQualityAggregate implements Persistable<UUID> {
             throw new IllegalArgumentException("검색 점수 정책 버전이 필요합니다.");
         }
         aggregate.policyVersion = policyVersion.strip();
+        aggregate.recommendationType = requireNonNull(recommendationType);
         aggregate.exposureCount = exposureCount;
         aggregate.selectionCount = selectionCount;
         aggregate.selectionRate = requireNonNull(selectionRate);

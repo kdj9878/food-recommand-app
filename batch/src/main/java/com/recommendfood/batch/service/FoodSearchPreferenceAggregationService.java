@@ -20,16 +20,19 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
 import com.recommendfood.batch.config.FoodSearchBehaviorWeightProperties;
 import com.recommendfood.batch.config.FoodSearchRepeatDecayProperties;
+import com.recommendfood.batch.config.HistoryUsageConsentBatchProperties;
 import com.recommendfood.batch.repository.FoodRepository;
 import com.recommendfood.batch.repository.FoodRecommendationExposureEventRepository;
 import com.recommendfood.batch.repository.FoodSearchPreferenceAggregateRepository;
 import com.recommendfood.batch.repository.FoodSearchSessionBatchRepository;
 import com.recommendfood.batch.repository.FoodSelectionEventBatchRepository;
+import com.recommendfood.batch.repository.MemberHistoryUsageConsentBatchRepository;
 import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceAggregate;
 import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceType;
 import com.recommendfood.common.domain.searchhistory.FoodSearchSession;
@@ -44,6 +47,7 @@ import com.recommendfood.common.domain.searchhistory.FoodSearchSession;
 public class FoodSearchPreferenceAggregationService {
 
     private static final int STORED_SCORE_SCALE = 8;
+    private static final String CONSENTED = "CONSENTED";
 
     private final FoodSearchSessionBatchRepository sessionRepository;
     private final FoodSearchPreferenceAggregateRepository aggregateRepository;
@@ -53,6 +57,8 @@ public class FoodSearchPreferenceAggregationService {
     private final FoodSearchBehaviorWeightProperties behaviorWeightProperties;
     private final FoodSelectionEventBatchRepository selectionRepository;
     private final FoodRecommendationExposureEventRepository recommendationEventRepository;
+    private final MemberHistoryUsageConsentBatchRepository consentRepository;
+    private final HistoryUsageConsentBatchProperties consentProperties;
 
     /**
      * 배치용 회원 검색 선호도 집계 서비스를 생성한다.
@@ -65,6 +71,8 @@ public class FoodSearchPreferenceAggregationService {
      * @param behaviorWeightProperties 선택 행동 가중치 설정
      * @param selectionRepository 확정 검색 결과 선택 이벤트 저장소
      * @param recommendationEventRepository 추천 결과 선택 이벤트 저장소
+     * @param consentRepository 회원별 현재 이력 활용 동의 조회 저장소
+     * @param consentProperties 현재 이력 활용 동의 정책 설정
      */
     public FoodSearchPreferenceAggregationService(
             FoodSearchSessionBatchRepository sessionRepository,
@@ -74,7 +82,9 @@ public class FoodSearchPreferenceAggregationService {
             FoodSearchRepeatDecayProperties repeatDecayProperties,
             FoodSearchBehaviorWeightProperties behaviorWeightProperties,
             FoodSelectionEventBatchRepository selectionRepository,
-            FoodRecommendationExposureEventRepository recommendationEventRepository
+            FoodRecommendationExposureEventRepository recommendationEventRepository,
+            MemberHistoryUsageConsentBatchRepository consentRepository,
+            HistoryUsageConsentBatchProperties consentProperties
     ) {
         this.sessionRepository = sessionRepository;
         this.aggregateRepository = aggregateRepository;
@@ -84,6 +94,8 @@ public class FoodSearchPreferenceAggregationService {
         this.behaviorWeightProperties = behaviorWeightProperties;
         this.selectionRepository = selectionRepository;
         this.recommendationEventRepository = recommendationEventRepository;
+        this.consentRepository = consentRepository;
+        this.consentProperties = consentProperties;
     }
 
     /**
@@ -93,8 +105,16 @@ public class FoodSearchPreferenceAggregationService {
      * @param calculatedAt 전체 Job이 공유하는 점수 계산 기준 시각
      * @return 저장한 조건별 집계 결과 개수
      */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(
+            propagation = Propagation.REQUIRES_NEW,
+            isolation = Isolation.READ_COMMITTED
+    )
     public int aggregate(UUID memberId, Instant calculatedAt) {
+        if (!hasCurrentConsent(memberId)) {
+            // 대상 조회 이후 철회됐거나 기존에 남은 결과가 있는 회원을 즉시 정리
+            aggregateRepository.deleteAllAggregationResults(memberId);
+            return 0;
+        }
         Instant searchedAt = calculatedAt.minus(properties.lookbackPeriod());
         List<FoodSearchSession> sessions =
                 sessionRepository.findAggregationTargets(memberId, searchedAt);
@@ -108,12 +128,32 @@ public class FoodSearchPreferenceAggregationService {
         List<FoodSearchPreferenceAggregate> aggregates =
                 toAggregates(memberId, scores, calculatedAt);
 
+        if (!hasCurrentConsent(memberId)) {
+            // 계산 중 철회된 회원의 결과가 다시 저장되지 않도록 저장 직전 재검증
+            aggregateRepository.deleteAllAggregationResults(memberId);
+            return 0;
+        }
+
         aggregateRepository.deleteAggregationResults(
                 memberId,
                 properties.policyVersion()
         );
         aggregateRepository.saveAll(aggregates);
         return aggregates.size();
+    }
+
+    /**
+     * 회원이 배치 실행 시점의 현재 동의 정책에 동의했는지 확인한다.
+     *
+     * @param memberId 확인할 회원 식별자
+     * @return 현재 정책에 동의한 회원이면 {@code true}
+     */
+    private boolean hasCurrentConsent(UUID memberId) {
+        return consentRepository.existsByMemberIdAndStateAndPolicyVersion(
+                memberId,
+                CONSENTED,
+                consentProperties.policyVersion()
+        );
     }
 
     /**

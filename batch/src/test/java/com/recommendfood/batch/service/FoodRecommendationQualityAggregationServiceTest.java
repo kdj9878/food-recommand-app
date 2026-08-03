@@ -1,6 +1,8 @@
 package com.recommendfood.batch.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 
@@ -19,6 +21,7 @@ import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
 import com.recommendfood.batch.repository.FoodRecommendationExposureEventRepository;
 import com.recommendfood.batch.repository.FoodRecommendationQualityAggregateRepository;
 import com.recommendfood.common.domain.searchhistory.FoodRecommendationQualityAggregate;
+import com.recommendfood.common.domain.searchhistory.FoodRecommendationType;
 
 @ExtendWith(MockitoExtension.class)
 class FoodRecommendationQualityAggregationServiceTest {
@@ -38,32 +41,68 @@ class FoodRecommendationQualityAggregationServiceTest {
     @DisplayName("선택률과 평균 위치와 다양성 및 반복 노출 비율을 일별 집계한다")
     @Test
     void aggregatesDailyRecommendationQuality() {
-        given(eventRepository.countExposures("v2", FROM, TO)).willReturn(10L);
-        given(eventRepository.countSelections("v2", FROM, TO)).willReturn(4L);
-        given(eventRepository.countDistinctFoods("v2", FROM, TO)).willReturn(6L);
-        given(eventRepository.averageSelectedPosition("v2", FROM, TO))
-                .willReturn(1.25);
+        given(eventRepository.countExposures(
+                eq("v2"), any(FoodRecommendationType.class), eq(FROM), eq(TO)
+        )).willAnswer(invocation ->
+                invocation.getArgument(1) == FoodRecommendationType.PERSONALIZED
+                        ? 10L : 0L
+        );
+        given(eventRepository.countSelections(
+                eq("v2"), any(FoodRecommendationType.class), eq(FROM), eq(TO)
+        )).willAnswer(invocation ->
+                invocation.getArgument(1) == FoodRecommendationType.PERSONALIZED
+                        ? 4L : 0L
+        );
+        given(eventRepository.countDistinctFoods(
+                eq("v2"), any(FoodRecommendationType.class), eq(FROM), eq(TO)
+        )).willAnswer(invocation ->
+                invocation.getArgument(1) == FoodRecommendationType.PERSONALIZED
+                        ? 6L : 0L
+        );
+        given(eventRepository.averageSelectedPosition(
+                eq("v2"), any(FoodRecommendationType.class), eq(FROM), eq(TO)
+        )).willAnswer(invocation ->
+                invocation.getArgument(1) == FoodRecommendationType.PERSONALIZED
+                        ? 1.25
+                        : null
+        );
         given(aggregateRepository.save(
                 org.mockito.ArgumentMatchers.any(FoodRecommendationQualityAggregate.class)
         )).willAnswer(invocation -> invocation.getArgument(0));
 
-        FoodRecommendationQualityAggregate result = service().aggregate(
+        var results = service().aggregate(
                 DATE,
                 CALCULATED_AT
         );
+        FoodRecommendationQualityAggregate result = results.stream()
+                .filter(candidate -> candidate.getRecommendationType()
+                        == FoodRecommendationType.PERSONALIZED)
+                .findFirst()
+                .orElseThrow();
 
+        assertThat(results).extracting(FoodRecommendationQualityAggregate::getRecommendationType)
+                .containsExactly(
+                        FoodRecommendationType.COMMON,
+                        FoodRecommendationType.PERSONALIZED
+                );
         assertThat(result.getSelectionRate()).isEqualByComparingTo("0.4");
         assertThat(result.getAverageSelectedPosition()).isEqualByComparingTo("1.2500");
         assertThat(result.getFoodDiversityRate()).isEqualByComparingTo("0.6");
         assertThat(result.getRepeatExposureRate()).isEqualByComparingTo("0.4");
-        verify(aggregateRepository).deleteByAggregationDateAndPolicyVersion(DATE, "v2");
+        verify(aggregateRepository)
+                .deleteByAggregationDateAndPolicyVersionAndRecommendationType(
+                        DATE,
+                        "v2",
+                        FoodRecommendationType.PERSONALIZED
+                );
     }
 
     @DisplayName("노출이 없으면 비율은 0이고 평균 선택 위치는 비어 있다")
     @Test
     void aggregatesEmptyDay() {
-        given(eventRepository.averageSelectedPosition("v2", FROM, TO))
-                .willReturn(null);
+        given(eventRepository.averageSelectedPosition(
+                eq("v2"), any(FoodRecommendationType.class), eq(FROM), eq(TO)
+        )).willReturn(null);
         given(aggregateRepository.save(
                 org.mockito.ArgumentMatchers.any(FoodRecommendationQualityAggregate.class)
         )).willAnswer(invocation -> invocation.getArgument(0));
@@ -71,7 +110,8 @@ class FoodRecommendationQualityAggregationServiceTest {
         FoodRecommendationQualityAggregate result = service().aggregate(
                 DATE,
                 CALCULATED_AT
-        );
+        ).stream().filter(candidate -> candidate.getRecommendationType()
+                == FoodRecommendationType.PERSONALIZED).findFirst().orElseThrow();
 
         assertThat(result.getSelectionRate()).isZero();
         assertThat(result.getFoodDiversityRate()).isZero();

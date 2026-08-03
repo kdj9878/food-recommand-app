@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.recommendfood.common.domain.searchhistory.FoodRecommendationExposureEvent;
+import com.recommendfood.common.domain.searchhistory.FoodRecommendationType;
 
 /**
  * 추천 품질 집계를 위한 노출·선택 이벤트 읽기 저장소다.
@@ -47,6 +48,7 @@ public interface FoodRecommendationExposureEventRepository
      * 정책 버전의 반개구간 {@code [from, to)} 내 추천 노출 수를 조회한다.
      *
      * @param policyVersion 추천 정책 버전
+     * @param recommendationType 공통 또는 개인화 추천 유형
      * @param from 집계에 포함되는 시작 시각
      * @param to 집계에서 제외되는 종료 시각
      * @return 조건에 해당하는 추천 노출 수
@@ -55,11 +57,13 @@ public interface FoodRecommendationExposureEventRepository
             select count(event)
             from FoodRecommendationExposureEvent event
             where event.policyVersion = :policyVersion
+              and event.recommendationType = :recommendationType
               and event.exposedAt >= :from
               and event.exposedAt < :to
             """)
     long countExposures(
             @Param("policyVersion") String policyVersion,
+            @Param("recommendationType") FoodRecommendationType recommendationType,
             @Param("from") Instant from,
             @Param("to") Instant to
     );
@@ -68,6 +72,7 @@ public interface FoodRecommendationExposureEventRepository
      * 정책 버전의 반개구간 {@code [from, to)} 내 선택으로 이어진 추천 노출 수를 조회한다.
      *
      * @param policyVersion 추천 정책 버전
+     * @param recommendationType 공통 또는 개인화 추천 유형
      * @param from 집계에 포함되는 시작 시각
      * @param to 집계에서 제외되는 종료 시각
      * @return 선택 시각이 기록된 추천 노출 수
@@ -76,12 +81,14 @@ public interface FoodRecommendationExposureEventRepository
             select count(event)
             from FoodRecommendationExposureEvent event
             where event.policyVersion = :policyVersion
+              and event.recommendationType = :recommendationType
               and event.exposedAt >= :from
               and event.exposedAt < :to
               and event.selectedAt is not null
             """)
     long countSelections(
             @Param("policyVersion") String policyVersion,
+            @Param("recommendationType") FoodRecommendationType recommendationType,
             @Param("from") Instant from,
             @Param("to") Instant to
     );
@@ -90,6 +97,7 @@ public interface FoodRecommendationExposureEventRepository
      * 정책 버전의 반개구간 {@code [from, to)} 내 선택된 추천의 평균 노출 순위를 조회한다.
      *
      * @param policyVersion 추천 정책 버전
+     * @param recommendationType 공통 또는 개인화 추천 유형
      * @param from 집계에 포함되는 시작 시각
      * @param to 집계에서 제외되는 종료 시각
      * @return 선택된 추천의 평균 순위, 대상이 없으면 {@code null}
@@ -98,12 +106,14 @@ public interface FoodRecommendationExposureEventRepository
             select avg(event.position)
             from FoodRecommendationExposureEvent event
             where event.policyVersion = :policyVersion
+              and event.recommendationType = :recommendationType
               and event.exposedAt >= :from
               and event.exposedAt < :to
               and event.selectedAt is not null
             """)
     Double averageSelectedPosition(
             @Param("policyVersion") String policyVersion,
+            @Param("recommendationType") FoodRecommendationType recommendationType,
             @Param("from") Instant from,
             @Param("to") Instant to
     );
@@ -112,6 +122,7 @@ public interface FoodRecommendationExposureEventRepository
      * 정책 버전의 반개구간 {@code [from, to)}에 노출된 고유 음식 수를 조회한다.
      *
      * @param policyVersion 추천 정책 버전
+     * @param recommendationType 공통 또는 개인화 추천 유형
      * @param from 집계에 포함되는 시작 시각
      * @param to 집계에서 제외되는 종료 시각
      * @return 한 번 이상 노출된 고유 음식 수
@@ -120,11 +131,13 @@ public interface FoodRecommendationExposureEventRepository
             select count(distinct event.foodId)
             from FoodRecommendationExposureEvent event
             where event.policyVersion = :policyVersion
+              and event.recommendationType = :recommendationType
               and event.exposedAt >= :from
               and event.exposedAt < :to
             """)
     long countDistinctFoods(
             @Param("policyVersion") String policyVersion,
+            @Param("recommendationType") FoodRecommendationType recommendationType,
             @Param("from") Instant from,
             @Param("to") Instant to
     );

@@ -24,6 +24,7 @@ import com.recommendfood.batch.repository.FoodRecommendationExposureEventReposit
 import com.recommendfood.batch.repository.FoodSearchSessionBatchRepository;
 import com.recommendfood.batch.repository.FoodSelectionEventBatchRepository;
 import com.recommendfood.common.domain.searchhistory.FoodRecommendationQualityAggregate;
+import com.recommendfood.common.domain.searchhistory.FoodRecommendationType;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
@@ -86,17 +87,20 @@ class FoodRecommendationQualityRetentionDatabaseIntegrationTest {
         );
 
         assertThat(service.retain(REQUESTED_DATE)).isEqualTo(1);
-        assertThat(repository.findByAggregationDateAndPolicyVersion(
+        assertThat(repository.findByAggregationDateAndPolicyVersionAndRecommendationType(
                 EXPIRED_DATE,
-                "v1"
+                "v1",
+                FoodRecommendationType.PERSONALIZED
         )).isEmpty();
-        assertThat(repository.findByAggregationDateAndPolicyVersion(
+        assertThat(repository.findByAggregationDateAndPolicyVersionAndRecommendationType(
                 EXPIRED_DATE,
-                "v2"
+                "v2",
+                FoodRecommendationType.PERSONALIZED
         )).isPresent();
-        assertThat(repository.findByAggregationDateAndPolicyVersion(
+        assertThat(repository.findByAggregationDateAndPolicyVersionAndRecommendationType(
                 EXPIRED_DATE,
-                "v3"
+                "v3",
+                FoodRecommendationType.PERSONALIZED
         )).isPresent();
     }
 

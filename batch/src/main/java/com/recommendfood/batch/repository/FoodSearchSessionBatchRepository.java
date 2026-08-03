@@ -66,12 +66,23 @@ public interface FoodSearchSessionBatchRepository
      * 조회 시작 시각 이후 검색 이력이 있는 고유 회원 수를 조회한다.
      *
      * @param searchedAt 조회 시작 시각
+     * @param policyVersion 현재 동의 정책 버전
      * @return 집계 대상 회원 수
      */
     @Query("""
             select count(distinct session.memberId)
             from FoodSearchSession session
             where session.searchedAt >= :searchedAt
+              and exists (
+                  select consent.memberId
+                  from MemberHistoryUsageConsentView consent
+                  where consent.memberId = session.memberId
+                    and consent.state = 'CONSENTED'
+                    and consent.policyVersion = :policyVersion
+              )
             """)
-    long countAggregationTargetMembers(@Param("searchedAt") Instant searchedAt);
+    long countAggregationTargetMembers(
+            @Param("searchedAt") Instant searchedAt,
+            @Param("policyVersion") String policyVersion
+    );
 }

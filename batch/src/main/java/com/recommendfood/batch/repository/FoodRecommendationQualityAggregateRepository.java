@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.recommendfood.common.domain.searchhistory.FoodRecommendationQualityAggregate;
+import com.recommendfood.common.domain.searchhistory.FoodRecommendationType;
 
 /**
  * 일별 추천 품질 집계 결과 저장소다.
@@ -19,27 +20,31 @@ public interface FoodRecommendationQualityAggregateRepository
         extends JpaRepository<FoodRecommendationQualityAggregate, UUID> {
 
     /**
-     * 집계 일자와 정책 버전이 일치하는 추천 품질 결과를 조회한다.
+     * 집계 일자, 정책 버전, 추천 유형이 일치하는 품질 결과를 조회한다.
      *
      * @param aggregationDate 집계 기준 일자
      * @param policyVersion 추천 정책 버전
+     * @param recommendationType 공통 또는 개인화 추천 유형
      * @return 일치하는 집계 결과, 없으면 빈 값
      */
     Optional<FoodRecommendationQualityAggregate>
-            findByAggregationDateAndPolicyVersion(
+            findByAggregationDateAndPolicyVersionAndRecommendationType(
                     LocalDate aggregationDate,
-                    String policyVersion
+                    String policyVersion,
+                    FoodRecommendationType recommendationType
             );
 
     /**
-     * 집계 일자와 정책 버전이 일치하는 기존 추천 품질 결과를 삭제한다.
+     * 집계 일자, 정책 버전, 추천 유형이 일치하는 기존 품질 결과를 삭제한다.
      *
      * @param aggregationDate 집계 기준 일자
      * @param policyVersion 추천 정책 버전
+     * @param recommendationType 공통 또는 개인화 추천 유형
      */
-    void deleteByAggregationDateAndPolicyVersion(
+    void deleteByAggregationDateAndPolicyVersionAndRecommendationType(
             LocalDate aggregationDate,
-            String policyVersion
+            String policyVersion,
+            FoodRecommendationType recommendationType
     );
 
     /**

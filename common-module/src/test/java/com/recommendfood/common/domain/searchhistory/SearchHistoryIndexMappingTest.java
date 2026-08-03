@@ -72,7 +72,7 @@ class SearchHistoryIndexMappingTest {
         assertIndex(
                 FoodRecommendationExposureEvent.class,
                 "idx_food_recommendation_exposure_quality",
-                "policy_version, exposed_at"
+                "policy_version, recommendation_type, exposed_at"
         );
         assertIndex(
                 FoodRecommendationExposureEvent.class,
@@ -154,9 +154,10 @@ class SearchHistoryIndexMappingTest {
         );
         assertUniqueConstraint(
                 FoodRecommendationQualityAggregate.class,
-                "uk_food_recommendation_quality_date_policy",
+                "uk_food_recommendation_quality_date_policy_type",
                 "aggregation_date",
-                "policy_version"
+                "policy_version",
+                "recommendation_type"
         );
     }
 

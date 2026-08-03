@@ -25,6 +25,8 @@ class FoodRecommendationExposureEventTest {
 
         assertThat(event.getExposureId()).isEqualTo(EXPOSURE_ID);
         assertThat(event.getMemberId()).isEqualTo(MEMBER_ID);
+        assertThat(event.getRecommendationType())
+                .isEqualTo(FoodRecommendationType.PERSONALIZED);
         assertThat(event.getSelectionEventId()).isEqualTo(selectionEventId);
         assertThat(event.getSelectedAt()).isEqualTo(NOW.plusSeconds(10));
         assertThat(event.isNew()).isTrue();

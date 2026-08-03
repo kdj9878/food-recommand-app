@@ -79,6 +79,8 @@ mukbang:
     delete-batch-size: 1000
 
 food-search:
+  history-usage-consent:
+    policy-version: ${HISTORY_USAGE_CONSENT_POLICY_VERSION:privacy-v1}
   history-retention:
     enabled: ${FOOD_SEARCH_HISTORY_RETENTION_ENABLED:true}
     cron: ${FOOD_SEARCH_HISTORY_RETENTION_CRON:0 0 6 * * *}

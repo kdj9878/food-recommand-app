@@ -14,6 +14,7 @@ import com.recommendfood.backend.searchhistory.FoodRecommendationEventRecorder;
 import com.recommendfood.backend.member.HistoryUsageConsentReader;
 import com.recommendfood.backend.searchhistory.internal.repository.FoodRecommendationExposureEventRepository;
 import com.recommendfood.common.domain.searchhistory.FoodRecommendationExposureEvent;
+import com.recommendfood.common.domain.searchhistory.FoodRecommendationType;
 
 /**
  * 개인화 추천 노출과 해당 추천의 선택을 저장한다.
@@ -65,6 +66,7 @@ public class FoodRecommendationEventService
                         foodIds.get(position),
                         position,
                         policyProperties.version(),
+                        FoodRecommendationType.PERSONALIZED,
                         exposedAt
                 ))
                 .toList());

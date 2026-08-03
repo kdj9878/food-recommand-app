@@ -5,6 +5,8 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +15,7 @@ import com.recommendfood.batch.config.FoodSearchPreferenceAggregationProperties;
 import com.recommendfood.batch.repository.FoodRecommendationExposureEventRepository;
 import com.recommendfood.batch.repository.FoodRecommendationQualityAggregateRepository;
 import com.recommendfood.common.domain.searchhistory.FoodRecommendationQualityAggregate;
+import com.recommendfood.common.domain.searchhistory.FoodRecommendationType;
 
 /**
  * 추천 노출·선택 원본 이벤트를 UTC 일자별 품질 지표로 집계한다.
@@ -51,10 +54,10 @@ public class FoodRecommendationQualityAggregationService {
      *
      * @param aggregationDate UTC 기준 집계 일자
      * @param calculatedAt 결과가 계산된 시각
-     * @return 다시 계산해 저장한 추천 품질 집계 결과
+     * @return 공통 추천과 개인화 추천으로 나누어 다시 계산한 품질 집계 결과
      */
     @Transactional
-    public FoodRecommendationQualityAggregate aggregate(
+    public List<FoodRecommendationQualityAggregate> aggregate(
             LocalDate aggregationDate,
             Instant calculatedAt
     ) {
@@ -63,23 +66,66 @@ public class FoodRecommendationQualityAggregationService {
                 .atStartOfDay()
                 .toInstant(ZoneOffset.UTC);
         String policyVersion = preferenceProperties.policyVersion();
-        long exposureCount = eventRepository.countExposures(policyVersion, from, to);
-        long selectionCount = eventRepository.countSelections(policyVersion, from, to);
+        return Arrays.stream(FoodRecommendationType.values())
+                .map(type -> aggregateType(
+                        aggregationDate,
+                        calculatedAt,
+                        from,
+                        to,
+                        policyVersion,
+                        type
+                ))
+                .toList();
+    }
+
+    /** 추천 유형 한 종류의 일별 품질 지표를 계산해 교체한다. */
+    private FoodRecommendationQualityAggregate aggregateType(
+            LocalDate aggregationDate,
+            Instant calculatedAt,
+            Instant from,
+            Instant to,
+            String policyVersion,
+            FoodRecommendationType recommendationType
+    ) {
+        long exposureCount = eventRepository.countExposures(
+                policyVersion,
+                recommendationType,
+                from,
+                to
+        );
+        long selectionCount = eventRepository.countSelections(
+                policyVersion,
+                recommendationType,
+                from,
+                to
+        );
         long distinctFoodCount =
-                eventRepository.countDistinctFoods(policyVersion, from, to);
+                eventRepository.countDistinctFoods(
+                        policyVersion,
+                        recommendationType,
+                        from,
+                        to
+                );
         Double averagePosition =
-                eventRepository.averageSelectedPosition(policyVersion, from, to);
+                eventRepository.averageSelectedPosition(
+                        policyVersion,
+                        recommendationType,
+                        from,
+                        to
+                );
         BigDecimal selectionRate = ratio(selectionCount, exposureCount);
         BigDecimal diversityRate = ratio(distinctFoodCount, exposureCount);
         BigDecimal repeatRate = BigDecimal.ONE.subtract(diversityRate);
 
-        aggregateRepository.deleteByAggregationDateAndPolicyVersion(
+        aggregateRepository.deleteByAggregationDateAndPolicyVersionAndRecommendationType(
                 aggregationDate,
-                policyVersion
+                policyVersion,
+                recommendationType
         );
         return aggregateRepository.save(FoodRecommendationQualityAggregate.create(
                 aggregationDate,
                 policyVersion,
+                recommendationType,
                 exposureCount,
                 selectionCount,
                 selectionRate,

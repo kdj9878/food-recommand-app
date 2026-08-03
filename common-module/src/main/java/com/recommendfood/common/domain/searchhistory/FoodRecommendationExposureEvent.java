@@ -11,6 +11,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
@@ -41,7 +43,7 @@ import lombok.Getter;
                 ),
                 @Index(
                         name = "idx_food_recommendation_exposure_quality",
-                        columnList = "policy_version, exposed_at"
+                        columnList = "policy_version, recommendation_type, exposed_at"
                 ),
                 @Index(
                         name = "idx_food_recommendation_exposure_retention",
@@ -102,6 +104,11 @@ public class FoodRecommendationExposureEvent implements Persistable<UUID> {
     @Column(name = "policy_version", nullable = false, updatable = false, length = 30)
     private String policyVersion;
 
+    /** 추천 노출을 생성한 공통 또는 개인화 추천 유형 */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "recommendation_type", nullable = false, updatable = false, length = 20)
+    private FoodRecommendationType recommendationType;
+
     /**
      * 서버가 기록한 추천 노출 시각
      */
@@ -144,6 +151,38 @@ public class FoodRecommendationExposureEvent implements Persistable<UUID> {
             String policyVersion,
             Instant exposedAt
     ) {
+        return create(
+                exposureId,
+                memberId,
+                foodId,
+                position,
+                policyVersion,
+                FoodRecommendationType.PERSONALIZED,
+                exposedAt
+        );
+    }
+
+    /**
+     * 추천 유형을 포함한 추천 음식 한 건의 노출 이벤트를 생성한다.
+     *
+     * @param exposureId 한 번의 추천 응답을 식별하는 노출 ID
+     * @param memberId 추천 결과를 받은 회원 식별자
+     * @param foodId 노출된 음식 식별자
+     * @param position 추천 결과의 0부터 시작하는 노출 위치
+     * @param policyVersion 추천에 적용된 검색 점수 정책 버전
+     * @param recommendationType 공통 또는 개인화 추천 유형
+     * @param exposedAt 서버가 기록한 추천 노출 시각
+     * @return 선택 정보가 아직 연결되지 않은 신규 추천 노출 이벤트
+     */
+    public static FoodRecommendationExposureEvent create(
+            UUID exposureId,
+            UUID memberId,
+            long foodId,
+            int position,
+            String policyVersion,
+            FoodRecommendationType recommendationType,
+            Instant exposedAt
+    ) {
         if (foodId < 1) {
             throw new IllegalArgumentException("음식 ID는 1 이상이어야 합니다.");
         }
@@ -161,6 +200,10 @@ public class FoodRecommendationExposureEvent implements Persistable<UUID> {
         event.foodId = foodId;
         event.position = position;
         event.policyVersion = policyVersion.strip();
+        event.recommendationType = requireNonNull(
+                recommendationType,
+                "추천 유형이 필요합니다."
+        );
         event.exposedAt = requireNonNull(exposedAt, "추천 노출 시각이 필요합니다.");
         return event;
     }

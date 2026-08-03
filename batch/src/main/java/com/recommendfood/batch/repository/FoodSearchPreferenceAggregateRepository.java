@@ -2,6 +2,7 @@ package com.recommendfood.batch.repository;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -32,6 +33,43 @@ public interface FoodSearchPreferenceAggregateRepository
     int deleteAggregationResults(
             @Param("memberId") UUID memberId,
             @Param("policyVersion") String policyVersion
+    );
+
+    /**
+     * 동의하지 않은 회원의 모든 정책 버전 집계 결과를 삭제한다.
+     *
+     * @param memberId 회원 식별자
+     * @return 삭제한 집계 결과 개수
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            delete from FoodSearchPreferenceAggregate aggregate
+            where aggregate.memberId = :memberId
+            """)
+    int deleteAllAggregationResults(@Param("memberId") UUID memberId);
+
+    /**
+     * 현재 동의 정책에 동의하지 않은 기존 집계 결과의 회원을 조회한다.
+     *
+     * @param consentState 유효한 동의 상태
+     * @param consentPolicyVersion 현재 개인정보 동의 정책 버전
+     * @return 기존 집계를 정리해야 하는 회원 식별자
+     */
+    @Query("""
+            select distinct aggregate.memberId
+            from FoodSearchPreferenceAggregate aggregate
+            where not exists (
+                select consent.memberId
+                from MemberHistoryUsageConsentView consent
+                where consent.memberId = aggregate.memberId
+                  and consent.state = :consentState
+                  and consent.policyVersion = :consentPolicyVersion
+            )
+            order by aggregate.memberId
+            """)
+    List<UUID> findNonConsentedAggregatedMemberIds(
+            @Param("consentState") String consentState,
+            @Param("consentPolicyVersion") String consentPolicyVersion
     );
 
     /**
