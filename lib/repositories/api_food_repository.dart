@@ -256,15 +256,18 @@ class ApiFoodRepository
         final searchSessionId = decoded['searchSessionId'];
         final duplicate = decoded['duplicate'];
         final searchedAt = decoded['searchedAt'];
-        if (searchSessionId is! String ||
-            duplicate is! bool ||
-            searchedAt is! String) {
+        final recorded = decoded['recorded'] ?? true;
+        if (duplicate is! bool || recorded is! bool) {
+          throw const FoodApiException('검색 이력 응답 형식이 올바르지 않습니다.');
+        }
+        if (recorded && (searchSessionId is! String || searchedAt is! String)) {
           throw const FoodApiException('검색 이력 응답 형식이 올바르지 않습니다.');
         }
         return FoodSearchRecord(
-          searchSessionId: searchSessionId,
+          searchSessionId: searchSessionId is String ? searchSessionId : null,
           duplicate: duplicate,
-          searchedAt: DateTime.parse(searchedAt),
+          searchedAt: searchedAt is String ? DateTime.parse(searchedAt) : null,
+          recorded: recorded,
         );
       }),
     );

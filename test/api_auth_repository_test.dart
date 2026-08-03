@@ -248,6 +248,49 @@ void main() {
     expect(store.accessToken, isNull);
     expect(authenticator.signOutCalled, isTrue);
   });
+
+  test('이력 활용 동의를 철회하면 PUT 요청 후 미전송 이벤트를 삭제한다', () async {
+    final store = MemoryAuthSessionStore()..saveAccessToken('access-token');
+    var pendingEventsCleared = false;
+    String? requestMethod;
+    Map<String, Object?>? requestBody;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      requestMethod = request.method;
+      requestBody =
+          jsonDecode(await utf8.decoder.bind(request).join())
+              as Map<String, Object?>;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode({
+          'consented': false,
+          'policyVersion': 'privacy-v1',
+          'currentPolicyVersion': 'privacy-v1',
+          'withdrawnAt': '2026-08-03T00:00:00Z',
+          'updatedAt': '2026-08-03T00:00:00Z',
+        }),
+      );
+      await request.response.close();
+    });
+    final repository = ApiAuthRepository(
+      authenticator: _TestAuthenticator(),
+      deviceId: 'device-1',
+      platform: 'android',
+      apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
+      sessionStore: store,
+      clearPendingBehaviorEvents: () async {
+        pendingEventsCleared = true;
+      },
+    );
+
+    final result = await repository.updateHistoryUsageConsent(consented: false);
+
+    expect(result.consented, isFalse);
+    expect(requestMethod, 'PUT');
+    expect(requestBody, {'consented': false, 'policyVersion': null});
+    expect(pendingEventsCleared, isTrue);
+  });
 }
 
 ApiAuthRepository _repository(AuthSessionStore store, String baseUrl) {

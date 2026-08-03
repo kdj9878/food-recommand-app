@@ -2,9 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/controllers/food_recommendation_controller.dart';
 import 'package:recommend_food_app/data/mock_foods.dart';
 import 'package:recommend_food_app/models/food_recommendation_result.dart';
+import 'package:recommend_food_app/models/food_item.dart';
+import 'package:recommend_food_app/models/history_usage_consent.dart';
 import 'package:recommend_food_app/models/recommendation_filter.dart';
 import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
 import 'package:recommend_food_app/repositories/personalized_food_recommendation_repository.dart';
+import 'package:recommend_food_app/repositories/history_usage_consent_repository.dart';
 
 import 'helpers/test_food_repository.dart';
 
@@ -62,6 +65,24 @@ void main() {
     expect(repository.selectionEventIds.toSet(), hasLength(1));
     controller.dispose();
   });
+
+  test('미동의 회원은 개인화 추천과 선택 이벤트를 사용하지 않음', () async {
+    final repository = _PersonalizedFoodRepository();
+    final controller = FoodRecommendationController(
+      foodRepository: repository,
+      authRepository: _NoConsentAuthRepository(),
+    );
+
+    await controller.load(isLoggedIn: true);
+    await controller.recordCurrentRecommendationSelection();
+
+    expect(controller.historyUsageConsented, isFalse);
+    expect(controller.recommendationExposureId, isNull);
+    expect(repository.personalizedCallCount, 0);
+    expect(repository.commonCallCount, 1);
+    expect(repository.selectionCallCount, 0);
+    controller.dispose();
+  });
 }
 
 class _PersonalizedFoodRepository extends TestFoodRepository
@@ -71,11 +92,22 @@ class _PersonalizedFoodRepository extends TestFoodRepository
   int selectionCallCount = 0;
   bool failNextSelection = false;
   final List<String> selectionEventIds = [];
+  int personalizedCallCount = 0;
+  int commonCallCount = 0;
+
+  @override
+  Future<List<FoodItem>> getRecommendedFoods({
+    RecommendationFilter filter = const RecommendationFilter(),
+  }) async {
+    commonCallCount += 1;
+    return mockFoods;
+  }
 
   @override
   Future<FoodRecommendationResult> getPersonalizedRecommendedFoods({
     RecommendationFilter filter = const RecommendationFilter(),
   }) async {
+    personalizedCallCount += 1;
     return FoodRecommendationResult(
       foods: mockFoods,
       exposureId: 'exposure-id',
@@ -98,4 +130,14 @@ class _PersonalizedFoodRepository extends TestFoodRepository
       throw StateError('network failure');
     }
   }
+}
+
+class _NoConsentAuthRepository extends MockAuthRepository
+    implements HistoryUsageConsentRepository {
+  @override
+  Future<HistoryUsageConsent> getHistoryUsageConsent() async =>
+      const HistoryUsageConsent(
+        consented: false,
+        currentPolicyVersion: 'privacy-v1',
+      );
 }

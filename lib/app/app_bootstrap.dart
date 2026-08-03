@@ -15,6 +15,7 @@ import '../repositories/auth_session_store.dart';
 import '../repositories/auth_token_refresh_service.dart';
 import '../repositories/authenticated_request_executor.dart';
 import '../repositories/google_sign_in_authenticator.dart';
+import '../repositories/history_usage_consent_repository.dart';
 import '../screens/app_configuration_failure_screen.dart';
 import '../screens/session_restore_failure_screen.dart';
 import '../services/advertising_identifier_service.dart';
@@ -122,7 +123,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
 
   /// 환경 설정, 인증 저장소, Repository를 연결하고 기존 로그인 상태를 복원
   ///
-  /// 로그인 복원에 성공하면 화면 노출 전에 미전송 행동 이벤트를 재전송한다.
+  /// 로그인 복원에 성공하면 이력 활용 동의를 확인해 미전송 이벤트를 처리한다.
   /// 튜토리얼 플래그는 서로 독립적이므로 병렬 조회해 시작 시간을 줄인다.
   Future<RecommendFoodApp> _createApp() async {
     final env = await AppEnv.load();
@@ -165,8 +166,15 @@ class _AppBootstrapState extends State<AppBootstrap> {
 
     final restoredProfile = await authRepository.restoreSession();
     if (restoredProfile != null) {
-      // 인증이 확인된 회원에게만 이전 실행의 행동 이벤트를 귀속해 재전송
-      await foodRepository.flushPendingBehaviorEvents();
+      final consent = await (authRepository as HistoryUsageConsentRepository)
+          .getHistoryUsageConsent();
+      if (consent.consented) {
+        // 동의가 유지된 회원의 이벤트만 원래 멱등 ID로 재전송
+        await foodRepository.flushPendingBehaviorEvents();
+      } else {
+        // 이전 실행에서 남은 이벤트도 철회된 동의 범위로 전송하지 않도록 제거
+        await foodRepository.clearPendingBehaviorEvents();
+      }
     }
     final onboardingProgressStore = SharedPreferencesOnboardingProgressStore();
     // 독립적인 로컬 조회를 병렬 실행하며 배열 순서는 앱 생성자의 플래그와 일치

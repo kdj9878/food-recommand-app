@@ -447,6 +447,9 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
           userProfile: _userProfile,
           showRecommendationSettingsTutorial: _showPostSignupTutorial,
           onRecommendationSettingsSaved: widget.onPostSignupTutorialCompleted,
+          onHistoryUsageConsentChanged: (_) async {
+            _loadRecommendedFoods();
+          },
         ),
       ),
     );
@@ -479,6 +482,8 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
           foodRepository: widget.foodRepository,
           authRepository: widget.authRepository,
           userProfile: _userProfile,
+          historyUsageConsented:
+              _recommendationController.historyUsageConsented,
         ),
       ),
     );

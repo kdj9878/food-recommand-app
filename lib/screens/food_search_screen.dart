@@ -22,6 +22,7 @@ class FoodSearchScreen extends StatefulWidget {
     required this.foodRepository,
     required this.authRepository,
     required this.userProfile,
+    this.historyUsageConsented = false,
     super.key,
   });
 
@@ -33,6 +34,9 @@ class FoodSearchScreen extends StatefulWidget {
 
   /// 현재 사용자 상태입니다.
   final UserProfile userProfile;
+
+  /// 현재 정책에 대한 검색·행동 이력 활용 동의 여부
+  final bool historyUsageConsented;
 
   @override
   State<FoodSearchScreen> createState() => _FoodSearchScreenState();
@@ -173,6 +177,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       });
       if (confirmed &&
           (_userProfile ?? widget.userProfile).isLoggedIn &&
+          widget.historyUsageConsented &&
           widget.foodRepository is FoodSearchHistoryRepository) {
         // 명시적으로 확정한 회원 검색만 개인화 학습용 검색 세션으로 기록
         try {
@@ -180,7 +185,11 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
               await (widget.foodRepository as FoodSearchHistoryRepository)
                   .recordFoodSearch(filter: filter, resultCount: foods.length);
           if (mounted && requestId == _searchRequestId) {
-            setState(() => _searchSessionId = record.searchSessionId);
+            setState(
+              () => _searchSessionId = record.recorded
+                  ? record.searchSessionId
+                  : null,
+            );
           }
         } catch (_) {
           // 행동 이력 장애가 사용자의 검색 기능까지 실패시키지 않도록 분리

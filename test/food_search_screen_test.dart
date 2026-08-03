@@ -8,6 +8,8 @@ import 'package:recommend_food_app/models/food_search_record.dart';
 import 'package:recommend_food_app/models/user_profile.dart';
 import 'package:recommend_food_app/repositories/food_repository.dart';
 import 'package:recommend_food_app/repositories/food_search_history_repository.dart';
+import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
+import 'package:recommend_food_app/screens/food_search_screen.dart';
 
 import 'helpers/deferred_food_repository.dart';
 import 'helpers/test_food_repository.dart';
@@ -116,6 +118,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.selectedSearchSessionId, 'session-id');
     expect(repository.selectedPosition, greaterThanOrEqualTo(0));
+  });
+
+  testWidgets('이력 활용 미동의 회원은 검색 및 선택 이벤트를 저장하지 않음', (tester) async {
+    final repository = _SearchHistoryFoodRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FoodSearchScreen(
+          foodRepository: repository,
+          authRepository: MockAuthRepository(),
+          userProfile: const UserProfile.signedIn(),
+          historyUsageConsented: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), '마라');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('confirmFoodSearchButton')));
+    await tester.pumpAndSettle();
+
+    expect(repository.recordedFilter, isNull);
+    await tester.tap(find.byKey(const ValueKey('foodSearchResult-마라탕')));
+    await tester.pumpAndSettle();
+    expect(repository.selectedSearchSessionId, isNull);
+    expect(repository.selectedFoodId, isNull);
   });
 
   testWidgets('검색 필터는 선택값을 표시하고 외부를 누르면 닫힘', (tester) async {

@@ -7,6 +7,7 @@ import '../config/api_constants.dart';
 import '../models/auth_provider.dart';
 import '../models/auth_session.dart';
 import '../models/member_recommendation_preferences.dart';
+import '../models/history_usage_consent.dart';
 import '../models/sign_up_profile.dart';
 import '../models/sso_account.dart';
 import '../models/update_user_profile.dart';
@@ -16,10 +17,12 @@ import 'api_client.dart';
 import 'auth_session_store.dart';
 import 'auth_token_refresh_service.dart';
 import 'authenticated_request_executor.dart';
+import 'history_usage_consent_repository.dart';
 import 'sso_authenticator.dart';
 
 /// SSO SDK 인증 결과를 백엔드 회원 API와 연결하는 저장소입니다.
-class ApiAuthRepository implements AuthRepository {
+class ApiAuthRepository
+    implements AuthRepository, HistoryUsageConsentRepository {
   /// API 인증 저장소를 만듭니다.
   ApiAuthRepository({
     required SsoAuthenticator authenticator,
@@ -173,6 +176,32 @@ class ApiAuthRepository implements AuthRepository {
         });
 
     return _recommendationPreferencesFromJson(response);
+  }
+
+  @override
+  Future<HistoryUsageConsent> getHistoryUsageConsent() async {
+    final response = await _getJson('/api/me/privacy/history-usage-consent');
+    return _historyUsageConsentFromJson(response);
+  }
+
+  @override
+  Future<HistoryUsageConsent> updateHistoryUsageConsent({
+    required bool consented,
+    String? policyVersion,
+  }) async {
+    final response = await _sendJsonObject(
+      method: ApiHttpMethod.put,
+      path: '/api/me/privacy/history-usage-consent',
+      body: {'consented': consented, 'policyVersion': policyVersion},
+      failureMessage: '이력 활용 동의 상태를 변경하지 못했습니다.',
+      invalidResponseMessage: '이력 활용 동의 응답 형식이 올바르지 않습니다.',
+      authorized: true,
+    );
+    final result = _historyUsageConsentFromJson(response);
+    if (!result.consented) {
+      await _clearPendingBehaviorEvents?.call();
+    }
+    return result;
   }
 
   @override
@@ -442,6 +471,27 @@ class ApiAuthRepository implements AuthRepository {
     return MemberRecommendationPreferences(
       cuisineTypeCodes: _stringListFromJson(json, 'cuisineTypeCodes'),
       categoryCodes: _stringListFromJson(json, 'categoryCodes'),
+    );
+  }
+
+  HistoryUsageConsent _historyUsageConsentFromJson(Map<String, Object?> json) {
+    final consented = json['consented'];
+    final currentPolicyVersion = json['currentPolicyVersion'];
+    if (consented is! bool || currentPolicyVersion is! String) {
+      throw const AuthException('이력 활용 동의 응답 형식이 올바르지 않습니다.');
+    }
+    DateTime? date(String key) {
+      final value = json[key];
+      return value is String ? DateTime.tryParse(value) : null;
+    }
+
+    return HistoryUsageConsent(
+      consented: consented,
+      policyVersion: json['policyVersion'] as String?,
+      currentPolicyVersion: currentPolicyVersion,
+      agreedAt: date('agreedAt'),
+      withdrawnAt: date('withdrawnAt'),
+      updatedAt: date('updatedAt'),
     );
   }
 

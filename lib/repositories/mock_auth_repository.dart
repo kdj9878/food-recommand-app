@@ -1,14 +1,17 @@
 import '../models/auth_provider.dart';
 import '../models/auth_session.dart';
 import '../models/member_recommendation_preferences.dart';
+import '../models/history_usage_consent.dart';
 import '../models/sign_up_profile.dart';
 import '../models/sso_account.dart';
 import '../models/update_user_profile.dart';
 import '../models/user_profile.dart';
 import 'auth_repository.dart';
+import 'history_usage_consent_repository.dart';
 
 /// 테스트와 로컬 UI 확인용 인증 저장소입니다.
-class MockAuthRepository implements AuthRepository {
+class MockAuthRepository
+    implements AuthRepository, HistoryUsageConsentRepository {
   /// mock 인증 저장소를 만듭니다.
   const MockAuthRepository({this.isRegistered = false});
 
@@ -20,6 +23,30 @@ class MockAuthRepository implements AuthRepository {
         cuisineTypeCodes: ['KR'],
         categoryCodes: ['SOUP'],
       );
+  static HistoryUsageConsent _historyUsageConsent = const HistoryUsageConsent(
+    consented: true,
+    policyVersion: 'privacy-v1',
+    currentPolicyVersion: 'privacy-v1',
+  );
+
+  @override
+  Future<HistoryUsageConsent> getHistoryUsageConsent() async =>
+      _historyUsageConsent;
+
+  @override
+  Future<HistoryUsageConsent> updateHistoryUsageConsent({
+    required bool consented,
+    String? policyVersion,
+  }) async {
+    _historyUsageConsent = HistoryUsageConsent(
+      consented: consented,
+      policyVersion: consented
+          ? policyVersion
+          : _historyUsageConsent.policyVersion,
+      currentPolicyVersion: _historyUsageConsent.currentPolicyVersion,
+    );
+    return _historyUsageConsent;
+  }
 
   @override
   Future<UserProfile?> restoreSession() async => null;

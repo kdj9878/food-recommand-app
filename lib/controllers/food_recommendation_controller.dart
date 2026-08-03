@@ -6,6 +6,7 @@ import '../models/recommendation_filter.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../repositories/personalized_food_recommendation_repository.dart';
+import '../repositories/history_usage_consent_repository.dart';
 import '../utils/idempotent_event_delivery_tracker.dart';
 
 /// 추천 음식 목록의 조회, 이동, 선택 이벤트 전송 상태를 관리
@@ -28,6 +29,7 @@ class FoodRecommendationController extends ChangeNotifier {
   int _requestId = 0;
   bool _disposed = false;
   String? _recommendationExposureId;
+  bool _historyUsageConsented = false;
   final IdempotentEventDeliveryTracker<int> _selectionDeliveryTracker =
       IdempotentEventDeliveryTracker<int>();
 
@@ -52,6 +54,9 @@ class FoodRecommendationController extends ChangeNotifier {
   /// 현재 추천 응답의 노출 식별자
   String? get recommendationExposureId => _recommendationExposureId;
 
+  /// 현재 정책에 대한 이력 활용 동의 여부
+  bool get historyUsageConsented => _historyUsageConsented;
+
   /// 로그인 상태에 맞는 추천 목록을 조회하고 첫 음식으로 이동
   ///
   /// 로그인 회원은 서버 추천 조건과 개인화 API를 사용하고 게스트는 일반 추천을
@@ -64,11 +69,7 @@ class FoodRecommendationController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = isLoggedIn
-          ? await _loadMemberRecommendations()
-          : FoodRecommendationResult(
-              foods: await _foodRepository.getRecommendedFoods(),
-            );
+      final result = await _loadRecommendations(isLoggedIn: isLoggedIn);
       if (requestId != _requestId) {
         // 새로 시작한 조회 결과를 오래된 응답이 덮어쓰지 않도록 무시
         return;
@@ -90,6 +91,36 @@ class FoodRecommendationController extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// 인증 및 이력 활용 동의 상태에 따라 추천 조회 경로를 선택
+  Future<FoodRecommendationResult> _loadRecommendations({
+    required bool isLoggedIn,
+  }) async {
+    final consentRepository = _authRepository;
+    if (!isLoggedIn) {
+      _historyUsageConsented = false;
+      return FoodRecommendationResult(
+        foods: await _foodRepository.getRecommendedFoods(),
+      );
+    }
+    if (consentRepository is! HistoryUsageConsentRepository) {
+      // 동의 확장 계약이 없는 테스트·대체 저장소는 기존 회원 추천 계약을 유지
+      _historyUsageConsented = true;
+      return _loadMemberRecommendations();
+    }
+    final historyUsageConsentRepository =
+        consentRepository as HistoryUsageConsentRepository;
+    final consent = await historyUsageConsentRepository
+        .getHistoryUsageConsent();
+    _historyUsageConsented = consent.consented;
+    if (!consent.consented) {
+      // 미동의 회원은 인증 개인화 API와 회원 선호도 조회를 모두 생략
+      return FoodRecommendationResult(
+        foods: await _foodRepository.getRecommendedFoods(),
+      );
+    }
+    return _loadMemberRecommendations();
   }
 
   Future<FoodRecommendationResult> _loadMemberRecommendations() async {

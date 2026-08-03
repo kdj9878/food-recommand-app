@@ -90,6 +90,32 @@ void main() {
     });
   });
 
+  test('미동의 확정 검색 응답은 검색 세션 없이 반환', () async {
+    final sessionStore = MemoryAuthSessionStore()
+      ..saveAccessToken('access-token');
+    final repository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: _FakeApiClient(
+        const ApiResponse(
+          statusCode: 200,
+          body:
+              '{"searchSessionId":null,"duplicate":false,'
+              '"searchedAt":null,"recorded":false}',
+        ),
+      ),
+    );
+
+    final result = await repository.recordFoodSearch(
+      filter: const FoodSearchFilter(query: '라멘'),
+      resultCount: 3,
+    );
+
+    expect(result.recorded, isFalse);
+    expect(result.searchSessionId, isNull);
+    expect(result.searchedAt, isNull);
+  });
+
   test('확정 검색 세션과 결과 위치로 음식 선택 이벤트를 저장', () async {
     final sessionStore = MemoryAuthSessionStore()
       ..saveAccessToken('access-token');

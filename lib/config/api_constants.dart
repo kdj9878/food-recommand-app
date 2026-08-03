@@ -9,6 +9,9 @@ enum ApiHttpMethod {
   /// 리소스 일부 변경
   patch('PATCH'),
 
+  /// 리소스 전체 상태를 멱등하게 변경
+  put('PUT'),
+
   /// 리소스 삭제
   delete('DELETE');
 
