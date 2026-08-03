@@ -12,6 +12,7 @@ import com.recommendfood.backend.member.internal.domain.MemberProfile;
 import com.recommendfood.backend.member.internal.domain.RefreshTokenRevocationReason;
 import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
 import com.recommendfood.backend.member.internal.records.MemberRecommendationPreferencesCommand;
+import com.recommendfood.backend.member.internal.repository.MemberHistoryUsageConsentRepository;
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 public class MemberService {
 
     private final MemberProfileRepository memberProfileRepository;
+    private final MemberHistoryUsageConsentRepository historyUsageConsentRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final RefreshTokenService refreshTokenService;
 
@@ -135,6 +137,7 @@ public class MemberService {
      * 회원 계정 탈퇴 시 다음 작업을 수행한다:
      * <ul>
      *   <li>회원 프로필을 탈퇴 처리한다.</li>
+     *   <li>검색·행동 이력 활용 동의 설정을 삭제한다.</li>
      *   <li>해당 회원과 연관된 모든 리프레시 토큰을 지정된 이유로 폐기한다.</li>
      *   <li>계정 삭제 이벤트를 발행하여 다른 시스템에 알린다.</li>
      *   <li>로그에 회원 계정 삭제 내역을 기록한다.</li>
@@ -144,6 +147,7 @@ public class MemberService {
      */
     private void withdraw(MemberProfile member) {
         member.withdraw();
+        historyUsageConsentRepository.deleteById(member.getId());
         refreshTokenService.revokeAllForMember(member.getId(), RefreshTokenRevocationReason.ACCOUNT_DELETED);
         eventPublisher.publishEvent(new MemberDeletedEvent(member.getId()));
         log.info("회원 계정을 삭제했습니다. memberId={}", member.getId());

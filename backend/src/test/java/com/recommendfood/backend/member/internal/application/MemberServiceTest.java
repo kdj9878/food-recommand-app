@@ -26,6 +26,7 @@ import com.recommendfood.backend.member.internal.domain.MemberStatus;
 import com.recommendfood.backend.member.internal.domain.RefreshTokenRevocationReason;
 import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
 import com.recommendfood.backend.member.internal.records.MemberRecommendationPreferencesCommand;
+import com.recommendfood.backend.member.internal.repository.MemberHistoryUsageConsentRepository;
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -34,6 +35,9 @@ class MemberServiceTest {
 
     @Mock
     private MemberProfileRepository memberProfileRepository;
+
+    @Mock
+    private MemberHistoryUsageConsentRepository historyUsageConsentRepository;
 
     @Mock
     private ApplicationEventPublisher eventPublisher;
@@ -119,6 +123,7 @@ class MemberServiceTest {
         assertThat(member.getRecommendationCuisineTypeCodes()).isEmpty();
         assertThat(member.getRecommendationCategoryCodes()).isEmpty();
         verify(memberProfileRepository, never()).delete(any());
+        verify(historyUsageConsentRepository).deleteById(member.getId());
         verify(refreshTokenService).revokeAllForMember(member.getId(), RefreshTokenRevocationReason.ACCOUNT_DELETED);
         ArgumentCaptor<MemberDeletedEvent> eventCaptor = ArgumentCaptor.forClass(MemberDeletedEvent.class);
         verify(eventPublisher).publishEvent(eventCaptor.capture());
@@ -135,6 +140,7 @@ class MemberServiceTest {
                 .hasMessage("회원 정보를 찾을 수 없습니다.");
 
         verify(memberProfileRepository, never()).delete(any());
+        verify(historyUsageConsentRepository, never()).deleteById(any());
         verify(eventPublisher, never()).publishEvent(any());
     }
 
