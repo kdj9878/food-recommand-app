@@ -108,7 +108,7 @@ API에서 집계 결과를 찾지 못해 검색 점수가 모두 0이 될 수 �
 다음 지표를 운영 대시보드에서 관찰한다.
 
 - `recommend.food.recommendation.requests`의 `result` 태그
-  (`unauthenticated`, `personalized_success`, `empty`, `disabled_fallback`,
+  (`common_unauthenticated`, `common_no_consent`, `personalized_success`, `empty`, `disabled_fallback`,
   `failure_fallback`, `failure`)
 - `recommend.food.recommendation.duration`의 결과별 처리 시간
 - `recommend.food.recommendation.candidates`의 결과별 평가 후보 수

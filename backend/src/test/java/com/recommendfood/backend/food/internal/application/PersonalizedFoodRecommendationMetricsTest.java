@@ -16,14 +16,16 @@ class PersonalizedFoodRecommendationMetricsTest {
         var metrics = new PersonalizedFoodRecommendationMetrics(registry);
         long startedAtNanos = System.nanoTime();
 
-        metrics.recordUnauthenticated();
+        metrics.recordCommonUnauthenticated();
+        metrics.recordCommonNoConsent();
         metrics.recordSuccess(startedAtNanos, 10, 2);
         metrics.recordEmpty(startedAtNanos);
         metrics.recordDisabledFallback(startedAtNanos, 2);
         metrics.recordFailureFallback(startedAtNanos, 8, 2);
         metrics.recordFailure(startedAtNanos, 7);
 
-        assertThat(count(registry, "unauthenticated")).isEqualTo(1);
+        assertThat(count(registry, "common_unauthenticated")).isEqualTo(1);
+        assertThat(count(registry, "common_no_consent")).isEqualTo(1);
         assertThat(count(registry, "personalized_success")).isEqualTo(1);
         assertThat(count(registry, "empty")).isEqualTo(1);
         assertThat(count(registry, "disabled_fallback")).isEqualTo(1);

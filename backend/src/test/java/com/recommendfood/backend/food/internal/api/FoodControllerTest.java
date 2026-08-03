@@ -27,12 +27,14 @@ import com.recommendfood.backend.common.JwtTokenService;
 import com.recommendfood.backend.food.FoodSummary;
 import com.recommendfood.backend.food.MukbangVideoSummary;
 import com.recommendfood.backend.food.internal.application.FoodOptionService;
+import com.recommendfood.backend.food.internal.application.ConsentAwareFoodRecommendationService;
 import com.recommendfood.backend.food.internal.application.FoodRecommendationResponseMapper;
-import com.recommendfood.backend.food.internal.application.PersonalizedFoodRecommendationMetrics;
 import com.recommendfood.backend.food.internal.application.FoodResponseMapper;
 import com.recommendfood.backend.food.internal.application.FoodService;
 import com.recommendfood.backend.food.internal.records.FoodOptionResponse;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationSummary;
+import com.recommendfood.backend.food.internal.records.FoodRecommendationResult;
+import com.recommendfood.backend.food.internal.records.FoodRecommendationType;
 import com.recommendfood.backend.searchhistory.FoodRecommendationEventRecorder;
 
 @WebMvcTest(FoodController.class)
@@ -52,7 +54,7 @@ class FoodControllerTest {
     private JwtTokenService jwtTokenService;
 
     @MockitoBean
-    private PersonalizedFoodRecommendationMetrics personalizedMetrics;
+    private ConsentAwareFoodRecommendationService recommendationService;
 
     @MockitoBean
     private FoodRecommendationEventRecorder recommendationEventRecorder;
@@ -89,15 +91,17 @@ class FoodControllerTest {
     @DisplayName("추천 음식 목록을 조회하면 필터를 전달하고 응답 포맷으로 반환한다")
     @Test
     void recommendationsReturnsMappedFoodsAndPassesFilters() throws Exception {
-        given(foodService.getRecommendedFoods(eq(3), any(), any()))
-                .willReturn(List.of(new FoodRecommendationSummary(
+        given(recommendationService.recommend(eq(null), eq(3), any(), any()))
+                .willReturn(new FoodRecommendationResult(
+                        FoodRecommendationType.COMMON_UNAUTHENTICATED,
+                        List.of(new FoodRecommendationSummary(
                         1L,
                         "KR",
                         "SOUP",
                         "Kimchi Jjigae",
                         "Spicy stew",
                         "https://example.com/kimchi.jpg"
-                )));
+                ))));
 
         mockMvc.perform(get("/api/foods/recommendations")
                         .param("limit", "3")
@@ -115,7 +119,12 @@ class FoodControllerTest {
         ArgumentCaptor<Set<String>> cuisineTypeCodesCaptor = ArgumentCaptor.forClass(Set.class);
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Set<String>> categoryCodesCaptor = ArgumentCaptor.forClass(Set.class);
-        verify(foodService).getRecommendedFoods(eq(3), cuisineTypeCodesCaptor.capture(), categoryCodesCaptor.capture());
+        verify(recommendationService).recommend(
+                eq(null),
+                eq(3),
+                cuisineTypeCodesCaptor.capture(),
+                categoryCodesCaptor.capture()
+        );
         org.assertj.core.api.Assertions.assertThat(cuisineTypeCodesCaptor.getValue()).containsExactlyInAnyOrder("KR", "JP");
         org.assertj.core.api.Assertions.assertThat(categoryCodesCaptor.getValue()).containsExactly("SOUP");
     }
@@ -126,19 +135,21 @@ class FoodControllerTest {
         UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
         UUID exposureId = UUID.fromString("22222222-2222-2222-2222-222222222222");
         given(jwtTokenService.extractMemberId("Bearer token")).willReturn(memberId);
-        given(foodService.getPersonalizedRecommendedFoods(
+        given(recommendationService.recommend(
                 eq(memberId),
                 eq(2),
                 any(),
                 any()
-        )).willReturn(List.of(new FoodRecommendationSummary(
+        )).willReturn(new FoodRecommendationResult(
+                FoodRecommendationType.PERSONALIZED,
+                List.of(new FoodRecommendationSummary(
                 2L,
                 "JP",
                 "NOODLE",
                 "Ramen",
                 "Noodle soup",
                 "/assets/images/foods/ramen.png"
-        )));
+        ))));
         given(recommendationEventRecorder.recordExposure(memberId, List.of(2L)))
                 .willReturn(exposureId);
 
@@ -155,7 +166,7 @@ class FoodControllerTest {
                 .andExpect(jsonPath("$[0].id").value("2"));
 
         verify(jwtTokenService).extractMemberId("Bearer token");
-        verify(foodService).getPersonalizedRecommendedFoods(
+        verify(recommendationService).recommend(
                 memberId,
                 2,
                 Set.of("JP"),
@@ -167,15 +178,51 @@ class FoodControllerTest {
     @DisplayName("공백 인증 헤더는 비인증 무작위 추천으로 처리한다")
     @Test
     void blankAuthorizationUsesRandomRecommendations() throws Exception {
-        given(foodService.getRecommendedFoods(2, null, null)).willReturn(List.of());
+        given(recommendationService.recommend(null, 2, null, null)).willReturn(
+                new FoodRecommendationResult(
+                        FoodRecommendationType.COMMON_UNAUTHENTICATED,
+                        List.of()
+                )
+        );
 
         mockMvc.perform(get("/api/foods/recommendations")
                         .header("Authorization", " ")
                         .param("limit", "2"))
                 .andExpect(status().isOk());
 
-        verify(foodService).getRecommendedFoods(2, null, null);
+        verify(recommendationService).recommend(null, 2, null, null);
         verify(jwtTokenService, never()).extractMemberId(any());
+        verify(recommendationEventRecorder, never()).recordExposure(any(), any());
+    }
+
+    @DisplayName("미동의 회원의 공통 추천에는 노출 ID를 기록하지 않는다")
+    @Test
+    void memberWithoutConsentUsesCommonRecommendationWithoutExposure() throws Exception {
+        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        given(jwtTokenService.extractMemberId("Bearer token")).willReturn(memberId);
+        given(recommendationService.recommend(memberId, 2, null, null)).willReturn(
+                new FoodRecommendationResult(
+                        FoodRecommendationType.COMMON_NO_CONSENT,
+                        List.of(new FoodRecommendationSummary(
+                                1L,
+                                "KR",
+                                "SOUP",
+                                "김치찌개",
+                                "매콤한 찌개",
+                                "/assets/images/foods/kimchi-stew.png"
+                        ))
+                )
+        );
+
+        mockMvc.perform(get("/api/foods/recommendations")
+                        .header("Authorization", "Bearer token")
+                        .param("limit", "2"))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist(
+                        FoodController.RECOMMENDATION_EXPOSURE_ID_HEADER
+                ))
+                .andExpect(jsonPath("$[0].id").value("1"));
+
         verify(recommendationEventRecorder, never()).recordExposure(any(), any());
     }
 

@@ -26,6 +26,7 @@ public class PersonalizedFoodRecommendationMetrics {
 
     private final MeterRegistry meterRegistry;
     private final Counter unauthenticated;
+    private final Counter noConsent;
     private final Counter success;
     private final Counter empty;
     private final Counter disabledFallback;
@@ -39,7 +40,8 @@ public class PersonalizedFoodRecommendationMetrics {
      */
     public PersonalizedFoodRecommendationMetrics(MeterRegistry meterRegistry) {
         this.meterRegistry = meterRegistry;
-        unauthenticated = counter(meterRegistry, "unauthenticated");
+        unauthenticated = counter(meterRegistry, "common_unauthenticated");
+        noConsent = counter(meterRegistry, "common_no_consent");
         success = counter(meterRegistry, "personalized_success");
         empty = counter(meterRegistry, "empty");
         disabledFallback = counter(meterRegistry, "disabled_fallback");
@@ -50,8 +52,15 @@ public class PersonalizedFoodRecommendationMetrics {
     /**
      * 인증 없이 기존 무작위 추천을 반환한 요청을 기록한다.
      */
-    public void recordUnauthenticated() {
+    public void recordCommonUnauthenticated() {
         unauthenticated.increment();
+    }
+
+    /**
+     * 이력 활용 미동의 회원에게 공통 추천을 반환한 요청을 기록한다.
+     */
+    public void recordCommonNoConsent() {
+        noConsent.increment();
     }
 
     /**

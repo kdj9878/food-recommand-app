@@ -15,13 +15,15 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.recommendfood.backend.common.JwtTokenService;
 import com.recommendfood.backend.food.internal.application.FoodOptionService;
+import com.recommendfood.backend.food.internal.application.ConsentAwareFoodRecommendationService;
 import com.recommendfood.backend.food.internal.application.FoodRecommendationResponseMapper;
-import com.recommendfood.backend.food.internal.application.PersonalizedFoodRecommendationMetrics;
 import com.recommendfood.backend.food.internal.application.FoodResponseMapper;
 import com.recommendfood.backend.food.internal.application.FoodService;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationOptionsResponse;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationResponse;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationSummary;
+import com.recommendfood.backend.food.internal.records.FoodRecommendationResult;
+import com.recommendfood.backend.food.internal.records.FoodRecommendationType;
 import com.recommendfood.backend.food.internal.records.FoodResponse;
 import com.recommendfood.backend.food.internal.records.FoodSearchOptionsResponse;
 import com.recommendfood.backend.food.internal.records.MukbangVideoResponse;
@@ -53,7 +55,7 @@ class FoodController {
     private final FoodRecommendationResponseMapper foodRecommendationResponseMapper;
     private final FoodResponseMapper foodResponseMapper;
     private final JwtTokenService jwtTokenService;
-    private final PersonalizedFoodRecommendationMetrics personalizedMetrics;
+    private final ConsentAwareFoodRecommendationService recommendationService;
     private final FoodRecommendationEventRecorder recommendationEventRecorder;
 
     /**
@@ -153,8 +155,9 @@ class FoodController {
     /**
      * 사용자가 요청한 개수만큼 음식 추천 목록을 반환한다.
      *
-     * <p>유효한 인증 헤더가 있으면 회원의 검색 선호도 점수로 후보를 재정렬한다.
-     * 인증 헤더가 없으면 기존과 같이 무작위 추천 목록을 반환한다.</p>
+     * <p>유효한 인증 헤더와 현재 정책의 이력 활용 동의가 있으면 회원의 검색 선호도
+     * 점수로 후보를 재정렬한다. 인증 정보가 없거나 이력 활용에 동의하지 않은 회원에게는
+     * 개인 선호도 저장소를 조회하지 않고 공통 추천 목록을 반환한다.</p>
      *
      * @param authorizationHeader 선택적인 Bearer 인증 헤더
      * @param limit 반환할 추천 음식의 최대 개수. 최소값은 1이며, 최대값은 10이다.
@@ -176,20 +179,18 @@ class FoodController {
             @RequestParam(required = false) Set<String> categoryCodes,
             HttpServletResponse response
     ) {
-        List<FoodRecommendationSummary> recommendations;
-        if (authorizationHeader == null || authorizationHeader.isBlank()) {
-            personalizedMetrics.recordUnauthenticated();
-            recommendations =
-                    foodService.getRecommendedFoods(limit, cuisineTypeCodes, categoryCodes);
-        } else {
-            UUID memberId = jwtTokenService.extractMemberId(authorizationHeader);
-            recommendations = foodService.getPersonalizedRecommendedFoods(
-                    memberId,
-                    limit,
-                    cuisineTypeCodes,
-                    categoryCodes
-            );
-            if (!recommendations.isEmpty()) {
+        UUID memberId = authorizationHeader == null || authorizationHeader.isBlank()
+                ? null
+                : jwtTokenService.extractMemberId(authorizationHeader);
+        FoodRecommendationResult result = recommendationService.recommend(
+                memberId,
+                limit,
+                cuisineTypeCodes,
+                categoryCodes
+        );
+        List<FoodRecommendationSummary> recommendations = result.recommendations();
+        if (result.type() == FoodRecommendationType.PERSONALIZED
+                && !recommendations.isEmpty()) {
                 UUID exposureId = recommendationEventRecorder.recordExposure(
                         memberId,
                         recommendations.stream()
@@ -200,7 +201,6 @@ class FoodController {
                         RECOMMENDATION_EXPOSURE_ID_HEADER,
                         exposureId.toString()
                 );
-            }
         }
         return recommendations.stream()
                 .map(foodRecommendationResponseMapper::toResponse)
