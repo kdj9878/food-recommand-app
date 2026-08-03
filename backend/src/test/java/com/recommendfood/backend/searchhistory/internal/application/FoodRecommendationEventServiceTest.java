@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.ArgumentMatchers.any;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -14,6 +17,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -21,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.recommendfood.backend.searchhistory.internal.repository.FoodRecommendationExposureEventRepository;
 import com.recommendfood.common.domain.searchhistory.FoodRecommendationExposureEvent;
+import com.recommendfood.backend.member.HistoryUsageConsentReader;
 
 @ExtendWith(MockitoExtension.class)
 class FoodRecommendationEventServiceTest {
@@ -36,12 +41,20 @@ class FoodRecommendationEventServiceTest {
     @Mock
     FoodRecommendationExposureEventRepository repository;
 
+    @Mock
+    HistoryUsageConsentReader consentReader;
+
+    @BeforeEach
+    void setUp() {
+        lenient().when(consentReader.hasConsent(MEMBER_ID)).thenReturn(true);
+    }
+
     @DisplayName("추천 음식 순서와 정책 버전을 같은 노출 ID로 저장한다")
     @Test
     void recordsRecommendationExposure() {
         var service = service();
 
-        UUID exposureId = service.recordExposure(MEMBER_ID, List.of(10L, 20L));
+        UUID exposureId = service.recordExposure(MEMBER_ID, List.of(10L, 20L)).orElseThrow();
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<FoodRecommendationExposureEvent>> captor =
@@ -58,6 +71,17 @@ class FoodRecommendationEventServiceTest {
                         org.assertj.core.groups.Tuple.tuple(exposureId, 10L, 0, "v2"),
                         org.assertj.core.groups.Tuple.tuple(exposureId, 20L, 1, "v2")
                 );
+    }
+
+    @DisplayName("미동의 회원의 추천 노출은 저장하지 않는다")
+    @Test
+    void doesNotRecordExposureWithoutConsent() {
+        given(consentReader.hasConsent(MEMBER_ID)).willReturn(false);
+
+        Optional<UUID> exposureId = service().recordExposure(MEMBER_ID, List.of(10L));
+
+        assertThat(exposureId).isEmpty();
+        verify(repository, never()).saveAll(any());
     }
 
     @DisplayName("노출된 추천 음식에 선택 이벤트를 연결한다")
@@ -124,11 +148,31 @@ class FoodRecommendationEventServiceTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @DisplayName("미동의 회원의 추천 선택은 노출 저장소를 조회하지 않는다")
+    @Test
+    void doesNotRecordRecommendationSelectionWithoutConsent() {
+        given(consentReader.hasConsent(MEMBER_ID)).willReturn(false);
+
+        var result = service().recordSelection(
+                MEMBER_ID,
+                EXPOSURE_ID,
+                EVENT_ID,
+                10L,
+                0
+        );
+
+        assertThat(result.recorded()).isFalse();
+        assertThat(result.eventId()).isEqualTo(EVENT_ID);
+        assertThat(result.occurredAt()).isNull();
+        verify(repository, never()).findByMemberIdAndSelectionEventId(any(), any());
+    }
+
     private FoodRecommendationEventService service() {
         return new FoodRecommendationEventService(
                 repository,
                 new FoodSearchPreferencePolicyProperties("v2"),
-                Clock.fixed(NOW, ZoneOffset.UTC)
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                consentReader
         );
     }
 

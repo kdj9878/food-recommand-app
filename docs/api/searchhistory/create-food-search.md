@@ -38,13 +38,29 @@ Content-Type: application/json
 {
   "searchSessionId": "8cd6245a-9f5c-4f3c-9b81-f28bf0ff5134",
   "duplicate": false,
-  "searchedAt": "2026-07-25T12:00:00Z"
+  "searchedAt": "2026-07-25T12:00:00Z",
+  "recorded": true
 }
 ```
 
 - 신규 조건이면 `duplicate`는 `false`이며 DB에 검색 세션을 한 번 저장한다.
 - 동일 회원과 동일 검색 조건의 Redis 키가 5분 안에 존재하면 `duplicate`는 `true`이고 기존 세션 ID와 최초 검색 시각을 반환한다.
 - Redis 장애 시 중복 판정을 생략하고 새 세션을 DB에 한 번 저장하며 `duplicate`는 `false`이다.
+
+현재 정책의 이력 활용에 동의하지 않은 회원에게도 검색 화면 흐름을 막지 않도록
+`200 OK`를 반환하지만 이력을 저장하지 않는다.
+
+```json
+{
+  "searchSessionId": null,
+  "duplicate": false,
+  "searchedAt": null,
+  "recorded": false
+}
+```
+
+클라이언트는 `recorded=false`이면 검색 세션을 보관하거나 선택 이벤트를 연결하지 않는다.
+서버는 클라이언트가 전달한 동의 상태와 관계없이 현재 동의를 다시 확인한다.
 
 ## 실패 응답
 

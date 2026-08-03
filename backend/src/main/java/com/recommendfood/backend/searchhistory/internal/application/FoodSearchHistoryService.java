@@ -10,6 +10,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.recommendfood.common.domain.searchhistory.FoodSearchSession;
+import com.recommendfood.backend.member.HistoryUsageConsentReader;
 import com.recommendfood.backend.searchhistory.internal.repository.FoodSearchSessionRepository;
 
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +26,7 @@ public class FoodSearchHistoryService {
     private final FoodSearchDuplicateCache duplicateCache;
     private final FoodSearchHistoryProperties properties;
     private final Clock clock;
+    private final HistoryUsageConsentReader consentReader;
 
     /**
      * 확정 검색 저장 서비스를 생성한다.
@@ -33,17 +35,20 @@ public class FoodSearchHistoryService {
      * @param duplicateCache Redis 기반 검색 중복 캐시
      * @param properties 검색 중복 TTL 설정
      * @param clock 서버 검색 시각에 사용할 시계
+     * @param consentReader 회원의 현재 이력 활용 동의 조회 계약
      */
     public FoodSearchHistoryService(
             FoodSearchSessionRepository repository,
             FoodSearchDuplicateCache duplicateCache,
             FoodSearchHistoryProperties properties,
-            Clock clock
+            Clock clock,
+            HistoryUsageConsentReader consentReader
     ) {
         this.repository = repository;
         this.duplicateCache = duplicateCache;
         this.properties = properties;
         this.clock = clock;
+        this.consentReader = consentReader;
     }
 
     /**
@@ -70,6 +75,9 @@ public class FoodSearchHistoryService {
                 command.resultCount(),
                 searchedAt
         );
+        if (!consentReader.hasConsent(memberId)) {
+            return FoodSearchRecordResult.notRecorded();
+        }
 
         FoodSearchDuplicateReservation reservation;
         try {

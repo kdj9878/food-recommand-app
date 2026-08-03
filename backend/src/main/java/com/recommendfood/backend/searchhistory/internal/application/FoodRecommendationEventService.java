@@ -4,12 +4,14 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.recommendfood.backend.searchhistory.FoodRecommendationEventRecorder;
+import com.recommendfood.backend.member.HistoryUsageConsentReader;
 import com.recommendfood.backend.searchhistory.internal.repository.FoodRecommendationExposureEventRepository;
 import com.recommendfood.common.domain.searchhistory.FoodRecommendationExposureEvent;
 
@@ -23,18 +25,26 @@ public class FoodRecommendationEventService
     private final FoodRecommendationExposureEventRepository repository;
     private final FoodSearchPreferencePolicyProperties policyProperties;
     private final Clock clock;
+    private final HistoryUsageConsentReader consentReader;
 
     /**
      * 추천 품질 이벤트 서비스를 생성한다.
+     *
+     * @param repository 추천 노출·선택 이벤트 저장소
+     * @param policyProperties 추천 점수 정책 설정
+     * @param clock 서버 발생 시각을 제공하는 시계
+     * @param consentReader 회원의 현재 이력 활용 동의 조회 계약
      */
     public FoodRecommendationEventService(
             FoodRecommendationExposureEventRepository repository,
             FoodSearchPreferencePolicyProperties policyProperties,
-            Clock clock
+            Clock clock,
+            HistoryUsageConsentReader consentReader
     ) {
         this.repository = repository;
         this.policyProperties = policyProperties;
         this.clock = clock;
+        this.consentReader = consentReader;
     }
 
     /**
@@ -42,7 +52,10 @@ public class FoodRecommendationEventService
      */
     @Override
     @Transactional
-    public UUID recordExposure(UUID memberId, List<Long> foodIds) {
+    public Optional<UUID> recordExposure(UUID memberId, List<Long> foodIds) {
+        if (!consentReader.hasConsent(memberId)) {
+            return Optional.empty();
+        }
         UUID exposureId = UUID.randomUUID();
         Instant exposedAt = Instant.now(clock);
         repository.saveAll(IntStream.range(0, foodIds.size())
@@ -55,7 +68,7 @@ public class FoodRecommendationEventService
                         exposedAt
                 ))
                 .toList());
-        return exposureId;
+        return Optional.of(exposureId);
     }
 
     /**
@@ -69,6 +82,9 @@ public class FoodRecommendationEventService
             long foodId,
             int position
     ) {
+        if (!consentReader.hasConsent(memberId)) {
+            return FoodRecommendationSelectionRecordResult.notRecorded(eventId);
+        }
         var duplicate = repository.findByMemberIdAndSelectionEventId(
                 memberId,
                 eventId

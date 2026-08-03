@@ -40,7 +40,8 @@ Content-Type: application/json
 {
   "eventId": "56c76c4d-53f2-4ac4-98a7-b7a17643426e",
   "duplicate": false,
-  "occurredAt": "2026-07-27T12:00:00Z"
+  "occurredAt": "2026-07-27T12:00:00Z",
+  "recorded": true
 }
 ```
 
@@ -48,6 +49,20 @@ Content-Type: application/json
 - 같은 회원의 동일 `eventId`와 동일 payload 재요청이면 추가 저장하지 않고 `duplicate`를 `true`로 반환한다.
 - 동시 재요청도 DB의 `(member_id, event_id)` 유일 제약으로 한 건만 저장한다.
 - `occurredAt`은 최초 저장 시 서버가 기록한 시각이며 멱등 재요청에서도 바뀌지 않는다.
+
+현재 정책의 이력 활용에 동의하지 않은 회원은 이벤트를 저장하지 않고 다음과 같이
+응답한다. 앱은 이를 성공으로 처리해 미전송 임시 큐에서 해당 이벤트를 제거한다.
+
+```json
+{
+  "eventId": "56c76c4d-53f2-4ac4-98a7-b7a17643426e",
+  "duplicate": false,
+  "occurredAt": null,
+  "recorded": false
+}
+```
+
+미동의 여부는 서버에서 다시 확인하며 검색 세션과 이벤트 저장소를 조회하지 않는다.
 
 ## 실패 응답
 

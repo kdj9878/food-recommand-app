@@ -191,16 +191,15 @@ class FoodController {
         List<FoodRecommendationSummary> recommendations = result.recommendations();
         if (result.type() == FoodRecommendationType.PERSONALIZED
                 && !recommendations.isEmpty()) {
-                UUID exposureId = recommendationEventRecorder.recordExposure(
-                        memberId,
-                        recommendations.stream()
-                                .map(FoodRecommendationSummary::id)
-                                .toList()
-                );
-                response.setHeader(
-                        RECOMMENDATION_EXPOSURE_ID_HEADER,
-                        exposureId.toString()
-                );
+            recommendationEventRecorder.recordExposure(
+                    memberId,
+                    recommendations.stream()
+                            .map(FoodRecommendationSummary::id)
+                            .toList()
+            ).ifPresent(exposureId -> response.setHeader(
+                    RECOMMENDATION_EXPOSURE_ID_HEADER,
+                    exposureId.toString()
+            ));
         }
         return recommendations.stream()
                 .map(foodRecommendationResponseMapper::toResponse)

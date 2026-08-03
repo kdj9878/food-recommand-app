@@ -8,6 +8,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.lenient;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -29,6 +30,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import com.recommendfood.common.domain.searchhistory.FoodSearchSession;
 import com.recommendfood.backend.searchhistory.internal.repository.FoodSearchSessionRepository;
+import com.recommendfood.backend.member.HistoryUsageConsentReader;
 
 @ExtendWith(MockitoExtension.class)
 class FoodSearchHistoryServiceTest {
@@ -46,6 +48,9 @@ class FoodSearchHistoryServiceTest {
     @Mock
     FoodSearchDuplicateCache duplicateCache;
 
+    @Mock
+    HistoryUsageConsentReader consentReader;
+
     FoodSearchHistoryService service;
 
     @BeforeEach
@@ -54,9 +59,25 @@ class FoodSearchHistoryServiceTest {
                 repository,
                 duplicateCache,
                 new FoodSearchHistoryProperties(TTL),
-                Clock.fixed(NOW, ZoneOffset.UTC)
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                consentReader
         );
+        lenient().when(consentReader.hasConsent(MEMBER_ID)).thenReturn(true);
         TransactionSynchronizationManager.initSynchronization();
+    }
+
+    @DisplayName("미동의 회원의 확정 검색은 Redis와 DB에 접근하지 않는다")
+    @Test
+    void doesNotRecordSearchWithoutConsent() {
+        given(consentReader.hasConsent(MEMBER_ID)).willReturn(false);
+
+        FoodSearchRecordResult result = service.record(MEMBER_ID, command());
+
+        assertThat(result.recorded()).isFalse();
+        assertThat(result.searchSessionId()).isNull();
+        assertThat(result.searchedAt()).isNull();
+        verify(duplicateCache, never()).reserve(any(), any(), any(), any(), any());
+        verify(repository, never()).save(any());
     }
 
     @AfterEach

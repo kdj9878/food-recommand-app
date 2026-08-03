@@ -34,9 +34,24 @@ Content-Type: application/json
 {
   "eventId": "56c76c4d-53f2-4ac4-98a7-b7a17643426e",
   "duplicate": false,
-  "occurredAt": "2026-07-28T12:00:00Z"
+  "occurredAt": "2026-07-28T12:00:00Z",
+  "recorded": true
 }
 ```
+
+현재 정책의 이력 활용에 동의하지 않은 회원은 추천 선택을 저장하지 않는다. 이전에
+발급된 노출 ID로 재전송하더라도 서버가 동의를 다시 확인하고 다음 응답을 반환한다.
+
+```json
+{
+  "eventId": "56c76c4d-53f2-4ac4-98a7-b7a17643426e",
+  "duplicate": false,
+  "occurredAt": null,
+  "recorded": false
+}
+```
+
+앱은 미저장 응답을 성공으로 처리해 미전송 임시 큐에서 이벤트를 제거한다.
 
 ## 실패 응답
 

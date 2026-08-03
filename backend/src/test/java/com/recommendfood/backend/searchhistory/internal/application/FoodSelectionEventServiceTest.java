@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.lenient;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -24,6 +25,7 @@ import com.recommendfood.backend.searchhistory.internal.repository.FoodSearchSes
 import com.recommendfood.backend.searchhistory.internal.repository.FoodSelectionEventRepository;
 import com.recommendfood.common.domain.searchhistory.FoodSearchSession;
 import com.recommendfood.common.domain.searchhistory.FoodSelectionEvent;
+import com.recommendfood.backend.member.HistoryUsageConsentReader;
 
 @ExtendWith(MockitoExtension.class)
 class FoodSelectionEventServiceTest {
@@ -50,6 +52,9 @@ class FoodSelectionEventServiceTest {
     @Mock
     FoodSearchSession session;
 
+    @Mock
+    HistoryUsageConsentReader consentReader;
+
     FoodSelectionEventService service;
 
     @BeforeEach
@@ -58,8 +63,26 @@ class FoodSelectionEventServiceTest {
                 eventRepository,
                 sessionRepository,
                 persistence,
-                Clock.fixed(NOW, ZoneOffset.UTC)
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                consentReader
         );
+        lenient().when(consentReader.hasConsent(MEMBER_ID)).thenReturn(true);
+    }
+
+    @DisplayName("미동의 회원의 검색 선택은 저장소와 검색 세션을 조회하지 않는다")
+    @Test
+    void doesNotRecordSelectionWithoutConsent() {
+        given(consentReader.hasConsent(MEMBER_ID)).willReturn(false);
+
+        FoodSelectionRecordResult result = service.record(MEMBER_ID, SESSION_ID, COMMAND);
+
+        assertThat(result.recorded()).isFalse();
+        assertThat(result.eventId()).isEqualTo(EVENT_ID);
+        assertThat(result.occurredAt()).isNull();
+        verify(eventRepository, never()).findByMemberIdAndEventId(MEMBER_ID, EVENT_ID);
+        verify(sessionRepository, never()).findByIdAndMemberId(SESSION_ID, MEMBER_ID);
+        verify(persistence, never()).save(
+                org.mockito.ArgumentMatchers.<FoodSelectionEvent>any());
     }
 
     @DisplayName("소유한 검색 세션의 음식 선택을 서버 시각으로 저장한다")

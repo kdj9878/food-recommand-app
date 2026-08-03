@@ -85,7 +85,8 @@ class FoodSearchHistoryController {
         return new FoodSelectionRecordResponse(
                 result.eventId(),
                 result.duplicate(),
-                result.occurredAt()
+                result.occurredAt(),
+                result.recorded()
         );
     }
 
@@ -112,7 +113,8 @@ class FoodSearchHistoryController {
         return new FoodSearchRecordResponse(
                 result.searchSessionId(),
                 result.duplicate(),
-                result.searchedAt()
+                result.searchedAt(),
+                result.recorded()
         );
     }
 
@@ -143,7 +145,8 @@ class FoodSearchHistoryController {
         return new FoodSelectionRecordResponse(
                 result.eventId(),
                 result.duplicate(),
-                result.occurredAt()
+                result.occurredAt(),
+                result.recorded()
         );
     }
 }

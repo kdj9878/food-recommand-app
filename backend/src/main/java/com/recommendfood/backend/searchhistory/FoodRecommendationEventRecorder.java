@@ -1,6 +1,7 @@
 package com.recommendfood.backend.searchhistory;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -13,7 +14,7 @@ public interface FoodRecommendationEventRecorder {
      *
      * @param memberId 추천을 받은 회원 식별자
      * @param foodIds 응답 순서의 음식 식별자
-     * @return 클라이언트가 선택 이벤트에 사용할 추천 노출 식별자
+     * @return 저장된 경우 클라이언트가 선택 이벤트에 사용할 추천 노출 식별자
      */
-    UUID recordExposure(UUID memberId, List<Long> foodIds);
+    Optional<UUID> recordExposure(UUID memberId, List<Long> foodIds);
 }

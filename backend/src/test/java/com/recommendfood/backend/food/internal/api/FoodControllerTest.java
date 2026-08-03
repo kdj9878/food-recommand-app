@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -151,7 +152,7 @@ class FoodControllerTest {
                 "/assets/images/foods/ramen.png"
         ))));
         given(recommendationEventRecorder.recordExposure(memberId, List.of(2L)))
-                .willReturn(exposureId);
+                .willReturn(Optional.of(exposureId));
 
         mockMvc.perform(get("/api/foods/recommendations")
                         .header("Authorization", "Bearer token")

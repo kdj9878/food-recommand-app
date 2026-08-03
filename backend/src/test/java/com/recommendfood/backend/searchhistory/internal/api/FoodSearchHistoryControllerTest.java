@@ -84,6 +84,25 @@ class FoodSearchHistoryControllerTest {
         verify(service).record(eq(MEMBER_ID), any());
     }
 
+    @DisplayName("미동의 확정 검색은 미저장 성공 응답을 반환한다")
+    @Test
+    void returnsNotRecordedResponseForSearchWithoutConsent() throws Exception {
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+        given(service.record(eq(MEMBER_ID), any()))
+                .willReturn(FoodSearchRecordResult.notRecorded());
+
+        mockMvc.perform(post("/api/me/food-searches")
+                        .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"query":"라멘","resultCount":5}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recorded").value(false))
+                .andExpect(jsonPath("$.searchSessionId").doesNotExist())
+                .andExpect(jsonPath("$.searchedAt").doesNotExist());
+    }
+
     @DisplayName("음수 검색 결과 개수는 400을 반환한다")
     @Test
     void rejectsNegativeResultCount() throws Exception {
@@ -182,6 +201,29 @@ class FoodSearchHistoryControllerTest {
         verify(selectionEventService).record(eq(MEMBER_ID), eq(SESSION_ID), any());
     }
 
+    @DisplayName("미동의 검색 선택은 미저장 성공 응답을 반환한다")
+    @Test
+    void returnsNotRecordedResponseForSearchSelectionWithoutConsent() throws Exception {
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+        given(selectionEventService.record(eq(MEMBER_ID), eq(SESSION_ID), any()))
+                .willReturn(FoodSelectionRecordResult.notRecorded(EVENT_ID));
+
+        mockMvc.perform(post("/api/me/food-searches/{sessionId}/selections", SESSION_ID)
+                        .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "eventId": "%s",
+                                  "foodId": 10,
+                                  "position": 0
+                                }
+                                """.formatted(EVENT_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recorded").value(false))
+                .andExpect(jsonPath("$.eventId").value(EVENT_ID.toString()))
+                .andExpect(jsonPath("$.occurredAt").doesNotExist());
+    }
+
     @DisplayName("선택 이벤트 필수 필드를 누락하면 400을 반환한다")
     @Test
     void rejectsMissingFoodSelectionFields() throws Exception {
@@ -245,5 +287,39 @@ class FoodSearchHistoryControllerTest {
                 .andExpect(jsonPath("$.eventId").value(EVENT_ID.toString()))
                 .andExpect(jsonPath("$.duplicate").value(false))
                 .andExpect(jsonPath("$.occurredAt").value(OCCURRED_AT.toString()));
+    }
+
+    @DisplayName("미동의 추천 선택은 미저장 성공 응답을 반환한다")
+    @Test
+    void returnsNotRecordedResponseForRecommendationSelectionWithoutConsent()
+            throws Exception {
+        UUID exposureId =
+                UUID.fromString("44444444-4444-4444-4444-444444444444");
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+        given(recommendationEventService.recordSelection(
+                MEMBER_ID,
+                exposureId,
+                EVENT_ID,
+                10L,
+                1
+        )).willReturn(FoodRecommendationSelectionRecordResult.notRecorded(EVENT_ID));
+
+        mockMvc.perform(post(
+                        "/api/me/food-searches/recommendation-exposures/{exposureId}/selections",
+                        exposureId
+                )
+                        .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "eventId": "%s",
+                                  "foodId": 10,
+                                  "position": 1
+                                }
+                                """.formatted(EVENT_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recorded").value(false))
+                .andExpect(jsonPath("$.eventId").value(EVENT_ID.toString()))
+                .andExpect(jsonPath("$.occurredAt").doesNotExist());
     }
 }
