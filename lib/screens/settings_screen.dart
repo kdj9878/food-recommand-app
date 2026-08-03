@@ -61,9 +61,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   bool _isDeletingAccount = false;
   late bool _showRecommendationSettingsTutorial;
+
+  /// 추천 조건 안내 다음에 검색 이력 활용 항목을 안내할지 여부
+  bool _showHistoryUsageConsentTutorial = false;
+
   bool _recommendationSettingsTutorialCompleted = false;
   bool _recommendationSettingsTutorialCompletionReported = false;
   Rect? _recommendationSettingsRect;
+
+  /// 검색 이력 활용 안내에서 강조할 설정 항목의 화면 좌표
+  Rect? _historyUsageConsentRect;
+
   HistoryUsageConsent? _historyUsageConsent;
   bool _isLoadingHistoryUsageConsent = false;
   bool _isUpdatingHistoryUsageConsent = false;
@@ -79,15 +87,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final showHistoryUsageConsentTutorial =
+        _showHistoryUsageConsentTutorial &&
+        widget.authRepository is HistoryUsageConsentRepository;
     return FeatureCoachOverlay(
-      isVisible: _showRecommendationSettingsTutorial,
+      isVisible:
+          _showRecommendationSettingsTutorial ||
+          showHistoryUsageConsentTutorial,
       spotlightPadding: 0,
-      spotlightBuilder: (size) =>
-          _recommendationSettingsRect ??
-          Rect.fromLTWH(18, 180, size.width - 36, 72),
-      message: '추천 음식 리스트 설정을 눌러주세요',
-      instruction: '요리 유형과 카테고리를 내 취향에 맞게 선택할 수 있어요.',
-      onSkip: _openRecommendationListSettingsScreen,
+      spotlightBuilder: (size) => showHistoryUsageConsentTutorial
+          ? _historyUsageConsentRect ??
+                Rect.fromLTWH(18, 266, size.width - 36, 96)
+          : _recommendationSettingsRect ??
+                Rect.fromLTWH(18, 180, size.width - 36, 72),
+      message: showHistoryUsageConsentTutorial
+          ? '검색 이력 활용 여부를 선택해 주세요'
+          : '추천 음식 리스트 설정을 눌러주세요',
+      instruction: showHistoryUsageConsentTutorial
+          ? '동의하면 검색과 선택 이력을 개인화 추천에 활용해요. 설정에서 언제든 변경할 수 있어요.'
+          : '요리 유형과 카테고리를 내 취향에 맞게 선택할 수 있어요.',
+      onSkip: showHistoryUsageConsentTutorial
+          ? _completeHistoryUsageConsentTutorial
+          : _openRecommendationListSettingsScreen,
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
@@ -136,7 +157,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 14),
             if (widget.authRepository is HistoryUsageConsentRepository) ...[
-              SectionCard(child: _buildHistoryUsageConsentTile()),
+              CoachSpotlightTarget(
+                onRectChanged: (rect) {
+                  if (mounted && _historyUsageConsentRect != rect) {
+                    setState(() => _historyUsageConsentRect = rect);
+                  }
+                },
+                child: SectionCard(child: _buildHistoryUsageConsentTile()),
+              ),
               const SizedBox(height: 14),
             ],
             SectionCard(
@@ -207,18 +235,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
     }
     final consent = _historyUsageConsent;
-    return SwitchListTile(
-      key: const ValueKey('historyUsageConsentSwitch'),
+    return ListTile(
       contentPadding: EdgeInsets.zero,
       title: const Text(
         '검색 이력 활용',
         style: TextStyle(fontWeight: FontWeight.w900),
       ),
       subtitle: Text(_historyUsageConsentError ?? '검색과 선택 이력을 개인화 추천에 활용합니다.'),
-      value: consent?.consented ?? false,
-      onChanged: consent == null || _isUpdatingHistoryUsageConsent
-          ? null
-          : _requestHistoryUsageConsentUpdate,
+      trailing: Switch(
+        key: const ValueKey('historyUsageConsentSwitch'),
+        value: consent?.consented ?? false,
+        onChanged: consent == null || _isUpdatingHistoryUsageConsent
+            ? null
+            : _requestHistoryUsageConsentUpdate,
+      ),
     );
   }
 
@@ -274,6 +304,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       setState(() => _historyUsageConsent = updated);
       await widget.onHistoryUsageConsentChanged?.call(updated.consented);
+      if (_showHistoryUsageConsentTutorial) {
+        await _finishPostSignupSettingsTutorial();
+      }
     } on AuthException {
       if (!mounted) return;
       // 서버 응답 원문 대신 사용자가 취할 수 있는 재시도 안내만 표시
@@ -315,6 +348,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (saved == true) {
+      if (_showHistoryUsageConsentTutorial) {
+        // 추천 조건 저장 뒤 설정 화면에서 다음 이력 활용 안내를 계속 표시
+        return;
+      }
       await _reportRecommendationSettingsCompletion();
       if (mounted && widget.showRecommendationSettingsTutorial) {
         Navigator.of(context).pop();
@@ -322,6 +359,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
     if (_recommendationSettingsTutorialCompleted) {
+      if (_showHistoryUsageConsentTutorial) {
+        return;
+      }
       await _reportRecommendationSettingsCompletion();
     }
   }
@@ -333,7 +373,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() {
       _showRecommendationSettingsTutorial = false;
       _recommendationSettingsTutorialCompleted = true;
+      _showHistoryUsageConsentTutorial =
+          widget.authRepository is HistoryUsageConsentRepository;
     });
+  }
+
+  /// 검색 이력 활용 안내를 건너뛰고 회원가입 후 설정 안내를 완료합니다.
+  void _completeHistoryUsageConsentTutorial() {
+    unawaited(_finishPostSignupSettingsTutorial());
+  }
+
+  /// 회원가입 후 설정 안내를 한 번만 완료 처리하고 추천 화면으로 돌아갑니다.
+  Future<void> _finishPostSignupSettingsTutorial() async {
+    if (!_showHistoryUsageConsentTutorial) {
+      return;
+    }
+    setState(() => _showHistoryUsageConsentTutorial = false);
+    await _reportRecommendationSettingsCompletion();
+    if (mounted && widget.showRecommendationSettingsTutorial) {
+      Navigator.of(context).pop();
+    }
   }
 
   Future<void> _reportRecommendationSettingsCompletion() async {

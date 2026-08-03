@@ -32,7 +32,7 @@ void main() {
       const ValueKey('historyUsageConsentSwitch'),
     );
     expect(switchFinder, findsOneWidget);
-    expect(tester.widget<SwitchListTile>(switchFinder).value, isTrue);
+    expect(tester.widget<Switch>(switchFinder).value, isTrue);
 
     await tester.tap(switchFinder);
     await tester.pumpAndSettle();
@@ -46,7 +46,7 @@ void main() {
 
     expect(authRepository.lastRequestedConsent, isFalse);
     expect(changedConsent, isFalse);
-    expect(tester.widget<SwitchListTile>(switchFinder).value, isFalse);
+    expect(tester.widget<Switch>(switchFinder).value, isFalse);
   });
 
   testWidgets('동의 변경 실패 시 백엔드 메시지 대신 사용자용 안내를 표시', (tester) async {
@@ -102,7 +102,36 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(authRepository.lastRequestedConsent, isNull);
-    expect(tester.widget<SwitchListTile>(switchFinder).value, isTrue);
+    expect(tester.widget<Switch>(switchFinder).value, isTrue);
+  });
+
+  testWidgets('검색 이력 활용 문구를 눌러도 철회 Alert를 표시하지 않음', (tester) async {
+    final authRepository = _HistoryUsageConsentAuthRepository();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsScreen(
+          foodRepository: const TestFoodRepository(),
+          authRepository: authRepository,
+          userProfile: const UserProfile.signedIn(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('검색 이력 활용'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(authRepository.lastRequestedConsent, isNull);
+    expect(
+      tester
+          .widget<Switch>(
+            find.byKey(const ValueKey('historyUsageConsentSwitch')),
+          )
+          .value,
+      isTrue,
+    );
   });
 }
 
