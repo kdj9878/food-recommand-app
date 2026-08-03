@@ -6,8 +6,10 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.ApplicationEventPublisher;
 
 import com.recommendfood.backend.member.HistoryUsageConsentStatus;
+import com.recommendfood.backend.member.HistoryUsageConsentWithdrawnEvent;
 import com.recommendfood.backend.member.internal.domain.MemberHistoryUsageConsent;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 import com.recommendfood.backend.member.internal.records.HistoryUsageConsentCommand;
@@ -35,6 +37,9 @@ public class HistoryUsageConsentCommandService {
     /** 동의·철회 시각을 제공하는 UTC 시계 */
     private final Clock clock;
 
+    /** 동의 철회 후속 처리를 요청하는 이벤트 발행기 */
+    private final ApplicationEventPublisher eventPublisher;
+
     /**
      * 동의 변경에 필요한 의존성을 초기화한다.
      *
@@ -43,19 +48,22 @@ public class HistoryUsageConsentCommandService {
      * @param consentQueryService 이력 활용 동의 조회 서비스
      * @param consentProperties 현재 이력 활용 동의 정책 설정
      * @param clock 동의·철회 시각을 제공하는 시계
+     * @param eventPublisher 동의 철회 이벤트 발행기
      */
     public HistoryUsageConsentCommandService(
             MemberProfileRepository memberProfileRepository,
             MemberHistoryUsageConsentRepository consentRepository,
             HistoryUsageConsentQueryService consentQueryService,
             HistoryUsageConsentProperties consentProperties,
-            Clock clock
+            Clock clock,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.memberProfileRepository = memberProfileRepository;
         this.consentRepository = consentRepository;
         this.consentQueryService = consentQueryService;
         this.consentProperties = consentProperties;
         this.clock = clock;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -86,7 +94,16 @@ public class HistoryUsageConsentCommandService {
             consent.consent(consentProperties.policyVersion(), now);
             consentRepository.save(consent);
         } else {
-            consentRepository.findById(memberId).ifPresent(consent -> consent.withdraw(now));
+            consentRepository.findById(memberId).ifPresent(consent -> {
+                boolean wasConsented = consent.isConsented();
+                consent.withdraw(now);
+                if (wasConsented) {
+                    eventPublisher.publishEvent(new HistoryUsageConsentWithdrawnEvent(
+                            memberId,
+                            now
+                    ));
+                }
+            });
         }
         return consentQueryService.getConsentStatus(memberId);
     }

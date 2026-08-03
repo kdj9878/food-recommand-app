@@ -20,8 +20,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import com.recommendfood.backend.member.HistoryUsageConsentStatus;
+import com.recommendfood.backend.member.HistoryUsageConsentWithdrawnEvent;
 import com.recommendfood.backend.member.internal.domain.MemberHistoryUsageConsent;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 import com.recommendfood.backend.member.internal.records.HistoryUsageConsentCommand;
@@ -46,6 +48,9 @@ class HistoryUsageConsentCommandServiceTest {
     @Mock
     private HistoryUsageConsentQueryService consentQueryService;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private HistoryUsageConsentCommandService commandService;
 
     @BeforeEach
@@ -55,7 +60,8 @@ class HistoryUsageConsentCommandServiceTest {
                 consentRepository,
                 consentQueryService,
                 PROPERTIES,
-                Clock.fixed(NOW, ZoneOffset.UTC)
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                eventPublisher
         );
         given(memberProfileRepository.findByIdForUpdate(MEMBER_ID))
                 .willReturn(Optional.of(memberProfile()));
@@ -131,6 +137,30 @@ class HistoryUsageConsentCommandServiceTest {
 
         assertThat(result).isEqualTo(expected);
         verify(consentRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @DisplayName("동의 상태를 처음 철회하면 후속 처리 이벤트를 발행한다")
+    @Test
+    void updateConsentPublishesWithdrawalEvent() {
+        Instant agreedAt = NOW.minusSeconds(60);
+        MemberHistoryUsageConsent consent =
+                MemberHistoryUsageConsent.consented(MEMBER_ID, "privacy-v1", agreedAt);
+        given(consentRepository.findById(MEMBER_ID)).willReturn(Optional.of(consent));
+        given(consentQueryService.getConsentStatus(MEMBER_ID)).willReturn(
+                status(false, "privacy-v1", agreedAt, NOW, NOW)
+        );
+
+        commandService.updateConsent(
+                MEMBER_ID,
+                new HistoryUsageConsentCommand(false, null)
+        );
+
+        ArgumentCaptor<HistoryUsageConsentWithdrawnEvent> eventCaptor =
+                ArgumentCaptor.forClass(HistoryUsageConsentWithdrawnEvent.class);
+        verify(eventPublisher).publishEvent(eventCaptor.capture());
+        assertThat(eventCaptor.getValue().memberId()).isEqualTo(MEMBER_ID);
+        assertThat(eventCaptor.getValue().withdrawnAt()).isEqualTo(NOW);
     }
 
     @DisplayName("중복 철회는 최초 철회 시각을 유지한다")
@@ -152,6 +182,7 @@ class HistoryUsageConsentCommandServiceTest {
         );
 
         assertThat(consent.getWithdrawnAt()).isEqualTo(withdrawnAt);
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     @DisplayName("활성 회원이 아니면 동의 상태를 변경할 수 없다")
