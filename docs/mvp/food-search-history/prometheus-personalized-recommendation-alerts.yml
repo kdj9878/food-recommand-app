@@ -114,6 +114,31 @@ groups:
           summary: "검색 선호도 Redis 캐시 hit율이 70% 미만입니다"
           description: "TTL, 배치 무효화 빈도와 Redis key 분포를 확인하세요."
 
+      - alert: HistoryUsageConsentBlockedEventsHigh
+        expr: |
+          sum by (event_type) (
+            increase(recommend_food_history_consent_blocked_events_total[10m])
+          )
+          >= 1000
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "미동의로 차단된 이력 이벤트가 급증했습니다"
+          description: "최근 10분 차단 이벤트가 1,000건 이상입니다. {{ $labels.event_type }} 유형과 앱의 동의 상태 동기화를 확인하세요."
+
+      - alert: HistoryUsageConsentWithdrawalCleanupFailed
+        expr: |
+          sum(increase(recommend_food_history_consent_withdrawal_cleanup_total{
+            result="failure"
+          }[10m])) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "이력 활용 동의 철회 후 데이터 정리에 실패했습니다"
+          description: "DB 삭제와 Redis 무효화 상태를 확인하고 철회 요청의 재시도 결과를 점검하세요."
+
   - name: food-search-data-lifecycle
     rules:
       - alert: FoodSearchRetentionBatchNotRunning

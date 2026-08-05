@@ -44,6 +44,9 @@ class FoodRecommendationEventServiceTest {
     @Mock
     HistoryUsageConsentReader consentReader;
 
+    @Mock
+    HistoryUsageConsentMetrics consentMetrics;
+
     @BeforeEach
     void setUp() {
         lenient().when(consentReader.hasConsent(MEMBER_ID)).thenReturn(true);
@@ -82,6 +85,9 @@ class FoodRecommendationEventServiceTest {
 
         assertThat(exposureId).isEmpty();
         verify(repository, never()).saveAll(any());
+        verify(consentMetrics).recordBlockedEvent(
+                HistoryUsageConsentMetrics.BlockedEventType.RECOMMENDATION_EXPOSURE
+        );
     }
 
     @DisplayName("노출된 추천 음식에 선택 이벤트를 연결한다")
@@ -165,6 +171,9 @@ class FoodRecommendationEventServiceTest {
         assertThat(result.eventId()).isEqualTo(EVENT_ID);
         assertThat(result.occurredAt()).isNull();
         verify(repository, never()).findByMemberIdAndSelectionEventId(any(), any());
+        verify(consentMetrics).recordBlockedEvent(
+                HistoryUsageConsentMetrics.BlockedEventType.RECOMMENDATION_SELECTION
+        );
     }
 
     private FoodRecommendationEventService service() {
@@ -172,7 +181,8 @@ class FoodRecommendationEventServiceTest {
                 repository,
                 new FoodSearchPreferencePolicyProperties("v2"),
                 Clock.fixed(NOW, ZoneOffset.UTC),
-                consentReader
+                consentReader,
+                consentMetrics
         );
     }
 

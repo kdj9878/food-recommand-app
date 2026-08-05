@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -15,6 +16,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.recommendfood.backend.member.HistoryUsageConsentWithdrawnEvent;
 import com.recommendfood.backend.searchhistory.internal.repository.FoodSearchHistoryDeletionRepository;
@@ -28,6 +31,8 @@ class FoodSearchHistoryConsentWithdrawalServiceTest {
                     MEMBER_ID,
                     Instant.parse("2026-08-03T00:00:00Z")
             );
+    private final HistoryUsageConsentMetrics consentMetrics =
+            mock(HistoryUsageConsentMetrics.class);
 
     @DisplayName("철회 회원의 원본과 집계를 참조 순서로 삭제하고 캐시를 무효화한다")
     @Test
@@ -49,6 +54,7 @@ class FoodSearchHistoryConsentWithdrawalServiceTest {
         deletionOrder.verify(repository).deleteSessions(MEMBER_ID);
         verify(preferenceCache).evictMember(MEMBER_ID);
         verify(duplicateCache).evictMember(MEMBER_ID);
+        verify(consentMetrics).recordWithdrawalCleanupSuccess();
     }
 
     @DisplayName("이미 삭제된 회원의 철회 이벤트를 다시 처리해도 성공한다")
@@ -97,6 +103,7 @@ class FoodSearchHistoryConsentWithdrawalServiceTest {
         assertThatThrownBy(() -> service.deleteWithdrawnMemberData(EVENT))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("redis unavailable");
+        verify(consentMetrics).recordWithdrawalCleanupFailure();
         assertThatCode(() -> service.deleteWithdrawnMemberData(EVENT))
                 .doesNotThrowAnyException();
 
@@ -108,6 +115,34 @@ class FoodSearchHistoryConsentWithdrawalServiceTest {
         verify(duplicateCache).evictMember(MEMBER_ID);
     }
 
+    @DisplayName("철회 데이터 정리 성공은 트랜잭션 커밋 후 기록한다")
+    @Test
+    void recordsCleanupSuccessAfterTransactionCommit() {
+        FoodSearchHistoryDeletionRepository repository =
+                mock(FoodSearchHistoryDeletionRepository.class);
+        FoodSearchPreferenceCache preferenceCache =
+                mock(FoodSearchPreferenceCache.class);
+        FoodSearchDuplicateCache duplicateCache =
+                mock(FoodSearchDuplicateCache.class);
+        var service = service(repository, preferenceCache, duplicateCache);
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.deleteWithdrawnMemberData(EVENT);
+
+            verify(consentMetrics, never()).recordWithdrawalCleanupSuccess();
+            TransactionSynchronizationManager.getSynchronizations().forEach(
+                    synchronization -> synchronization.afterCompletion(
+                            TransactionSynchronization.STATUS_COMMITTED
+                    )
+            );
+
+            verify(consentMetrics).recordWithdrawalCleanupSuccess();
+            verify(consentMetrics, never()).recordWithdrawalCleanupFailure();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
     private FoodSearchHistoryConsentWithdrawalService service(
             FoodSearchHistoryDeletionRepository repository,
             FoodSearchPreferenceCache preferenceCache,
@@ -116,7 +151,8 @@ class FoodSearchHistoryConsentWithdrawalServiceTest {
         return new FoodSearchHistoryConsentWithdrawalService(
                 repository,
                 preferenceCache,
-                duplicateCache
+                duplicateCache,
+                consentMetrics
         );
     }
 }

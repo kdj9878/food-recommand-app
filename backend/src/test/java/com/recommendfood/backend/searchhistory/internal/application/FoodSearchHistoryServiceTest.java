@@ -51,6 +51,9 @@ class FoodSearchHistoryServiceTest {
     @Mock
     HistoryUsageConsentReader consentReader;
 
+    @Mock
+    HistoryUsageConsentMetrics consentMetrics;
+
     FoodSearchHistoryService service;
 
     @BeforeEach
@@ -60,7 +63,8 @@ class FoodSearchHistoryServiceTest {
                 duplicateCache,
                 new FoodSearchHistoryProperties(TTL),
                 Clock.fixed(NOW, ZoneOffset.UTC),
-                consentReader
+                consentReader,
+                consentMetrics
         );
         lenient().when(consentReader.hasConsent(MEMBER_ID)).thenReturn(true);
         TransactionSynchronizationManager.initSynchronization();
@@ -78,6 +82,9 @@ class FoodSearchHistoryServiceTest {
         assertThat(result.searchedAt()).isNull();
         verify(duplicateCache, never()).reserve(any(), any(), any(), any(), any());
         verify(repository, never()).save(any());
+        verify(consentMetrics).recordBlockedEvent(
+                HistoryUsageConsentMetrics.BlockedEventType.FOOD_SEARCH
+        );
     }
 
     @AfterEach

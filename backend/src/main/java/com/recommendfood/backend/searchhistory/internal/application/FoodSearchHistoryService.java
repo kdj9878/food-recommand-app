@@ -27,6 +27,7 @@ public class FoodSearchHistoryService {
     private final FoodSearchHistoryProperties properties;
     private final Clock clock;
     private final HistoryUsageConsentReader consentReader;
+    private final HistoryUsageConsentMetrics consentMetrics;
 
     /**
      * 확정 검색 저장 서비스를 생성한다.
@@ -36,19 +37,22 @@ public class FoodSearchHistoryService {
      * @param properties 검색 중복 TTL 설정
      * @param clock 서버 검색 시각에 사용할 시계
      * @param consentReader 회원의 현재 이력 활용 동의 조회 계약
+     * @param consentMetrics 동의 기반 이벤트 차단 지표 기록기
      */
     public FoodSearchHistoryService(
             FoodSearchSessionRepository repository,
             FoodSearchDuplicateCache duplicateCache,
             FoodSearchHistoryProperties properties,
             Clock clock,
-            HistoryUsageConsentReader consentReader
+            HistoryUsageConsentReader consentReader,
+            HistoryUsageConsentMetrics consentMetrics
     ) {
         this.repository = repository;
         this.duplicateCache = duplicateCache;
         this.properties = properties;
         this.clock = clock;
         this.consentReader = consentReader;
+        this.consentMetrics = consentMetrics;
     }
 
     /**
@@ -76,6 +80,9 @@ public class FoodSearchHistoryService {
                 searchedAt
         );
         if (!consentReader.hasConsent(memberId)) {
+            consentMetrics.recordBlockedEvent(
+                    HistoryUsageConsentMetrics.BlockedEventType.FOOD_SEARCH
+            );
             return FoodSearchRecordResult.notRecorded();
         }
 

@@ -55,6 +55,9 @@ class FoodSelectionEventServiceTest {
     @Mock
     HistoryUsageConsentReader consentReader;
 
+    @Mock
+    HistoryUsageConsentMetrics consentMetrics;
+
     FoodSelectionEventService service;
 
     @BeforeEach
@@ -64,7 +67,8 @@ class FoodSelectionEventServiceTest {
                 sessionRepository,
                 persistence,
                 Clock.fixed(NOW, ZoneOffset.UTC),
-                consentReader
+                consentReader,
+                consentMetrics
         );
         lenient().when(consentReader.hasConsent(MEMBER_ID)).thenReturn(true);
     }
@@ -78,6 +82,9 @@ class FoodSelectionEventServiceTest {
 
         assertThat(result.recorded()).isFalse();
         assertThat(result.eventId()).isEqualTo(EVENT_ID);
+        verify(consentMetrics).recordBlockedEvent(
+                HistoryUsageConsentMetrics.BlockedEventType.SEARCH_RESULT_SELECTION
+        );
         assertThat(result.occurredAt()).isNull();
         verify(eventRepository, never()).findByMemberIdAndEventId(MEMBER_ID, EVENT_ID);
         verify(sessionRepository, never()).findByIdAndMemberId(SESSION_ID, MEMBER_ID);

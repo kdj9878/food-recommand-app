@@ -115,6 +115,11 @@ API에서 집계 결과를 찾지 못해 검색 점수가 모두 0이 될 수 �
 - `recommend.food.recommendation.results`의 결과별 반환 음식 수
 - `recommend.food.search.preference.cache.requests`의 `result` 태그
   (`hit`, `miss`, `read_failure`, `write_failure`)
+- `recommend.food.history.consent.blocked.events`의 `event_type` 태그
+  (`food_search`, `search_result_selection`, `recommendation_exposure`,
+  `recommendation_selection`)
+- `recommend.food.history.consent.withdrawal.cleanup`의 `result` 태그
+  (`success`, `failure`)
 - 정책 버전별 집계 결과 보유 회원 수
 - 개인화 적용 전후 선택률과 추천 다양성
 
@@ -134,6 +139,8 @@ timer histogram에는 `_seconds_bucket`이 붙는다.
 | warning | 개인화 추천 지연 증가 | p95 처리 시간 500ms 초과 | 10분 | 후보 조회 쿼리, DB pool, Redis 지연 확인 |
 | warning | 검색 선호도 캐시 장애 증가 | `read_failure`와 `write_failure` 비율 합계 5% 초과 | 10분 | Redis 연결, timeout, 메모리 상태 확인 |
 | warning | 검색 선호도 캐시 hit율 저하 | hit율 70% 미만 | 15분 | TTL, 배치 무효화 빈도와 key 분포 확인 |
+| warning | 미동의 차단 이벤트 급증 | 최근 10분 합계 1,000건 이상 | 10분 | 이벤트 유형과 앱·서버 동의 상태 동기화 확인 |
+| critical | 철회 데이터 정리 실패 | 최근 10분 실패 1건 이상 | 1분 | DB 삭제와 Redis 무효화 확인 후 요청 재시도 점검 |
 
 실행 가능한 Prometheus 규칙은
 [`prometheus-personalized-recommendation-alerts.yml`](prometheus-personalized-recommendation-alerts.yml)에

@@ -31,6 +31,7 @@ import com.recommendfood.backend.member.internal.repository.MemberHistoryUsageCo
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchDuplicateCache;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchHistoryConsentWithdrawalService;
+import com.recommendfood.backend.searchhistory.internal.application.HistoryUsageConsentMetrics;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchPreferenceCache;
 import com.recommendfood.backend.searchhistory.internal.repository.FoodSearchHistoryDeletionRepository;
 
@@ -65,6 +66,9 @@ class HistoryUsageConsentWithdrawalIntegrationTest {
 
     @MockitoBean
     private FoodSearchDuplicateCache duplicateCache;
+
+    @MockitoBean
+    private HistoryUsageConsentMetrics consentMetrics;
 
     @DisplayName("캐시 무효화 실패로 철회를 롤백하고 같은 요청의 재시도로 완료한다")
     @Test

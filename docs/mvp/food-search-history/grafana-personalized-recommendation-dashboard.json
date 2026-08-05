@@ -29,7 +29,7 @@
           "refId": "A"
         }
       ],
-      "title": "개인화 추천 요청 결과",
+      "title": "동의 기반 추천 분기",
       "type": "timeseries"
     },
     {
@@ -267,6 +267,60 @@
       ],
       "title": "보존 배치 삭제 처리량",
       "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "id": 10,
+      "targets": [
+        {
+          "expr": "sum by (event_type) (rate(recommend_food_history_consent_blocked_events_total[5m]))",
+          "legendFormat": "{{event_type}}",
+          "refId": "A"
+        }
+      ],
+      "title": "미동의로 차단된 행동 이벤트",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "id": 11,
+      "targets": [
+        {
+          "expr": "sum by (result) (increase(recommend_food_history_consent_withdrawal_cleanup_total[1h]))",
+          "legendFormat": "{{result}}",
+          "refId": "A"
+        }
+      ],
+      "title": "철회 후 데이터 정리 결과(1시간)",
+      "type": "timeseries"
     }
   ],
   "schemaVersion": 39,
@@ -285,5 +339,5 @@
   "timezone": "browser",
   "title": "개인화 음식 추천 운영",
   "uid": "personalized-food-recommendation",
-  "version": 2
+  "version": 3
 }

@@ -27,6 +27,7 @@ public class FoodRecommendationEventService
     private final FoodSearchPreferencePolicyProperties policyProperties;
     private final Clock clock;
     private final HistoryUsageConsentReader consentReader;
+    private final HistoryUsageConsentMetrics consentMetrics;
 
     /**
      * 추천 품질 이벤트 서비스를 생성한다.
@@ -35,17 +36,20 @@ public class FoodRecommendationEventService
      * @param policyProperties 추천 점수 정책 설정
      * @param clock 서버 발생 시각을 제공하는 시계
      * @param consentReader 회원의 현재 이력 활용 동의 조회 계약
+     * @param consentMetrics 동의 기반 이벤트 차단 지표 기록기
      */
     public FoodRecommendationEventService(
             FoodRecommendationExposureEventRepository repository,
             FoodSearchPreferencePolicyProperties policyProperties,
             Clock clock,
-            HistoryUsageConsentReader consentReader
+            HistoryUsageConsentReader consentReader,
+            HistoryUsageConsentMetrics consentMetrics
     ) {
         this.repository = repository;
         this.policyProperties = policyProperties;
         this.clock = clock;
         this.consentReader = consentReader;
+        this.consentMetrics = consentMetrics;
     }
 
     /**
@@ -55,6 +59,9 @@ public class FoodRecommendationEventService
     @Transactional
     public Optional<UUID> recordExposure(UUID memberId, List<Long> foodIds) {
         if (!consentReader.hasConsent(memberId)) {
+            consentMetrics.recordBlockedEvent(
+                    HistoryUsageConsentMetrics.BlockedEventType.RECOMMENDATION_EXPOSURE
+            );
             return Optional.empty();
         }
         UUID exposureId = UUID.randomUUID();
@@ -85,6 +92,9 @@ public class FoodRecommendationEventService
             int position
     ) {
         if (!consentReader.hasConsent(memberId)) {
+            consentMetrics.recordBlockedEvent(
+                    HistoryUsageConsentMetrics.BlockedEventType.RECOMMENDATION_SELECTION
+            );
             return FoodRecommendationSelectionRecordResult.notRecorded(eventId);
         }
         var duplicate = repository.findByMemberIdAndSelectionEventId(

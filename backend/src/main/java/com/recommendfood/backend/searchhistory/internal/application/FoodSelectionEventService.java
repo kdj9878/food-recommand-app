@@ -23,6 +23,7 @@ public class FoodSelectionEventService {
     private final FoodSelectionEventPersistence persistence;
     private final Clock clock;
     private final HistoryUsageConsentReader consentReader;
+    private final HistoryUsageConsentMetrics consentMetrics;
 
     /**
      * 음식 선택 이벤트 서비스를 생성한다.
@@ -32,19 +33,22 @@ public class FoodSelectionEventService {
      * @param persistence 독립 트랜잭션 이벤트 저장 컴포넌트
      * @param clock 서버 발생 시각을 제공하는 시계
      * @param consentReader 회원의 현재 이력 활용 동의 조회 계약
+     * @param consentMetrics 동의 기반 이벤트 차단 지표 기록기
      */
     public FoodSelectionEventService(
             FoodSelectionEventRepository eventRepository,
             FoodSearchSessionRepository sessionRepository,
             FoodSelectionEventPersistence persistence,
             Clock clock,
-            HistoryUsageConsentReader consentReader
+            HistoryUsageConsentReader consentReader,
+            HistoryUsageConsentMetrics consentMetrics
     ) {
         this.eventRepository = eventRepository;
         this.sessionRepository = sessionRepository;
         this.persistence = persistence;
         this.clock = clock;
         this.consentReader = consentReader;
+        this.consentMetrics = consentMetrics;
     }
 
     /**
@@ -63,6 +67,9 @@ public class FoodSelectionEventService {
             FoodSelectionRecordCommand command
     ) {
         if (!consentReader.hasConsent(memberId)) {
+            consentMetrics.recordBlockedEvent(
+                    HistoryUsageConsentMetrics.BlockedEventType.SEARCH_RESULT_SELECTION
+            );
             return FoodSelectionRecordResult.notRecorded(command.eventId());
         }
         var existing = eventRepository.findByMemberIdAndEventId(
