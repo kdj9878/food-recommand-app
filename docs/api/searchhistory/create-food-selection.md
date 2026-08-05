@@ -63,6 +63,8 @@ Content-Type: application/json
 ```
 
 미동의 여부는 서버에서 다시 확인하며 검색 세션과 이벤트 저장소를 조회하지 않는다.
+전체 수집 기준은
+[이력 활용 동의와 추천 운영 정책](../../privacy/history-usage-consent-policy.md)을 따른다.
 
 ## 실패 응답
 

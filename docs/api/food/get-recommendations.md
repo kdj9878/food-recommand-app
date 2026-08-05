@@ -60,6 +60,9 @@ X-Recommendation-Exposure-Id: 9f1683a4-0ca2-4fa0-a6dd-127adbb648df
 이미 조회한 무작위 후보를 반환한다. fallback 여부는 응답 형식을 변경하지 않는다.
 상세 기준은 [검색 이력 기반 추천 운영 정책](../../mvp/food-search-history/recommendation-operation-policy.md)을 따른다.
 
+추천 유형별 동의 및 데이터 접근 기준은
+[이력 활용 동의와 추천 운영 정책](../../privacy/history-usage-consent-policy.md)을 따른다.
+
 ## 실패 응답
 
 | 상태 | 발생 조건 |

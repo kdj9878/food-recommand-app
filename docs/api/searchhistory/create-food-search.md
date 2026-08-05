@@ -61,6 +61,8 @@ Content-Type: application/json
 
 클라이언트는 `recorded=false`이면 검색 세션을 보관하거나 선택 이벤트를 연결하지 않는다.
 서버는 클라이언트가 전달한 동의 상태와 관계없이 현재 동의를 다시 확인한다.
+전체 수집 기준은
+[이력 활용 동의와 추천 운영 정책](../../privacy/history-usage-consent-policy.md)을 따른다.
 
 ## 실패 응답
 

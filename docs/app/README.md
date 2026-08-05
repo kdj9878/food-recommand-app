@@ -11,12 +11,16 @@ Flutter 앱의 구조, 주요 사용자 흐름, 로컬 정책과 테스트 방�
 | 2 | [인증 흐름](authentication-flow.md) | 세션 복원, 로그인, 로그아웃, 회원 탈퇴 |
 | 3 | [검색 흐름](search-flow.md) | 조건 입력, 검색 확정, 선택 이벤트 |
 | 4 | [추천 흐름](recommendation-flow.md) | 게스트·회원 추천, 노출 및 선택 |
-| 5 | [행동 이벤트 전송](behavior-event-delivery.md) | 멱등 ID, 임시 큐, 재전송 |
-| 6 | [로컬 저장소 정책](local-storage-policy.md) | 저장 위치, 수명, 민감 정보 |
-| 7 | [오류 처리](error-handling.md) | 오류 변환, 사용자 노출, 비치명 오류 |
-| 8 | [화면 이동](screen-navigation.md) | 화면 관계와 반환 데이터 |
-| 9 | [튜토리얼과 온보딩](tutorial-and-onboarding.md) | 노출 조건과 완료 상태 |
-| 10 | [테스트 가이드](testing-guide.md) | 테스트 범위, 실행 명령, 작성 기준 |
+| 5 | [이력 활용 동의 흐름](history-usage-consent-flow.md) | 온보딩·설정 토글, 철회 확인과 추천 전환 |
+| 6 | [행동 이벤트 전송](behavior-event-delivery.md) | 멱등 ID, 임시 큐, 재전송 |
+| 7 | [로컬 저장소 정책](local-storage-policy.md) | 저장 위치, 수명, 민감 정보 |
+| 8 | [오류 처리](error-handling.md) | 오류 변환, 사용자 노출, 비치명 오류 |
+| 9 | [화면 이동](screen-navigation.md) | 화면 관계와 반환 데이터 |
+| 10 | [튜토리얼과 온보딩](tutorial-and-onboarding.md) | 노출 조건과 완료 상태 |
+| 11 | [테스트 가이드](testing-guide.md) | 테스트 범위, 실행 명령, 작성 기준 |
+
+개인정보 동의 항목과 서버의 수집·삭제 기준은
+[이력 활용 동의와 추천 운영 정책](../privacy/history-usage-consent-policy.md)을 따른다.
 
 ## 문서 작성 원칙
 

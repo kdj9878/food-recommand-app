@@ -84,3 +84,7 @@
 
 기능별 안내를 추가할 때는 독립 저장 키, 표시 조건, 완료 시점, 중복 표시 방지 조건을
 함께 정의한다.
+
+이력 활용 안내의 토글 처리와 철회 동작은
+[이력 활용 동의 화면 흐름](history-usage-consent-flow.md), 수집·삭제 기준은
+[이력 활용 동의와 추천 운영 정책](../privacy/history-usage-consent-policy.md)을 따른다.

@@ -52,6 +52,8 @@ Content-Type: application/json
 ```
 
 앱은 미저장 응답을 성공으로 처리해 미전송 임시 큐에서 이벤트를 제거한다.
+전체 수집 기준은
+[이력 활용 동의와 추천 운영 정책](../../privacy/history-usage-consent-policy.md)을 따른다.
 
 ## 실패 응답
 

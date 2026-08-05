@@ -21,6 +21,15 @@
 다시 조회한다. 미동의 응답에는 개인화 추천 노출 ID가 없으므로 추천 선택 이벤트도
 생성하지 않는다.
 
+철회 성공 직후에는 다음 순서로 전환한다.
+
+1. 미전송 행동 이벤트 큐를 삭제한다.
+2. 현재 추천 목록, 노출 ID와 위치별 선택 전송 상태를 초기화한다.
+3. 이후 추천 요청은 공통 추천 흐름을 사용한다.
+4. 서버가 다시 동의를 확인하므로 늦게 도착한 개인화 선택 요청도 저장되지 않는다.
+
+정책 버전이 변경되어 기존 동의가 구버전이 된 경우에도 미동의와 동일하게 처리한다.
+
 `FoodRepository`가 `PersonalizedFoodRecommendationRepository`를 구현하면
 노출 ID를 포함하는 개인화 API를 사용한다. 테스트나 대체 저장소가 확장 인터페이스를
 지원하지 않으면 일반 추천 조회로 대체한다.
@@ -70,3 +79,5 @@
 - [추천 조건 API](../api/member/get-recommendation-preferences.md)
 - [추천 선택 저장 API](../api/searchhistory/create-recommendation-selection.md)
 - [행동 이벤트 전송](behavior-event-delivery.md)
+- [이력 활용 동의와 추천 운영 정책](../privacy/history-usage-consent-policy.md)
+- [이력 활용 동의 화면 흐름](history-usage-consent-flow.md)

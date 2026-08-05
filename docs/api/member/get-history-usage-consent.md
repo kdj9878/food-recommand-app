@@ -10,6 +10,10 @@ Authorization: Bearer {accessToken}
 동의 정보가 없는 기존 회원은 `consented=false`로 반환한다. 마지막으로 동의한 정책과
 현재 정책이 다르면 기존 상태가 `CONSENTED`여도 `consented=false`로 반환한다.
 
+`consented`는 저장된 상태만 복사한 값이 아니라 현재 정책 버전까지 검증한 결과다.
+클라이언트는 로컬에 저장한 동의 값보다 이 응답을 우선하며, 정책 전체 기준은
+[이력 활용 동의와 추천 운영 정책](../../privacy/history-usage-consent-policy.md)을 따른다.
+
 ## 성공 응답
 
 `200 OK`

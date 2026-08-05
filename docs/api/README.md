@@ -21,3 +21,5 @@
 - 음식 분류 명칭은 `country`가 아니라 `cuisineType`과 `cuisineTypeCodes`를 사용한다.
 - 음식 영문명은 API에 노출하지 않는다.
 - 공통 오류 형식은 [공통 API 규약](common/README.md)을 따른다.
+- 이력 수집과 개인화 추천 API의 동의 기준은
+  [이력 활용 동의와 추천 운영 정책](../privacy/history-usage-consent-policy.md)을 따른다.

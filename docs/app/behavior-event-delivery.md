@@ -90,6 +90,7 @@ SharedPreferences는 목록의 원자적 read-modify-write를 제공하지 않�
 - 게스트 상태에서는 이벤트를 회원 API로 전송하지 않는다.
 - 이력 활용 미동의 상태에서는 새 이벤트를 만들지 않고 기존 큐도 전송하지 않는다.
 - 이력 활용 동의를 철회하면 보관 중인 큐를 즉시 삭제한다.
+- 철회 뒤 flush가 호출되더라도 삭제된 이벤트를 복원하거나 재전송하지 않는다.
 - 로그아웃과 회원 탈퇴 시 큐를 모두 삭제한다.
 - 삭제는 이전 회원 이벤트가 다음 로그인 회원에게 귀속되는 것을 방지한다.
 
@@ -99,3 +100,4 @@ SharedPreferences는 목록의 원자적 read-modify-write를 제공하지 않�
 - [추천 선택 API](../api/searchhistory/create-recommendation-selection.md)
 - [로컬 저장소 정책](local-storage-policy.md)
 - [오류 처리](error-handling.md)
+- [이력 활용 동의와 추천 운영 정책](../privacy/history-usage-consent-policy.md)
