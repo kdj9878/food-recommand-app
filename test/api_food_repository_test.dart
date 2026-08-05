@@ -251,6 +251,43 @@ void main() {
     expect(apiClient.lastRequest?.jsonBody?['eventId'], 'event-id');
     expect(await store.read(), isEmpty);
   });
+
+  test('동의 철회로 큐를 삭제한 뒤에는 이전 행동 이벤트를 재전송하지 않음', () async {
+    final sessionStore = MemoryAuthSessionStore()
+      ..saveAccessToken('access-token');
+    final store = MemoryPendingBehaviorEventStore();
+    final queue = PendingBehaviorEventQueue(store: store);
+    final failedRepository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: _ThrowingApiClient(const ApiConnectionException('연결 실패')),
+      pendingBehaviorEventQueue: queue,
+    );
+    await expectLater(
+      failedRepository.recordRecommendationSelection(
+        exposureId: 'exposure-id',
+        eventId: 'event-id',
+        foodId: '42',
+        position: 1,
+      ),
+      throwsA(isA<FoodApiException>()),
+    );
+    expect(await store.read(), hasLength(1));
+
+    await failedRepository.clearPendingBehaviorEvents();
+    final recordingClient = _RecordingApiClient();
+    final restoredRepository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: recordingClient,
+      pendingBehaviorEventQueue: PendingBehaviorEventQueue(store: store),
+    );
+
+    await restoredRepository.flushPendingBehaviorEvents();
+
+    expect(await store.read(), isEmpty);
+    expect(recordingClient.requests, isEmpty);
+  });
 }
 
 class _FakeApiClient implements ApiClient {
@@ -274,5 +311,15 @@ class _ThrowingApiClient implements ApiClient {
   @override
   Future<ApiResponse> send(ApiRequest request) async {
     throw error;
+  }
+}
+
+class _RecordingApiClient implements ApiClient {
+  final List<ApiRequest> requests = [];
+
+  @override
+  Future<ApiResponse> send(ApiRequest request) async {
+    requests.add(request);
+    return const ApiResponse(statusCode: 200, body: '{}');
   }
 }

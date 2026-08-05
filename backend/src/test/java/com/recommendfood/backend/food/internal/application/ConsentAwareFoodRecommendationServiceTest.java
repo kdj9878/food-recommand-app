@@ -3,6 +3,7 @@ package com.recommendfood.backend.food.internal.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import java.util.List;
@@ -131,5 +132,50 @@ class ConsentAwareFoodRecommendationServiceTest {
                 org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any()
         );
+    }
+
+    @DisplayName("동의 전 공통 추천에서 동의 후 개인화 추천으로 전환하고 철회 즉시 공통 추천으로 복귀한다")
+    @Test
+    void switchesRecommendationPathAcrossConsentLifecycle() {
+        given(consentReader.hasConsent(MEMBER_ID)).willReturn(false, true, false);
+        given(foodService.getRecommendedFoods(2, null, null)).willReturn(List.of(FOOD));
+        given(foodService.getPersonalizedRecommendedFoods(MEMBER_ID, 2, null, null))
+                .willReturn(List.of(FOOD));
+
+        FoodRecommendationResult beforeConsent =
+                recommendationService.recommend(MEMBER_ID, 2, null, null);
+        FoodRecommendationResult afterConsent =
+                recommendationService.recommend(MEMBER_ID, 2, null, null);
+        FoodRecommendationResult afterWithdrawal =
+                recommendationService.recommend(MEMBER_ID, 2, null, null);
+
+        assertThat(beforeConsent.type())
+                .isEqualTo(FoodRecommendationType.COMMON_NO_CONSENT);
+        assertThat(afterConsent.type())
+                .isEqualTo(FoodRecommendationType.PERSONALIZED);
+        assertThat(afterWithdrawal.type())
+                .isEqualTo(FoodRecommendationType.COMMON_NO_CONSENT);
+        verify(foodService, times(2)).getRecommendedFoods(2, null, null);
+        verify(foodService).getPersonalizedRecommendedFoods(MEMBER_ID, 2, null, null);
+        verify(recommendationMetrics, times(2)).recordCommonNoConsent();
+    }
+
+    @DisplayName("철회 후에는 Redis에 이전 선호도가 남아 있어도 개인화 경로에 다시 접근하지 않는다")
+    @Test
+    void bypassesPersonalizedCacheAfterWithdrawal() {
+        given(consentReader.hasConsent(MEMBER_ID)).willReturn(true, false);
+        given(foodService.getPersonalizedRecommendedFoods(MEMBER_ID, 2, null, null))
+                .willReturn(List.of(FOOD));
+        given(foodService.getRecommendedFoods(2, null, null)).willReturn(List.of(FOOD));
+
+        FoodRecommendationResult consented =
+                recommendationService.recommend(MEMBER_ID, 2, null, null);
+        FoodRecommendationResult withdrawn =
+                recommendationService.recommend(MEMBER_ID, 2, null, null);
+
+        assertThat(consented.type()).isEqualTo(FoodRecommendationType.PERSONALIZED);
+        assertThat(withdrawn.type()).isEqualTo(FoodRecommendationType.COMMON_NO_CONSENT);
+        verify(foodService).getPersonalizedRecommendedFoods(MEMBER_ID, 2, null, null);
+        verify(foodService).getRecommendedFoods(2, null, null);
     }
 }
