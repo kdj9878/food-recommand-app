@@ -8,6 +8,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.recommendfood.backend.likes.internal.domain.LikedFood;
+import com.recommendfood.backend.member.internal.domain.ConsentDocument;
+import com.recommendfood.backend.member.internal.domain.MemberConsent;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 import com.recommendfood.backend.member.internal.domain.MemberRefreshToken;
 
@@ -61,6 +63,37 @@ class BackendIndexMappingTest {
                 "uk_liked_food_member_food",
                 "member_id",
                 "food_id"
+        );
+    }
+
+    @Test
+    @DisplayName("동의 문서 최신 버전 조회 인덱스와 유형·버전 유일성 제약을 매핑한다")
+    void mapsConsentDocumentIndexes() {
+        assertIndex(
+                ConsentDocument.class,
+                "idx_consent_document_type_effective",
+                "consent_type, effective_at, id"
+        );
+        assertUniqueConstraint(
+                ConsentDocument.class,
+                "uk_consent_document_type_version",
+                "consent_type",
+                "document_version"
+        );
+    }
+
+    @Test
+    @DisplayName("회원과 문서별 동의 이력 조회 인덱스를 매핑한다")
+    void mapsMemberConsentIndexes() {
+        assertIndex(
+                MemberConsent.class,
+                "idx_member_consent_member_decided",
+                "member_id, decided_at, id"
+        );
+        assertIndex(
+                MemberConsent.class,
+                "idx_member_consent_document_decided",
+                "consent_document_id, decided_at, id"
         );
     }
 
