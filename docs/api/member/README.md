@@ -4,6 +4,7 @@
 
 | Method | Path | 문서 |
 | --- | --- | --- |
+| `GET` | `/api/privacy/consent-documents` | [현재 개인정보 동의 문서 조회](get-consent-documents.md) |
 | `POST` | `/api/auth/sso/{provider}/login` | [SSO 로그인](login.md) |
 | `POST` | `/api/auth/sso/{provider}/signup` | [SSO 회원 가입](signup.md) |
 | `POST` | `/api/auth/sso/token/refresh` | [토큰 갱신](refresh-token.md) |
