@@ -1,7 +1,11 @@
 package com.recommendfood.backend.member.internal.api;
 
+import java.util.Set;
+import java.util.UUID;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
@@ -104,7 +108,8 @@ class AuthController {
                         request.gender(),
                         request.birthYear()
                 ),
-                request.device()
+                request.device(),
+                request.requiredConsentDocumentIds()
         );
         MemberProfile profile = session.member();
         AuthTokenPair tokens = session.tokens();
@@ -166,7 +171,8 @@ class AuthController {
             @Pattern(regexp = "M|F") String gender,
             Integer birthYear,
             @NotBlank @Size(max = 100) String deviceId,
-            @NotBlank @Pattern(regexp = "android|ios") String platform
+            @NotBlank @Pattern(regexp = "android|ios") String platform,
+            @NotNull Set<@NotNull UUID> requiredConsentDocumentIds
     ) {
         DeviceSessionInfo device() { return new DeviceSessionInfo(deviceId, platform); }
     }

@@ -10,6 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -207,7 +209,7 @@ class AuthControllerTest {
                 "F",
                 1995
         );
-        given(authSessionService.signUp(eq("google"), any(), any(), any()))
+        given(authSessionService.signUp(eq("google"), any(), any(), any(), any()))
                 .willReturn(new AuthSessionResult(
                         profile,
                         new AuthTokenPair("access-token", "refresh-token", 1800, 2592000)
@@ -225,7 +227,10 @@ class AuthControllerTest {
                                   "gender": "F",
                                   "birthYear": 1995,
                                   "deviceId": "device-1",
-                                  "platform": "android"
+                                  "platform": "android",
+                                  "requiredConsentDocumentIds": [
+                                    "11111111-1111-1111-1111-111111111111"
+                                  ]
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -237,12 +242,41 @@ class AuthControllerTest {
 
         ArgumentCaptor<SsoAccount> accountCaptor = ArgumentCaptor.forClass(SsoAccount.class);
         ArgumentCaptor<MemberProfileCommand> profileCaptor = ArgumentCaptor.forClass(MemberProfileCommand.class);
-        verify(authSessionService).signUp(eq("google"), accountCaptor.capture(), profileCaptor.capture(), any());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Set<UUID>> consentIdsCaptor = ArgumentCaptor.forClass(Set.class);
+        verify(authSessionService).signUp(
+                eq("google"),
+                accountCaptor.capture(),
+                profileCaptor.capture(),
+                any(),
+                consentIdsCaptor.capture()
+        );
         org.assertj.core.api.Assertions.assertThat(accountCaptor.getValue().externalId()).isEqualTo("verified-subject");
         org.assertj.core.api.Assertions.assertThat(accountCaptor.getValue().email()).isEqualTo("verified@example.com");
         org.assertj.core.api.Assertions.assertThat(profileCaptor.getValue().name()).isEqualTo("민지");
         org.assertj.core.api.Assertions.assertThat(profileCaptor.getValue().gender()).isEqualTo("F");
         org.assertj.core.api.Assertions.assertThat(profileCaptor.getValue().birthYear()).isEqualTo(1995);
+        org.assertj.core.api.Assertions.assertThat(consentIdsCaptor.getValue()).containsExactly(
+                UUID.fromString("11111111-1111-1111-1111-111111111111")
+        );
+    }
+
+    @DisplayName("SSO 회원가입 필수 동의 문서 ID가 누락되면 400을 반환한다")
+    @Test
+    void signUpRejectsMissingRequiredConsentDocumentIds() throws Exception {
+        mockMvc.perform(post("/api/auth/sso/google/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idToken": "id-token",
+                                  "name": "민지",
+                                  "deviceId": "device-1",
+                                  "platform": "android"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(authSessionService);
     }
 
     @DisplayName("SSO 회원가입 gender가 허용값이 아니면 400을 반환한다")

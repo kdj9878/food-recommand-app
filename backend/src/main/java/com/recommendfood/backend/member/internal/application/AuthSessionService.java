@@ -1,6 +1,8 @@
 package com.recommendfood.backend.member.internal.application;
 
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.recommendfood.backend.member.internal.records.AuthSessionResult;
@@ -24,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 public class AuthSessionService {
     private final AuthService authService;
     private final RefreshTokenService refreshTokenService;
+    private final RequiredConsentService requiredConsentService;
 
     /**
      * 사용자의 로그인 처리를 수행하는 메서드.
@@ -55,6 +58,7 @@ public class AuthSessionService {
      * @param account 회원의 SSO 계정 정보로, 외부 계정 ID, 이메일, 디스플레이 이름 등을 포함.
      * @param profile 회원 프로필 정보로, 사용자의 이름, 성별, 출생연도 등을 포함.
      * @param device 사용자 디바이스의 식별 정보 및 플랫폼 정보를 포함하는 객체.
+     * @param requiredConsentDocumentIds 회원이 동의한 현재 필수 문서 ID 집합
      * @return 신규 생성되거나 재활성화된 회원 정보와 발급된 인증 토큰 쌍을 포함한 {@link AuthSessionResult}.
      */
     @Transactional
@@ -62,9 +66,11 @@ public class AuthSessionService {
             String provider,
             SsoAccount account,
             MemberProfileCommand profile,
-            DeviceSessionInfo device
+            DeviceSessionInfo device,
+            Set<UUID> requiredConsentDocumentIds
     ) {
         var member = authService.signUp(provider, account, profile);
+        requiredConsentService.recordRequiredAgreements(member, requiredConsentDocumentIds);
         return new AuthSessionResult(member, refreshTokenService.issue(member, device));
     }
 }

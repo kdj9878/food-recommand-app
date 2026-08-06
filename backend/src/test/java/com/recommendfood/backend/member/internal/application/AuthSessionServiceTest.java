@@ -5,6 +5,8 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,11 +23,16 @@ class AuthSessionServiceTest {
 
     @Mock AuthService authService;
     @Mock RefreshTokenService refreshTokenService;
+    @Mock RequiredConsentService requiredConsentService;
 
     @DisplayName("로그인은 회원 조회와 토큰 발급을 하나의 유스케이스로 처리한다")
     @Test
     void loginFindsMemberAndIssuesTokensInOneUseCase() {
-        AuthSessionService service = new AuthSessionService(authService, refreshTokenService);
+        AuthSessionService service = new AuthSessionService(
+                authService,
+                refreshTokenService,
+                requiredConsentService
+        );
         MemberProfile member = member();
         DeviceSessionInfo device = new DeviceSessionInfo("device", "android");
         AuthTokenPair tokens = new AuthTokenPair("access", "refresh", 1800, 2592000);
@@ -42,19 +49,36 @@ class AuthSessionServiceTest {
     @DisplayName("회원가입은 회원 생성과 토큰 발급을 하나의 유스케이스로 처리한다")
     @Test
     void signUpCreatesMemberAndIssuesTokensInOneUseCase() {
-        AuthSessionService service = new AuthSessionService(authService, refreshTokenService);
+        AuthSessionService service = new AuthSessionService(
+                authService,
+                refreshTokenService,
+                requiredConsentService
+        );
         MemberProfile member = member();
         SsoAccount account = new SsoAccount("external", "user@example.com", "Google User");
         MemberProfileCommand profile = new MemberProfileCommand("회원", null, null);
         DeviceSessionInfo device = new DeviceSessionInfo("device", "ios");
+        Set<UUID> requiredConsentDocumentIds = Set.of(
+                UUID.fromString("11111111-1111-1111-1111-111111111111")
+        );
         AuthTokenPair tokens = new AuthTokenPair("access", "refresh", 1800, 2592000);
         given(authService.signUp("google", account, profile)).willReturn(member);
         given(refreshTokenService.issue(member, device)).willReturn(tokens);
 
-        var result = service.signUp("google", account, profile, device);
+        var result = service.signUp(
+                "google",
+                account,
+                profile,
+                device,
+                requiredConsentDocumentIds
+        );
 
         assertThat(result.member()).isSameAs(member);
         assertThat(result.tokens()).isSameAs(tokens);
+        verify(requiredConsentService).recordRequiredAgreements(
+                member,
+                requiredConsentDocumentIds
+        );
         verify(refreshTokenService).issue(member, device);
     }
 
