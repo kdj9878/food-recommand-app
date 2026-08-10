@@ -3,19 +3,19 @@ import 'package:flutter/material.dart';
 import '../app/app_constants.dart';
 import '../models/auth_provider.dart';
 
-/// 로그인이 필요한 기능을 눌렀을 때 표시하는 로그인 안내 모달입니다.
+/// 로그인이 필요한 기능을 눌렀을 때 표시하는 로그인 안내 모달.
 class LoginPromptSheet extends StatelessWidget {
-  /// SSO 로그인 버튼 동작을 받는 로그인 안내 모달을 만듭니다.
+  /// SSO 로그인 버튼 동작을 받는 로그인 안내 모달을 생성
   const LoginPromptSheet({
     required this.onProviderPressed,
     this.providers = const [AuthProvider.google],
     super.key,
   });
 
-  /// 표시할 SSO 인증 제공자 목록입니다.
+  /// 표시할 SSO 인증 제공자 목록.
   final List<AuthProvider> providers;
 
-  /// SSO 로그인 버튼을 눌렀을 때 실행할 동작입니다.
+  /// SSO 로그인 버튼을 눌렀을 때 실행할 동작.
   final ValueChanged<AuthProvider> onProviderPressed;
 
   @override

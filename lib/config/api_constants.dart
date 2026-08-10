@@ -1,4 +1,4 @@
-/// API 요청에서 사용할 수 있는 HTTP 메서드입니다.
+/// API 요청에서 사용할 수 있는 HTTP 메서드.
 enum ApiHttpMethod {
   /// 리소스 조회
   get('GET'),

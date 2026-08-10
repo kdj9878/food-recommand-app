@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-/// 앱에서 사용하는 AdMob 광고 단위 ID입니다.
+/// 앱에서 사용하는 AdMob 광고 단위 ID.
 class AdUnitIds {
   const AdUnitIds._();
 

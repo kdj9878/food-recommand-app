@@ -24,13 +24,13 @@ import 'history_usage_consent_repository.dart';
 import 'privacy_consent_repository.dart';
 import 'sso_authenticator.dart';
 
-/// SSO SDK 인증 결과를 백엔드 회원 API와 연결하는 저장소입니다.
+/// SSO SDK 인증 결과를 백엔드 회원 API와 연결하는 저장소.
 class ApiAuthRepository
     implements
         AuthRepository,
         HistoryUsageConsentRepository,
         PrivacyConsentRepository {
-  /// API 인증 저장소를 만듭니다.
+  /// API 인증 저장소를 생성
   ApiAuthRepository({
     required SsoAuthenticator authenticator,
     required this.deviceId,
@@ -75,8 +75,8 @@ class ApiAuthRepository
   @override
   /// 저장된 Refresh Token을 회전한 뒤 서버 프로필로 로그인 상태를 복원
   ///
-  /// 복원할 세션이 없거나 만료됐으면 `null`을 반환한다. 네트워크·응답 형식
-  /// 오류처럼 재시도가 가능한 실패는 [SessionRestoreException]으로 변환한다.
+  /// 복원할 세션이 없거나 만료됐으면 `null`을 반환함 네트워크·응답 형식
+  /// 오류처럼 재시도가 가능한 실패는 [SessionRestoreException]으로 변환함
   Future<UserProfile?> restoreSession() async {
     try {
       if (!await _tokenRefresher.refresh()) {
@@ -95,8 +95,8 @@ class ApiAuthRepository
   @override
   /// SSO 인증 결과로 서버 로그인을 수행하고 가입 여부와 세션을 반환
   ///
-  /// 기존 회원인 경우에만 토큰을 저장한다. 미가입 계정은 SSO 계정 정보만
-  /// 담아 반환해 회원가입 화면이 이어서 프로필을 입력할 수 있게 한다.
+  /// 기존 회원인 경우에만 토큰을 저장함 미가입 계정은 SSO 계정 정보만
+  /// 담아 반환해 회원가입 화면이 이어서 프로필을 입력할 수 있게 함
   Future<AuthSession> signInWithProvider(AuthProvider provider) async {
     final account = await _authenticator.authenticate(provider);
     if (account == null) {
@@ -254,8 +254,8 @@ class ApiAuthRepository
   @override
   /// 서버 회원과 연관 데이터를 삭제한 뒤 모든 로컬 인증 상태를 정리
   ///
-  /// 서버 삭제가 실패하면 로컬 세션은 유지해 사용자가 다시 시도할 수 있다.
-  /// 서버 삭제가 성공한 뒤의 로컬 정리는 일부 실패해도 나머지 작업을 계속한다.
+  /// 서버 삭제가 실패하면 로컬 세션은 유지해 사용자가 다시 재시도 가능
+  /// 서버 삭제가 성공한 뒤의 로컬 정리는 일부 실패해도 나머지 작업을 계속함
   Future<void> deleteAccount() async {
     await _delete('/api/me');
     await _clearLocalAuthentication('account deletion');
@@ -311,8 +311,8 @@ class ApiAuthRepository
   @override
   /// 로컬 인증 상태를 먼저 해제하고 기존 Refresh Token을 서버에서 폐기
   ///
-  /// 로그아웃 UX는 서버 응답에 의존하지 않는다. 서버 폐기 실패는 기록만 남기며,
-  /// 이미 읽어 둔 Refresh Token으로 최선의 폐기 요청을 시도한다.
+  /// 로그아웃 UX는 서버 응답에 의존하지 않음 서버 폐기 실패는 기록만 남기며,
+  /// 이미 읽어 둔 Refresh Token으로 최선의 폐기 요청을 시도함
   Future<void> signOut() async {
     String? refreshToken;
     try {

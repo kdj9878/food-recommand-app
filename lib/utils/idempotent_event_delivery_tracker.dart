@@ -1,6 +1,6 @@
 import 'event_id_generator.dart';
 
-/// 같은 행동 키의 이벤트 전송에 동일한 멱등 ID를 재사용합니다.
+/// 같은 행동 키의 이벤트 전송에 동일한 멱등 ID를 재사용.
 class IdempotentEventDeliveryTracker<K> {
   /// 행동별 이벤트 ID를 생성하는 전송 추적기를 구성
   IdempotentEventDeliveryTracker({String Function()? eventIdGenerator})
@@ -12,7 +12,7 @@ class IdempotentEventDeliveryTracker<K> {
   final Set<K> _completed = {};
   int _generation = 0;
 
-  /// 완료되거나 전송 중인 행동은 생략하고, 실패한 행동은 기존 ID로 재시도합니다.
+  /// 완료되거나 전송 중인 행동은 생략하고, 실패한 행동은 기존 ID로 재시도.
   Future<void> deliver(
     K key,
     Future<void> Function(String eventId) send,
@@ -35,7 +35,7 @@ class IdempotentEventDeliveryTracker<K> {
     }
   }
 
-  /// 새로운 응답 범위를 시작할 때 이전 행동의 전송 상태를 제거합니다.
+  /// 새로운 응답 범위를 시작할 때 이전 행동의 전송 상태를 제거.
   void clear() {
     _generation += 1;
     _eventIds.clear();

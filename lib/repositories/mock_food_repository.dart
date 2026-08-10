@@ -9,9 +9,9 @@ import '../models/recommendation_preferences.dart';
 import '../models/sort_option.dart';
 import 'food_repository.dart';
 
-/// 백엔드 연동 전까지 목 데이터를 반환하는 음식 저장소입니다.
+/// 백엔드 연동 전까지 목 데이터를 반환하는 음식 저장소.
 class MockFoodRepository implements FoodRepository {
-  /// 목 음식 저장소를 만듭니다.
+  /// 목 음식 저장소를 생성
   const MockFoodRepository();
 
   @override

@@ -5,7 +5,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../config/ad_unit_ids.dart';
 
-/// 추천 리스트 초기화 흐름에서 사용하는 전면 광고 로더입니다.
+/// 추천 리스트 초기화 흐름에서 사용하는 전면 광고 로더.
 class InterstitialAdService {
   InterstitialAd? _ad;
   bool _isLoading = false;

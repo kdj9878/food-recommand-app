@@ -13,9 +13,9 @@ import '../widgets/feature_coach_overlay.dart';
 import '../widgets/roulette_icon.dart';
 import 'liked_foods_roulette_screen.dart';
 
-/// 사용자가 좋아요 한 음식 목록을 표시하고 삭제할 수 있는 화면입니다.
+/// 사용자가 좋아요 한 음식 목록을 표시하고 삭제할 수 있는 화면.
 class LikedFoodsScreen extends StatefulWidget {
-  /// 좋아요 한 음식 목록 화면을 만듭니다.
+  /// 좋아요 한 음식 목록 화면을 생성
   const LikedFoodsScreen({
     required this.foodRepository,
     required this.authRepository,
@@ -25,13 +25,13 @@ class LikedFoodsScreen extends StatefulWidget {
     super.key,
   });
 
-  /// 좋아요 음식 데이터를 제공하는 저장소입니다.
+  /// 좋아요 음식 데이터를 제공하는 저장소.
   final FoodRepository foodRepository;
 
-  /// 음식 상세 화면의 인증 기능을 제공하는 저장소입니다.
+  /// 음식 상세 화면의 인증 기능을 제공하는 저장소.
   final AuthRepository authRepository;
 
-  /// 음식 상세 화면에 전달할 현재 사용자 정보입니다.
+  /// 음식 상세 화면에 전달할 현재 사용자 정보.
   final UserProfile userProfile;
 
   /// 룰렛 진입 버튼 안내 표시 여부
@@ -182,7 +182,7 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
     widget.onRouletteTutorialCompleted?.call();
   }
 
-  /// 좋아요 음식 룰렛 화면으로 이동합니다.
+  /// 좋아요 음식 룰렛 화면으로 이동.
   void _openRoulette() {
     Navigator.of(context).push(
       createSlidePageRoute<UserProfile?>(
@@ -198,7 +198,7 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
     );
   }
 
-  /// 룰렛 후보가 없을 때 좋아요 추가 안내를 표시합니다.
+  /// 룰렛 후보가 없을 때 좋아요 추가 안내를 표시.
   Future<void> _showEmptyRouletteGuide() {
     return showDialog<void>(
       context: context,
@@ -217,7 +217,7 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
     );
   }
 
-  /// 좋아요 음식 한 개를 목록에서 제거합니다.
+  /// 좋아요 음식 한 개를 목록에서 제거.
   void _removeLikedFood(FoodItem food) {
     final removedIndex = _likedFoods.indexOf(food);
     setState(() {
@@ -262,7 +262,7 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
     }
   }
 
-  /// 좋아요 음식 목록 전체를 제거합니다.
+  /// 좋아요 음식 목록 전체를 제거.
   Future<void> _clearLikedFoods() async {
     final previousFoods = List<FoodItem>.of(_likedFoods);
     setState(() {
@@ -290,7 +290,7 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
     }
   }
 
-  /// 전체 삭제 전에 사용자 확인 모달을 표시합니다.
+  /// 전체 삭제 전에 사용자 확인 모달을 표시.
   Future<void> _confirmClearLikedFoods() async {
     final shouldClear = await showDialog<bool>(
       context: context,

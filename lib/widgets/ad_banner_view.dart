@@ -4,8 +4,9 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../app/app_constants.dart';
 import '../config/ad_unit_ids.dart';
 
-/// 음식 상세 화면 하단에 표시하는 작은 배너 광고입니다.
+/// 음식 상세 화면 하단에 표시하는 작은 배너 광고.
 class AdBannerView extends StatefulWidget {
+  /// 음식 상세 화면용 배너 광고 위젯 생성
   const AdBannerView({super.key});
 
   @override

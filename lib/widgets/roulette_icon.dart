@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// 룰렛 바퀴와 포인터를 그리는 아이콘입니다.
+/// 룰렛 바퀴와 포인터를 그리는 아이콘.
 class RouletteIcon extends StatelessWidget {
-  /// 크기와 색상을 지정하여 룰렛 아이콘을 만듭니다.
+  /// 크기와 색상을 지정하여 룰렛 아이콘을 생성
   const RouletteIcon({this.size = 28, required this.color, super.key});
 
   /// 아이콘의 가로·세로 크기

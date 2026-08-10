@@ -5,9 +5,9 @@ import '../models/sso_account.dart';
 import 'auth_repository.dart';
 import 'sso_authenticator.dart';
 
-/// google_sign_in SDK로 Google 계정을 인증합니다.
+/// google_sign_in SDK로 Google 계정을 인증.
 class GoogleSignInAuthenticator implements SsoAuthenticator {
-  /// Google 인증기를 만듭니다.
+  /// Google 인증기를 생성
   GoogleSignInAuthenticator({
     GoogleSignIn? googleSignIn,
     this.clientId = '',
@@ -16,10 +16,10 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
 
   final GoogleSignIn _googleSignIn;
 
-  /// Google OAuth 클라이언트 ID입니다.
+  /// Google OAuth 클라이언트 ID.
   final String clientId;
 
-  /// 서버 검증용 OAuth 클라이언트 ID입니다.
+  /// 서버 검증용 OAuth 클라이언트 ID.
   final String serverClientId;
 
   bool _isInitialized = false;

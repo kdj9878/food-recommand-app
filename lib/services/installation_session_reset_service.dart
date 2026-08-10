@@ -2,7 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../repositories/auth_session_store.dart';
 
-/// 앱 설치 상태를 보안 저장소와 분리된 일반 설정 저장소에 보관합니다.
+/// 앱 설치 상태를 보안 저장소와 분리된 일반 설정 저장소에 보관.
 abstract interface class InstallationStateStore {
   /// 현재 설치에서 생성한 마커 존재 여부를 반환
   Future<bool> hasInstallationMarker();
@@ -14,6 +14,7 @@ abstract interface class InstallationStateStore {
 /// SharedPreferences에 현재 설치 식별 마커를 보관
 class SharedPreferencesInstallationStateStore
     implements InstallationStateStore {
+  /// 선택적인 [preferences]를 사용하는 설치 상태 저장소 생성
   SharedPreferencesInstallationStateStore({SharedPreferencesAsync? preferences})
     : _preferences = preferences ?? SharedPreferencesAsync();
 
@@ -32,8 +33,9 @@ class SharedPreferencesInstallationStateStore
   }
 }
 
-/// 앱 삭제 후 재설치된 첫 실행에서는 Keychain 등에 남은 세션을 제거합니다.
+/// 앱 삭제 후 재설치된 첫 실행에서는 Keychain 등에 남은 세션을 제거.
 class InstallationSessionResetService {
+  /// 설치 상태와 인증 세션 저장소를 연결하는 초기화 서비스 생성
   InstallationSessionResetService({
     required InstallationStateStore installationStateStore,
     required AuthSessionStore sessionStore,

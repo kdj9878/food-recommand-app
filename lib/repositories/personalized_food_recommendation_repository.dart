@@ -1,7 +1,7 @@
 import '../models/food_recommendation_result.dart';
 import '../models/recommendation_filter.dart';
 
-/// 인증 회원의 개인화 추천을 조회하는 저장소입니다.
+/// 인증 회원의 개인화 추천을 조회하는 저장소.
 abstract interface class PersonalizedFoodRecommendationRepository {
   /// 회원 선호 조건에 따른 개인화 추천과 노출 ID를 조회
   Future<FoodRecommendationResult> getPersonalizedRecommendedFoods({

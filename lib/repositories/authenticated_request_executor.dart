@@ -5,21 +5,25 @@ import 'auth_token_refresh_service.dart';
 
 /// API가 인증 토큰을 거부했음을 공통 실행 계층에 전달하는 예외
 class UnauthorizedRequestException implements Exception {
+  /// 인증 거부를 나타내는 예외 생성
   const UnauthorizedRequestException();
 }
 
 /// 인증 토큰 갱신 또는 조회가 불가능한 예외
 class SessionRefreshException implements Exception {
+  /// 인증 세션 갱신 실패를 나타내는 예외 생성
   const SessionRefreshException();
 }
 
 /// 갱신 후 재시도까지 거부되어 세션이 만료된 예외
 class SessionExpiredException extends SessionRefreshException {
+  /// 재시도 후에도 인증이 거부된 세션 만료 예외 생성
   const SessionExpiredException();
 }
 
-/// 인증 요청의 401 처리와 Refresh Token rotation을 한 곳에서 직렬화합니다.
+/// 인증 요청의 401 처리와 Refresh Token rotation을 한 곳에서 직렬화.
 class AuthenticatedRequestExecutor {
+  /// [sessionStore]와 토큰 갱신기를 사용하는 인증 요청 실행기 생성
   AuthenticatedRequestExecutor({
     required AuthSessionStore sessionStore,
     ApiConfig apiConfig = const ApiConfig(),
@@ -37,10 +41,11 @@ class AuthenticatedRequestExecutor {
   final AuthSessionStore _sessionStore;
   final AuthTokenRefresher _tokenRefresher;
 
-  /// 인증 요청을 실행하고 401이면 토큰 갱신 후 한 번만 재시도
+  /// 현재 access token을 전달해 [request]를 실행하고 그 결과를 반환.
   ///
-  /// 다른 동시 요청이 이미 토큰을 바꿨다면 Refresh API를 다시 호출하지 않는다.
-  /// 갱신된 토큰도 거부되면 로컬 세션을 삭제하고 세션 만료로 전환한다.
+  /// 다른 동시 요청이 이미 토큰을 바꿨다면 Refresh API를 다시 호출하지 않음
+  /// 갱신된 토큰도 거부되면 로컬 세션을 삭제하고 [SessionExpiredException]을
+  /// 던짐 토큰을 읽거나 갱신할 수 없으면 [SessionRefreshException]을 던짐
   Future<T> execute<T>(Future<T> Function(String accessToken) request) async {
     final attemptedToken = _accessToken();
     try {

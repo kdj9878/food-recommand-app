@@ -6,35 +6,44 @@ import '../models/recommendation_filter.dart';
 import '../models/recommendation_preferences.dart';
 import '../models/sort_option.dart';
 
-/// 추천 음식 데이터를 제공하는 저장소 인터페이스입니다.
+/// 추천 음식 데이터를 제공하는 저장소 인터페이스.
 abstract class FoodRepository {
-  /// 추천 음식 목록을 반환합니다.
+  /// [filter] 조건에 맞는 추천 음식 목록을 반환.
+  ///
+  /// 조건이 비어 있으면 전체 추천 후보를 대상으로 하며, 조회 실패 시
+  /// [FoodApiException]을 던질 수 있음.
   Future<List<FoodItem>> getRecommendedFoods({
     RecommendationFilter filter = const RecommendationFilter(),
   });
 
-  /// 선택한 음식의 상세 정보를 반환합니다.
+  /// [food]의 식별자로 조회한 최신 상세 정보를 반환.
+  ///
+  /// 조회 실패 시 [FoodApiException]을 던질 수 있음.
   Future<FoodItem> getFoodDetail(FoodItem food);
 
-  /// 전체 음식 목록에서 검색어와 일치하는 음식을 반환합니다.
+  /// 전체 음식 목록에서 [filter]와 일치하는 음식을 반환.
+  ///
+  /// 조회 실패 시 [FoodApiException]을 던질 수 있음.
   Future<List<FoodItem>> searchFoods(FoodSearchFilter filter);
 
-  /// 음식 검색 필터 옵션 목록을 반환합니다.
+  /// 음식 검색 필터 옵션 목록을 반환.
   Future<FoodSearchOptions> getFoodSearchOptions();
 
-  /// 추천 음식 조건 옵션 목록을 반환합니다.
+  /// 추천 음식 조건 옵션 목록을 반환.
   Future<RecommendationPreferences> getRecommendationPreferences();
 
-  /// 사용자가 좋아요 한 음식 목록을 반환합니다.
+  /// 사용자가 좋아요 한 음식 목록을 반환.
   Future<List<FoodItem>> getLikedFoods();
 
-  /// 선택한 음식을 좋아요 목록에 추가합니다.
+  /// [food]를 좋아요 목록에 추가하고 서버 반영이 끝나면 완료.
   Future<void> addLikedFood(FoodItem food);
 
-  /// 선택한 음식을 좋아요 목록에서 제거합니다.
+  /// [food]를 좋아요 목록에서 제거하고 서버 반영이 끝나면 완료.
   Future<void> removeLikedFood(FoodItem food);
 
-  /// 선택한 음식의 먹방 영상 목록을 반환합니다.
+  /// [food]의 먹방 영상 중 [sortOption] 기준으로 정렬된 한 페이지를 반환.
+  ///
+  /// [page]는 0부터 시작하며 [size]는 한 번에 요청할 최대 영상 수.
   Future<List<MukbangVideo>> getMukbangVideos(
     FoodItem food, {
     SortOption sortOption = SortOption.latest,
@@ -43,12 +52,12 @@ abstract class FoodRepository {
   });
 }
 
-/// 추천 음식 API 호출 실패를 나타냅니다.
+/// 추천 음식 API 호출 실패를 나타냄.
 class FoodApiException implements Exception {
-  /// 예외 메시지를 가진 API 예외를 만듭니다.
+  /// 예외 메시지를 가진 API 예외를 생성
   const FoodApiException(this.message);
 
-  /// 사용자에게 표시할 메시지입니다.
+  /// 사용자에게 표시할 메시지.
   final String message;
 
   @override

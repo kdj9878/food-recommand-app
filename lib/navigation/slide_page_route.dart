@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// 새 화면이 오른쪽에서 들어오는 슬라이드 전환 라우트를 만듭니다.
+/// 새 화면이 오른쪽에서 들어오는 슬라이드 전환 라우트를 생성
 Route<T> createSlidePageRoute<T>(Widget page) {
   return PageRouteBuilder<T>(
     pageBuilder: (_, _, _) => page,

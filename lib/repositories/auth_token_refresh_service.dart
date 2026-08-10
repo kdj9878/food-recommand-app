@@ -5,7 +5,7 @@ import '../config/api_constants.dart';
 import 'api_client.dart';
 import 'auth_session_store.dart';
 
-/// Refresh Token rotation과 갱신된 토큰 저장을 한 곳에서 관리합니다.
+/// Refresh Token rotation과 갱신된 토큰 저장을 한 곳에서 관리.
 abstract interface class AuthTokenRefresher {
   /// Refresh Token으로 세션을 갱신하고 성공 여부를 반환
   Future<bool> refresh();
@@ -14,8 +14,9 @@ abstract interface class AuthTokenRefresher {
   Future<void> invalidate();
 }
 
-/// 백엔드 Refresh API를 사용해 인증 토큰을 갱신합니다.
+/// 백엔드 Refresh API를 사용해 인증 토큰을 갱신.
 class AuthTokenRefreshService implements AuthTokenRefresher {
+  /// API 설정과 세션 저장소를 연결하는 토큰 갱신 서비스 생성
   AuthTokenRefreshService({
     required ApiConfig apiConfig,
     required AuthSessionStore sessionStore,
@@ -32,8 +33,8 @@ class AuthTokenRefreshService implements AuthTokenRefresher {
 
   /// 저장된 Refresh Token으로 인증 토큰 쌍을 회전
   ///
-  /// 동시에 호출되면 진행 중인 Future를 공유한다. 토큰 부재, 서버 오류,
-  /// 응답 형식 오류, 저장 실패는 세션을 정리하고 `false`로 반환한다.
+  /// 동시에 호출되면 진행 중인 Future를 공유함 토큰 부재, 서버 오류,
+  /// 응답 형식 오류, 저장 실패는 세션을 정리하고 `false`로 반환함
   @override
   Future<bool> refresh() {
     final existing = _refreshInFlight;

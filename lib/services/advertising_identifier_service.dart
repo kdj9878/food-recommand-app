@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// iOS의 광고 식별자(IDFA)와 추적 권한 상태를 확인합니다.
+/// iOS의 광고 식별자(IDFA)와 추적 권한 상태를 확인.
 class AdvertisingIdentifierService {
   AdvertisingIdentifierService._();
 

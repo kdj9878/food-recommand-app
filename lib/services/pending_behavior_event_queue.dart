@@ -13,6 +13,7 @@ enum PendingBehaviorEventType {
 
 /// 아직 서버에 전달되지 않은 선택 행동 이벤트
 class PendingBehaviorEvent {
+  /// 선택 행동의 식별자, 위치, 생성 시각과 재시도 상태로 이벤트 생성
   const PendingBehaviorEvent({
     required this.type,
     required this.contextId,
@@ -116,6 +117,7 @@ abstract interface class PendingBehaviorEventStore {
 /// SharedPreferences에 미전송 행동 이벤트를 JSON으로 보관
 class SharedPreferencesPendingBehaviorEventStore
     implements PendingBehaviorEventStore {
+  /// 선택적인 [preferencesProvider]를 사용하는 미전송 이벤트 저장소 생성
   SharedPreferencesPendingBehaviorEventStore({
     Future<SharedPreferences> Function()? preferencesProvider,
   }) : _preferencesProvider =
@@ -178,6 +180,7 @@ class MemoryPendingBehaviorEventStore implements PendingBehaviorEventStore {
 
 /// 미전송 이벤트의 보관, 재시도 횟수, 만료를 관리
 class PendingBehaviorEventQueue {
+  /// 저장소, 보존 기간, 재시도 한도와 시각 공급자로 이벤트 큐 생성
   PendingBehaviorEventQueue({
     PendingBehaviorEventStore? store,
     this.retention = const Duration(days: 1),
@@ -200,8 +203,8 @@ class PendingBehaviorEventQueue {
 
   /// 이벤트를 서버 전송 전에 중복 없이 보관
   ///
-  /// 같은 이벤트 ID가 이미 있으면 최초 생성 시각과 누적 실패 횟수를 유지한다.
-  /// 저장 작업은 직렬화되어 동시 선택으로 인한 목록 갱신 유실을 방지한다.
+  /// 같은 이벤트 ID가 이미 있으면 최초 생성 시각과 누적 실패 횟수를 유지함
+  /// 저장 작업은 직렬화되어 동시 선택으로 인한 목록 갱신 유실을 방지함
   Future<void> enqueue(PendingBehaviorEvent event) => _serialize(() async {
     final events = await _activeEvents();
     if (events.any((candidate) => candidate.eventId == event.eventId)) {
@@ -213,7 +216,7 @@ class PendingBehaviorEventQueue {
 
   /// 서버가 수락한 이벤트를 이벤트 ID 기준으로 제거
   ///
-  /// 서버가 멱등 중복 응답을 반환한 경우에도 성공 처리 후 호출할 수 있다.
+  /// 서버가 멱등 중복 응답을 반환한 경우에도 성공 처리 후 호출 가능
   Future<void> remove(String eventId) => _serialize(() async {
     final events = await _activeEvents();
     await _store.write(
@@ -224,7 +227,7 @@ class PendingBehaviorEventQueue {
   /// 실패 횟수를 증가시키고 재시도 한도에 도달한 이벤트를 폐기
   ///
   /// 실패 원인은 구분하지 않으며 [maxAttempts] 이상 실패한 이벤트를 제거해
-  /// 영구 오류로 인한 무한 재전송을 방지한다.
+  /// 영구 오류로 인한 무한 재전송을 방지함
   Future<void> recordFailure(String eventId) => _serialize(() async {
     final events = await _activeEvents();
     await _store.write(
@@ -240,7 +243,7 @@ class PendingBehaviorEventQueue {
 
   /// 현재 재전송 가능한 이벤트를 반환하고 만료 데이터도 함께 정리
   ///
-  /// 보존 기간과 재시도 한도를 벗어난 이벤트는 반환하지 않고 저장소에서도 제거한다.
+  /// 보존 기간과 재시도 한도를 벗어난 이벤트는 반환하지 않고 저장소에서도 제거함
   Future<List<PendingBehaviorEvent>> pendingEvents() => _serialize(() async {
     final events = await _activeEvents();
     await _store.write(events);

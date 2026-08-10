@@ -7,6 +7,7 @@ import '../repositories/food_repository.dart';
 
 /// 음식 상세 정보, 좋아요 상태, 먹방 영상 페이지 상태를 관리
 class FoodDetailController extends ChangeNotifier {
+  /// [foodRepository]와 최초 [food]를 사용하는 상세 화면 상태 생성
   FoodDetailController({
     required FoodRepository foodRepository,
     required FoodItem food,
@@ -83,7 +84,7 @@ class FoodDetailController extends ChangeNotifier {
   /// 서버의 좋아요 목록을 기준으로 현재 음식 상태를 갱신
   ///
   /// 좋아요 상태 조회 실패는 상세 콘텐츠 이용을 막지 않으므로 오류를 노출하지
-  /// 않고 기존 상태를 유지한다.
+  /// 않고 기존 상태를 유지함
   Future<void> loadLikeStatus() async {
     _isLoadingLikeStatus = true;
     notifyListeners();
@@ -100,8 +101,8 @@ class FoodDetailController extends ChangeNotifier {
 
   /// 좋아요 상태를 낙관적으로 변경하고 실패하면 이전 상태로 복원
   ///
-  /// 요청 중 추가 탭은 무시한다. 서버 요청이 실패하면 UI를 원래 값으로 되돌린
-  /// 뒤 예외를 다시 전달해 화면이 사용자 메시지를 표시할 수 있게 한다.
+  /// 요청 중 추가 탭은 무시함 서버 요청이 실패하면 UI를 원래 값으로 되돌린
+  /// 뒤 예외를 다시 전달해 화면이 사용자 메시지를 표시할 수 있게 함
   Future<void> toggleLike() async {
     if (_isUpdatingLike) return;
     final previousValue = _isLiked;
@@ -150,7 +151,7 @@ class FoodDetailController extends ChangeNotifier {
     loadMukbangVideos();
   }
 
-  /// 먹방 영상 정렬 기준을 변경하고 첫 페이지부터 다시 조회
+  /// 먹방 영상 정렬 기준을 [sortOption]으로 변경하고 첫 페이지부터 다시 조회.
   void changeMukbangVideoSortOption(SortOption sortOption) {
     if (_mukbangVideoSortOption == sortOption) return;
     // 진행 중인 이전 정렬 요청을 무효화해 새 목록 덮어쓰기 방지

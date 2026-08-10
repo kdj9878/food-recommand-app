@@ -7,19 +7,19 @@ import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
 import '../widgets/section_card.dart';
 
-/// 회원 이름, 성별, 출생 연도를 변경하는 프로필 변경 화면입니다.
+/// 회원 이름, 성별, 출생 연도를 변경하는 프로필 변경 화면.
 class ProfileEditScreen extends StatefulWidget {
-  /// 프로필 변경 화면을 만듭니다.
+  /// 프로필 변경 화면을 생성
   const ProfileEditScreen({
     required this.userProfile,
     required this.authRepository,
     super.key,
   });
 
-  /// 현재 사용자 프로필입니다.
+  /// 현재 사용자 프로필.
   final UserProfile userProfile;
 
-  /// 인증 기능을 제공하는 저장소입니다.
+  /// 인증 기능을 제공하는 저장소.
   final AuthRepository authRepository;
 
   @override

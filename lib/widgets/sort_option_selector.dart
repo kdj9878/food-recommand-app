@@ -3,19 +3,19 @@ import 'package:flutter/material.dart';
 import '../app/app_constants.dart';
 import '../models/sort_option.dart';
 
-/// 목록의 정렬 기준을 선택하는 가로 선택 컨트롤입니다.
+/// 목록의 정렬 기준을 선택하는 가로 선택 컨트롤.
 class SortOptionSelector extends StatelessWidget {
-  /// 현재 선택된 정렬 기준과 변경 콜백을 받는 선택 컨트롤을 만듭니다.
+  /// 현재 선택된 정렬 기준과 변경 콜백을 받는 선택 컨트롤을 생성
   const SortOptionSelector({
     required this.selectedOption,
     required this.onChanged,
     super.key,
   });
 
-  /// 현재 선택된 정렬 기준입니다.
+  /// 현재 선택된 정렬 기준.
   final SortOption selectedOption;
 
-  /// 정렬 기준을 눌렀을 때 실행할 동작입니다.
+  /// 정렬 기준을 눌렀을 때 실행할 동작.
   final ValueChanged<SortOption> onChanged;
 
   @override

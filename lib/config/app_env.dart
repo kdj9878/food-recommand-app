@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Flutter 앱 시작 시 로드하는 env 설정입니다.
+/// Flutter 앱 시작 시 로드하는 env 설정.
 class AppEnv {
-  /// env 값을 만듭니다.
+  /// env 값을 생성
   const AppEnv(this._values);
 
-  /// `.env` 파일을 asset에서 읽습니다.
+  /// `.env` 파일을 asset에서 읽어 환경 설정 생성
   static Future<AppEnv> load({String path = '.env'}) async {
     try {
       final content = await rootBundle.loadString(path);
@@ -18,13 +18,13 @@ class AppEnv {
 
   final Map<String, String> _values;
 
-  /// Google OAuth 클라이언트 ID입니다.
+  /// Google OAuth 클라이언트 ID.
   String get googleClientId => _values['GOOGLE_CLIENT_ID'] ?? '';
 
-  /// 서버 검증용 Google OAuth 클라이언트 ID입니다.
+  /// 서버 검증용 Google OAuth 클라이언트 ID.
   String get googleServerClientId => _values['GOOGLE_SERVER_CLIENT_ID'] ?? '';
 
-  /// 백엔드 API 기본 URL입니다.
+  /// 백엔드 API 기본 URL.
   String get apiBaseUrl => _values['API_BASE_URL'] ?? '';
 
   static Map<String, String> _parse(String content) {

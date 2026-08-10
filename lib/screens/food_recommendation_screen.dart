@@ -28,9 +28,9 @@ import 'liked_foods_screen.dart';
 import 'profile_menu_screen.dart';
 import 'settings_screen.dart';
 
-/// 추천 음식 카드를 한 번에 하나씩 보여주는 메인 화면입니다.
+/// 추천 음식 카드를 한 번에 하나씩 보여주는 메인 화면.
 class FoodRecommendationScreen extends StatefulWidget {
-  /// 음식 추천 화면을 만듭니다.
+  /// 음식 추천 화면을 생성
   const FoodRecommendationScreen({
     required this.foodRepository,
     required this.authRepository,
@@ -49,13 +49,13 @@ class FoodRecommendationScreen extends StatefulWidget {
     super.key,
   });
 
-  /// 추천 음식 데이터를 제공하는 저장소입니다.
+  /// 추천 음식 데이터를 제공하는 저장소.
   final FoodRepository foodRepository;
 
-  /// 인증 기능을 제공하는 저장소입니다.
+  /// 인증 기능을 제공하는 저장소.
   final AuthRepository authRepository;
 
-  /// 상단 인증 영역에 표시할 사용자 상태입니다.
+  /// 상단 인증 영역에 표시할 사용자 상태.
   final UserProfile userProfile;
 
   /// 추천 카드 제스처 안내 표시 여부
@@ -194,14 +194,14 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     }
   }
 
-  /// 저장소에서 추천 음식 목록을 받아오며 화면에는 최대 10개까지만 사용합니다.
+  /// 저장소에서 추천 음식 목록을 받아오며 화면에는 최대 10개까지만 사용.
   void _loadRecommendedFoods() {
     unawaited(
       _recommendationController.load(isLoggedIn: _userProfile.isLoggedIn),
     );
   }
 
-  /// 추천 목록을 다시 불러오는 동안 로딩 상태를 표시한 뒤 첫 번째 음식으로 돌아갑니다.
+  /// 추천 목록을 다시 불러오는 동안 로딩 상태를 표시한 뒤 첫 번째 음식으로 복귀
   Future<void> _resetRecommendations() async {
     if (_isResettingRecommendations) {
       return;
@@ -234,7 +234,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     });
   }
 
-  /// 왼쪽 스와이프 시 다음 음식으로 이동하고, 마지막 음식이면 추천 목록을 초기화합니다.
+  /// 왼쪽 스와이프 시 다음 음식으로 이동하고, 마지막 음식이면 추천 목록을 초기화.
   void _showNextFood() {
     if (_isResettingRecommendations) {
       return;
@@ -249,7 +249,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     }
   }
 
-  /// 오른쪽 스와이프 시 이전 음식으로 이동하고, 첫 음식이면 추천 목록을 초기화합니다.
+  /// 오른쪽 스와이프 시 이전 음식으로 이동하고, 첫 음식이면 추천 목록을 초기화.
   void _showPreviousFood() {
     if (_isResettingRecommendations) {
       return;
@@ -264,7 +264,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     }
   }
 
-  /// 현재 표시 중인 음식의 상세 화면을 엽니다.
+  /// 현재 표시 중인 음식의 상세 화면을 열기
   Future<void> _openDetail() async {
     if (_isResettingRecommendations || !_recommendationController.hasFoods) {
       return;
@@ -319,7 +319,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     unawaited(_openDetail());
   }
 
-  /// SSO 로그인 안내 모달을 엽니다.
+  /// SSO 로그인 안내 모달을 열기
   void _handleLoginPressed() {
     showModalBottomSheet<void>(
       context: context,
@@ -330,7 +330,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     );
   }
 
-  /// SSO 로그인 결과에 따라 기존 회원은 로그인 처리하고 신규 회원은 회원가입 화면을 엽니다.
+  /// SSO 로그인 결과에 따라 기존 회원은 로그인 처리하고 신규 회원은 회원가입 화면을 열기
   Future<void> _handleAuthProviderPressed(AuthProvider provider) async {
     Navigator.of(context).pop();
 
@@ -352,7 +352,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     _loadRecommendedFoods();
   }
 
-  /// 프로필 메뉴를 새 화면으로 표시합니다.
+  /// 프로필 메뉴를 새 화면으로 표시.
   void _openProfileMenu() {
     final showSettingsTutorial = _showPostSignupTutorial;
     if (_showPostSignupProfileTutorial) {
@@ -387,7 +387,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     );
   }
 
-  /// Debug 빌드에서 Crashlytics 수집 확인을 위한 강제 충돌을 실행합니다.
+  /// Debug 빌드에서 Crashlytics 수집 확인을 위한 강제 충돌을 실행.
   Future<void> _showCrashlyticsTestDialog() async {
     Navigator.of(context).pop();
     final shouldCrash = await showDialog<bool>(
@@ -414,7 +414,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     }
   }
 
-  /// 프로필 메뉴를 닫고 좋아요 한 음식 화면으로 이동합니다.
+  /// 프로필 메뉴를 닫고 좋아요 한 음식 화면으로 이동.
   Future<void> _openLikedFoodsScreen() async {
     Navigator.of(context).pop();
     final profile = await Navigator.of(context).push<UserProfile?>(
@@ -436,7 +436,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     });
   }
 
-  /// 프로필 메뉴를 닫고 설정 화면으로 이동합니다.
+  /// 프로필 메뉴를 닫고 설정 화면으로 이동.
   Future<void> _openSettingsScreen() async {
     Navigator.of(context).pop();
     final result = await Navigator.of(context).push<SettingsResult>(
@@ -501,7 +501,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     }
   }
 
-  /// 핵심 튜토리얼의 마지막 단계로 회원 기능을 소개합니다.
+  /// 핵심 튜토리얼의 마지막 단계로 회원 기능을 소개.
   Future<void> _showMemberFeatureIntroduction() async {
     await showModalBottomSheet<void>(
       context: context,

@@ -45,6 +45,7 @@ enum RecommendationCoreTutorialEffect {
 
 /// 사용자 행동에 따라 핵심 추천 기능 튜토리얼 단계를 전환
 class RecommendationCoreTutorialController {
+  /// [isEnabled]가 `true`이면 첫 단계에서 시작하는 튜토리얼 생성
   RecommendationCoreTutorialController({required bool isEnabled})
     : _step = isEnabled ? RecommendationCoreTutorialStep.swipe : null;
 

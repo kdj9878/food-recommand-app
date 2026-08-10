@@ -23,13 +23,13 @@ import 'food_repository.dart';
 import 'food_search_history_repository.dart';
 import 'personalized_food_recommendation_repository.dart';
 
-/// 백엔드 추천 음식 API에서 음식 데이터를 가져오는 저장소입니다.
+/// 백엔드 추천 음식 API에서 음식 데이터를 가져오는 저장소.
 class ApiFoodRepository
     implements
         FoodRepository,
         FoodSearchHistoryRepository,
         PersonalizedFoodRecommendationRepository {
-  /// 추천 음식 API 저장소를 만듭니다.
+  /// 추천 음식 API 저장소를 생성
   ApiFoodRepository({
     ApiConfig apiConfig = const ApiConfig(),
     AuthSessionStore? sessionStore,
@@ -317,8 +317,8 @@ class ApiFoodRepository
 
   /// 선택 행동을 로컬에 먼저 보관한 뒤 서버로 전송
   ///
-  /// 성공하면 큐에서 제거한다. 실패하면 횟수를 기록하고 원래 예외를 다시
-  /// 전달하므로 화면 흐름과 다음 앱 시작 시 재전송을 동시에 지원한다.
+  /// 성공하면 큐에서 제거함 실패하면 횟수를 기록하고 원래 예외를 다시
+  /// 전달하므로 화면 흐름과 다음 앱 시작 시 재전송을 동시에 지원함
   Future<void> _recordPendingBehaviorEvent(PendingBehaviorEvent event) async {
     // 요청 도중 앱이 종료돼도 동일한 멱등 ID로 재전송할 수 있도록 선저장
     await _pendingBehaviorEventQueue.enqueue(event);
@@ -333,8 +333,8 @@ class ApiFoodRepository
 
   /// 보관 중인 이벤트를 최초 생성한 멱등 ID로 순차 재전송
   ///
-  /// 개별 실패는 뒤 이벤트 전송을 막지 않는다. 성공 이벤트는 즉시 제거하고
-  /// 실패 이벤트는 실패 횟수만 증가시켜 다음 복구 시도 대상으로 남긴다.
+  /// 개별 실패는 뒤 이벤트 전송을 막지 않음 성공 이벤트는 즉시 제거하고
+  /// 실패 이벤트는 실패 횟수만 증가시켜 다음 복구 시도 대상으로 남김
   Future<void> flushPendingBehaviorEvents() async {
     final events = await _pendingBehaviorEventQueue.pendingEvents();
     for (final event in events) {

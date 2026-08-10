@@ -4,12 +4,12 @@ import '../../models/ai_recipe.dart';
 import '../../models/food_item.dart';
 import '../../widgets/recipe_step_tile.dart';
 
-/// 음식의 조리 단계를 목록으로 보여주는 탭 콘텐츠입니다.
+/// 음식의 조리 단계를 목록으로 보여주는 탭 콘텐츠.
 class RecipeTab extends StatelessWidget {
-  /// [food]의 레시피 탭을 만듭니다.
+  /// [food]의 레시피 탭을 생성
   const RecipeTab({required this.food, super.key});
 
-  /// 레시피 단계를 표시할 음식 정보입니다.
+  /// 레시피 단계를 표시할 음식 정보.
   final FoodItem food;
 
   @override

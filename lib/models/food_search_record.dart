@@ -1,5 +1,6 @@
-/// 서버에 저장된 확정 검색 세션 정보입니다.
+/// 서버에 저장된 확정 검색 세션 정보.
 class FoodSearchRecord {
+  /// 검색 세션 식별자와 서버 기록 결과로 확정 검색 정보 생성
   const FoodSearchRecord({
     this.searchSessionId,
     required this.duplicate,

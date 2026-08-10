@@ -5,41 +5,52 @@ import '../models/sign_up_profile.dart';
 import '../models/update_user_profile.dart';
 import '../models/user_profile.dart';
 
-/// SSO 로그인과 회원가입을 처리하는 저장소입니다.
+/// SSO 로그인과 회원가입을 처리하는 저장소.
 abstract interface class AuthRepository {
-  /// 저장된 Refresh Token으로 로그인 상태를 복원합니다.
+  /// 저장된 Refresh Token으로 로그인 상태를 복원.
+  ///
+  /// 유효한 세션이 없으면 `null`, 복원되면 회원 프로필을 반환. 저장된
+  /// 세션이 있지만 복구할 수 없으면 [SessionRestoreException]을 던질 수 있음.
   Future<UserProfile?> restoreSession();
 
-  /// SSO provider로 로그인하고 서버 회원 여부를 조회합니다.
+  /// [provider]의 SSO 인증을 수행하고 서버 회원 여부가 담긴 세션을 반환.
+  ///
+  /// 사용자가 인증을 취소하거나 인증에 실패하면 [AuthException]을 던질 수 있음.
   Future<AuthSession> signInWithProvider(AuthProvider provider);
 
-  /// 신규 SSO 계정을 회원으로 등록합니다.
+  /// [profile]의 신규 SSO 계정을 등록하고 생성된 회원 프로필을 반환.
   Future<UserProfile> signUp(SignUpProfile profile);
 
-  /// 현재 로그인한 회원 프로필을 변경합니다.
+  /// 현재 회원 프로필을 [profile]로 변경하고 서버에 반영된 프로필을 반환.
   Future<UserProfile> updateProfile(UpdateUserProfile profile);
 
-  /// 현재 로그인한 회원의 추천 음식 조건을 조회합니다.
+  /// 현재 로그인한 회원의 추천 음식 조건을 조회.
   Future<MemberRecommendationPreferences> getRecommendationPreferences();
 
-  /// 현재 로그인한 회원의 추천 음식 조건을 변경합니다.
+  /// 현재 회원의 추천 음식 조건을 [preferences]로 변경.
+  ///
+  /// 서버에 최종 반영된 추천 조건을 반환.
   Future<MemberRecommendationPreferences> updateRecommendationPreferences(
     MemberRecommendationPreferences preferences,
   );
 
-  /// 현재 로그인한 회원과 관련 데이터를 삭제합니다.
+  /// 현재 로그인한 회원과 관련 데이터를 삭제하고 로컬 세션도 정리.
+  ///
+  /// 서버 탈퇴와 로컬 정리가 끝나면 완료.
   Future<void> deleteAccount();
 
-  /// 현재 인증 세션을 해제합니다.
+  /// 서버 로그아웃을 시도한 뒤 로컬 인증 세션을 해제.
+  ///
+  /// 로컬 세션 정리가 끝나면 완료.
   Future<void> signOut();
 }
 
-/// 인증 과정에서 발생한 사용자 표시용 예외입니다.
+/// 인증 과정에서 발생한 사용자 표시용 예외.
 class AuthException implements Exception {
-  /// 인증 예외를 만듭니다.
+  /// 사용자 표시용 [message]를 포함하는 인증 예외 생성
   const AuthException(this.message);
 
-  /// 사용자에게 표시할 메시지입니다.
+  /// 사용자에게 표시할 메시지.
   final String message;
 
   @override
@@ -48,11 +59,13 @@ class AuthException implements Exception {
 
 /// 인증 세션 만료를 사용자 흐름에 전달하는 예외
 class SessionExpiredAuthException extends AuthException {
+  /// 고정된 세션 만료 메시지를 사용하는 인증 예외 생성
   const SessionExpiredAuthException() : super('로그인 세션이 만료되었습니다.');
 }
 
 /// 앱 시작 중 기존 로그인 상태를 복원하지 못한 예외
 class SessionRestoreException implements Exception {
+  /// 사용자 표시용 [message]를 포함하는 세션 복원 예외 생성
   const SessionRestoreException(this.message);
 
   /// 사용자에게 표시할 세션 복원 실패 메시지

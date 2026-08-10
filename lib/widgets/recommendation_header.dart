@@ -5,9 +5,9 @@ import '../models/user_profile.dart';
 import 'auth_action_button.dart';
 import 'feature_coach_overlay.dart';
 
-/// 추천 메인 화면의 제목, 검색 버튼, 인증 액션을 표시하는 상단 헤더입니다.
+/// 추천 메인 화면의 제목, 검색 버튼, 인증 액션을 표시하는 상단 헤더.
 class RecommendationHeader extends StatelessWidget {
-  /// 사용자 상태와 상단 버튼 동작을 받는 추천 화면 헤더를 만듭니다.
+  /// 사용자 상태와 상단 버튼 동작을 받는 추천 화면 헤더를 생성
   const RecommendationHeader({
     required this.userProfile,
     required this.onSearchPressed,
@@ -18,16 +18,16 @@ class RecommendationHeader extends StatelessWidget {
     super.key,
   });
 
-  /// 상단 인증 영역에 표시할 사용자 상태입니다.
+  /// 상단 인증 영역에 표시할 사용자 상태.
   final UserProfile userProfile;
 
-  /// 검색 버튼을 눌렀을 때 실행할 동작입니다.
+  /// 검색 버튼을 눌렀을 때 실행할 동작.
   final VoidCallback onSearchPressed;
 
-  /// 로그인 버튼을 눌렀을 때 실행할 동작입니다.
+  /// 로그인 버튼을 눌렀을 때 실행할 동작.
   final VoidCallback onLoginPressed;
 
-  /// 프로필 버튼을 눌렀을 때 실행할 동작입니다.
+  /// 프로필 버튼을 눌렀을 때 실행할 동작.
   final VoidCallback onProfilePressed;
 
   /// 검색 버튼의 화면 좌표가 변경될 때 실행할 콜백

@@ -7,18 +7,22 @@ import '../repositories/food_repository.dart';
 import '../screens/sign_up_screen.dart';
 import '../navigation/slide_page_route.dart';
 
-/// SSO 로그인, 신규 회원가입, 에러 표시를 포함한 인증 화면 흐름을 실행합니다.
+/// SSO 로그인, 신규 회원가입, 에러 표시를 포함한 인증 화면 흐름을 실행.
 class AuthFlow {
-  /// 인증 화면 흐름을 만듭니다.
+  /// 인증 화면 흐름을 생성
   const AuthFlow({required this.authRepository, required this.foodRepository});
 
-  /// 인증 기능을 제공하는 저장소입니다.
+  /// 인증 기능을 제공하는 저장소.
   final AuthRepository authRepository;
 
-  /// 추천 음식 옵션을 제공하는 저장소입니다.
+  /// 추천 음식 옵션을 제공하는 저장소.
   final FoodRepository foodRepository;
 
-  /// SSO provider 로그인 결과에 따라 로그인 또는 회원가입 화면을 진행합니다.
+  /// [provider] 로그인 결과에 따라 [context]에서 로그인 또는 회원가입을 진행.
+  ///
+  /// 로그인·가입이 완료되면 회원 프로필을 반환. 취소, 인증 오류 또는 화면이
+  /// dispose된 경우 `null`을 반환하며, 신규 가입 완료 후에만
+  /// [onRegistrationCompleted]를 호출.
   Future<UserProfile?> signInWithProvider(
     BuildContext context,
     AuthProvider provider, {

@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../app/app_constants.dart';
 import '../models/recommendation_option.dart';
 
-/// 검색 필터에서 사용하는 선택형 리스트 박스입니다.
+/// 검색 필터에서 사용하는 선택형 리스트 박스.
 class SearchOptionDropdown extends StatefulWidget {
-  /// 선택 옵션과 선택 상태를 받는 리스트 박스를 만듭니다.
+  /// 선택 옵션과 선택 상태를 받는 리스트 박스를 생성
   const SearchOptionDropdown({
     required this.label,
     required this.options,
@@ -15,19 +15,19 @@ class SearchOptionDropdown extends StatefulWidget {
     super.key,
   });
 
-  /// 필터 항목 라벨입니다.
+  /// 필터 항목 라벨.
   final String label;
 
-  /// 선택 가능한 옵션 목록입니다.
+  /// 선택 가능한 옵션 목록.
   final List<RecommendationOption> options;
 
-  /// 현재 선택된 옵션 코드 목록입니다.
+  /// 현재 선택된 옵션 코드 목록.
   final Set<String> selectedCodes;
 
-  /// 옵션 선택 후 리스트 박스를 닫을지 여부입니다.
+  /// 옵션 선택 후 리스트 박스를 닫을지 여부.
   final bool closeOnSelect;
 
-  /// 옵션을 선택했을 때 호출됩니다.
+  /// 옵션을 선택했을 때 호출.
   final ValueChanged<String> onSelected;
 
   @override
@@ -205,19 +205,19 @@ class _SearchOptionDropdownState extends State<SearchOptionDropdown> {
   }
 }
 
-/// 검색 필터에서 선택된 옵션을 표시하는 칩 목록입니다.
+/// 검색 필터에서 선택된 옵션을 표시하는 칩 목록.
 class SearchOptionChips extends StatelessWidget {
-  /// 선택된 옵션과 삭제 동작을 받는 칩 목록을 만듭니다.
+  /// 선택된 옵션과 삭제 동작을 받는 칩 목록을 생성
   const SearchOptionChips({
     required this.options,
     required this.onDeleted,
     super.key,
   });
 
-  /// 선택된 옵션 목록입니다.
+  /// 선택된 옵션 목록.
   final List<RecommendationOption> options;
 
-  /// 선택 해제 버튼을 눌렀을 때 호출됩니다.
+  /// 선택 해제 버튼을 눌렀을 때 호출.
   final ValueChanged<String> onDeleted;
 
   @override

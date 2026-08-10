@@ -11,9 +11,9 @@ import '../widgets/network_image_view.dart';
 import '../widgets/feature_coach_overlay.dart';
 import 'food_detail_screen.dart';
 
-/// 좋아요 한 음식을 후보로 사용하는 룰렛 화면입니다.
+/// 좋아요 한 음식을 후보로 사용하는 룰렛 화면.
 class LikedFoodsRouletteScreen extends StatefulWidget {
-  /// 룰렛 후보 음식 목록을 받는 화면을 만듭니다.
+  /// 룰렛 후보 음식 목록을 받는 화면을 생성
   const LikedFoodsRouletteScreen({
     required this.likedFoods,
     required this.foodRepository,
@@ -24,16 +24,16 @@ class LikedFoodsRouletteScreen extends StatefulWidget {
     super.key,
   }) : assert(likedFoods.length >= 2, '룰렛 후보는 2개 이상이어야 합니다.');
 
-  /// 룰렛에서 추첨할 좋아요 음식 목록입니다.
+  /// 룰렛에서 추첨할 좋아요 음식 목록.
   final List<FoodItem> likedFoods;
 
-  /// 당첨 음식의 상세 데이터를 제공하는 저장소입니다.
+  /// 당첨 음식의 상세 데이터를 제공하는 저장소.
   final FoodRepository foodRepository;
 
-  /// 상세 화면의 인증 기능을 제공하는 저장소입니다.
+  /// 상세 화면의 인증 기능을 제공하는 저장소.
   final AuthRepository authRepository;
 
-  /// 상세 화면에 전달할 현재 사용자 정보입니다.
+  /// 상세 화면에 전달할 현재 사용자 정보.
   final UserProfile userProfile;
 
   /// 룰렛 사용법 안내 표시 여부
@@ -322,7 +322,7 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
     });
   }
 
-  /// 모든 후보가 같은 확률을 갖도록 당첨 인덱스를 정하고 룰렛을 회전합니다.
+  /// 모든 후보가 같은 확률을 갖도록 당첨 인덱스를 정하고 룰렛을 회전.
   void _spin() {
     if (!_canSpin) {
       return;

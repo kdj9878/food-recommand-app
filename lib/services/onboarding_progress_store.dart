@@ -1,6 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 온보딩과 추천 카드 제스처 안내의 노출 상태를 저장합니다.
+/// 온보딩과 추천 카드 제스처 안내의 노출 상태를 저장.
 abstract interface class OnboardingProgressStore {
   /// 현재 버전의 전체 온보딩 표시 필요 여부를 반환
   Future<bool> shouldShowOnboarding();
@@ -30,9 +30,10 @@ abstract interface class OnboardingProgressStore {
   Future<void> completeRouletteTutorial();
 }
 
-/// 기기의 일반 설정 저장소에 온보딩 진행 상태를 보관합니다.
+/// 기기의 일반 설정 저장소에 온보딩 진행 상태를 보관.
 class SharedPreferencesOnboardingProgressStore
     implements OnboardingProgressStore {
+  /// 선택적인 [preferences]를 사용하는 온보딩 상태 저장소 생성
   SharedPreferencesOnboardingProgressStore({
     SharedPreferencesAsync? preferences,
   }) : _preferences = preferences ?? SharedPreferencesAsync();

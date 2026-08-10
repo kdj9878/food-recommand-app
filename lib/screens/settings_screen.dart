@@ -15,9 +15,9 @@ import '../widgets/feature_coach_overlay.dart';
 import 'profile_edit_screen.dart';
 import 'recommendation_list_settings_screen.dart';
 
-/// 사용자의 추천 선호도와 계정 메뉴를 표시하는 설정 화면입니다.
+/// 사용자의 추천 선호도와 계정 메뉴를 표시하는 설정 화면.
 class SettingsScreen extends StatefulWidget {
-  /// 설정 화면을 만듭니다.
+  /// 설정 화면을 생성
   const SettingsScreen({
     required this.foodRepository,
     required this.authRepository,
@@ -28,13 +28,13 @@ class SettingsScreen extends StatefulWidget {
     super.key,
   });
 
-  /// 음식 관련 데이터를 제공하는 저장소입니다.
+  /// 음식 관련 데이터를 제공하는 저장소.
   final FoodRepository foodRepository;
 
-  /// 인증 기능을 제공하는 저장소입니다.
+  /// 인증 기능을 제공하는 저장소.
   final AuthRepository authRepository;
 
-  /// 현재 사용자 프로필입니다.
+  /// 현재 사용자 프로필.
   final UserProfile userProfile;
 
   /// 추천 조건 설정 안내 표시 여부
@@ -191,7 +191,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// 서버의 현재 이력 활용 동의 상태를 설정 화면에 불러옵니다.
+  /// 서버의 현재 이력 활용 동의 상태를 설정 화면에 조회
   Future<void> _loadHistoryUsageConsent() async {
     final repository = widget.authRepository;
     if (repository is! HistoryUsageConsentRepository) {
@@ -222,7 +222,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  /// 이력 활용 동의 상태와 오류·진행 상태를 표시하는 설정 항목을 만듭니다.
+  /// 이력 활용 동의 상태와 오류·진행 상태를 표시하는 설정 항목을 생성
   Widget _buildHistoryUsageConsentTile() {
     if (_isLoadingHistoryUsageConsent && _historyUsageConsent == null) {
       return const ListTile(
@@ -252,7 +252,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// 동의는 즉시 반영하고 철회는 데이터 삭제 영향을 확인한 뒤 반영합니다.
+  /// 동의는 즉시 반영하고 철회는 데이터 삭제 영향을 확인한 뒤 반영.
   Future<void> _requestHistoryUsageConsentUpdate(bool consented) async {
     if (consented) {
       await _updateHistoryUsageConsent(consented: true);
@@ -282,7 +282,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  /// 설정 화면에서 선택한 동의 상태를 서버에 저장합니다.
+  /// 설정 화면에서 선택한 동의 상태를 서버에 저장.
   Future<void> _updateHistoryUsageConsent({required bool consented}) async {
     final repository = widget.authRepository;
     final current = _historyUsageConsent;
@@ -378,12 +378,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
-  /// 검색 이력 활용 안내를 건너뛰고 회원가입 후 설정 안내를 완료합니다.
+  /// 검색 이력 활용 안내를 건너뛰고 회원가입 후 설정 안내를 완료.
   void _completeHistoryUsageConsentTutorial() {
     unawaited(_finishPostSignupSettingsTutorial());
   }
 
-  /// 회원가입 후 설정 안내를 한 번만 완료 처리하고 추천 화면으로 돌아갑니다.
+  /// 회원가입 후 설정 안내를 한 번만 완료 처리하고 추천 화면으로 복귀
   Future<void> _finishPostSignupSettingsTutorial() async {
     if (!_showHistoryUsageConsentTutorial) {
       return;

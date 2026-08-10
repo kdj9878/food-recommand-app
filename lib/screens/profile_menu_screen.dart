@@ -4,9 +4,9 @@ import '../app/app_constants.dart';
 import '../models/user_profile.dart';
 import '../widgets/feature_coach_overlay.dart';
 
-/// 로그인 사용자의 프로필 정보와 메뉴 항목을 표시하는 화면입니다.
+/// 로그인 사용자의 프로필 정보와 메뉴 항목을 표시하는 화면.
 class ProfileMenuScreen extends StatefulWidget {
-  /// 사용자 정보와 메뉴별 동작을 받는 프로필 화면을 만듭니다.
+  /// 사용자 정보와 메뉴별 동작을 받는 프로필 화면을 생성
   const ProfileMenuScreen({
     required this.userProfile,
     required this.onLikedFoodsPressed,
@@ -17,19 +17,19 @@ class ProfileMenuScreen extends StatefulWidget {
     super.key,
   });
 
-  /// 메뉴 상단에 표시할 사용자 정보입니다.
+  /// 메뉴 상단에 표시할 사용자 정보.
   final UserProfile userProfile;
 
-  /// 좋아요 한 음식 메뉴를 눌렀을 때 실행할 동작입니다.
+  /// 좋아요 한 음식 메뉴를 눌렀을 때 실행할 동작.
   final VoidCallback onLikedFoodsPressed;
 
-  /// 설정 메뉴를 눌렀을 때 실행할 동작입니다.
+  /// 설정 메뉴를 눌렀을 때 실행할 동작.
   final VoidCallback onSettingsPressed;
 
-  /// 로그아웃 메뉴를 눌렀을 때 실행할 동작입니다.
+  /// 로그아웃 메뉴를 눌렀을 때 실행할 동작.
   final VoidCallback onLogoutPressed;
 
-  /// Debug 빌드에서 Crashlytics 테스트 충돌을 실행할 때 호출됩니다.
+  /// Debug 빌드에서 Crashlytics 테스트 충돌을 실행할 때 호출.
   final VoidCallback? onCrashlyticsTestPressed;
 
   /// 추천 조건 설정 메뉴 안내 표시 여부

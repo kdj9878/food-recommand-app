@@ -11,9 +11,9 @@ import '../repositories/food_repository.dart';
 import '../widgets/feature_coach_overlay.dart';
 import '../widgets/section_card.dart';
 
-/// 회원의 추천 음식 리스트 조건을 조회하고 변경하는 화면입니다.
+/// 회원의 추천 음식 리스트 조건을 조회하고 변경하는 화면.
 class RecommendationListSettingsScreen extends StatefulWidget {
-  /// 추천 음식 리스트 설정 화면을 만듭니다.
+  /// 추천 음식 리스트 설정 화면을 생성
   const RecommendationListSettingsScreen({
     required this.foodRepository,
     required this.authRepository,
@@ -22,13 +22,13 @@ class RecommendationListSettingsScreen extends StatefulWidget {
     super.key,
   });
 
-  /// 추천 음식 옵션을 제공하는 저장소입니다.
+  /// 추천 음식 옵션을 제공하는 저장소.
   final FoodRepository foodRepository;
 
-  /// 회원 추천 설정을 제공하는 저장소입니다.
+  /// 회원 추천 설정을 제공하는 저장소.
   final AuthRepository authRepository;
 
-  /// 회원가입 직후 추천 조건을 처음 설정할 때 사용법을 안내합니다.
+  /// 회원가입 직후 추천 조건을 처음 설정할 때 사용법을 안내.
   final bool showTutorial;
 
   /// 추천 조건 설정 안내 완료 콜백

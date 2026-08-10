@@ -3,15 +3,15 @@ import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'dart:math';
 
-/// 현재 앱의 서버 인증 토큰을 저장합니다.
+/// 현재 앱의 서버 인증 토큰을 저장.
 abstract interface class AuthSessionStore {
-  /// 현재 API 인증 토큰을 반환합니다.
+  /// 현재 API 인증 토큰을 반환.
   String? get accessToken;
 
   /// API 요청에 사용할 Access Token을 메모리에 저장
   void saveAccessToken(String accessToken);
 
-  /// 메모리에 저장된 Access Token만 삭제합니다.
+  /// 메모리에 저장된 Access Token만 삭제.
   void clearAccessToken();
 
   /// 저장된 Refresh Token을 반환
@@ -47,6 +47,7 @@ enum SessionStorageOperation {
 
 /// 인증 저장소 작업이 실패했을 때 원인을 보존하는 예외
 class SessionStorageException implements Exception {
+  /// 실패한 [operation]과 원본 [cause], [stackTrace]를 보존하는 예외 생성
   const SessionStorageException(this.operation, this.cause, this.stackTrace);
 
   /// 실패한 저장소 작업
@@ -62,8 +63,9 @@ class SessionStorageException implements Exception {
   String toString() => 'SessionStorageException(operation: $operation)';
 }
 
-/// 인증 기기 ID를 보안 저장소에서 읽거나 저장하지 못한 오류입니다.
+/// 인증 기기 ID를 보안 저장소에서 읽거나 저장하지 못한 오류.
 class DeviceIdStorageException extends SessionStorageException {
+  /// 기기 ID 저장 작업의 실패 정보를 보존하는 예외 생성
   const DeviceIdStorageException(
     super.operation,
     super.cause,
@@ -71,7 +73,7 @@ class DeviceIdStorageException extends SessionStorageException {
   );
 }
 
-/// 메모리에 현재 로그인 계정을 저장하는 세션 저장소입니다.
+/// 메모리에 현재 로그인 계정을 저장하는 세션 저장소.
 class MemoryAuthSessionStore implements AuthSessionStore {
   String? _accessToken;
 
@@ -117,8 +119,9 @@ class MemoryAuthSessionStore implements AuthSessionStore {
   }
 }
 
-/// Refresh Token은 OS 보안 저장소에, Access Token은 메모리에 보관합니다.
+/// Refresh Token은 OS 보안 저장소에, Access Token은 메모리에 보관.
 class SecureAuthSessionStore extends MemoryAuthSessionStore {
+  /// 선택적인 [storage]를 사용하는 보안 인증 세션 저장소 생성
   SecureAuthSessionStore({FlutterSecureStorage? storage})
     : _storage = storage ?? const FlutterSecureStorage();
   static const _refreshTokenKey = 'auth.refresh_token';
@@ -129,7 +132,7 @@ class SecureAuthSessionStore extends MemoryAuthSessionStore {
   /// 보안 저장소에서 유효한 Refresh Token을 읽음
   ///
   /// 세션 무효화 마커가 남아 있으면 이전 삭제가 중단된 것으로 판단해 토큰이
-  /// 실제로 남아 있어도 반환하지 않는다.
+  /// 실제로 남아 있어도 반환하지 않음
   Future<String?> readRefreshToken() async {
     try {
       // 삭제 도중 앱이 종료된 세션의 잔여 Refresh Token 재사용 차단
@@ -192,8 +195,8 @@ class SecureAuthSessionStore extends MemoryAuthSessionStore {
   /// 메모리 Access Token과 보안 저장소 Refresh Token을 모두 삭제
   ///
   /// 삭제 전에 무효화 마커를 기록해 작업 중 앱이 종료돼도 다음 실행에서
-  /// 폐기된 세션을 자동 복원하지 못하게 한다. 모든 삭제가 성공한 뒤에만
-  /// 마커를 제거한다.
+  /// 폐기된 세션을 자동 복원하지 못하게 함 모든 삭제가 성공한 뒤에만
+  /// 마커를 제거함
   Future<void> clearSession() async {
     clearAccessToken();
 
@@ -239,7 +242,7 @@ class SecureAuthSessionStore extends MemoryAuthSessionStore {
   /// 기존 인증 기기 ID를 반환하거나 안전한 난수 ID를 생성해 저장
   ///
   /// 앱 설치 단위 인증 세션을 구분하는 값이며 저장 실패 시 매 실행마다 다른
-  /// ID로 인증 요청을 보내지 않도록 [DeviceIdStorageException]을 발생시킨다.
+  /// ID로 인증 요청을 보내지 않도록 [DeviceIdStorageException]을 발생시킴
   Future<String> getOrCreateDeviceId() async {
     final String? existing;
     try {

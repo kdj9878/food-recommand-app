@@ -11,6 +11,7 @@ import '../utils/idempotent_event_delivery_tracker.dart';
 
 /// 추천 음식 목록의 조회, 이동, 선택 이벤트 전송 상태를 관리
 class FoodRecommendationController extends ChangeNotifier {
+  /// 음식과 인증 데이터를 제공할 저장소를 사용하는 추천 상태 생성
   FoodRecommendationController({
     required FoodRepository foodRepository,
     required AuthRepository authRepository,
@@ -57,11 +58,11 @@ class FoodRecommendationController extends ChangeNotifier {
   /// 현재 정책에 대한 이력 활용 동의 여부
   bool get historyUsageConsented => _historyUsageConsented;
 
-  /// 로그인 상태에 맞는 추천 목록을 조회하고 첫 음식으로 이동
+  /// [isLoggedIn] 상태에 맞는 추천 목록을 조회하고 첫 음식으로 이동
   ///
   /// 로그인 회원은 서버 추천 조건과 개인화 API를 사용하고 게스트는 일반 추천을
-  /// 사용한다. 이전 요청보다 늦게 완료된 응답은 요청 ID로 무시하며, 새 목록이
-  /// 적용될 때 선택 이벤트의 멱등 전송 상태도 초기화한다.
+  /// 사용함 이전 요청보다 늦게 완료된 응답은 요청 ID로 무시하며, 새 목록이
+  /// 적용될 때 선택 이벤트의 멱등 전송 상태도 초기화함
   Future<void> load({required bool isLoggedIn}) async {
     final requestId = ++_requestId;
     _isLoading = true;
@@ -142,7 +143,9 @@ class FoodRecommendationController extends ChangeNotifier {
     );
   }
 
-  /// 다음 추천 음식으로 이동하고 성공 여부를 반환
+  /// 다음 추천 음식으로 이동.
+  ///
+  /// 이동할 음식이 있으면 `true`, 목록이 비었거나 마지막 음식이면 `false`를 반환.
   bool moveNext() {
     if (_foods.isEmpty || _currentIndex == _foods.length - 1) {
       return false;
@@ -152,7 +155,9 @@ class FoodRecommendationController extends ChangeNotifier {
     return true;
   }
 
-  /// 이전 추천 음식으로 이동하고 성공 여부를 반환
+  /// 이전 추천 음식으로 이동.
+  ///
+  /// 이동할 음식이 있으면 `true`, 목록이 비었거나 첫 음식이면 `false`를 반환.
   bool movePrevious() {
     if (_foods.isEmpty || _currentIndex == 0) {
       return false;
@@ -162,11 +167,12 @@ class FoodRecommendationController extends ChangeNotifier {
     return true;
   }
 
-  /// 현재 추천 음식 선택을 노출 ID 및 결과 위치와 함께 저장
+  /// 현재 추천 음식 선택을 노출 ID 및 결과 위치와 함께 저장.
   ///
   /// 개인화 노출 ID가 없거나 저장소가 선택 이벤트 API를 지원하지 않으면
-  /// 아무 작업도 하지 않는다. 같은 위치의 중복 탭과 동시 전송은 추적기가
-  /// 차단하고 실패 재시도에는 동일한 이벤트 ID를 사용한다.
+  /// 아무 작업도 하지 않음 같은 위치의 중복 탭과 동시 전송은 추적기가
+  /// 차단하고 실패 재시도에는 동일한 이벤트 ID를 사용. 저장 시도가 끝나면
+  /// 완료되며 전송 오류는 호출자에게 전달.
   Future<void> recordCurrentRecommendationSelection() async {
     final exposureId = _recommendationExposureId;
     final repository = _foodRepository;

@@ -1,5 +1,6 @@
-/// 서버에 저장된 검색·행동 이력 활용 동의 상태입니다.
+/// 서버에 저장된 검색·행동 이력 활용 동의 상태.
 class HistoryUsageConsent {
+  /// 동의 상태와 현재 정책 버전 및 상태 변경 시각으로 동의 정보 생성
   const HistoryUsageConsent({
     required this.consented,
     required this.currentPolicyVersion,

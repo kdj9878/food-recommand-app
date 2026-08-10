@@ -11,9 +11,9 @@ import '../repositories/mock_food_repository.dart';
 import '../screens/food_recommendation_screen.dart';
 import '../services/onboarding_progress_store.dart';
 
-/// 앱 전체 테마와 첫 화면을 설정하는 루트 위젯입니다.
+/// 앱 전체 테마와 첫 화면을 설정하는 루트 위젯.
 class RecommendFoodApp extends StatefulWidget {
-  /// 음식 추천 앱의 루트 위젯을 만듭니다.
+  /// 음식 추천 앱의 루트 위젯을 생성
   const RecommendFoodApp({
     this.foodRepository = const MockFoodRepository(),
     this.authRepository = const MockAuthRepository(),
@@ -26,13 +26,13 @@ class RecommendFoodApp extends StatefulWidget {
     super.key,
   });
 
-  /// 추천 음식 데이터를 제공할 저장소입니다.
+  /// 추천 음식 데이터를 제공할 저장소.
   final FoodRepository foodRepository;
 
-  /// 인증 기능을 제공할 저장소입니다.
+  /// 인증 기능을 제공할 저장소.
   final AuthRepository authRepository;
 
-  /// 첫 화면에 전달할 사용자 로그인 상태입니다.
+  /// 첫 화면에 전달할 사용자 로그인 상태.
   final UserProfile userProfile;
 
   /// 튜토리얼 완료 상태를 저장할 로컬 저장소

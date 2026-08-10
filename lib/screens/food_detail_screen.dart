@@ -18,9 +18,9 @@ import 'tabs/food_info_tab.dart';
 import 'tabs/mukbang_videos_tab.dart';
 import 'tabs/recipe_tab.dart';
 
-/// 선택한 음식의 이미지, 탭, 탭별 콘텐츠를 보여주는 상세 화면입니다.
+/// 선택한 음식의 이미지, 탭, 탭별 콘텐츠를 보여주는 상세 화면.
 class FoodDetailScreen extends StatefulWidget {
-  /// [food] 정보를 표시하는 상세 화면을 만듭니다.
+  /// [food] 정보를 표시하는 상세 화면을 생성
   const FoodDetailScreen({
     required this.food,
     required this.userProfile,
@@ -34,16 +34,16 @@ class FoodDetailScreen extends StatefulWidget {
     super.key,
   });
 
-  /// 이 화면에 표시할 음식 정보입니다.
+  /// 이 화면에 표시할 음식 정보.
   final FoodItem food;
 
-  /// 좋아요 기능 사용 여부를 판단할 사용자 상태입니다.
+  /// 좋아요 기능 사용 여부를 판단할 사용자 상태.
   final UserProfile userProfile;
 
-  /// 먹방 영상 목록을 지연 조회할 저장소입니다.
+  /// 먹방 영상 목록을 지연 조회할 저장소.
   final FoodRepository foodRepository;
 
-  /// 인증 기능을 제공하는 저장소입니다.
+  /// 인증 기능을 제공하는 저장소.
   final AuthRepository authRepository;
 
   /// 상세 탭 핵심 기능 안내 표시 여부
@@ -269,7 +269,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
     }
   }
 
-  /// 좋아요 버튼 클릭을 처리합니다.
+  /// 좋아요 버튼 클릭을 처리.
   void _handleLikePressed() {
     _completeLikeTutorial();
     if (!_userProfile.isLoggedIn) {
@@ -305,7 +305,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
     }
   }
 
-  /// SSO 로그인 버튼을 포함한 로그인 안내 모달을 엽니다.
+  /// SSO 로그인 버튼을 포함한 로그인 안내 모달을 열기
   void _openLoginPrompt() {
     showModalBottomSheet<void>(
       context: context,

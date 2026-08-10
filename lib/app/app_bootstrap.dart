@@ -26,8 +26,9 @@ import 'app_constants.dart';
 import 'global_error_handler.dart';
 import 'recommend_food_app.dart';
 
-/// 앱 초기화 상태를 보여주고 준비가 끝나면 실제 앱으로 전환합니다.
+/// 앱 초기화 상태를 보여주고 준비가 끝나면 실제 앱으로 전환.
 class AppBootstrap extends StatefulWidget {
+  /// 앱 초기화 흐름을 호스팅하는 루트 위젯 생성
   const AppBootstrap({super.key});
 
   @override
@@ -56,8 +57,8 @@ class _AppBootstrapState extends State<AppBootstrap> {
 
   /// 플랫폼 서비스와 저장소를 초기화하고 준비된 앱 또는 복구 화면을 표시
   ///
-  /// 중복 실행은 무시한다. 시작 화면이 최소 시간 동안 보이도록 앱 생성과
-  /// 대기 시간을 병렬로 진행하며, 오류 종류에 따라 재시도 가능 여부를 구분한다.
+  /// 중복 실행은 무시함 시작 화면이 최소 시간 동안 보이도록 앱 생성과
+  /// 대기 시간을 병렬로 진행하며, 오류 종류에 따라 재시도 가능 여부를 구분함
   Future<void> _start() async {
     if (_isStarting) {
       // 재시도 버튼 연타로 저장소 복원과 토큰 갱신이 중복 실행되는 상황 방지
@@ -123,8 +124,8 @@ class _AppBootstrapState extends State<AppBootstrap> {
 
   /// 환경 설정, 인증 저장소, Repository를 연결하고 기존 로그인 상태를 복원
   ///
-  /// 로그인 복원에 성공하면 이력 활용 동의를 확인해 미전송 이벤트를 처리한다.
-  /// 튜토리얼 플래그는 서로 독립적이므로 병렬 조회해 시작 시간을 줄인다.
+  /// 로그인 복원에 성공하면 이력 활용 동의를 확인해 미전송 이벤트를 처리함
+  /// 튜토리얼 플래그는 서로 독립적이므로 병렬 조회해 시작 시간을 줄임
   Future<RecommendFoodApp> _createApp() async {
     final env = await AppEnv.load();
     final apiConfig = ApiConfig(baseUrl: env.apiBaseUrl);
@@ -286,8 +287,9 @@ class _BootstrapMaterialApp extends StatelessWidget {
   }
 }
 
-/// 네이티브 시작 화면과 동일한 배경 위에 초기화 진행 상태를 표시합니다.
+/// 네이티브 시작 화면과 동일한 배경 위에 초기화 진행 상태를 표시.
 class AppLaunchScreen extends StatelessWidget {
+  /// 네이티브 시작 화면과 동일한 Flutter 시작 화면 생성
   const AppLaunchScreen({super.key});
 
   @override

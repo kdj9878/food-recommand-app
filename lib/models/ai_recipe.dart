@@ -1,5 +1,6 @@
 /// AI 레시피에 포함된 단일 재료와 사용량
 class AiRecipeIngredient {
+  /// [name]과 [amount]로 단일 레시피 재료 생성
   const AiRecipeIngredient({required this.name, required this.amount});
 
   /// 재료 이름
@@ -11,6 +12,7 @@ class AiRecipeIngredient {
 
 /// 음식 상세 화면에 표시할 AI 생성 레시피
 class AiRecipe {
+  /// 요약, 조리 정보, 재료와 단계로 AI 레시피 생성
   const AiRecipe({
     required this.summary,
     required this.serving,

@@ -15,9 +15,9 @@ import '../widgets/search_option_dropdown.dart';
 import '../utils/idempotent_event_delivery_tracker.dart';
 import 'food_detail_screen.dart';
 
-/// 전체 음식 목록을 이름과 옵션으로 검색하는 전용 화면입니다.
+/// 전체 음식 목록을 이름과 옵션으로 검색하는 전용 화면.
 class FoodSearchScreen extends StatefulWidget {
-  /// 음식 검색 화면을 만듭니다.
+  /// 음식 검색 화면을 생성
   const FoodSearchScreen({
     required this.foodRepository,
     required this.authRepository,
@@ -26,13 +26,13 @@ class FoodSearchScreen extends StatefulWidget {
     super.key,
   });
 
-  /// 음식 검색과 상세 조회를 제공하는 저장소입니다.
+  /// 음식 검색과 상세 조회를 제공하는 저장소.
   final FoodRepository foodRepository;
 
-  /// 상세 화면 인증 동작에 사용할 저장소입니다.
+  /// 상세 화면 인증 동작에 사용할 저장소.
   final AuthRepository authRepository;
 
-  /// 현재 사용자 상태입니다.
+  /// 현재 사용자 상태.
   final UserProfile userProfile;
 
   /// 현재 정책에 대한 검색·행동 이력 활용 동의 여부
@@ -81,7 +81,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   /// 검색 옵션만 먼저 조회하고 사용자가 검색을 확정하기 전까지 결과는 조회하지 않음
   ///
   /// 옵션 조회 실패와 음식 검색 실패를 별도 상태로 관리해 옵션 재시도가 기존
-  /// 검색 결과 상태를 잘못 재사용하지 않게 한다.
+  /// 검색 결과 상태를 잘못 재사용하지 않게 함
   Future<void> _loadInitialData() async {
     setState(() {
       _isLoadingOptions = true;
@@ -136,8 +136,8 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   /// 검색어·필터 조건으로 음식을 조회하고 확정 검색이면 회원 이력도 저장
   ///
   /// [confirmed]가 `false`인 호출은 결과 조회에만 사용하고 검색 세션을 만들지
-  /// 않는다. 요청 ID가 최신인 응답만 화면에 적용해 조건 변경 전 응답이 현재
-  /// 결과를 덮어쓰는 것을 막는다. 이력 저장 실패는 결과 표시와 분리한다.
+  /// 않음 요청 ID가 최신인 응답만 화면에 적용해 조건 변경 전 응답이 현재
+  /// 결과를 덮어쓰는 것을 차단 이력 저장 실패는 결과 표시와 분리함
   Future<void> _searchFoods({bool confirmed = false}) async {
     if (!_hasSearchCondition) {
       // 빈 조건으로 전체 음식이 노출되지 않도록 미검색 초기 상태로 복원
@@ -239,7 +239,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   /// 필터 변경을 적용하고 기존 결과와 검색 세션의 선택 추적 상태를 무효화
   ///
   /// 필터 선택만으로 검색을 실행하지 않으며 사용자가 다시 확정해야 새 결과가
-  /// 표시된다.
+  /// 표시됨
   void _changeFilter(VoidCallback change) {
     // 진행 중 요청이 완료돼도 변경 전 조건의 결과를 적용하지 못하도록 무효화
     _searchRequestId += 1;
@@ -256,7 +256,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
 
   /// 검색어 변경 시 기존 결과와 확정 검색 세션을 초기화
   ///
-  /// 입력만으로 자동 검색하지 않고 검색 버튼을 누르기 전까지 미검색 상태를 유지한다.
+  /// 입력만으로 자동 검색하지 않고 검색 버튼을 누르기 전까지 미검색 상태를 유지함
   void _resetSearchResult() {
     _searchRequestId += 1;
     setState(() {
@@ -280,8 +280,8 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
 
   /// 선택 이벤트를 비동기로 기록한 뒤 음식 상세 화면을 표시
   ///
-  /// 확정 검색 세션이 있을 때만 결과 위치와 음식 ID를 기록한다. 이벤트 전송
-  /// 실패는 상세 화면 진입을 막지 않으며, 저장소의 임시 큐가 후속 재전송을 담당한다.
+  /// 확정 검색 세션이 있을 때만 결과 위치와 음식 ID를 기록함 이벤트 전송
+  /// 실패는 상세 화면 진입을 막지 않으며, 저장소의 임시 큐가 후속 재전송을 담당함
   Future<void> _openFoodDetail(FoodItem food) async {
     final sessionId = _searchSessionId;
     if (sessionId != null &&

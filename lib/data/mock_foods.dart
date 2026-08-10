@@ -2,7 +2,7 @@ import '../models/ai_recipe.dart';
 import '../models/food_item.dart';
 import '../models/mukbang_video.dart';
 
-/// 백엔드 연동 전까지 화면 검증에 사용하는 목 음식 데이터입니다.
+/// 백엔드 연동 전까지 화면 검증에 사용하는 목 음식 데이터.
 const mockFoods = [
   FoodItem(
     id: '1',

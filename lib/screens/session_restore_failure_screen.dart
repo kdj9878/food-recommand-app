@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 /// 로그인 세션 복원 실패 메시지와 재시도 동작을 제공하는 화면
 class SessionRestoreFailureScreen extends StatefulWidget {
+  /// [message]와 비동기 [onRetry] 동작을 제공하는 복원 실패 화면 생성
   const SessionRestoreFailureScreen({
     required this.message,
     required this.onRetry,

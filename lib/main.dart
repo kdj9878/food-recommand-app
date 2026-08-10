@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'app/app_bootstrap.dart';
 import 'app/app_constants.dart';
 
-/// 음식 추천 Flutter 앱을 시작합니다.
+/// 음식 추천 Flutter 앱을 시작.
 Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   binding.deferFirstFrame();
@@ -18,7 +18,7 @@ Future<void> main() async {
   }
 }
 
-/// 네이티브 구동 화면을 제거하기 전에 Flutter 구동 이미지를 디코딩합니다.
+/// 네이티브 구동 화면을 제거하기 전에 Flutter 구동 이미지를 디코딩.
 Future<void> _cacheLaunchImage() async {
   const provider = AssetImage(AppAssets.launchLogo);
   final stream = provider.resolve(ImageConfiguration.empty);

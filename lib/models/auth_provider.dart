@@ -1,28 +1,28 @@
 import 'package:flutter/material.dart';
 
-/// SSO 로그인 버튼에 표시할 인증 제공자 정보입니다.
+/// SSO 로그인 버튼에 표시할 인증 제공자 정보.
 class AuthProvider {
-  /// 인증 제공자 정보를 만듭니다.
+  /// 인증 제공자 정보를 생성
   const AuthProvider({
     required this.id,
     required this.label,
     required this.icon,
   });
 
-  /// 구글 로그인 제공자입니다.
+  /// 구글 로그인 제공자.
   static const google = AuthProvider(
     id: 'google',
     label: 'Google',
     icon: _GoogleLogo(),
   );
 
-  /// 인증 제공자 식별자입니다.
+  /// 인증 제공자 식별자.
   final String id;
 
-  /// 로그인 버튼에 표시할 인증 제공자 이름입니다.
+  /// 로그인 버튼에 표시할 인증 제공자 이름.
   final String label;
 
-  /// 로그인 버튼에 표시할 아이콘입니다.
+  /// 로그인 버튼에 표시할 아이콘.
   final Widget icon;
 }
 

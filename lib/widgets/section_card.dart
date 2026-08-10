@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
 
-/// 설정 화면과 입력 화면에서 제목과 콘텐츠를 담는 공통 섹션 카드입니다.
+/// 설정 화면과 입력 화면에서 제목과 콘텐츠를 담는 공통 섹션 카드.
 class SectionCard extends StatelessWidget {
-  /// 선택적인 제목/보조 설명과 본문 위젯을 가진 섹션 카드를 만듭니다.
+  /// 선택적인 제목/보조 설명과 본문 위젯을 가진 섹션 카드를 생성
   const SectionCard({
     required this.child,
     this.title,
@@ -12,13 +12,13 @@ class SectionCard extends StatelessWidget {
     super.key,
   });
 
-  /// 섹션 상단 제목입니다.
+  /// 섹션 상단 제목.
   final String? title;
 
-  /// 제목 옆에 표시할 보조 설명입니다.
+  /// 제목 옆에 표시할 보조 설명.
   final String? subtitle;
 
-  /// 섹션 본문입니다.
+  /// 섹션 본문.
   final Widget child;
 
   @override

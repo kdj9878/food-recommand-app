@@ -9,13 +9,13 @@ import '../models/user_profile.dart';
 import 'auth_repository.dart';
 import 'history_usage_consent_repository.dart';
 
-/// 테스트와 로컬 UI 확인용 인증 저장소입니다.
+/// 테스트와 로컬 UI 확인용 인증 저장소.
 class MockAuthRepository
     implements AuthRepository, HistoryUsageConsentRepository {
-  /// mock 인증 저장소를 만듭니다.
+  /// mock 인증 저장소를 생성
   const MockAuthRepository({this.isRegistered = false});
 
-  /// 로그인 결과가 기존 회원인지 여부입니다.
+  /// 로그인 결과가 기존 회원인지 여부.
   final bool isRegistered;
 
   static MemberRecommendationPreferences _recommendationPreferences =

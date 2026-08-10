@@ -4,12 +4,12 @@ import '../app/app_constants.dart';
 import '../models/food_item.dart';
 import 'network_image_view.dart';
 
-/// 추천 음식 이미지와 요약 정보를 크게 보여주는 카드입니다.
+/// 추천 음식 이미지와 요약 정보를 크게 보여주는 카드.
 class FoodHeroCard extends StatelessWidget {
-  /// [food] 정보를 표시하는 추천 카드를 만듭니다.
+  /// [food] 정보를 표시하는 추천 카드를 생성
   const FoodHeroCard({required this.food, super.key});
 
-  /// 이 카드에 표시할 음식 정보입니다.
+  /// 이 카드에 표시할 음식 정보.
   final FoodItem food;
 
   @override

@@ -1,6 +1,6 @@
 import 'dart:math';
 
-/// 클라이언트 행동 이벤트의 UUID v4 형식 멱등 키를 생성합니다.
+/// 클라이언트 행동 이벤트의 UUID v4 형식 멱등 키를 생성.
 String generateEventId([Random? random]) {
   final source = random ?? Random.secure();
   final bytes = List<int>.generate(16, (_) => source.nextInt(256));

@@ -6,6 +6,7 @@ import '../config/api_constants.dart';
 
 /// 공통 HTTP 클라이언트에 전달하는 API 요청
 class ApiRequest {
+  /// HTTP 메서드, 대상 URI, 인증과 본문으로 API 요청 생성
   const ApiRequest({
     required this.method,
     required this.uri,
@@ -28,6 +29,7 @@ class ApiRequest {
 
 /// 공통 HTTP 클라이언트가 반환하는 API 응답
 class ApiResponse {
+  /// [statusCode], [body], [headers]로 API 응답 생성
   const ApiResponse({
     required this.statusCode,
     required this.body,
@@ -58,6 +60,7 @@ abstract interface class ApiClient {
 
 /// `HttpClient` 기반 API 요청 전송 구현
 class IoApiClient implements ApiClient {
+  /// 모든 네트워크 단계에 [timeout]을 적용하는 HTTP 클라이언트 생성
   const IoApiClient({this.timeout = const Duration(seconds: 5)});
 
   /// 연결, 응답, 본문 수신에 공통 적용하는 제한 시간
@@ -111,6 +114,7 @@ class IoApiClient implements ApiClient {
 
 /// 서버 연결 또는 HTTP 연결 계층에서 발생한 오류
 class ApiConnectionException implements Exception {
+  /// 원본 연결 오류 [cause]를 보존하는 예외 생성
   const ApiConnectionException(this.cause);
 
   /// 연결 실패의 원본 예외
@@ -119,6 +123,7 @@ class ApiConnectionException implements Exception {
 
 /// 제한 시간 안에 API 응답을 받지 못한 오류
 class ApiTimeoutException implements Exception {
+  /// 원본 시간 초과 오류 [cause]를 보존하는 예외 생성
   const ApiTimeoutException(this.cause);
 
   /// 시간 초과의 원본 예외

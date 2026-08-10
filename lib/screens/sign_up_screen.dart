@@ -8,19 +8,19 @@ import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
 import '../widgets/section_card.dart';
 
-/// 신규 SSO 계정의 회원가입 정보를 입력하는 화면입니다.
+/// 신규 SSO 계정의 회원가입 정보를 입력하는 화면.
 class SignUpScreen extends StatefulWidget {
-  /// 회원가입 화면을 만듭니다.
+  /// 회원가입 화면을 생성
   const SignUpScreen({
     required this.account,
     required this.authRepository,
     super.key,
   });
 
-  /// 가입할 SSO 계정입니다.
+  /// 가입할 SSO 계정.
   final SsoAccount account;
 
-  /// 회원가입 요청을 처리할 인증 저장소입니다.
+  /// 회원가입 요청을 처리할 인증 저장소.
   final AuthRepository authRepository;
 
   @override

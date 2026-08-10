@@ -9,7 +9,7 @@ import '../config/build_features.dart';
 import '../firebase_options_dev.dart' as firebase_dev;
 import '../firebase_options_prod.dart' as firebase_prod;
 
-/// 예상하지 못한 프레임워크 및 비동기 오류를 전역 오류 경계로 전달합니다.
+/// 예상하지 못한 프레임워크 및 비동기 오류를 전역 오류 경계로 전달.
 Future<void> configureGlobalErrorHandling() async {
   FlutterError.onError = FlutterError.presentError;
   PlatformDispatcher.instance.onError = (error, stackTrace) {
@@ -49,7 +49,7 @@ Future<void> configureGlobalErrorHandling() async {
   };
 }
 
-/// 복구 가능한 오류를 Crashlytics에 non-fatal로 기록합니다.
+/// 복구 가능한 오류를 Crashlytics에 non-fatal로 기록.
 Future<void> recordNonFatalError(
   Object error,
   StackTrace stackTrace, {

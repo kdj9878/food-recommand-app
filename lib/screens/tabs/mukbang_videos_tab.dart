@@ -6,9 +6,9 @@ import '../../models/sort_option.dart';
 import '../../widgets/media_list_card.dart';
 import '../../widgets/sort_option_selector.dart';
 
-/// 먹방 영상을 세로 목록으로 보여주는 탭 콘텐츠입니다.
+/// 먹방 영상을 세로 목록으로 보여주는 탭 콘텐츠.
 class MukbangVideosTab extends StatefulWidget {
-  /// [videos] 목록을 표시하는 먹방 영상 탭을 만듭니다.
+  /// [videos] 목록을 표시하는 먹방 영상 탭을 생성
   const MukbangVideosTab({
     required this.videos,
     required this.selectedSortOption,
@@ -22,31 +22,31 @@ class MukbangVideosTab extends StatefulWidget {
     super.key,
   });
 
-  /// 선택한 음식에 대해 표시할 영상 목록입니다.
+  /// 선택한 음식에 대해 표시할 영상 목록.
   final List<MukbangVideo> videos;
 
-  /// 현재 적용된 정렬 기준입니다.
+  /// 현재 적용된 정렬 기준.
   final SortOption selectedSortOption;
 
-  /// 최초 영상 목록을 불러오는 중인지 여부입니다.
+  /// 최초 영상 목록을 불러오는 중인지 여부.
   final bool isLoading;
 
-  /// 다음 페이지를 불러오는 중인지 여부입니다.
+  /// 다음 페이지를 불러오는 중인지 여부.
   final bool isLoadingMore;
 
-  /// 다음 페이지가 남아 있는지 여부입니다.
+  /// 다음 페이지가 남아 있는지 여부.
   final bool hasMore;
 
-  /// 영상 목록 조회 실패 메시지입니다.
+  /// 영상 목록 조회 실패 메시지.
   final String? errorMessage;
 
-  /// 정렬 기준을 변경합니다.
+  /// 정렬 기준을 변경.
   final ValueChanged<SortOption> onSortChanged;
 
-  /// 다음 페이지를 불러옵니다.
+  /// 다음 페이지를 조회
   final VoidCallback onLoadMore;
 
-  /// 영상 목록 조회를 다시 시도합니다.
+  /// 영상 목록 조회를 다시 시도.
   final VoidCallback onRetry;
 
   @override

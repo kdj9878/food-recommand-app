@@ -11,6 +11,7 @@ enum RecommendationCoreTutorialTarget {
 
 /// 튜토리얼 단계별 문구와 강조 영역 설정
 class RecommendationCoreTutorialConfig {
+  /// 안내 문구와 강조 대상 및 여백으로 튜토리얼 화면 설정 생성
   const RecommendationCoreTutorialConfig({
     required this.message,
     required this.spotlightTarget,

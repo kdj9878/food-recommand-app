@@ -6,8 +6,9 @@ import '../app/app_constants.dart';
 /// 화면 크기를 기준으로 튜토리얼 강조 영역을 계산
 typedef CoachSpotlightBuilder = Rect Function(Size size);
 
-/// 감싼 위젯의 화면 좌표를 튜토리얼 강조 영역으로 전달합니다.
+/// 감싼 위젯의 화면 좌표를 튜토리얼 강조 영역으로 전달.
 class CoachSpotlightTarget extends SingleChildRenderObjectWidget {
+  /// 좌표 변경 콜백과 강조 대상 자식 위젯 생성
   const CoachSpotlightTarget({
     required this.onRectChanged,
     required super.child,
@@ -70,8 +71,9 @@ class _RenderCoachSpotlightTarget extends RenderProxyBox {
   }
 }
 
-/// 실제 화면 위에 반투명 오버레이와 강조 영역을 표시합니다.
+/// 실제 화면 위에 반투명 오버레이와 강조 영역을 표시.
 class FeatureCoachOverlay extends StatefulWidget {
+  /// 화면, 강조 영역, 안내 문구와 건너뛰기 동작으로 튜토리얼 생성
   const FeatureCoachOverlay({
     required this.child,
     required this.isVisible,
@@ -256,7 +258,7 @@ class _CoachOverlayScope extends InheritedWidget {
   }
 }
 
-/// 강조 영역 밖의 포인터 입력만 소비해 아래 화면으로 전달되지 않게 합니다.
+/// 강조 영역 밖의 포인터 입력만 소비해 아래 화면으로 전달되지 않게 .
 class _SpotlightPointerBarrier extends LeafRenderObjectWidget {
   const _SpotlightPointerBarrier({required this.spotlight});
 
