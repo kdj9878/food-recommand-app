@@ -15,4 +15,6 @@
 | `PATCH` | `/api/me/profile/recommendation-preferences` | [추천 선호도 수정](update-recommendation-preferences.md) |
 | `GET` | `/api/me/privacy/history-usage-consent` | [이력 활용 동의 조회](get-history-usage-consent.md) |
 | `PUT` | `/api/me/privacy/history-usage-consent` | [이력 활용 동의 변경](update-history-usage-consent.md) |
+| `GET` | `/api/me/privacy/optional-consents` | [개인정보 선택 동의 조회](get-optional-consents.md) |
+| `PUT` | `/api/me/privacy/optional-consents/{documentId}` | [개인정보 선택 동의 변경](update-optional-consent.md) |
 | `DELETE` | `/api/me` | [회원 탈퇴](delete-member.md) |

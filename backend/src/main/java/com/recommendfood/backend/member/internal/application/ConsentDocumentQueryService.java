@@ -49,10 +49,7 @@ public class ConsentDocumentQueryService {
         Instant now = Instant.now(clock);
         return Arrays.stream(ConsentType.values())
                 .map(type -> consentDocumentRepository
-                        .findFirstByTypeAndEffectiveAtLessThanEqualOrderByEffectiveAtDescCreatedAtDescIdDesc(
-                                type,
-                                now
-                        ))
+                        .findCurrentByType(type, now))
                 .flatMap(Optional::stream)
                 .toList();
     }

@@ -68,7 +68,40 @@ class ConsentDocumentQueryServiceTest {
         assertThat(consentDocumentQueryService.getCurrentDocuments()).isEmpty();
     }
 
+    @DisplayName("시행 시각이 같으면 나중에 생성된 문서를 현재 버전으로 선택한다")
+    @Test
+    void getCurrentDocumentsUsesCreatedAtAsTieBreaker() {
+        saveDocument(
+                ConsentType.SERVICE_TERMS,
+                "terms-v1",
+                NOW.minusSeconds(60),
+                NOW.minusSeconds(120)
+        );
+        saveDocument(
+                ConsentType.SERVICE_TERMS,
+                "terms-v2",
+                NOW.minusSeconds(60),
+                NOW.minusSeconds(90)
+        );
+
+        assertThat(consentDocumentQueryService.getCurrentDocuments())
+                .singleElement()
+                .extracting(ConsentDocument::getVersion)
+                .isEqualTo("terms-v2");
+    }
+
+    /** 지정한 시행 시각보다 60초 먼저 생성된 테스트 문서를 저장한다. */
     private void saveDocument(ConsentType type, String version, Instant effectiveAt) {
+        saveDocument(type, version, effectiveAt, effectiveAt.minusSeconds(60));
+    }
+
+    /** 지정한 시행·생성 시각을 가진 테스트 문서를 저장한다. */
+    private void saveDocument(
+            ConsentType type,
+            String version,
+            Instant effectiveAt,
+            Instant createdAt
+    ) {
         consentDocumentRepository.saveAndFlush(ConsentDocument.create(
                 type,
                 version,
@@ -77,7 +110,7 @@ class ConsentDocumentQueryServiceTest {
                 effectiveAt,
                 "https://meochuri.xyz/privacy/" + version,
                 CONTENT_HASH,
-                effectiveAt.minusSeconds(60)
+                createdAt
         ));
     }
 

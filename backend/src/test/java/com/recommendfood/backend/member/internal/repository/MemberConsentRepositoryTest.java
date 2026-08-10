@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
 
 import com.recommendfood.backend.member.internal.domain.ConsentDocument;
 import com.recommendfood.backend.member.internal.domain.ConsentType;
@@ -104,6 +105,35 @@ class MemberConsentRepositoryTest {
         assertThat(consentRepository.findAllByMemberIdOrderByDecidedAtAscIdAsc(
                 member.getId()
         )).isEmpty();
+    }
+
+    @DisplayName("회원과 문서 유형의 가장 최근 결정만 제한 조회한다")
+    @Test
+    void findsLatestDecisionByMemberAndType() {
+        MemberProfile member = memberRepository.save(member("latest-decision"));
+        ConsentDocument oldDocument = documentRepository.save(document("privacy-v1"));
+        ConsentDocument currentDocument = documentRepository.save(document("privacy-v2"));
+        consentRepository.save(MemberConsent.record(
+                member,
+                oldDocument,
+                MemberConsentDecision.AGREED,
+                EFFECTIVE_AT.plusSeconds(60)
+        ));
+        consentRepository.saveAndFlush(MemberConsent.record(
+                member,
+                currentDocument,
+                MemberConsentDecision.DECLINED,
+                EFFECTIVE_AT.plusSeconds(120)
+        ));
+
+        assertThat(consentRepository.findRecentByMemberIdAndType(
+                member.getId(),
+                ConsentType.HISTORY_USAGE,
+                PageRequest.of(0, 1)
+        )).singleElement().satisfies(consent -> {
+            assertThat(consent.getDocument()).isEqualTo(currentDocument);
+            assertThat(consent.getDecision()).isEqualTo(MemberConsentDecision.DECLINED);
+        });
     }
 
     private MemberProfile member(String externalId) {

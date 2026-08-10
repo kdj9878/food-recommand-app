@@ -3,9 +3,13 @@ package com.recommendfood.backend.member.internal.repository;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.recommendfood.backend.member.internal.domain.MemberConsent;
+import com.recommendfood.backend.member.internal.domain.ConsentType;
 
 /**
  * 회원의 버전별 동의·거부 결정 이력을 저장한다.
@@ -21,4 +25,29 @@ public interface MemberConsentRepository extends JpaRepository<MemberConsent, UU
      * @return 결정 시각과 식별자 오름차순으로 정렬된 동의 이력
      */
     List<MemberConsent> findAllByMemberIdOrderByDecidedAtAscIdAsc(UUID memberId);
+
+    /**
+     * 회원과 문서 유형에 해당하는 최근 결정을 지정한 개수만큼 조회한다.
+     *
+     * <p>문서 버전이 변경돼도 유형 전체에서 마지막 결정을 찾아 현재 문서와 비교할 수
+     * 있도록 문서 ID가 아니라 문서 유형으로 조회한다.</p>
+     *
+     * @param memberId 회원 식별자
+     * @param type 동의 문서 유형
+     * @param pageable 최대 조회 개수
+     * @return 결정 시각과 식별자 내림차순 결정 이력
+     */
+    @Query("""
+            select consent
+            from MemberConsent consent
+            join fetch consent.document document
+            where consent.member.id = :memberId
+              and document.type = :type
+            order by consent.decidedAt desc, consent.id desc
+            """)
+    List<MemberConsent> findRecentByMemberIdAndType(
+            @Param("memberId") UUID memberId,
+            @Param("type") ConsentType type,
+            Pageable pageable
+    );
 }

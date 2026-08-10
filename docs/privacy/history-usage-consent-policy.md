@@ -189,6 +189,8 @@ DB 삭제 또는 Redis 무효화에 실패하면 동의 상태 변경도 롤백�
 
 - [동의 조회 API](../api/member/get-history-usage-consent.md)
 - [동의 변경 API](../api/member/update-history-usage-consent.md)
+- [개인정보 선택 동의 조회 API](../api/member/get-optional-consents.md)
+- [개인정보 선택 동의 변경 API](../api/member/update-optional-consent.md)
 - [추천 API](../api/food/get-recommendations.md)
 - [검색 이력 API](../api/searchhistory/README.md)
 - [앱 추천 흐름](../app/recommendation-flow.md)
