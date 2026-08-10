@@ -1,7 +1,10 @@
 import '../models/auth_provider.dart';
 import '../models/auth_session.dart';
+import '../models/consent_document.dart';
+import '../models/consent_type.dart';
 import '../models/member_recommendation_preferences.dart';
 import '../models/history_usage_consent.dart';
+import '../models/optional_consent.dart';
 import '../models/sign_up_profile.dart';
 import '../models/sso_account.dart';
 import '../models/update_user_profile.dart';
@@ -28,6 +31,52 @@ class MockAuthRepository
     policyVersion: 'privacy-v1',
     currentPolicyVersion: 'privacy-v1',
   );
+  static final List<ConsentDocument> _consentDocuments = [
+    ConsentDocument(
+      id: 'mock-service-terms-v1',
+      type: ConsentType.serviceTerms,
+      version: 'terms-v1',
+      title: '서비스 이용약관',
+      required: true,
+      effectiveAt: DateTime.utc(2026),
+      contentUrl: Uri.parse('https://example.com/terms'),
+    ),
+    ConsentDocument(
+      id: 'mock-history-usage-v1',
+      type: ConsentType.historyUsage,
+      version: 'privacy-v1',
+      title: '검색·행동 이력 활용',
+      required: false,
+      effectiveAt: DateTime.utc(2026),
+      contentUrl: Uri.parse('https://example.com/privacy/history'),
+    ),
+  ];
+
+  @override
+  Future<List<ConsentDocument>> getConsentDocuments() async =>
+      List.unmodifiable(_consentDocuments);
+
+  @override
+  Future<List<OptionalConsent>> getOptionalConsents() async => const [];
+
+  @override
+  Future<OptionalConsent> updateOptionalConsent({
+    required String documentId,
+    required bool agreed,
+  }) async {
+    final document = _consentDocuments.singleWhere(
+      (candidate) => candidate.id == documentId,
+    );
+    return OptionalConsent(
+      documentId: document.id,
+      type: document.type,
+      version: document.version,
+      title: document.title,
+      contentUrl: document.contentUrl,
+      agreed: agreed,
+      decidedAt: DateTime.now().toUtc(),
+    );
+  }
 
   @override
   Future<HistoryUsageConsent> getHistoryUsageConsent() async =>

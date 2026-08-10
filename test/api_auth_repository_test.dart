@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/config/api_config.dart';
 import 'package:recommend_food_app/config/api_constants.dart';
 import 'package:recommend_food_app/models/auth_provider.dart';
+import 'package:recommend_food_app/models/sign_up_profile.dart';
 import 'package:recommend_food_app/models/sso_account.dart';
 import 'package:recommend_food_app/repositories/api_auth_repository.dart';
 import 'package:recommend_food_app/repositories/auth_repository.dart';
@@ -13,6 +14,47 @@ import 'package:recommend_food_app/repositories/auth_token_refresh_service.dart'
 import 'package:recommend_food_app/repositories/sso_authenticator.dart';
 
 void main() {
+  test('회원가입 요청에 사용자가 동의한 현재 필수 문서 ID를 전달한다', () async {
+    final store = MemoryAuthSessionStore();
+    Map<String, Object?>? requestBody;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      requestBody =
+          jsonDecode(await utf8.decoder.bind(request).join())
+              as Map<String, Object?>;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode({
+          'name': '민지',
+          'accessToken': 'access-token',
+          'refreshToken': 'refresh-token',
+        }),
+      );
+      await request.response.close();
+    });
+    final repository = _repository(store, 'http://127.0.0.1:${server.port}');
+
+    await repository.signUp(
+      SignUpProfile(
+        account: const SsoAccount(
+          provider: AuthProvider.google,
+          externalId: 'external-1',
+          email: 'user@example.com',
+          idToken: 'id-token',
+        ),
+        name: '민지',
+        requiredConsentDocumentIds: const [
+          '11111111-1111-1111-1111-111111111111',
+        ],
+      ),
+    );
+
+    expect(requestBody?['requiredConsentDocumentIds'], [
+      '11111111-1111-1111-1111-111111111111',
+    ]);
+  });
+
   test('Refresh Token이 없으면 게스트 상태로 복원한다', () async {
     final store = MemoryAuthSessionStore();
     final repository = _repository(store, 'http://127.0.0.1:1');

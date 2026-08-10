@@ -5,11 +5,13 @@ import 'package:recommend_food_app/app/recommend_food_app.dart';
 import 'package:recommend_food_app/data/mock_foods.dart';
 import 'package:recommend_food_app/models/auth_provider.dart';
 import 'package:recommend_food_app/models/auth_session.dart';
+import 'package:recommend_food_app/models/consent_document.dart';
 import 'package:recommend_food_app/models/food_item.dart';
 import 'package:recommend_food_app/models/food_search_filter.dart';
 import 'package:recommend_food_app/models/food_search_options.dart';
 import 'package:recommend_food_app/models/member_recommendation_preferences.dart';
 import 'package:recommend_food_app/models/mukbang_video.dart';
+import 'package:recommend_food_app/models/optional_consent.dart';
 import 'package:recommend_food_app/models/recommendation_filter.dart';
 import 'package:recommend_food_app/models/recommendation_option.dart';
 import 'package:recommend_food_app/models/recommendation_preferences.dart';
@@ -31,6 +33,14 @@ import 'package:recommend_food_app/widgets/food_hero_card.dart';
 import 'helpers/test_food_repository.dart';
 
 Finder findAppLogo() => find.image(const AssetImage(AppAssets.logo));
+
+Future<void> acceptRequiredPrivacyConsent(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('[필수] 서비스 이용약관'));
+  await tester.pump();
+  await tester.tap(find.text('동의하고 계속하기'));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   testWidgets('상세 화면에서 돌아오면 기존 추천 위치를 유지', (tester) async {
@@ -71,7 +81,7 @@ void main() {
     await tester.tap(find.byTooltip('음식 좋아요'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Google로 로그인'));
-    await tester.pumpAndSettle();
+    await acceptRequiredPrivacyConsent(tester);
 
     expect(find.text('회원가입'), findsOneWidget);
 
@@ -109,7 +119,7 @@ void main() {
     await tester.tap(find.text('로그인'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Google로 로그인'));
-    await tester.pumpAndSettle();
+    await acceptRequiredPrivacyConsent(tester);
 
     expect(find.text('회원가입'), findsOneWidget);
     expect(find.text('이름'), findsOneWidget);
@@ -195,7 +205,7 @@ void main() {
     await tester.tap(find.text('로그인'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Google로 로그인'));
-    await tester.pumpAndSettle();
+    await acceptRequiredPrivacyConsent(tester);
 
     expect(find.text('회원가입'), findsNothing);
     expect(find.text('김치찌개'), findsOneWidget);
@@ -342,6 +352,7 @@ void main() {
             idToken: 'id-token',
           ),
           authRepository: authRepository,
+          requiredConsentDocumentIds: const ['terms-v1'],
         ),
       ),
     );
@@ -939,6 +950,20 @@ class _EmptyLikedFoodsRepository extends TestFoodRepository {
 class _CapturingAuthRepository implements AuthRepository {
   SignUpProfile? lastProfile;
   UpdateUserProfile? lastUpdatedProfile;
+
+  @override
+  Future<List<ConsentDocument>> getConsentDocuments() async => const [];
+
+  @override
+  Future<List<OptionalConsent>> getOptionalConsents() async => const [];
+
+  @override
+  Future<OptionalConsent> updateOptionalConsent({
+    required String documentId,
+    required bool agreed,
+  }) {
+    throw UnimplementedError();
+  }
 
   @override
   Future<UserProfile?> restoreSession() async => null;

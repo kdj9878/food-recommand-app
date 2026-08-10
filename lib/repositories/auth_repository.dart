@@ -4,9 +4,10 @@ import '../models/member_recommendation_preferences.dart';
 import '../models/sign_up_profile.dart';
 import '../models/update_user_profile.dart';
 import '../models/user_profile.dart';
+import 'privacy_consent_repository.dart';
 
 /// SSO 로그인과 회원가입을 처리하는 저장소.
-abstract interface class AuthRepository {
+abstract interface class AuthRepository implements PrivacyConsentRepository {
   /// 저장된 Refresh Token으로 로그인 상태를 복원.
   ///
   /// 유효한 세션이 없으면 `null`, 복원되면 회원 프로필을 반환. 저장된

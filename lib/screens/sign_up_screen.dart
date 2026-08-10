@@ -14,6 +14,7 @@ class SignUpScreen extends StatefulWidget {
   const SignUpScreen({
     required this.account,
     required this.authRepository,
+    required this.requiredConsentDocumentIds,
     super.key,
   });
 
@@ -22,6 +23,9 @@ class SignUpScreen extends StatefulWidget {
 
   /// 회원가입 요청을 처리할 인증 저장소.
   final AuthRepository authRepository;
+
+  /// 가입 요청에 전달할 현재 필수 개인정보 문서 ID 목록.
+  final List<String> requiredConsentDocumentIds;
 
   @override
   State<SignUpScreen> createState() => _SignUpScreenState();
@@ -207,6 +211,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         SignUpProfile(
           account: widget.account,
           name: _nameController.text.trim(),
+          requiredConsentDocumentIds: widget.requiredConsentDocumentIds,
           gender: _selectedGender,
           birthYear: _selectedBirthYear,
         ),

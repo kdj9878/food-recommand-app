@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../models/auth_provider.dart';
+import '../models/privacy_consent_selection.dart';
 import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../screens/sign_up_screen.dart';
+import '../screens/privacy_consent_screen.dart';
 import '../navigation/slide_page_route.dart';
 
 /// SSO 로그인, 신규 회원가입, 에러 표시를 포함한 인증 화면 흐름을 실행.
@@ -29,12 +31,23 @@ class AuthFlow {
     Future<void> Function()? onRegistrationCompleted,
   }) async {
     try {
+      final consentSelection = await Navigator.of(context)
+          .push<PrivacyConsentSelection>(
+            createSlidePageRoute<PrivacyConsentSelection>(
+              PrivacyConsentScreen(consentRepository: authRepository),
+            ),
+          );
+      if (!context.mounted || consentSelection == null) {
+        return null;
+      }
+
       final session = await authRepository.signInWithProvider(provider);
       if (!context.mounted) {
         return null;
       }
 
       if (session.isRegistered) {
+        await _saveOptionalConsents(context, consentSelection);
         return session.userProfile ?? const UserProfile.signedIn(name: '회원');
       }
 
@@ -43,6 +56,7 @@ class AuthFlow {
           SignUpScreen(
             account: session.account,
             authRepository: authRepository,
+            requiredConsentDocumentIds: consentSelection.requiredDocumentIds,
           ),
         ),
       );
@@ -50,6 +64,7 @@ class AuthFlow {
         return null;
       }
 
+      await _saveOptionalConsents(context, consentSelection);
       await onRegistrationCompleted?.call();
       return profile;
     } on AuthException catch (error) {
@@ -59,6 +74,28 @@ class AuthFlow {
         ).showSnackBar(SnackBar(content: Text(error.message)));
       }
       return null;
+    }
+  }
+
+  Future<void> _saveOptionalConsents(
+    BuildContext context,
+    PrivacyConsentSelection selection,
+  ) async {
+    try {
+      for (final document in selection.optionalDocuments) {
+        await authRepository.updateOptionalConsent(
+          documentId: document.id,
+          agreed: selection.isAgreed(document),
+        );
+      }
+    } on AuthException {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('선택 동의 상태를 저장하지 못했습니다. 설정에서 다시 시도해 주세요.'),
+          ),
+        );
+      }
     }
   }
 }

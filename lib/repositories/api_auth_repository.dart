@@ -135,6 +135,7 @@ class ApiAuthRepository
     final body = <String, Object?>{
       ..._accountJson(profile.account),
       'name': profile.name,
+      'requiredConsentDocumentIds': profile.requiredConsentDocumentIds,
     };
     final gender = profile.gender;
     if (gender != null) {
@@ -446,12 +447,14 @@ class ApiAuthRepository
       if (decoded is! List) {
         throw AuthException(invalidResponseMessage);
       }
-      return decoded.map((item) {
-        if (item is! Map<String, Object?>) {
-          throw AuthException(invalidResponseMessage);
-        }
-        return item;
-      }).toList(growable: false);
+      return decoded
+          .map((item) {
+            if (item is! Map<String, Object?>) {
+              throw AuthException(invalidResponseMessage);
+            }
+            return item;
+          })
+          .toList(growable: false);
     } on FormatException {
       throw AuthException(invalidResponseMessage);
     }
@@ -634,10 +637,7 @@ class ApiAuthRepository
     return value;
   }
 
-  DateTime? _nullableDateTimeFromJson(
-    Map<String, Object?> json,
-    String key,
-  ) {
+  DateTime? _nullableDateTimeFromJson(Map<String, Object?> json, String key) {
     final value = json[key];
     if (value == null) {
       return null;
