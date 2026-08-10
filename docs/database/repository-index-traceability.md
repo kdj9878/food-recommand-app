@@ -43,6 +43,28 @@
 | 토큰 재사용 탐지 후 패밀리 잠금·폐기 | `token_family_id` | `idx_member_refresh_token_family` |
 | 회원의 전체 로그인 세션 조회·폐기 | `member_id` | `idx_member_refresh_token_member` |
 
+## 개인정보 동의
+
+| Repository 작업 | 주요 조건과 정렬 | 지원 인덱스·제약 |
+| --- | --- | --- |
+| `ConsentDocumentRepository.findCurrentByType` | `consent_type = ?`, `effective_at <= ?`, `effective_at DESC`, `created_at DESC`, `id DESC`, 1건 제한 | `idx_consent_document_type_effective (consent_type, effective_at, id)`로 유형·시행 시각 범위와 정렬 일부 지원. 같은 시행 시각의 `created_at` 정렬은 잔여 정렬 |
+| 현재 필수 문서 ID 검증과 문서 단건 조회 | `id` | `consent_documents` PK |
+| 동의 문서 유형·버전 중복 방지 | `consent_type`, `document_version` | `uk_consent_document_type_version` |
+| `MemberConsentRepository.findAllByMemberIdOrderByDecidedAtAscIdAsc` | `member_id`, `decided_at ASC`, `id ASC` | `idx_member_consent_member_decided` |
+| `MemberConsentRepository.findRecentByMemberIdAndType` | `member_id`, 동의 문서의 `consent_type`, `decided_at DESC`, `id DESC`, 조회 개수 제한 | `idx_member_consent_member_decided`로 회원 필터와 최신순 정렬 지원. 문서 유형은 `consent_documents` PK 조인 후 평가 |
+| 문서 버전별 동의 결정 감사 조회 대비 (현재 직접 Repository 메서드 없음) | `consent_document_id`, `decided_at`, `id` | `idx_member_consent_document_decided` |
+| `MemberHistoryUsageConsentRepository.findById`와 저장 | `member_id` | `member_history_usage_consents` PK |
+| 배치의 현재 이력 활용 동의 확인 | `member_id`, `state`, `policy_version` | `member_history_usage_consents` PK로 회원 단건 탐색 후 상태·정책 버전 평가 |
+
+`member_consents`는 결정을 덮어쓰지 않는 append-only 이력이다. 회원별 현재 선택 동의는
+`idx_member_consent_member_decided`를 역방향 순회해 최신 결정을 찾고, 현재 문서 ID와
+일치하는지 애플리케이션에서 판정한다. 문서 유형별 이력이 커져 조인 필터 비용이 유의미해지면
+문서 유형을 이력 테이블에 중복 저장하기보다 실제 실행 계획과 데이터 분포를 먼저 확인한다.
+
+`ConsentDocumentRepository.findCurrentByType`의 정렬에는 `created_at`이 포함되지만 현재
+인덱스에는 포함되지 않는다. 동일한 `consent_type`, `effective_at`을 가진 문서가 반복 생성돼
+잔여 정렬 비용이 커질 때만 `(consent_type, effective_at, created_at, id)` 확장을 검토한다.
+
 ## 좋아요
 
 | Repository 작업 | 주요 조건과 정렬 | 지원 인덱스·제약 |
@@ -65,7 +87,7 @@
 | 모듈 | 검증 테스트 | 범위 |
 | --- | --- | --- |
 | `common-module` | `DomainIndexMappingTest` | 음식 필터, 음식 태그, 먹방 영상 |
-| `backend` | `BackendIndexMappingTest` | 회원, 리프레시 토큰, 좋아요 |
+| `backend` | `BackendIndexMappingTest` | 회원, 리프레시 토큰, 개인정보 동의 문서·결정 이력, 좋아요 |
 | `batch` | `BatchIndexMappingTest` | 먹방 검색 결과, 수집 커서 |
 | `common-module` | `SearchHistoryIndexMappingTest` | 검색 이력·집계·추천 품질 |
 
