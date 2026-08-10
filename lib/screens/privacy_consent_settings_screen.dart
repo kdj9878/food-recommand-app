@@ -264,7 +264,7 @@ class _OptionalConsentTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${consent.agreed ? '동의함' : '동의하지 않음'} · ${consent.version}',
+                      '최종 개정일 ${_formatRevisionDate(consent.effectiveAt)}',
                       style: const TextStyle(
                         color: AppColors.muted,
                         fontSize: 13,
@@ -288,6 +288,11 @@ class _OptionalConsentTile extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _formatRevisionDate(DateTime effectiveAt) {
+    final localDate = effectiveAt.toLocal();
+    return '${localDate.year}. ${localDate.month}. ${localDate.day}.';
   }
 }
 

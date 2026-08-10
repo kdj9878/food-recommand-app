@@ -309,6 +309,7 @@ public class OptionalConsentService {
                 document.getVersion(),
                 document.getTitle(),
                 document.getContentUrl(),
+                document.getEffectiveAt(),
                 agreed,
                 decidedAt
         );

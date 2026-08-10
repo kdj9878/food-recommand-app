@@ -38,6 +38,7 @@ Content-Type: application/json
   "version": "ads-v1",
   "title": "맞춤형 광고 활용 동의",
   "contentUrl": "https://meochuri.xyz/privacy/ads-v1",
+  "effectiveAt": "2026-08-01T00:00:00Z",
   "agreed": true,
   "decidedAt": "2026-08-10T12:00:00Z"
 }

@@ -13,6 +13,7 @@ class OptionalConsent {
     required this.version,
     required this.title,
     required this.contentUrl,
+    required this.effectiveAt,
     required this.agreed,
     this.decidedAt,
   });
@@ -31,6 +32,9 @@ class OptionalConsent {
 
   /// 문서 전문을 확인할 HTTPS URL.
   final Uri contentUrl;
+
+  /// 현재 문서 시행 시각.
+  final DateTime effectiveAt;
 
   /// 현재 문서에 동의했는지 여부.
   final bool agreed;

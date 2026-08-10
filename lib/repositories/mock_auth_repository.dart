@@ -73,6 +73,7 @@ class MockAuthRepository
       version: document.version,
       title: document.title,
       contentUrl: document.contentUrl,
+      effectiveAt: document.effectiveAt,
       agreed: agreed,
       decidedAt: DateTime.now().toUtc(),
     );

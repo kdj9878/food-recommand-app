@@ -82,6 +82,7 @@ class OptionalConsentServiceTest {
         assertThat(statuses).singleElement().satisfies(status -> {
             assertThat(status.documentId()).isEqualTo(optional.getId());
             assertThat(status.type()).isEqualTo(ConsentType.PERSONALIZED_ADS);
+            assertThat(status.effectiveAt()).isEqualTo(optional.getEffectiveAt());
             assertThat(status.agreed()).isFalse();
             assertThat(status.decidedAt()).isNull();
         });

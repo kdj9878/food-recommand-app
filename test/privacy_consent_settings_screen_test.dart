@@ -54,7 +54,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('맞춤형 광고 활용 동의'), findsOneWidget);
-    expect(find.text('동의하지 않음 · ads-v1'), findsOneWidget);
+    expect(find.text('최종 개정일 2026. 8. 1.'), findsOneWidget);
 
     await tester.tap(
       find.byKey(const ValueKey('optionalConsentSwitch-ads-v1')),
@@ -65,7 +65,9 @@ void main() {
     expect(repository.lastAgreement, isTrue);
     expect(changedType, ConsentType.personalizedAds);
     expect(changedAgreement, isTrue);
-    expect(find.text('동의함 · ads-v1'), findsOneWidget);
+    expect(find.text('최종 개정일 2026. 8. 1.'), findsOneWidget);
+    expect(find.textContaining('동의함'), findsNothing);
+    expect(find.textContaining('동의하지 않음'), findsNothing);
   });
 
   testWidgets('이력 활용 동의 철회 전에 데이터 삭제 영향을 확인', (tester) async {
@@ -96,7 +98,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.lastAgreement, isFalse);
-    expect(find.text('동의하지 않음 · privacy-v1'), findsOneWidget);
+    expect(find.text('최종 개정일 2026. 7. 15.'), findsOneWidget);
   });
 
   testWidgets('문서 제목을 누르면 현재 전문 URL을 열기', (tester) async {
@@ -177,6 +179,7 @@ class _OptionalConsentRepository extends MockAuthRepository {
       version: current.version,
       title: current.title,
       contentUrl: current.contentUrl,
+      effectiveAt: current.effectiveAt,
       agreed: agreed,
       decidedAt: DateTime.utc(2026, 8, 10),
     );
@@ -191,6 +194,7 @@ OptionalConsent _adsConsent({required bool agreed}) => OptionalConsent(
   version: 'ads-v1',
   title: '맞춤형 광고 활용 동의',
   contentUrl: Uri.parse('https://example.com/privacy/ads-v1'),
+  effectiveAt: DateTime.utc(2026, 8, 1),
   agreed: agreed,
 );
 
@@ -200,5 +204,6 @@ OptionalConsent _historyConsent({required bool agreed}) => OptionalConsent(
   version: 'privacy-v1',
   title: '검색·행동 이력 활용 동의',
   contentUrl: Uri.parse('https://example.com/privacy/history-v1'),
+  effectiveAt: DateTime.utc(2026, 7, 15),
   agreed: agreed,
 );

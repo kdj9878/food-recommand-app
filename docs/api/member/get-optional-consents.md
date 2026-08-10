@@ -26,6 +26,7 @@ Authorization: Bearer {accessToken}
     "version": "ads-v1",
     "title": "맞춤형 광고 활용 동의",
     "contentUrl": "https://meochuri.xyz/privacy/ads-v1",
+    "effectiveAt": "2026-08-01T00:00:00Z",
     "agreed": false,
     "decidedAt": null
   }
@@ -44,6 +45,7 @@ Authorization: Bearer {accessToken}
 | `version` | string | 현재 문서 버전 |
 | `title` | string | 화면 표시 제목 |
 | `contentUrl` | string | 전문 HTTPS URL |
+| `effectiveAt` | string | 현재 문서의 UTC 기준 시행 시각 |
 | `agreed` | boolean | 현재 문서에 대한 유효한 동의 여부 |
 | `decidedAt` | string 또는 null | 현재 문서에 마지막 결정을 기록한 UTC 시각 |
 

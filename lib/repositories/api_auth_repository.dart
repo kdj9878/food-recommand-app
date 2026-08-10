@@ -607,6 +607,7 @@ class ApiAuthRepository
       version: _requiredString(json, 'version'),
       title: _requiredString(json, 'title'),
       contentUrl: _httpsUriFromJson(json, 'contentUrl'),
+      effectiveAt: _dateTimeFromJson(json, 'effectiveAt'),
       agreed: agreed,
       decidedAt: _nullableDateTimeFromJson(json, 'decidedAt'),
     );

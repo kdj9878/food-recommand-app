@@ -60,6 +60,7 @@ class OptionalConsentControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].documentId").value(DOCUMENT_ID.toString()))
                 .andExpect(jsonPath("$[0].type").value("PERSONALIZED_ADS"))
+                .andExpect(jsonPath("$[0].effectiveAt").value("2026-08-01T00:00:00Z"))
                 .andExpect(jsonPath("$[0].agreed").value(false));
     }
 
@@ -76,6 +77,7 @@ class OptionalConsentControllerTest {
                         .content("{\"agreed\":true}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.agreed").value(true))
+                .andExpect(jsonPath("$.effectiveAt").value("2026-08-01T00:00:00Z"))
                 .andExpect(jsonPath("$.decidedAt").value("2026-08-10T12:00:00Z"));
 
         verify(optionalConsentService).update(MEMBER_ID, DOCUMENT_ID, true);
@@ -100,6 +102,7 @@ class OptionalConsentControllerTest {
                 "ads-v1",
                 "맞춤형 광고 활용 동의",
                 "https://meochuri.xyz/privacy/ads-v1",
+                Instant.parse("2026-08-01T00:00:00Z"),
                 agreed,
                 DECIDED_AT
         );
