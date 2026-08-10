@@ -116,10 +116,8 @@ class FoodRecommendationController extends ChangeNotifier {
         .getHistoryUsageConsent();
     _historyUsageConsented = consent.consented;
     if (!consent.consented) {
-      // 미동의 회원은 인증 개인화 API와 회원 선호도 조회를 모두 생략
-      return FoodRecommendationResult(
-        foods: await _foodRepository.getRecommendedFoods(),
-      );
+      // 서버가 회원 동의를 판정하도록 인증은 유지하되 회원 선호도 조회는 생략
+      return _loadAuthenticatedRecommendations();
     }
     return _loadMemberRecommendations();
   }
@@ -130,9 +128,15 @@ class FoodRecommendationController extends ChangeNotifier {
       cuisineTypes: preferences.cuisineTypeCodes,
       categories: preferences.categoryCodes,
     );
+    return _loadAuthenticatedRecommendations(filter: filter);
+  }
+
+  Future<FoodRecommendationResult> _loadAuthenticatedRecommendations({
+    RecommendationFilter filter = const RecommendationFilter(),
+  }) async {
     final repository = _foodRepository;
     if (repository is PersonalizedFoodRecommendationRepository) {
-      // 노출 ID가 필요한 선택 이벤트를 위해 개인화 확장 저장소를 우선 사용
+      // 로그인 회원의 Bearer 토큰과 선택적인 노출 ID를 받는 확장 저장소를 우선 사용
       final result =
           await (repository as PersonalizedFoodRecommendationRepository)
               .getPersonalizedRecommendedFoods(filter: filter);

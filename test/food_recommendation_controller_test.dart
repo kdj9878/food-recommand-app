@@ -67,7 +67,7 @@ void main() {
   });
 
   test('미동의 회원은 개인화 추천과 선택 이벤트를 사용하지 않음', () async {
-    final repository = _PersonalizedFoodRepository();
+    final repository = _PersonalizedFoodRepository(exposureId: null);
     final controller = FoodRecommendationController(
       foodRepository: repository,
       authRepository: _NoConsentAuthRepository(),
@@ -78,8 +78,8 @@ void main() {
 
     expect(controller.historyUsageConsented, isFalse);
     expect(controller.recommendationExposureId, isNull);
-    expect(repository.personalizedCallCount, 0);
-    expect(repository.commonCallCount, 1);
+    expect(repository.personalizedCallCount, 1);
+    expect(repository.commonCallCount, 0);
     expect(repository.selectionCallCount, 0);
     controller.dispose();
   });
@@ -87,6 +87,9 @@ void main() {
 
 class _PersonalizedFoodRepository extends TestFoodRepository
     implements PersonalizedFoodRecommendationRepository {
+  _PersonalizedFoodRepository({this.exposureId = 'exposure-id'});
+
+  final String? exposureId;
   String? selectedExposureId;
   int? selectedPosition;
   int selectionCallCount = 0;
@@ -108,10 +111,7 @@ class _PersonalizedFoodRepository extends TestFoodRepository
     RecommendationFilter filter = const RecommendationFilter(),
   }) async {
     personalizedCallCount += 1;
-    return FoodRecommendationResult(
-      foods: mockFoods,
-      exposureId: 'exposure-id',
-    );
+    return FoodRecommendationResult(foods: mockFoods, exposureId: exposureId);
   }
 
   @override
