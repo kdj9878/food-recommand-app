@@ -11,7 +11,7 @@ Flutter 앱의 구조, 주요 사용자 흐름, 로컬 정책과 테스트 방�
 | 2 | [인증 흐름](authentication-flow.md) | 세션 복원, 로그인, 로그아웃, 회원 탈퇴 |
 | 3 | [검색 흐름](search-flow.md) | 조건 입력, 검색 확정, 선택 이벤트 |
 | 4 | [추천 흐름](recommendation-flow.md) | 게스트·회원 추천, 노출 및 선택 |
-| 5 | [이력 활용 동의 흐름](history-usage-consent-flow.md) | 온보딩·설정 토글, 철회 확인과 추천 전환 |
+| 5 | [이력 활용 동의 흐름](history-usage-consent-flow.md) | 통합 동의 관리, 철회 확인과 추천 전환 |
 | 6 | [행동 이벤트 전송](behavior-event-delivery.md) | 멱등 ID, 임시 큐, 재전송 |
 | 7 | [로컬 저장소 정책](local-storage-policy.md) | 저장 위치, 수명, 민감 정보 |
 | 8 | [오류 처리](error-handling.md) | 오류 변환, 사용자 노출, 비치명 오류 |

@@ -1,18 +1,16 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
 import '../models/user_profile.dart';
-import '../models/history_usage_consent.dart';
+import '../models/consent_type.dart';
 import '../navigation/settings_result.dart';
 import '../navigation/slide_page_route.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
-import '../repositories/history_usage_consent_repository.dart';
 import '../widgets/section_card.dart';
 import '../widgets/feature_coach_overlay.dart';
 import 'profile_edit_screen.dart';
+import 'privacy_consent_settings_screen.dart';
 import 'recommendation_list_settings_screen.dart';
 
 /// 사용자의 추천 선호도와 계정 메뉴를 표시하는 설정 화면.
@@ -51,64 +49,31 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  /// 동의 상태 조회 실패 시 표시하는 사용자용 안내
-  static const _historyUsageConsentLoadFailureMessage =
-      '검색 이력 활용 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
-
-  /// 동의 상태 변경 실패 시 표시하는 사용자용 안내
-  static const _historyUsageConsentUpdateFailureMessage =
-      '검색 이력 활용 설정을 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.';
-
   bool _isDeletingAccount = false;
   late bool _showRecommendationSettingsTutorial;
-
-  /// 추천 조건 안내 다음에 검색 이력 활용 항목을 안내할지 여부
-  bool _showHistoryUsageConsentTutorial = false;
 
   bool _recommendationSettingsTutorialCompleted = false;
   bool _recommendationSettingsTutorialCompletionReported = false;
   Rect? _recommendationSettingsRect;
-
-  /// 검색 이력 활용 안내에서 강조할 설정 항목의 화면 좌표
-  Rect? _historyUsageConsentRect;
-
-  HistoryUsageConsent? _historyUsageConsent;
-  bool _isLoadingHistoryUsageConsent = false;
-  bool _isUpdatingHistoryUsageConsent = false;
-  String? _historyUsageConsentError;
 
   @override
   void initState() {
     super.initState();
     _showRecommendationSettingsTutorial =
         widget.showRecommendationSettingsTutorial;
-    unawaited(_loadHistoryUsageConsent());
   }
 
   @override
   Widget build(BuildContext context) {
-    final showHistoryUsageConsentTutorial =
-        _showHistoryUsageConsentTutorial &&
-        widget.authRepository is HistoryUsageConsentRepository;
     return FeatureCoachOverlay(
-      isVisible:
-          _showRecommendationSettingsTutorial ||
-          showHistoryUsageConsentTutorial,
+      isVisible: _showRecommendationSettingsTutorial,
       spotlightPadding: 0,
-      spotlightBuilder: (size) => showHistoryUsageConsentTutorial
-          ? _historyUsageConsentRect ??
-                Rect.fromLTWH(18, 266, size.width - 36, 96)
-          : _recommendationSettingsRect ??
-                Rect.fromLTWH(18, 180, size.width - 36, 72),
-      message: showHistoryUsageConsentTutorial
-          ? '검색 이력 활용 여부를 선택해 주세요'
-          : '추천 음식 리스트 설정을 눌러주세요',
-      instruction: showHistoryUsageConsentTutorial
-          ? '동의하면 검색과 선택 이력을 개인화 추천에 활용해요. 설정에서 언제든 변경할 수 있어요.'
-          : '요리 유형과 카테고리를 내 취향에 맞게 선택할 수 있어요.',
-      onSkip: showHistoryUsageConsentTutorial
-          ? _completeHistoryUsageConsentTutorial
-          : _openRecommendationListSettingsScreen,
+      spotlightBuilder: (size) =>
+          _recommendationSettingsRect ??
+          Rect.fromLTWH(18, 180, size.width - 36, 72),
+      message: '추천 음식 리스트 설정을 눌러주세요',
+      instruction: '요리 유형과 카테고리를 내 취향에 맞게 선택할 수 있어요.',
+      onSkip: _openRecommendationListSettingsScreen,
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
@@ -156,17 +121,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            if (widget.authRepository is HistoryUsageConsentRepository) ...[
-              CoachSpotlightTarget(
-                onRectChanged: (rect) {
-                  if (mounted && _historyUsageConsentRect != rect) {
-                    setState(() => _historyUsageConsentRect = rect);
-                  }
-                },
-                child: SectionCard(child: _buildHistoryUsageConsentTile()),
+            SectionCard(
+              child: ListTile(
+                key: const ValueKey('privacyConsentSettingsButton'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: const Text(
+                  '개인정보 및 동의 관리',
+                  style: TextStyle(fontWeight: FontWeight.w900),
+                ),
+                subtitle: const Text('선택 동의 상태와 문서 전문을 확인합니다.'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: _openPrivacyConsentSettingsScreen,
               ),
-              const SizedBox(height: 14),
-            ],
+            ),
+            const SizedBox(height: 14),
             SectionCard(
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -191,136 +160,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// 서버의 현재 이력 활용 동의 상태를 설정 화면에 조회
-  Future<void> _loadHistoryUsageConsent() async {
-    final repository = widget.authRepository;
-    if (repository is! HistoryUsageConsentRepository) {
-      return;
-    }
-    final historyUsageConsentRepository =
-        repository as HistoryUsageConsentRepository;
-    setState(() {
-      _isLoadingHistoryUsageConsent = true;
-      _historyUsageConsentError = null;
-    });
-    try {
-      final consent = await historyUsageConsentRepository
-          .getHistoryUsageConsent();
-      if (!mounted) return;
-      setState(() => _historyUsageConsent = consent);
-    } on AuthException {
-      if (!mounted) return;
-      // 서버 내부 메시지나 구현 정보가 설정 화면에 그대로 노출되지 않도록 치환
-      setState(
-        () =>
-            _historyUsageConsentError = _historyUsageConsentLoadFailureMessage,
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _isLoadingHistoryUsageConsent = false);
-      }
-    }
-  }
-
-  /// 이력 활용 동의 상태와 오류·진행 상태를 표시하는 설정 항목을 생성
-  Widget _buildHistoryUsageConsentTile() {
-    if (_isLoadingHistoryUsageConsent && _historyUsageConsent == null) {
-      return const ListTile(
-        key: ValueKey('historyUsageConsentLoading'),
-        title: Text('검색 이력 활용'),
-        trailing: SizedBox.square(
-          dimension: 22,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      );
-    }
-    final consent = _historyUsageConsent;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: const Text(
-        '검색 이력 활용',
-        style: TextStyle(fontWeight: FontWeight.w900),
-      ),
-      subtitle: Text(_historyUsageConsentError ?? '검색과 선택 이력을 개인화 추천에 활용합니다.'),
-      trailing: Switch(
-        key: const ValueKey('historyUsageConsentSwitch'),
-        value: consent?.consented ?? false,
-        onChanged: consent == null || _isUpdatingHistoryUsageConsent
-            ? null
-            : _requestHistoryUsageConsentUpdate,
-      ),
-    );
-  }
-
-  /// 동의는 즉시 반영하고 철회는 데이터 삭제 영향을 확인한 뒤 반영.
-  Future<void> _requestHistoryUsageConsentUpdate(bool consented) async {
-    if (consented) {
-      await _updateHistoryUsageConsent(consented: true);
-      return;
-    }
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('검색 이력 활용 동의를 철회할까요?'),
-        content: const Text('동의를 철회하면 검색 선호도 집계 데이터가 삭제되고 공통 추천으로 전환됩니다.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('취소'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('동의 철회'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true && mounted) {
-      // 사용자가 삭제 영향을 확인한 경우에만 서버 철회 요청 실행
-      await _updateHistoryUsageConsent(consented: false);
-    }
-  }
-
-  /// 설정 화면에서 선택한 동의 상태를 서버에 저장.
-  Future<void> _updateHistoryUsageConsent({required bool consented}) async {
-    final repository = widget.authRepository;
-    final current = _historyUsageConsent;
-    if (repository is! HistoryUsageConsentRepository || current == null) {
-      return;
-    }
-    final historyUsageConsentRepository =
-        repository as HistoryUsageConsentRepository;
-    setState(() {
-      _isUpdatingHistoryUsageConsent = true;
-      _historyUsageConsentError = null;
-    });
-    try {
-      final updated = await historyUsageConsentRepository
-          .updateHistoryUsageConsent(
-            consented: consented,
-            policyVersion: consented ? current.currentPolicyVersion : null,
-          );
-      if (!mounted) return;
-      setState(() => _historyUsageConsent = updated);
-      await widget.onHistoryUsageConsentChanged?.call(updated.consented);
-      if (_showHistoryUsageConsentTutorial) {
-        await _finishPostSignupSettingsTutorial();
-      }
-    } on AuthException {
-      if (!mounted) return;
-      // 서버 응답 원문 대신 사용자가 취할 수 있는 재시도 안내만 표시
-      setState(
-        () => _historyUsageConsentError =
-            _historyUsageConsentUpdateFailureMessage,
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _isUpdatingHistoryUsageConsent = false);
-      }
-    }
-  }
-
   Future<void> _openProfileEditScreen() async {
     final profile = await Navigator.of(context).push<UserProfile>(
       createSlidePageRoute<UserProfile>(
@@ -336,6 +175,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
     Navigator.of(context).pop<SettingsResult>(SettingsProfileUpdated(profile));
   }
 
+  Future<void> _openPrivacyConsentSettingsScreen() async {
+    await Navigator.of(context).push<void>(
+      createSlidePageRoute<void>(
+        PrivacyConsentSettingsScreen(
+          consentRepository: widget.authRepository,
+          onConsentChanged: (type, agreed) async {
+            if (type != ConsentType.historyUsage) {
+              return;
+            }
+            await widget.onHistoryUsageConsentChanged?.call(agreed);
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _openRecommendationListSettingsScreen() async {
     final saved = await Navigator.of(context).push<bool>(
       createSlidePageRoute<bool>(
@@ -348,10 +203,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (saved == true) {
-      if (_showHistoryUsageConsentTutorial) {
-        // 추천 조건 저장 뒤 설정 화면에서 다음 이력 활용 안내를 계속 표시
-        return;
-      }
       await _reportRecommendationSettingsCompletion();
       if (mounted && widget.showRecommendationSettingsTutorial) {
         Navigator.of(context).pop();
@@ -359,10 +210,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
     if (_recommendationSettingsTutorialCompleted) {
-      if (_showHistoryUsageConsentTutorial) {
-        return;
-      }
       await _reportRecommendationSettingsCompletion();
+      if (mounted && widget.showRecommendationSettingsTutorial) {
+        Navigator.of(context).pop();
+      }
     }
   }
 
@@ -373,26 +224,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() {
       _showRecommendationSettingsTutorial = false;
       _recommendationSettingsTutorialCompleted = true;
-      _showHistoryUsageConsentTutorial =
-          widget.authRepository is HistoryUsageConsentRepository;
     });
-  }
-
-  /// 검색 이력 활용 안내를 건너뛰고 회원가입 후 설정 안내를 완료.
-  void _completeHistoryUsageConsentTutorial() {
-    unawaited(_finishPostSignupSettingsTutorial());
-  }
-
-  /// 회원가입 후 설정 안내를 한 번만 완료 처리하고 추천 화면으로 복귀
-  Future<void> _finishPostSignupSettingsTutorial() async {
-    if (!_showHistoryUsageConsentTutorial) {
-      return;
-    }
-    setState(() => _showHistoryUsageConsentTutorial = false);
-    await _reportRecommendationSettingsCompletion();
-    if (mounted && widget.showRecommendationSettingsTutorial) {
-      Navigator.of(context).pop();
-    }
   }
 
   Future<void> _reportRecommendationSettingsCompletion() async {

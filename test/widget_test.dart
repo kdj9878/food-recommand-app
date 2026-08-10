@@ -168,21 +168,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsNothing);
-    expect(find.text('검색 이력 활용 여부를 선택해 주세요'), findsOneWidget);
-    expect(
-      tester
-          .getRect(find.byKey(const ValueKey('featureCoachSpotlight')))
-          .contains(
-            tester.getCenter(
-              find.byKey(const ValueKey('historyUsageConsentSwitch')),
-            ),
-          ),
-      isTrue,
-    );
-
-    await tester.tap(find.text('건너뛰기'));
-    await tester.pumpAndSettle();
-
+    expect(find.text('검색 이력 활용 여부를 선택해 주세요'), findsNothing);
     expect(find.text('추천 음식 리스트 설정'), findsNothing);
     expect(find.text('설정 버튼을 눌러주세요'), findsNothing);
     expect(find.text('프로필 아이콘을 눌러주세요'), findsNothing);
@@ -236,7 +222,7 @@ void main() {
     expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsNothing);
   });
 
-  testWidgets('추천 설정 저장 후 검색 이력 활용을 안내하고 한 번만 완료 처리', (tester) async {
+  testWidgets('추천 설정 저장 후 온보딩을 한 번만 완료 처리', (tester) async {
     var completionCount = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -263,20 +249,12 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '저장'));
     await tester.pumpAndSettle();
 
-    expect(completionCount, 0);
-    expect(find.text('검색 이력 활용 여부를 선택해 주세요'), findsOneWidget);
-    expect(
-      find.text('동의하면 검색과 선택 이력을 개인화 추천에 활용해요. 설정에서 언제든 변경할 수 있어요.'),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.text('건너뛰기'));
-    await tester.pumpAndSettle();
-
     expect(completionCount, 1);
+    expect(find.text('검색 이력 활용 여부를 선택해 주세요'), findsNothing);
+    expect(find.text('추천 음식 리스트 설정'), findsNothing);
   });
 
-  testWidgets('추천 설정을 선택하고 돌아가면 검색 이력 활용 안내로 이동', (tester) async {
+  testWidgets('추천 설정을 선택하고 돌아가면 온보딩을 완료', (tester) async {
     var completionCount = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -303,14 +281,10 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    expect(completionCount, 0);
-    expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsNothing);
-    expect(find.text('검색 이력 활용 여부를 선택해 주세요'), findsOneWidget);
-
-    await tester.tap(find.text('건너뛰기'));
-    await tester.pumpAndSettle();
-
     expect(completionCount, 1);
+    expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsNothing);
+    expect(find.text('검색 이력 활용 여부를 선택해 주세요'), findsNothing);
+    expect(find.text('추천 음식 리스트 설정'), findsNothing);
   });
 
   testWidgets('추천 설정을 선택하지 않고 돌아가면 튜토리얼을 유지', (tester) async {
