@@ -56,7 +56,10 @@
 | `aiRecipe` | 선택적인 AI 레시피. 생략하면 기존 DB 레시피를 변경하지 않음 |
 
 이미지 URL은 `englishName`을 이용해 `/assets/images/foods/{englishName}.png` 형태로 생성됩니다.
-시드 추가가 실제 이미지 파일을 생성하지는 않으므로 필요한 이미지 에셋은 별도로 준비해야 합니다.
+시드 추가 자체가 이미지 파일을 만들지는 않습니다. 활성화된 `음식 이미지 생성 및 재생성` 예약 작업은
+누락 이미지를 매일 탐색하여 시각 명세, 후보 3장과 사실성 평가를 만든 뒤 승인 기준을 충족한
+이미지만 해당 경로에 저장합니다. 세부 계약은
+[음식 이미지 생성 자동화 운영 가이드](automation/food-image-generation-automation.md)를 따릅니다.
 
 AI 레시피도 함께 반영하려면 해당 음식 객체에 `aiRecipe`를 추가합니다.
 
@@ -170,7 +173,8 @@ YouTube 검색까지 정상 처리된 음식 수만큼 각 요리 유형의 커�
 
 1. 올바른 `cuisineType`의 `foods` 배열에 음식을 추가했는지 확인합니다.
 2. `name`, `englishName`, `category`, 설명과 `tags`가 비어 있지 않은지 확인합니다.
-3. 대응하는 이미지 에셋이 필요한지 확인합니다.
+3. 자동화가 만든 `artifacts/food-image-review/{englishName}/visual-spec.json`과
+   `evaluation.json`을 검토하고 최종 이미지가 승인 후보와 일치하는지 확인합니다.
 4. AI 레시피가 필요하면 같은 음식 객체에 `aiRecipe`를 추가했는지 확인합니다.
 5. 배치를 실행하고 `selectedFoods`, `upsertedVideos`, quota 로그를 확인합니다.
 6. 이번 실행에서 선택되지 않았다면 해당 요리 유형의 커서와 시드 내 추가 위치를 확인합니다.

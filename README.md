@@ -9,6 +9,8 @@
 | `lib/` | Flutter 앱 소스 |
 | `assets/images/logo/` | 앱 로고 이미지 |
 | `assets/images/foods/` | 백엔드가 제공하는 음식 이미지 |
+| `assets/images/food-references/` | 이미지 자동화에 사용할 로컬 참고 이미지. Git 제외 |
+| `artifacts/food-image-review/` | 음식별 시각 명세, 후보와 사실성 평가. 전체 Git 제외 |
 | `docs/app/` | Flutter 앱 아키텍처와 주요 흐름 문서 |
 | `docs/api/` | 백엔드 API 엔드포인트별 명세 |
 | `docs/database/` | Repository 쿼리와 데이터베이스 인덱스 추적 문서 |
@@ -20,6 +22,7 @@
 | `batch/` | YouTube 먹방 영상 수집/정리 배치 |
 | `common-module/` | 백엔드와 배치가 공유하는 JPA 엔티티 |
 | `seed/cuisines/` | 요리 유형별 음식/AI 레시피 통합 시드 JSON |
+| `seed/food-image-regeneration-requests.json` | 기존 음식 이미지 재생성 요청 이력 |
 
 ## 주요 기능
 
@@ -222,4 +225,4 @@ API access log는 요청 시작과 완료 시점에 각각 출력됩니다. 완�
 - API 응답에는 음식 영문명 `englishName`을 노출하지 않습니다.
 - 음식 이미지 URL은 백엔드가 제공하는 `/assets/images/foods/` 경로를 사용합니다.
 - Access Token은 메모리, Refresh Token과 인증 기기 ID는 OS 보안 저장소에 보관합니다.
-- `.env`, 로그, 빌드 산출물, 로컬 에이전트 메모는 Git에 포함하지 않습니다.
+- `.env`, 로그, 빌드 산출물, `artifacts/`와 로컬 에이전트 메모는 Git에 포함하지 않습니다.

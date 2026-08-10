@@ -6,11 +6,20 @@
 - 새 음식은 해당 파일의 `foods` 배열 끝에 추가합니다. 중간 삽입이나 순서 변경은 배치 커서의 다음 대상에 영향을 줍니다.
 - AI 레시피가 필요한 음식은 같은 객체에 `aiRecipe`를 추가합니다.
 - `name`, `englishName`, `category`는 필수이며 음식 키와 `englishName`은 전체 파일에서 중복될 수 없습니다.
+- 신규 음식 이미지는 예약 작업이 시각 명세와 후보 3장을 만든 뒤 사실성 평가를 통과한 후보만
+  `assets/images/foods/{englishName}.png`에 저장합니다. 기존 이미지는 자동으로 덮어쓰지 않습니다.
+- 기존 이미지 재생성 요청은 `food-image-regeneration-requests.json`에 기록하며, 후보 검토 후
+  `approve-regeneration` 명령으로 승인해야 예약 작업이 이미지를 교체합니다.
+- 최종 이미지가 아직 없는 신규 음식의 특정 후보는 `approve-new-image` 명령의
+  `--english-name`과 `--candidate` 옵션으로 수동 승인할 수 있습니다.
+- 사용자가 제공한 음식 참고 이미지는 `assets/images/food-references/`에 로컬로 보관하며
+  Git에는 포함하지 않습니다.
 
 관련 문서:
 
 - [음식 카테고리 시드 추가 및 반영 흐름](../docs/food-category-seed-processing-flow.md)
 - [음식 레시피 생성 자동화 운영 가이드](../docs/automation/food-ai-recipe-seed-automation.md)
+- [음식 이미지 생성 자동화 운영 가이드](../docs/automation/food-image-generation-automation.md)
 
 ## 임시 개인정보 동의 문서
 

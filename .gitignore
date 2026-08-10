@@ -57,4 +57,8 @@ app.*.map.json
 sample
 prompts
 logs/**
+# 로컬 실행 및 검토 산출물
+/artifacts/
+# 사용자가 제공한 로컬 음식 참고 이미지
+assets/images/food-references/**
 AGENTS.md
