@@ -12,13 +12,14 @@
 | `docs/app/` | Flutter 앱 아키텍처와 주요 흐름 문서 |
 | `docs/api/` | 백엔드 API 엔드포인트별 명세 |
 | `docs/database/` | Repository 쿼리와 데이터베이스 인덱스 추적 문서 |
+| `docs/automation/` | 로컬 Codex 자동화의 데이터 계약과 운영 절차 |
 | `docs/privacy/` | 개인정보 동의와 이력 활용 운영 정책 |
 | `.env.example` | 앱 환경 설정 예시 |
 | `.env` | 로컬 앱 환경 설정. Flutter asset으로 포함되며 Git 추적에서 제외됨 |
 | `backend/` | 음식 추천 API 서버 |
 | `batch/` | YouTube 먹방 영상 수집/정리 배치 |
 | `common-module/` | 백엔드와 배치가 공유하는 JPA 엔티티 |
-| `seed/` | 음식/AI 레시피 시드 JSON |
+| `seed/cuisines/` | 요리 유형별 음식/AI 레시피 통합 시드 JSON |
 
 ## 주요 기능
 

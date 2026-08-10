@@ -1,0 +1,537 @@
+{
+  "cuisineType": "JP",
+  "foods": [
+    {
+      "name": "초밥",
+      "englishName": "sushi",
+      "category": "SEAFOOD",
+      "tags": [
+        "FRESH",
+        "SEAFOOD",
+        "RICE",
+        "LIGHT",
+        "MILD"
+      ],
+      "shortDescription": "신선한 해산물과 초대리 밥이 어우러진 일본 대표 음식",
+      "description": "초밥은 초로 간을 한 밥 위에 생선, 해산물, 달걀 등 다양한 재료를 올려 먹는 일본 요리입니다. 재료의 신선함과 밥의 은은한 산미가 맛의 중심을 이룹니다.",
+      "aiRecipe": {
+        "summary": "초대리로 간한 밥에 손질한 재료를 올려 한입씩 먹기 좋은 일본식 초밥입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 35,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "따뜻한 밥",
+            "amount": "2공기"
+          },
+          {
+            "name": "식초",
+            "amount": "3큰술"
+          },
+          {
+            "name": "설탕",
+            "amount": "1큰술"
+          },
+          {
+            "name": "소금",
+            "amount": "1작은술"
+          },
+          {
+            "name": "익힌 새우",
+            "amount": "8마리"
+          },
+          {
+            "name": "달걀지단",
+            "amount": "1장"
+          }
+        ],
+        "steps": [
+          "식초, 설탕, 소금을 섞어 초대리를 만듭니다.",
+          "따뜻한 밥에 초대리를 넣고 가볍게 섞어 식힙니다.",
+          "새우와 달걀지단을 한입 크기로 준비합니다.",
+          "밥을 작게 쥐고 준비한 재료를 올립니다.",
+          "간장과 와사비를 곁들여 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "사시미",
+      "englishName": "sashimi",
+      "category": "SEAFOOD",
+      "tags": [
+        "FRESH",
+        "SEAFOOD",
+        "LIGHT",
+        "MILD",
+        "RAW"
+      ],
+      "shortDescription": "신선한 생선을 얇게 썰어 본연의 맛을 즐기는 요리",
+      "description": "사시미는 생선이나 해산물을 얇게 손질해 간장, 와사비와 함께 먹는 일본식 회 요리입니다. 조리보다 재료의 품질과 손질이 중요한 메뉴입니다.",
+      "aiRecipe": {
+        "summary": "신선한 횟감을 얇게 썰어 간장과 곁들임 채소로 깔끔하게 즐기는 요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 15,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "횟감용 생선",
+            "amount": "250g"
+          },
+          {
+            "name": "무채",
+            "amount": "한 줌"
+          },
+          {
+            "name": "깻잎",
+            "amount": "4장"
+          },
+          {
+            "name": "간장",
+            "amount": "2큰술"
+          },
+          {
+            "name": "와사비",
+            "amount": "1작은술"
+          }
+        ],
+        "steps": [
+          "횟감용 생선을 차갑게 보관한 뒤 물기를 닦습니다.",
+          "깨끗한 칼로 생선을 얇고 먹기 좋게 썹니다.",
+          "접시에 무채와 깻잎을 깔고 생선을 올립니다.",
+          "간장과 와사비를 작은 그릇에 담습니다.",
+          "준비 후 바로 차갑게 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "라멘",
+      "englishName": "ramen",
+      "category": "NOODLES",
+      "tags": [
+        "RICH",
+        "HOT_SOUP",
+        "NOODLES",
+        "PORK",
+        "FILLING"
+      ],
+      "shortDescription": "진한 육수와 쫄깃한 면이 어우러진 일본식 면 요리",
+      "description": "라멘은 돼지뼈, 닭, 해산물, 된장, 간장 등 다양한 육수를 바탕으로 만드는 일본식 면 요리입니다. 차슈, 달걀, 파 같은 토핑을 더해 풍성하게 즐길 수 있습니다.",
+      "aiRecipe": {
+        "summary": "진한 국물에 면과 달걀, 차슈를 올려 집에서도 든든하게 먹는 라멘입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 30,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "생라멘 면",
+            "amount": "2인분"
+          },
+          {
+            "name": "닭육수",
+            "amount": "700ml"
+          },
+          {
+            "name": "간장",
+            "amount": "2큰술"
+          },
+          {
+            "name": "삶은 달걀",
+            "amount": "2개"
+          },
+          {
+            "name": "차슈 또는 돼지고기",
+            "amount": "120g"
+          },
+          {
+            "name": "대파",
+            "amount": "1/2대"
+          }
+        ],
+        "steps": [
+          "냄비에 닭육수와 간장을 넣고 끓입니다.",
+          "돼지고기는 데워 먹기 좋게 썰어 둡니다.",
+          "라멘 면을 따로 삶아 물기를 뺍니다.",
+          "그릇에 면을 담고 뜨거운 국물을 붓습니다.",
+          "달걀, 돼지고기, 대파를 올려 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "우동",
+      "englishName": "udon",
+      "category": "NOODLES",
+      "tags": [
+        "MILD",
+        "HOT_SOUP",
+        "NOODLES",
+        "SOFT",
+        "LIGHT"
+      ],
+      "shortDescription": "굵고 부드러운 면과 맑은 국물이 특징인 일본 면 요리",
+      "description": "우동은 굵은 밀가루 면을 따뜻한 국물이나 차가운 소스와 함께 먹는 일본 음식입니다. 담백한 국물과 부드러운 면발이 편안한 맛을 냅니다.",
+      "aiRecipe": {
+        "summary": "가쓰오 향이 나는 맑은 국물에 굵은 면을 넣어 부드럽게 먹는 우동입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 20,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "우동면",
+            "amount": "2인분"
+          },
+          {
+            "name": "가쓰오 육수",
+            "amount": "700ml"
+          },
+          {
+            "name": "간장",
+            "amount": "2큰술"
+          },
+          {
+            "name": "맛술",
+            "amount": "1큰술"
+          },
+          {
+            "name": "대파",
+            "amount": "1/2대"
+          },
+          {
+            "name": "유부",
+            "amount": "2장"
+          }
+        ],
+        "steps": [
+          "가쓰오 육수에 간장과 맛술을 넣고 끓입니다.",
+          "우동면은 뜨거운 물에 풀어 준비합니다.",
+          "끓는 국물에 우동면과 유부를 넣습니다.",
+          "면이 부드러워지면 그릇에 담습니다.",
+          "송송 썬 대파를 올려 마무리합니다."
+        ]
+      }
+    },
+    {
+      "name": "소바",
+      "englishName": "soba",
+      "category": "NOODLES",
+      "tags": [
+        "MILD",
+        "NOODLES",
+        "LIGHT",
+        "NUTTY",
+        "COOL"
+      ],
+      "shortDescription": "메밀의 고소한 향을 즐길 수 있는 일본식 면 요리",
+      "description": "소바는 메밀가루로 만든 면을 차갑게 찍어 먹거나 따뜻한 국물에 담아 먹는 일본 요리입니다. 메밀 특유의 향과 깔끔한 맛이 특징입니다.",
+      "aiRecipe": {
+        "summary": "메밀면을 삶아 차가운 장국에 찍어 먹는 고소하고 가벼운 일본식 면 요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 20,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "메밀면",
+            "amount": "200g"
+          },
+          {
+            "name": "쯔유",
+            "amount": "120ml"
+          },
+          {
+            "name": "찬물",
+            "amount": "240ml"
+          },
+          {
+            "name": "무",
+            "amount": "80g"
+          },
+          {
+            "name": "대파",
+            "amount": "1/3대"
+          },
+          {
+            "name": "김가루",
+            "amount": "약간"
+          }
+        ],
+        "steps": [
+          "메밀면을 포장 시간에 맞춰 삶습니다.",
+          "삶은 면을 찬물에 여러 번 헹궈 물기를 뺍니다.",
+          "쯔유와 찬물을 섞어 장국을 만듭니다.",
+          "무는 갈고 대파는 얇게 썹니다.",
+          "면에 김가루를 올리고 장국과 곁들입니다."
+        ]
+      }
+    },
+    {
+      "name": "가츠동",
+      "englishName": "katsudon",
+      "category": "RICE",
+      "tags": [
+        "PORK",
+        "FRIED",
+        "RICE",
+        "FILLING",
+        "SAUCE"
+      ],
+      "shortDescription": "돈가스를 달걀과 양념으로 조리해 밥 위에 올린 일본식 덮밥",
+      "description": "가츠동은 튀긴 돈가스를 달걀과 양념으로 조리해 밥 위에 올려 먹는 일본식 덮밥입니다. 바삭한 돈가스와 부드러운 달걀, 짭짤한 소스가 잘 어우러집니다.",
+      "aiRecipe": {
+        "summary": "바삭한 돈가스를 달걀과 달콤짭짤한 양념에 살짝 익혀 밥 위에 올린 덮밥입니다.",
+        "serving": "1인분",
+        "cookingTimeMinutes": 25,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "돈가스",
+            "amount": "1장"
+          },
+          {
+            "name": "밥",
+            "amount": "1공기"
+          },
+          {
+            "name": "달걀",
+            "amount": "2개"
+          },
+          {
+            "name": "양파",
+            "amount": "1/2개"
+          },
+          {
+            "name": "간장",
+            "amount": "2큰술"
+          },
+          {
+            "name": "물",
+            "amount": "100ml"
+          }
+        ],
+        "steps": [
+          "돈가스는 따뜻하게 데워 먹기 좋게 자릅니다.",
+          "팬에 물, 간장, 설탕, 채 썬 양파를 넣고 끓입니다.",
+          "돈가스를 올리고 푼 달걀을 둘러 약불에서 익힙니다.",
+          "달걀이 부드럽게 익으면 밥 위에 조심히 올립니다.",
+          "쪽파를 뿌려 따뜻하게 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "오코노미야키",
+      "englishName": "okonomiyaki",
+      "category": "TEPPAN",
+      "tags": [
+        "FILLING",
+        "SAUCE",
+        "SHARE",
+        "CUSTOM",
+        "VEGETABLE"
+      ],
+      "shortDescription": "밀가루 반죽에 다양한 재료를 넣어 구워낸 일본식 부침개",
+      "description": "오코노미야키는 밀가루 반죽에 양배추, 돼지고기, 해산물 등을 넣어 철판에서 구워 먹는 일본식 부침개입니다. 소스와 마요네즈를 곁들여 풍미를 더합니다.",
+      "aiRecipe": {
+        "summary": "양배추와 돼지고기를 넣은 반죽을 두툼하게 부쳐 소스를 바르는 일본식 부침개입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 30,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "양배추",
+            "amount": "250g"
+          },
+          {
+            "name": "부침가루",
+            "amount": "120g"
+          },
+          {
+            "name": "달걀",
+            "amount": "2개"
+          },
+          {
+            "name": "돼지고기",
+            "amount": "100g"
+          },
+          {
+            "name": "물",
+            "amount": "120ml"
+          },
+          {
+            "name": "돈가스소스",
+            "amount": "2큰술"
+          }
+        ],
+        "steps": [
+          "양배추는 잘게 썰고 돼지고기는 얇게 준비합니다.",
+          "부침가루, 물, 달걀을 섞고 양배추를 넣어 반죽합니다.",
+          "팬에 반죽을 두툼하게 올리고 돼지고기를 얹습니다.",
+          "중약불에서 양면을 충분히 익힙니다.",
+          "소스를 바르고 마요네즈와 가쓰오부시를 곁들입니다."
+        ]
+      }
+    },
+    {
+      "name": "야키소바",
+      "englishName": "yakisoba",
+      "category": "NOODLES",
+      "tags": [
+        "STIR_FRIED",
+        "NOODLES",
+        "VEGETABLE",
+        "SAUCE",
+        "FILLING"
+      ],
+      "shortDescription": "볶은 면과 채소, 고기를 함께 즐기는 일본식 볶음면",
+      "description": "야키소바는 밀가루 면을 채소, 고기와 함께 볶아 소스로 맛을 낸 일본식 볶음면 요리입니다. 간단하면서도 풍부한 맛으로 인기 있는 메뉴입니다.",
+      "aiRecipe": {
+        "summary": "쫄깃한 면에 돼지고기와 채소를 넣고 소스로 볶아내는 일본식 볶음면입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 20,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "중화면",
+            "amount": "2인분"
+          },
+          {
+            "name": "돼지고기",
+            "amount": "120g"
+          },
+          {
+            "name": "양배추",
+            "amount": "150g"
+          },
+          {
+            "name": "당근",
+            "amount": "1/3개"
+          },
+          {
+            "name": "야키소바소스",
+            "amount": "3큰술"
+          }
+        ],
+        "steps": [
+          "면은 가볍게 풀어두고 채소는 먹기 좋게 썹니다.",
+          "팬에 돼지고기를 먼저 볶아 익힙니다.",
+          "양배추와 당근을 넣고 숨이 살짝 죽을 때까지 볶습니다.",
+          "면과 소스를 넣어 고루 섞으며 볶습니다.",
+          "접시에 담고 취향에 따라 김가루를 뿌립니다."
+        ]
+      }
+    },
+    {
+      "name": "텐동",
+      "englishName": "tendon",
+      "category": "RICE",
+      "tags": [
+        "FRIED",
+        "RICE",
+        "SEAFOOD",
+        "FILLING",
+        "SAUCE"
+      ],
+      "shortDescription": "튀김을 밥 위에 올리고 소스를 곁들인 일본식 덮밥",
+      "description": "텐동은 새우, 채소 등 다양한 재료를 튀겨 밥 위에 올리고 달콤짭짤한 소스를 뿌려 먹는 일본식 덮밥입니다. 바삭한 튀김과 부드러운 밥의 조화가 특징입니다.",
+      "aiRecipe": {
+        "summary": "새우와 채소튀김을 밥 위에 올리고 달콤짭짤한 소스를 더한 일본식 덮밥입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 35,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "밥",
+            "amount": "2공기"
+          },
+          {
+            "name": "새우",
+            "amount": "6마리"
+          },
+          {
+            "name": "단호박",
+            "amount": "4조각"
+          },
+          {
+            "name": "가지",
+            "amount": "1/2개"
+          },
+          {
+            "name": "튀김가루",
+            "amount": "150g"
+          },
+          {
+            "name": "간장",
+            "amount": "2큰술"
+          }
+        ],
+        "steps": [
+          "새우와 채소는 물기를 닦고 먹기 좋게 손질합니다.",
+          "튀김가루에 차가운 물을 섞어 묽은 반죽을 만듭니다.",
+          "재료에 반죽을 입혀 기름에 바삭하게 튀깁니다.",
+          "간장, 물, 설탕을 끓여 소스를 만듭니다.",
+          "밥 위에 튀김을 올리고 소스를 가볍게 뿌립니다."
+        ]
+      }
+    },
+    {
+      "name": "규동",
+      "englishName": "gyudon",
+      "category": "RICE",
+      "tags": [
+        "BEEF",
+        "RICE",
+        "SAUCE",
+        "FILLING",
+        "QUICK"
+      ],
+      "shortDescription": "얇게 썬 소고기를 양념과 함께 밥 위에 올린 일본식 덮밥",
+      "description": "규동은 얇게 썬 소고기를 간장, 설탕, 미림 등으로 만든 양념과 함께 밥 위에 올려 먹는 일본식 덮밥입니다. 간단하면서도 진한 맛으로 빠른 한 끼로 적합합니다.",
+      "aiRecipe": {
+        "summary": "얇은 소고기와 양파를 달콤짭짤하게 조려 따뜻한 밥에 얹는 일본식 덮밥입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 20,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "밥",
+            "amount": "2공기"
+          },
+          {
+            "name": "소고기 불고기감",
+            "amount": "250g"
+          },
+          {
+            "name": "양파",
+            "amount": "1개"
+          },
+          {
+            "name": "간장",
+            "amount": "3큰술"
+          },
+          {
+            "name": "맛술",
+            "amount": "2큰술"
+          },
+          {
+            "name": "물",
+            "amount": "150ml"
+          }
+        ],
+        "steps": [
+          "양파는 채 썰고 소고기는 먹기 좋게 나눕니다.",
+          "팬에 물, 간장, 맛술, 설탕을 넣고 끓입니다.",
+          "양파를 넣어 부드럽게 익힌 뒤 소고기를 넣습니다.",
+          "고기가 익고 양념이 배면 불을 끕니다.",
+          "밥 위에 소고기와 양파를 넉넉히 올립니다."
+        ]
+      }
+    }
+  ]
+}

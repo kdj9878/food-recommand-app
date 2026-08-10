@@ -8,8 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param enabled 스케줄 실행 여부
  * @param runOnStartup 애플리케이션 시작 직후 실행 여부
  * @param cron 배치 실행 cron
- * @param seedFile 음식 시드 파일 경로
- * @param recipeSeedFile AI 레시피 시드 파일 경로
+ * @param seedDirectory 요리 유형별 음식 시드 디렉터리 경로
  * @param youtubeApiBaseUrl YouTube API 기본 URL
  * @param youtubeWatchUrl YouTube 동영상 시청 URL 기본값
  * @param youtubeApiKey YouTube Data API 인증 키
@@ -23,8 +22,7 @@ public record MukbangCollectionProperties(
         boolean enabled,
         boolean runOnStartup,
         String cron,
-        String seedFile,
-        String recipeSeedFile,
+        String seedDirectory,
         String youtubeApiBaseUrl,
         String youtubeWatchUrl,
         String youtubeApiKey,

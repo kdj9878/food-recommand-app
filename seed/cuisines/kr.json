@@ -1,0 +1,709 @@
+{
+  "cuisineType": "KR",
+  "foods": [
+    {
+      "name": "김치찌개",
+      "englishName": "kimchi-jjigae",
+      "category": "SOUP",
+      "tags": [
+        "SPICY",
+        "HOT_SOUP",
+        "PORK",
+        "HANGOVER",
+        "FILLING"
+      ],
+      "shortDescription": "칼칼한 김치와 돼지고기가 어우러진 대표 한식 찌개",
+      "description": "김치찌개는 잘 익은 김치의 산미와 돼지고기, 두부, 채소의 감칠맛이 어우러지는 한국의 대표적인 국물 요리입니다. 밥과 함께 먹기 좋아 든든한 한 끼로 즐기기 좋습니다.",
+      "aiRecipe": {
+        "summary": "잘 익은 김치와 돼지고기, 두부를 넣고 푹 끓이는 칼칼한 한식 찌개입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 25,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "김치",
+            "amount": "300g"
+          },
+          {
+            "name": "돼지고기",
+            "amount": "150g"
+          },
+          {
+            "name": "두부",
+            "amount": "1/2모"
+          },
+          {
+            "name": "물 또는 육수",
+            "amount": "500ml"
+          }
+        ],
+        "steps": [
+          "김치와 돼지고기를 먹기 좋은 크기로 자릅니다.",
+          "냄비에 돼지고기와 김치를 넣고 중불에서 3분 정도 볶습니다.",
+          "물 또는 육수를 붓고 15분 정도 끓입니다.",
+          "두부를 넣고 간을 맞춘 뒤 5분 더 끓입니다."
+        ]
+      }
+    },
+    {
+      "name": "된장찌개",
+      "englishName": "doenjang-jjigae",
+      "category": "SOUP",
+      "tags": [
+        "MILD",
+        "HOT_SOUP",
+        "TOFU",
+        "VEGETABLE",
+        "HOME_MEAL"
+      ],
+      "shortDescription": "구수한 된장과 채소의 깊은 맛이 살아있는 한식 찌개",
+      "description": "된장찌개는 된장의 구수한 풍미에 두부, 애호박, 버섯, 양파 등을 넣어 끓이는 한국 가정식의 기본 메뉴입니다. 담백하면서도 깊은 맛이 있어 여러 반찬과 잘 어울립니다.",
+      "aiRecipe": {
+        "summary": "된장의 구수한 맛에 두부와 제철 채소를 넉넉히 더한 기본 한식 찌개입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 20,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "된장",
+            "amount": "2큰술"
+          },
+          {
+            "name": "두부",
+            "amount": "1/2모"
+          },
+          {
+            "name": "애호박",
+            "amount": "1/3개"
+          },
+          {
+            "name": "멸치육수",
+            "amount": "500ml"
+          }
+        ],
+        "steps": [
+          "멸치육수에 된장을 풀어 끓입니다.",
+          "애호박과 양파 등 채소를 넣고 7분 정도 끓입니다.",
+          "두부를 넣고 한소끔 더 끓입니다.",
+          "부족한 간은 된장이나 소금으로 맞춥니다."
+        ]
+      }
+    },
+    {
+      "name": "비빔밥",
+      "englishName": "bibimbap",
+      "category": "RICE",
+      "tags": [
+        "RICE",
+        "VEGETABLE",
+        "MIXED",
+        "FILLING",
+        "BALANCED"
+      ],
+      "shortDescription": "밥 위에 다양한 나물과 고추장을 더해 비벼 먹는 한식",
+      "description": "비빔밥은 밥에 나물, 고기, 달걀, 고추장 등을 올려 한 그릇에 비벼 먹는 음식입니다. 재료의 색감과 식감이 다양해 균형 잡힌 한 끼로 즐기기 좋습니다.",
+      "aiRecipe": {
+        "summary": "밥 위에 나물과 고추장을 올려 비벼 먹는 균형 잡힌 한 그릇 음식입니다.",
+        "serving": "1인분",
+        "cookingTimeMinutes": 20,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "밥",
+            "amount": "1공기"
+          },
+          {
+            "name": "나물",
+            "amount": "한 줌씩"
+          },
+          {
+            "name": "달걀",
+            "amount": "1개"
+          },
+          {
+            "name": "고추장",
+            "amount": "1큰술"
+          }
+        ],
+        "steps": [
+          "그릇에 따뜻한 밥을 담습니다.",
+          "준비한 나물과 볶은 고기를 보기 좋게 올립니다.",
+          "달걀프라이와 고추장을 더합니다.",
+          "참기름을 둘러 골고루 비벼 먹습니다."
+        ]
+      }
+    },
+    {
+      "name": "불고기",
+      "englishName": "bulgogi",
+      "category": "MEAT",
+      "tags": [
+        "SWEET_SALTY",
+        "BEEF",
+        "GRILLED",
+        "MILD",
+        "FILLING"
+      ],
+      "shortDescription": "달짝지근한 양념에 재운 소고기를 부드럽게 구운 한식",
+      "description": "불고기는 얇게 썬 소고기를 간장 양념에 재워 구워 먹는 한국의 대표 고기 요리입니다. 부드러운 식감과 달콤짭짤한 맛으로 밥, 쌈, 면 요리와 두루 잘 어울립니다.",
+      "aiRecipe": {
+        "summary": "얇게 썬 소고기를 달콤짭짤한 양념에 재워 부드럽게 볶는 대표 고기 요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 25,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "소고기 불고기용",
+            "amount": "300g"
+          },
+          {
+            "name": "간장",
+            "amount": "3큰술"
+          },
+          {
+            "name": "설탕",
+            "amount": "1큰술"
+          },
+          {
+            "name": "양파",
+            "amount": "1/2개"
+          }
+        ],
+        "steps": [
+          "간장, 설탕, 다진 마늘로 양념장을 만듭니다.",
+          "소고기와 양파를 양념에 15분 정도 재웁니다.",
+          "팬을 달군 뒤 고기를 펼쳐 볶습니다.",
+          "고기가 익고 양념이 배면 불을 끕니다."
+        ]
+      }
+    },
+    {
+      "name": "제육볶음",
+      "englishName": "jeyuk-bokkeum",
+      "category": "MEAT",
+      "tags": [
+        "SPICY",
+        "PORK",
+        "STIR_FRIED",
+        "FILLING",
+        "SSAM"
+      ],
+      "shortDescription": "매콤한 고추장 양념으로 볶아낸 돼지고기 요리",
+      "description": "제육볶음은 돼지고기를 고추장과 고춧가루 양념에 볶아 매콤하고 진한 맛을 내는 한식 메뉴입니다. 쌈 채소나 따뜻한 밥과 함께 먹으면 풍성한 한 끼가 됩니다.",
+      "aiRecipe": {
+        "summary": "돼지고기를 매콤한 고추장 양념에 볶아 밥과 쌈에 잘 어울리는 메뉴입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 25,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "돼지고기 앞다리살",
+            "amount": "300g"
+          },
+          {
+            "name": "고추장",
+            "amount": "2큰술"
+          },
+          {
+            "name": "고춧가루",
+            "amount": "1큰술"
+          },
+          {
+            "name": "양파",
+            "amount": "1/2개"
+          }
+        ],
+        "steps": [
+          "고추장, 고춧가루, 간장, 설탕으로 양념을 만듭니다.",
+          "돼지고기를 양념에 버무립니다.",
+          "팬에 고기와 양파를 넣고 중불에서 볶습니다.",
+          "고기가 완전히 익으면 대파를 넣고 마무리합니다."
+        ]
+      }
+    },
+    {
+      "name": "삼겹살",
+      "englishName": "samgyeopsal",
+      "category": "MEAT",
+      "tags": [
+        "PORK",
+        "GRILLED",
+        "FILLING",
+        "SSAM",
+        "JUICY"
+      ],
+      "shortDescription": "두툼한 삼겹살을 구워 쌈과 함께 즐기는 한국식 바비큐",
+      "description": "삼겹살은 돼지의 배 부위 살코기와 지방이 적절히 섞인 고기를 구워 먹는 한국식 바비큐입니다. 상추, 깻잎, 마늘, 쌈장과 함께 먹으면 풍미가 더욱 살아납니다.",
+      "aiRecipe": {
+        "summary": "두툼한 삼겹살을 노릇하게 구워 쌈채소와 함께 즐기는 든든한 한식 구이입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 20,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "삼겹살",
+            "amount": "400g"
+          },
+          {
+            "name": "상추",
+            "amount": "10장"
+          },
+          {
+            "name": "깻잎",
+            "amount": "6장"
+          },
+          {
+            "name": "마늘",
+            "amount": "6쪽"
+          },
+          {
+            "name": "쌈장",
+            "amount": "2큰술"
+          }
+        ],
+        "steps": [
+          "삼겹살은 키친타월로 핏물을 닦고 한입 크기로 준비합니다.",
+          "팬을 중불로 달군 뒤 삼겹살을 겹치지 않게 올립니다.",
+          "앞뒤를 노릇하게 굽고 나온 기름은 중간에 닦아냅니다.",
+          "마늘을 함께 굽고 상추, 깻잎, 쌈장과 곁들입니다."
+        ]
+      }
+    },
+    {
+      "name": "김밥",
+      "englishName": "gimbap",
+      "category": "RICE",
+      "tags": [
+        "RICE",
+        "CUSTOM",
+        "HANDHELD",
+        "FILLING"
+      ],
+      "shortDescription": "밥과 다양한 재료를 김으로 말아 만든 한국식 롤",
+      "description": "김밥은 밥에 단무지, 시금치, 당근, 햄, 계란 등을 넣고 김으로 말아 만든 한국의 대표적인 간편식입니다. 간단하게 먹을 수 있어 소풍이나 간식으로 인기가 많습니다.",
+      "aiRecipe": {
+        "summary": "고슬한 밥과 채소, 달걀을 김에 단단히 말아 먹는 간편한 한식 도시락입니다.",
+        "serving": "3인분",
+        "cookingTimeMinutes": 35,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "김밥용 김",
+            "amount": "5장"
+          },
+          {
+            "name": "밥",
+            "amount": "3공기"
+          },
+          {
+            "name": "단무지",
+            "amount": "5줄"
+          },
+          {
+            "name": "시금치",
+            "amount": "150g"
+          },
+          {
+            "name": "당근",
+            "amount": "1개"
+          },
+          {
+            "name": "달걀",
+            "amount": "3개"
+          }
+        ],
+        "steps": [
+          "밥에 소금과 참기름을 넣고 고루 섞어 식힙니다.",
+          "당근은 채 썰어 볶고 시금치는 데쳐 물기를 짭니다.",
+          "달걀은 지단으로 부쳐 길게 썹니다.",
+          "김 위에 밥을 얇게 펴고 재료를 올려 단단히 맙니다.",
+          "김밥 표면에 참기름을 바르고 먹기 좋게 썹니다."
+        ]
+      }
+    },
+    {
+      "name": "떡볶이",
+      "englishName": "tteokbokki",
+      "category": "SNACK",
+      "tags": [
+        "SPICY",
+        "RICE_CAKE",
+        "STREET_FOOD",
+        "FILLING",
+        "SWEET_SALTY"
+      ],
+      "shortDescription": "쫄깃한 떡과 매콤달콤한 소스가 어우러진 한국 길거리 음식",
+      "description": "떡볶이는 쌀떡을 고추장 기반의 매콤달콤한 소스에 볶아 만든 한국의 대표적인 길거리 음식입니다. 어묵, 채소, 계란 등을 함께 넣어 풍성하게 즐길 수 있습니다.",
+      "aiRecipe": {
+        "summary": "쫄깃한 떡과 어묵을 매콤달콤한 고추장 양념에 졸인 인기 길거리 간식입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 25,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "떡볶이떡",
+            "amount": "300g"
+          },
+          {
+            "name": "어묵",
+            "amount": "2장"
+          },
+          {
+            "name": "고추장",
+            "amount": "2큰술"
+          },
+          {
+            "name": "고춧가루",
+            "amount": "1큰술"
+          },
+          {
+            "name": "설탕",
+            "amount": "1큰술"
+          },
+          {
+            "name": "물",
+            "amount": "500ml"
+          }
+        ],
+        "steps": [
+          "떡은 물에 헹구고 어묵은 먹기 좋게 자릅니다.",
+          "냄비에 물, 고추장, 고춧가루, 설탕을 넣고 끓입니다.",
+          "떡과 어묵을 넣어 중불에서 저어가며 끓입니다.",
+          "소스가 걸쭉해지고 떡이 부드러워지면 대파를 넣습니다.",
+          "간을 확인한 뒤 따뜻할 때 담아냅니다."
+        ]
+      }
+    },
+    {
+      "name": "순대",
+      "englishName": "sundae",
+      "category": "SNACK",
+      "tags": [
+        "PORK",
+        "BLOOD_SAUSAGE",
+        "STREET_FOOD",
+        "FILLING"
+      ],
+      "shortDescription": "돼지 창자에 당면과 채소를 넣어 만든 한국식 순대",
+      "description": "순대는 돼지의 창자에 당면, 채소, 돼지고기 등을 넣어 만든 한국의 전통적인 길거리 음식입니다. 매콤한 소스나 소금에 찍어 먹으면 더욱 맛있습니다.",
+      "aiRecipe": {
+        "summary": "찐 순대를 따뜻하게 데워 소금과 매콤한 양념장을 곁들이는 간단한 간식입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 15,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "순대",
+            "amount": "400g"
+          },
+          {
+            "name": "양배추",
+            "amount": "100g"
+          },
+          {
+            "name": "소금",
+            "amount": "1작은술"
+          },
+          {
+            "name": "고춧가루",
+            "amount": "1큰술"
+          },
+          {
+            "name": "간장",
+            "amount": "1큰술"
+          }
+        ],
+        "steps": [
+          "순대는 포장 상태를 확인하고 먹기 좋은 크기로 둡니다.",
+          "찜기에 물을 끓인 뒤 순대를 넣고 충분히 데웁니다.",
+          "양배추는 채 썰어 찬물에 담갔다가 물기를 뺍니다.",
+          "고춧가루와 간장을 섞어 간단한 양념장을 만듭니다.",
+          "따뜻한 순대를 소금, 양념장, 양배추와 함께 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "호떡",
+      "englishName": "hotteok",
+      "category": "SNACK",
+      "tags": [
+        "SWEET",
+        "STREET_FOOD",
+        "FILLING",
+        "CINNAMON",
+        "NUTTY"
+      ],
+      "shortDescription": "달콤한 시럽과 견과류가 들어간 한국식 길거리 팬케이크",
+      "description": "호떡은 밀가루 반죽 안에 설탕, 계피, 견과류 등을 넣어 구워낸 한국의 대표적인 길거리 간식입니다. 겉은 바삭하고 속은 달콤한 시럽이 흘러나와 맛있습니다.",
+      "aiRecipe": {
+        "summary": "쫄깃한 반죽 속에 계피 설탕과 견과류를 넣어 노릇하게 굽는 달콤한 간식입니다.",
+        "serving": "3인분",
+        "cookingTimeMinutes": 40,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "중력분",
+            "amount": "250g"
+          },
+          {
+            "name": "따뜻한 물",
+            "amount": "170ml"
+          },
+          {
+            "name": "설탕",
+            "amount": "3큰술"
+          },
+          {
+            "name": "계피가루",
+            "amount": "1작은술"
+          },
+          {
+            "name": "다진 견과류",
+            "amount": "3큰술"
+          },
+          {
+            "name": "식용유",
+            "amount": "3큰술"
+          }
+        ],
+        "steps": [
+          "중력분에 따뜻한 물과 이스트를 넣고 반죽해 잠시 발효합니다.",
+          "설탕, 계피가루, 다진 견과류를 섞어 속 재료를 만듭니다.",
+          "반죽을 나누어 속을 넣고 잘 오므립니다.",
+          "기름 두른 팬에 올려 누르개로 납작하게 굽습니다.",
+          "양면이 노릇하고 속이 녹으면 꺼냅니다."
+        ]
+      }
+    },
+    {
+      "name": "치킨",
+      "englishName": "fried-chicken",
+      "category": "MEAT",
+      "tags": [
+        "FRIED",
+        "CHICKEN",
+        "FILLING"
+      ],
+      "shortDescription": "바삭하게 튀긴 치킨",
+      "description": "치킨은 닭고기를 바삭하게 튀겨낸 음식으로, 한국에서는 다양한 양념과 함께 즐기는 대표적인 메뉴입니다. 간장, 매운 양념, 허니버터 등 다양한 맛으로 즐길 수 있습니다.",
+      "aiRecipe": {
+        "summary": "밑간한 닭고기에 얇은 튀김옷을 입혀 속까지 익고 바삭하게 튀기는 한국식 치킨입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 40,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "닭고기",
+            "amount": "600g"
+          },
+          {
+            "name": "튀김가루",
+            "amount": "1컵"
+          },
+          {
+            "name": "찬물",
+            "amount": "3/4컵"
+          },
+          {
+            "name": "소금",
+            "amount": "1작은술"
+          },
+          {
+            "name": "후춧가루",
+            "amount": "1/2작은술"
+          },
+          {
+            "name": "식용유",
+            "amount": "700ml"
+          }
+        ],
+        "steps": [
+          "닭고기는 키친타월로 물기를 닦고 소금과 후춧가루로 밑간합니다.",
+          "튀김가루에 찬물을 섞어 가볍게 튀김옷을 만듭니다.",
+          "닭고기에 튀김옷을 고르게 묻힙니다.",
+          "달군 식용유에 닭고기를 나누어 넣고 속까지 충분히 익힙니다.",
+          "겉이 노릇하고 바삭해지면 건져 기름을 뺀 뒤 담아냅니다."
+        ]
+      }
+    },
+    {
+      "name": "갈비찜",
+      "englishName": "galbi-jjim",
+      "category": "MEAT",
+      "tags": [
+        "BEEF",
+        "STEW",
+        "FILLING",
+        "SWEET_SALTY"
+      ],
+      "shortDescription": "부드러운 갈비와 채소를 달콤짭짤하게 조린 한식 요리",
+      "description": "갈비찜은 소갈비를 간장, 설탕, 마늘, 생강 등으로 만든 양념에 재워 부드럽게 조리한 한국의 전통 요리입니다. 고기와 채소가 어우러져 풍부한 맛을 냅니다.",
+      "aiRecipe": {
+        "summary": "소갈비와 뿌리채소를 달콤짭짤한 간장 양념에 푹 익혀 부드럽게 만드는 갈비찜입니다.",
+        "serving": "3인분",
+        "cookingTimeMinutes": 90,
+        "difficulty": "HARD",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "찜용 소갈비",
+            "amount": "800g"
+          },
+          {
+            "name": "무",
+            "amount": "200g"
+          },
+          {
+            "name": "당근",
+            "amount": "1/2개"
+          },
+          {
+            "name": "간장",
+            "amount": "6큰술"
+          },
+          {
+            "name": "설탕",
+            "amount": "2큰술"
+          },
+          {
+            "name": "다진 마늘",
+            "amount": "1큰술"
+          },
+          {
+            "name": "물",
+            "amount": "600ml"
+          }
+        ],
+        "steps": [
+          "소갈비는 찬물에 담가 핏물을 빼고 깨끗이 헹굽니다.",
+          "냄비에 갈비와 물을 넣어 한 번 끓인 뒤 불순물을 씻어냅니다.",
+          "간장, 설탕, 다진 마늘, 물을 섞어 양념을 만듭니다.",
+          "냄비에 갈비와 양념을 넣고 약한 불에서 부드러워질 때까지 익힙니다.",
+          "큼직하게 썬 무와 당근을 넣고 채소가 익도록 더 조립니다.",
+          "양념이 자작해지면 간을 확인하고 따뜻하게 담아냅니다."
+        ]
+      }
+    },
+    {
+      "name": "잡채",
+      "englishName": "japchae",
+      "category": "NOODLES",
+      "tags": [
+        "STIR_FRIED",
+        "NOODLES",
+        "VEGETABLE",
+        "SWEET_SALTY"
+      ],
+      "shortDescription": "당면과 다양한 채소를 볶아 만든 한국식 면 요리",
+      "description": "잡채는 당면을 간장과 설탕으로 양념한 뒤, 시금치, 당근, 버섯 등 다양한 채소와 함께 볶아낸 한국의 전통적인 면 요리입니다. 달콤짭짤한 맛과 부드러운 식감이 특징입니다.",
+      "aiRecipe": {
+        "summary": "쫄깃한 당면에 알록달록한 채소와 달콤짭짤한 간장 양념을 고루 버무린 잡채입니다.",
+        "serving": "3인분",
+        "cookingTimeMinutes": 35,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "당면",
+            "amount": "200g"
+          },
+          {
+            "name": "시금치",
+            "amount": "100g"
+          },
+          {
+            "name": "당근",
+            "amount": "1/2개"
+          },
+          {
+            "name": "표고버섯",
+            "amount": "3개"
+          },
+          {
+            "name": "간장",
+            "amount": "4큰술"
+          },
+          {
+            "name": "설탕",
+            "amount": "2큰술"
+          },
+          {
+            "name": "참기름",
+            "amount": "1큰술"
+          }
+        ],
+        "steps": [
+          "당면은 끓는 물에 부드럽게 삶아 찬물에 헹구고 물기를 뺍니다.",
+          "시금치는 데쳐 물기를 짜고 당근과 표고버섯은 가늘게 썹니다.",
+          "팬에 당근과 표고버섯을 차례로 볶아 익힙니다.",
+          "팬에 당면, 간장, 설탕을 넣고 양념이 배도록 볶습니다.",
+          "시금치와 볶은 채소를 넣고 참기름과 함께 고루 버무립니다."
+        ]
+      }
+    },
+    {
+      "name": "김치전",
+      "englishName": "kimchi-jeon",
+      "category": "PANCAKE",
+      "tags": [
+        "FRIED",
+        "VEGETABLE",
+        "SPICY",
+        "FILLING"
+      ],
+      "shortDescription": "잘 익은 김치를 넣어 부쳐낸 한국식 전 요리",
+      "description": "김치전은 잘 익은 김치를 밀가루 반죽에 섞어 팬에 부쳐낸 한국의 전통적인 요리입니다. 바삭하면서도 매콤한 맛이 있어 간단한 안주나 간식으로 즐기기 좋습니다.",
+      "aiRecipe": {
+        "summary": "잘 익은 김치와 김칫국물을 반죽에 섞어 가장자리가 바삭하도록 부치는 김치전입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 20,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "잘 익은 김치",
+            "amount": "200g"
+          },
+          {
+            "name": "부침가루",
+            "amount": "1컵"
+          },
+          {
+            "name": "찬물",
+            "amount": "3/4컵"
+          },
+          {
+            "name": "김칫국물",
+            "amount": "3큰술"
+          },
+          {
+            "name": "대파",
+            "amount": "1/3대"
+          },
+          {
+            "name": "식용유",
+            "amount": "3큰술"
+          }
+        ],
+        "steps": [
+          "김치는 잘게 썰고 대파는 얇게 송송 썹니다.",
+          "부침가루에 찬물과 김칫국물을 넣어 가볍게 섞습니다.",
+          "반죽에 김치와 대파를 넣고 고루 섞습니다.",
+          "달군 팬에 식용유를 두르고 반죽을 얇게 펼칩니다.",
+          "아랫면이 노릇해지면 뒤집어 반대쪽도 바삭하게 익힙니다."
+        ]
+      }
+    }
+  ]
+}

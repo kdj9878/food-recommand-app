@@ -1,0 +1,545 @@
+{
+  "cuisineType": "CN",
+  "foods": [
+    {
+      "name": "짜장면",
+      "englishName": "jajangmyeon",
+      "category": "NOODLES",
+      "tags": [
+        "SWEET_SALTY",
+        "NOODLES",
+        "PORK",
+        "FILLING",
+        "SAUCE"
+      ],
+      "shortDescription": "춘장 소스와 면을 비벼 먹는 중식 면 요리",
+      "description": "짜장면은 춘장에 돼지고기와 양파 등 채소를 볶아 만든 소스를 면에 비벼 먹는 중식 메뉴입니다. 달콤하고 짭짤한 소스 맛으로 대중적인 인기가 높습니다.",
+      "aiRecipe": {
+        "summary": "춘장에 돼지고기와 양파를 볶아 만든 소스를 면에 비벼 먹는 중식 면입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 35,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "중화면",
+            "amount": "2인분"
+          },
+          {
+            "name": "춘장",
+            "amount": "3큰술"
+          },
+          {
+            "name": "돼지고기",
+            "amount": "150g"
+          },
+          {
+            "name": "양파",
+            "amount": "1개"
+          },
+          {
+            "name": "애호박",
+            "amount": "1/3개"
+          },
+          {
+            "name": "전분물",
+            "amount": "3큰술"
+          }
+        ],
+        "steps": [
+          "돼지고기와 채소를 작게 썹니다.",
+          "팬에 기름을 두르고 춘장을 약한 불에서 볶습니다.",
+          "돼지고기와 채소를 넣고 충분히 볶습니다.",
+          "물 250ml를 붓고 끓인 뒤 전분물로 농도를 맞춥니다.",
+          "삶은 면에 짜장 소스를 얹어 비빕니다."
+        ]
+      }
+    },
+    {
+      "name": "짬뽕",
+      "englishName": "jjamppong",
+      "category": "NOODLES",
+      "tags": [
+        "SPICY",
+        "HOT_SOUP",
+        "NOODLES",
+        "SEAFOOD",
+        "HANGOVER"
+      ],
+      "shortDescription": "해산물과 채소를 넣어 얼큰하게 끓인 중식 국물면",
+      "description": "짬뽕은 해산물, 고기, 채소를 볶은 뒤 매콤한 국물과 면을 더해 먹는 중식 면 요리입니다. 얼큰한 국물과 풍성한 재료가 특징입니다.",
+      "aiRecipe": {
+        "summary": "해산물과 채소를 볶아 매콤한 국물로 깊게 끓여내는 든든한 중식 국물면입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 35,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "중화면",
+            "amount": "2인분"
+          },
+          {
+            "name": "오징어",
+            "amount": "100g"
+          },
+          {
+            "name": "새우",
+            "amount": "6마리"
+          },
+          {
+            "name": "양배추",
+            "amount": "100g"
+          },
+          {
+            "name": "고춧가루",
+            "amount": "2큰술"
+          },
+          {
+            "name": "닭육수",
+            "amount": "700ml"
+          }
+        ],
+        "steps": [
+          "해산물과 채소를 먹기 좋은 크기로 손질합니다.",
+          "팬에 기름을 두르고 채소와 고춧가루를 볶습니다.",
+          "해산물을 넣고 겉면이 익을 때까지 볶습니다.",
+          "육수를 붓고 10분 정도 끓입니다.",
+          "삶은 면에 뜨거운 국물을 부어 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "탕수육",
+      "englishName": "tangsuyuk",
+      "category": "MEAT",
+      "tags": [
+        "CRISPY",
+        "FRIED",
+        "PORK",
+        "SWEET_SOUR",
+        "SHARE"
+      ],
+      "shortDescription": "바삭하게 튀긴 고기에 새콤달콤한 소스를 곁들인 요리",
+      "description": "탕수육은 돼지고기나 소고기를 튀긴 뒤 새콤달콤한 소스를 곁들여 먹는 중식 요리입니다. 바삭한 튀김과 소스의 조화로 식사나 안주로 모두 잘 어울립니다.",
+      "aiRecipe": {
+        "summary": "돼지고기를 바삭하게 튀긴 뒤 새콤달콤한 소스를 곁들이는 중식 요리입니다.",
+        "serving": "3인분",
+        "cookingTimeMinutes": 45,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "돼지고기 등심",
+            "amount": "300g"
+          },
+          {
+            "name": "전분",
+            "amount": "1컵"
+          },
+          {
+            "name": "달걀흰자",
+            "amount": "1개"
+          },
+          {
+            "name": "양파",
+            "amount": "1/2개"
+          },
+          {
+            "name": "식초",
+            "amount": "3큰술"
+          },
+          {
+            "name": "설탕",
+            "amount": "3큰술"
+          }
+        ],
+        "steps": [
+          "돼지고기를 길게 썰고 소금으로 밑간합니다.",
+          "전분과 달걀흰자를 섞어 고기에 입힙니다.",
+          "기름에 고기를 바삭하게 튀겨 건집니다.",
+          "양파, 식초, 설탕, 물을 끓여 소스를 만듭니다.",
+          "튀긴 고기에 소스를 곁들여 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "마라탕",
+      "englishName": "malatang",
+      "category": "SOUP",
+      "tags": [
+        "SPICY",
+        "NUMBING",
+        "HOT_SOUP",
+        "SPICE",
+        "CUSTOM"
+      ],
+      "shortDescription": "마라 향신료와 원하는 재료를 넣어 끓이는 매콤한 국물 요리",
+      "description": "마라탕은 얼얼하고 매운 마라 육수에 채소, 고기, 면, 두부 등 원하는 재료를 넣어 끓이는 중국식 국물 요리입니다. 향신료의 강한 풍미와 선택의 폭이 큰 것이 특징입니다.",
+      "aiRecipe": {
+        "summary": "마라 육수에 고기와 채소, 면을 넣어 얼얼하고 매콤하게 끓이는 국물 요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 30,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "마라소스",
+            "amount": "2큰술"
+          },
+          {
+            "name": "사골육수",
+            "amount": "700ml"
+          },
+          {
+            "name": "소고기 샤부용",
+            "amount": "150g"
+          },
+          {
+            "name": "청경채",
+            "amount": "2포기"
+          },
+          {
+            "name": "숙주",
+            "amount": "100g"
+          },
+          {
+            "name": "납작당면",
+            "amount": "80g"
+          }
+        ],
+        "steps": [
+          "납작당면은 미리 불려 둡니다.",
+          "냄비에 육수와 마라소스를 넣고 끓입니다.",
+          "당면과 단단한 채소를 먼저 넣습니다.",
+          "소고기와 숙주를 넣고 익을 때까지 끓입니다.",
+          "간을 확인하고 뜨겁게 담아 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "마라샹궈",
+      "englishName": "mala-xiangguo",
+      "category": "SOUP",
+      "tags": [
+        "SPICY",
+        "NUMBING",
+        "STIR_FRIED",
+        "SPICE",
+        "RICH"
+      ],
+      "shortDescription": "마라 양념에 다양한 재료를 볶아내는 강렬한 풍미의 요리",
+      "description": "마라샹궈는 고기, 채소, 면, 버섯 등을 마라 양념에 볶아 먹는 중국식 볶음 요리입니다. 국물 없이 진한 향신료 맛을 즐기고 싶을 때 잘 어울립니다.",
+      "aiRecipe": {
+        "summary": "마라 양념에 고기와 채소를 볶아 국물 없이 진하게 즐기는 매콤한 요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 30,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "마라소스",
+            "amount": "2큰술"
+          },
+          {
+            "name": "소고기",
+            "amount": "150g"
+          },
+          {
+            "name": "연근",
+            "amount": "100g"
+          },
+          {
+            "name": "청경채",
+            "amount": "2포기"
+          },
+          {
+            "name": "버섯",
+            "amount": "100g"
+          },
+          {
+            "name": "납작당면",
+            "amount": "70g"
+          }
+        ],
+        "steps": [
+          "당면은 불리고 채소는 먹기 좋게 손질합니다.",
+          "단단한 재료는 끓는 물에 살짝 데칩니다.",
+          "팬에 기름을 두르고 마라소스를 볶아 향을 냅니다.",
+          "고기와 채소, 당면을 넣고 센 불에서 볶습니다.",
+          "양념이 고루 배면 불을 끄고 담습니다."
+        ]
+      }
+    },
+    {
+      "name": "양꼬치",
+      "englishName": "lamb-skewers",
+      "category": "MEAT",
+      "tags": [
+        "LAMB",
+        "GRILLED",
+        "SPICY",
+        "SHARE",
+        "FILLING"
+      ],
+      "shortDescription": "양고기를 꼬치에 끼워 구워낸 중국식 바비큐 요리",
+      "description": "양꼬치는 양고기를 꼬치에 끼워 숯불이나 그릴에 구워 먹는 중국식 바비큐 요리입니다. 향신료와 함께 즐기면 특유의 풍미가 살아납니다.",
+      "aiRecipe": {
+        "summary": "양고기를 꼬치에 끼워 향신료를 뿌리고 노릇하게 구워 먹는 풍미 진한 요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 30,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "양고기",
+            "amount": "350g"
+          },
+          {
+            "name": "양파",
+            "amount": "1/2개"
+          },
+          {
+            "name": "큐민가루",
+            "amount": "1큰술"
+          },
+          {
+            "name": "고춧가루",
+            "amount": "1작은술"
+          },
+          {
+            "name": "소금",
+            "amount": "1작은술"
+          },
+          {
+            "name": "식용유",
+            "amount": "1큰술"
+          }
+        ],
+        "steps": [
+          "양고기는 한입 크기로 썰고 양파즙에 잠시 재웁니다.",
+          "고기에 소금, 큐민가루, 고춧가루를 고루 묻힙니다.",
+          "꼬치에 고기를 끼우고 표면에 식용유를 살짝 바릅니다.",
+          "팬이나 그릴에서 중불로 돌려가며 충분히 굽습니다.",
+          "속까지 익으면 향신료를 조금 더 뿌려 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "훠궈",
+      "englishName": "hot-pot",
+      "category": "SOUP",
+      "tags": [
+        "SPICY",
+        "HOT_POT",
+        "SHARE",
+        "CUSTOM",
+        "NUMBING"
+      ],
+      "shortDescription": "다양한 재료를 끓는 육수에 담가 먹는 중국식 전골 요리",
+      "description": "훠궈는 매운 마라 육수와 담백한 육수를 동시에 즐기며 고기, 채소, 해산물 등을 끓여 먹는 중국식 전골 요리입니다. 각자 원하는 재료를 선택해 즐길 수 있어 다채로운 맛을 경험할 수 있습니다.",
+      "aiRecipe": {
+        "summary": "매콤한 육수에 고기와 채소를 조금씩 익혀 나누어 먹는 중국식 전골입니다.",
+        "serving": "3인분",
+        "cookingTimeMinutes": 35,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "훠궈 육수",
+            "amount": "1L"
+          },
+          {
+            "name": "소고기 샤부샤부용",
+            "amount": "250g"
+          },
+          {
+            "name": "청경채",
+            "amount": "150g"
+          },
+          {
+            "name": "버섯",
+            "amount": "150g"
+          },
+          {
+            "name": "두부",
+            "amount": "1모"
+          },
+          {
+            "name": "당면",
+            "amount": "100g"
+          }
+        ],
+        "steps": [
+          "당면은 미리 불리고 채소와 버섯은 먹기 좋게 손질합니다.",
+          "냄비에 훠궈 육수를 붓고 끓입니다.",
+          "두부와 버섯을 먼저 넣어 국물 맛을 냅니다.",
+          "고기와 채소는 먹을 만큼씩 넣어 충분히 익힙니다.",
+          "익힌 재료를 건져 소스에 찍어 먹습니다."
+        ]
+      }
+    },
+    {
+      "name": "중국식 볶음밥",
+      "englishName": "chinese-fried-rice",
+      "category": "RICE",
+      "tags": [
+        "FRIED",
+        "RICE",
+        "EGG",
+        "VEGETABLE",
+        "FILLING"
+      ],
+      "shortDescription": "밥과 다양한 재료를 함께 볶아낸 중국식 요리",
+      "description": "중국식 볶음밥은 밥에 달걀, 채소, 고기 등을 넣어 기름에 볶아낸 요리입니다. 간단하면서도 풍부한 맛으로 한 끼 식사로 적합합니다.",
+      "aiRecipe": {
+        "summary": "고슬한 밥에 달걀과 채소를 넣고 센 불에서 빠르게 볶는 든든한 볶음밥입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 20,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "밥",
+            "amount": "2공기"
+          },
+          {
+            "name": "달걀",
+            "amount": "2개"
+          },
+          {
+            "name": "대파",
+            "amount": "1대"
+          },
+          {
+            "name": "당근",
+            "amount": "1/3개"
+          },
+          {
+            "name": "완두콩",
+            "amount": "3큰술"
+          },
+          {
+            "name": "간장",
+            "amount": "1큰술"
+          }
+        ],
+        "steps": [
+          "밥은 미리 식혀 고슬하게 준비합니다.",
+          "팬에 기름을 두르고 푼 달걀을 볶아 덜어둡니다.",
+          "대파와 당근을 볶아 향을 낸 뒤 밥을 넣습니다.",
+          "달걀과 완두콩을 넣고 간장으로 간합니다.",
+          "밥알이 고루 풀어질 때까지 빠르게 볶습니다."
+        ]
+      }
+    },
+    {
+      "name": "양장피",
+      "englishName": "yangjangpi",
+      "category": "APPETIZER",
+      "tags": [
+        "COOL",
+        "SEAFOOD",
+        "VEGETABLE",
+        "SHARE",
+        "LIGHT"
+      ],
+      "shortDescription": "해산물과 채소를 얇게 썰어 소스와 함께 즐기는 중국식 냉채",
+      "description": "양장피는 해산물, 채소, 버섯 등을 얇게 썰어 소스와 함께 차갑게 즐기는 중국식 냉채 요리입니다. 상큼하고 담백한 맛으로 입맛을 돋우는 전채 요리로 적합합니다.",
+      "aiRecipe": {
+        "summary": "쫄깃한 양장피와 해산물, 채소를 겨자소스에 버무려 먹는 산뜻한 냉채입니다.",
+        "serving": "3인분",
+        "cookingTimeMinutes": 30,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "양장피",
+            "amount": "150g"
+          },
+          {
+            "name": "새우",
+            "amount": "120g"
+          },
+          {
+            "name": "오징어",
+            "amount": "120g"
+          },
+          {
+            "name": "오이",
+            "amount": "1개"
+          },
+          {
+            "name": "당근",
+            "amount": "1/2개"
+          },
+          {
+            "name": "겨자소스",
+            "amount": "3큰술"
+          }
+        ],
+        "steps": [
+          "양장피는 안내에 따라 불리거나 데친 뒤 찬물에 헹굽니다.",
+          "새우와 오징어는 끓는 물에 데쳐 식힙니다.",
+          "오이와 당근은 가늘게 채 썹니다.",
+          "접시에 양장피, 해산물, 채소를 보기 좋게 담습니다.",
+          "먹기 직전에 겨자소스를 뿌려 가볍게 버무립니다."
+        ]
+      }
+    },
+    {
+      "name": "깐풍기",
+      "englishName": "ganpunggi",
+      "category": "MEAT",
+      "tags": [
+        "SPICY",
+        "FRIED",
+        "CHICKEN",
+        "SWEET_SALTY",
+        "FILLING"
+      ],
+      "shortDescription": "바삭하게 튀긴 닭고기에 매콤달콤한 소스를 곁들인 요리",
+      "description": "깐풍기는 닭고기를 바삭하게 튀긴 뒤 매콤달콤한 소스를 입혀 볶아낸 중국식 요리입니다. 향신료와 소스의 조화로 입맛을 돋우는 메뉴입니다.",
+      "aiRecipe": {
+        "summary": "바삭하게 익힌 닭고기에 매콤달콤한 간장 소스를 입혀 볶는 중식 닭요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 35,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "닭다리살",
+            "amount": "350g"
+          },
+          {
+            "name": "전분",
+            "amount": "4큰술"
+          },
+          {
+            "name": "대파",
+            "amount": "1대"
+          },
+          {
+            "name": "마늘",
+            "amount": "3쪽"
+          },
+          {
+            "name": "간장",
+            "amount": "2큰술"
+          },
+          {
+            "name": "식초",
+            "amount": "1큰술"
+          }
+        ],
+        "steps": [
+          "닭다리살은 한입 크기로 썰어 소금으로 밑간합니다.",
+          "전분을 묻혀 기름 두른 팬에서 바삭하게 익힙니다.",
+          "다른 팬에 대파와 마늘을 볶아 향을 냅니다.",
+          "간장, 식초, 설탕을 넣어 소스를 끓입니다.",
+          "익힌 닭고기를 넣고 소스가 고루 묻도록 볶습니다."
+        ]
+      }
+    }
+  ]
+}

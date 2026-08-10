@@ -1,0 +1,546 @@
+{
+  "cuisineType": "WEST",
+  "foods": [
+    {
+      "name": "토마토 파스타",
+      "englishName": "tomato-pasta",
+      "category": "NOODLES",
+      "tags": [
+        "SOUR",
+        "NOODLES",
+        "TOMATO",
+        "LIGHT",
+        "HERB"
+      ],
+      "shortDescription": "상큼한 토마토 소스와 면이 어우러진 파스타",
+      "description": "토마토 파스타는 토마토의 산미와 올리브오일, 마늘, 허브의 향을 살려 만든 서양식 면 요리입니다. 가볍고 산뜻한 맛으로 다양한 재료와 잘 어울립니다.",
+      "aiRecipe": {
+        "summary": "토마토소스와 마늘 향을 살려 산뜻하고 간단하게 완성하는 기본 파스타입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 25,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "스파게티면",
+            "amount": "180g"
+          },
+          {
+            "name": "토마토소스",
+            "amount": "300g"
+          },
+          {
+            "name": "마늘",
+            "amount": "3쪽"
+          },
+          {
+            "name": "올리브오일",
+            "amount": "2큰술"
+          },
+          {
+            "name": "양파",
+            "amount": "1/2개"
+          },
+          {
+            "name": "바질",
+            "amount": "약간"
+          }
+        ],
+        "steps": [
+          "스파게티면을 소금물에 삶습니다.",
+          "팬에 올리브오일과 마늘을 넣어 향을 냅니다.",
+          "양파를 볶다가 토마토소스를 넣고 끓입니다.",
+          "삶은 면을 넣고 소스와 고루 섞습니다.",
+          "바질을 올려 마무리합니다."
+        ]
+      }
+    },
+    {
+      "name": "크림 파스타",
+      "englishName": "cream-pasta",
+      "category": "NOODLES",
+      "tags": [
+        "CREAMY",
+        "NOODLES",
+        "CHEESE",
+        "SOFT",
+        "RICH"
+      ],
+      "shortDescription": "부드러운 크림 소스가 면을 감싸는 고소한 파스타",
+      "description": "크림 파스타는 우유나 생크림 기반 소스에 치즈, 버섯, 베이컨 등을 더해 만드는 파스타입니다. 부드럽고 진한 맛이 특징이며 든든한 식사로 좋습니다.",
+      "aiRecipe": {
+        "summary": "생크림과 치즈로 만든 부드러운 소스가 면을 고소하게 감싸는 파스타입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 25,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "페투치네면",
+            "amount": "180g"
+          },
+          {
+            "name": "생크림",
+            "amount": "250ml"
+          },
+          {
+            "name": "우유",
+            "amount": "100ml"
+          },
+          {
+            "name": "베이컨",
+            "amount": "80g"
+          },
+          {
+            "name": "양송이버섯",
+            "amount": "5개"
+          },
+          {
+            "name": "파마산치즈",
+            "amount": "2큰술"
+          }
+        ],
+        "steps": [
+          "면을 소금물에 삶아 물기를 뺍니다.",
+          "팬에 베이컨과 버섯을 볶습니다.",
+          "생크림과 우유를 붓고 약한 불에서 끓입니다.",
+          "면과 치즈를 넣고 소스가 배도록 섞습니다.",
+          "후추를 약간 뿌려 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "알리오 올리오",
+      "englishName": "aglio-e-olio",
+      "category": "NOODLES",
+      "tags": [
+        "GARLIC",
+        "NOODLES",
+        "LIGHT",
+        "SPICY",
+        "OLIVE_OIL"
+      ],
+      "shortDescription": "마늘과 올리브오일의 향을 살린 담백한 파스타",
+      "description": "알리오 올리오는 마늘, 올리브오일, 페페론치노를 중심으로 만드는 간결한 파스타입니다. 단순한 재료로도 깊은 향과 깔끔한 맛을 낼 수 있습니다.",
+      "aiRecipe": {
+        "summary": "마늘과 올리브오일, 고추의 향만으로 깔끔하고 담백하게 볶아내는 파스타입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 20,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "스파게티면",
+            "amount": "180g"
+          },
+          {
+            "name": "마늘",
+            "amount": "6쪽"
+          },
+          {
+            "name": "올리브오일",
+            "amount": "4큰술"
+          },
+          {
+            "name": "페페론치노",
+            "amount": "2개"
+          },
+          {
+            "name": "파슬리",
+            "amount": "약간"
+          },
+          {
+            "name": "면수",
+            "amount": "80ml"
+          }
+        ],
+        "steps": [
+          "스파게티면을 소금물에 삶고 면수를 남깁니다.",
+          "마늘은 얇게 썰고 페페론치노는 부숩니다.",
+          "팬에 올리브오일, 마늘, 고추를 넣어 향을 냅니다.",
+          "면과 면수를 넣고 빠르게 볶아 유화시킵니다.",
+          "파슬리를 뿌려 담아냅니다."
+        ]
+      }
+    },
+    {
+      "name": "스테이크",
+      "englishName": "steak",
+      "category": "MEAT",
+      "tags": [
+        "BEEF",
+        "GRILLED",
+        "RICH",
+        "FILLING",
+        "JUICY"
+      ],
+      "shortDescription": "두툼한 고기를 구워 육즙과 풍미를 즐기는 요리",
+      "description": "스테이크는 소고기 등 고기를 적절한 굽기로 조리해 육즙과 고기 본연의 맛을 즐기는 서양식 메뉴입니다. 소스와 가니시를 곁들이면 더 풍성하게 즐길 수 있습니다.",
+      "aiRecipe": {
+        "summary": "두툼한 소고기를 팬에 구워 버터와 채소를 곁들이는 든든한 고기 요리입니다.",
+        "serving": "1인분",
+        "cookingTimeMinutes": 25,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "소고기 스테이크용",
+            "amount": "250g"
+          },
+          {
+            "name": "소금",
+            "amount": "1작은술"
+          },
+          {
+            "name": "후추",
+            "amount": "약간"
+          },
+          {
+            "name": "버터",
+            "amount": "1큰술"
+          },
+          {
+            "name": "마늘",
+            "amount": "3쪽"
+          },
+          {
+            "name": "아스파라거스",
+            "amount": "4대"
+          }
+        ],
+        "steps": [
+          "고기는 조리 전 실온에 두고 물기를 닦습니다.",
+          "소금과 후추로 양면을 밑간합니다.",
+          "뜨거운 팬에 고기를 올려 양면을 굽습니다.",
+          "버터와 마늘을 넣고 끼얹으며 더 굽습니다.",
+          "고기를 잠시 쉬게 한 뒤 채소와 함께 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "햄버거",
+      "englishName": "hamburger",
+      "category": "MEAT",
+      "tags": [
+        "BEEF",
+        "FILLING",
+        "CHEESE",
+        "FAST_FOOD",
+        "SAUCE"
+      ],
+      "shortDescription": "번 사이에 패티와 채소, 소스를 넣은 든든한 메뉴",
+      "description": "햄버거는 빵 사이에 고기 패티, 채소, 치즈, 소스를 넣어 먹는 대표적인 서양식 패스트푸드입니다. 재료 조합에 따라 다양한 맛을 낼 수 있습니다.",
+      "aiRecipe": {
+        "summary": "구운 패티와 채소, 치즈를 번 사이에 넣어 집에서 만드는 든든한 버거입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 30,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "햄버거 번",
+            "amount": "2개"
+          },
+          {
+            "name": "다진 소고기",
+            "amount": "250g"
+          },
+          {
+            "name": "체더치즈",
+            "amount": "2장"
+          },
+          {
+            "name": "양상추",
+            "amount": "2장"
+          },
+          {
+            "name": "토마토",
+            "amount": "1개"
+          },
+          {
+            "name": "마요네즈",
+            "amount": "2큰술"
+          }
+        ],
+        "steps": [
+          "다진 소고기를 둥글게 빚고 소금, 후추로 간합니다.",
+          "팬에 패티를 올려 속까지 익힙니다.",
+          "패티 위에 치즈를 올려 살짝 녹입니다.",
+          "번을 데우고 소스를 바릅니다.",
+          "채소와 패티를 차례로 올려 완성합니다."
+        ]
+      }
+    },
+    {
+      "name": "피자",
+      "englishName": "pizza",
+      "category": "OVEN_DISH",
+      "tags": [
+        "CHEESE",
+        "TOMATO",
+        "BREAD",
+        "SHARE",
+        "FILLING"
+      ],
+      "shortDescription": "도우 위에 토핑과 치즈를 올려 구워낸 이탈리아식 요리",
+      "description": "피자는 밀가루 도우 위에 토마토 소스, 치즈, 고기, 채소 등을 올려 오븐에 구워낸 이탈리아 대표 요리입니다. 다양한 토핑과 조합으로 여러 가지 맛을 즐길 수 있습니다.",
+      "aiRecipe": {
+        "summary": "도우 위에 토마토소스와 치즈, 토핑을 올려 노릇하게 굽는 서양식 오븐 요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 35,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "피자 도우",
+            "amount": "1장"
+          },
+          {
+            "name": "토마토소스",
+            "amount": "4큰술"
+          },
+          {
+            "name": "모차렐라치즈",
+            "amount": "150g"
+          },
+          {
+            "name": "양파",
+            "amount": "1/4개"
+          },
+          {
+            "name": "피망",
+            "amount": "1/2개"
+          },
+          {
+            "name": "버섯",
+            "amount": "4개"
+          }
+        ],
+        "steps": [
+          "오븐은 200도로 예열하고 채소는 얇게 썹니다.",
+          "도우 위에 토마토소스를 고루 펴 바릅니다.",
+          "치즈와 준비한 토핑을 골고루 올립니다.",
+          "오븐에서 치즈가 녹고 가장자리가 노릇해질 때까지 굽습니다.",
+          "잠시 식힌 뒤 먹기 좋게 자릅니다."
+        ]
+      }
+    },
+    {
+      "name": "리조또",
+      "englishName": "risotto",
+      "category": "RICE",
+      "tags": [
+        "CREAMY",
+        "RICE",
+        "CHEESE",
+        "LIGHT",
+        "FILLING"
+      ],
+      "shortDescription": "쌀을 크리미하게 조리해 다양한 재료와 함께 즐기는 요리",
+      "description": "리조또는 쌀을 육수와 함께 천천히 조리해 크리미한 질감을 내고, 버섯, 해산물, 치즈 등 다양한 재료를 더해 만드는 이탈리아식 요리입니다. 부드럽고 풍부한 맛이 특징입니다.",
+      "aiRecipe": {
+        "summary": "쌀을 육수에 천천히 익혀 버섯과 치즈의 고소함을 살린 부드러운 쌀 요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 35,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "쌀",
+            "amount": "1컵"
+          },
+          {
+            "name": "버섯",
+            "amount": "150g"
+          },
+          {
+            "name": "양파",
+            "amount": "1/2개"
+          },
+          {
+            "name": "치킨육수",
+            "amount": "600ml"
+          },
+          {
+            "name": "파마산치즈",
+            "amount": "3큰술"
+          },
+          {
+            "name": "버터",
+            "amount": "1큰술"
+          }
+        ],
+        "steps": [
+          "쌀은 씻지 않거나 가볍게 털어 준비하고 양파는 다집니다.",
+          "팬에 버터를 녹여 양파와 버섯을 볶습니다.",
+          "쌀을 넣어 투명해질 때까지 볶습니다.",
+          "따뜻한 육수를 나누어 부으며 저어가며 익힙니다.",
+          "쌀이 부드럽게 익으면 치즈를 넣고 간을 맞춥니다."
+        ]
+      }
+    },
+    {
+      "name": "그린 샐러드",
+      "englishName": "green-salad",
+      "category": "SALAD",
+      "tags": [
+        "FRESH",
+        "VEGETABLE",
+        "LIGHT",
+        "HEALTHY",
+        "DRESSING",
+        "CUSTOM"
+      ],
+      "shortDescription": "신선한 채소와 드레싱을 곁들인 가벼운 샐러드",
+      "description": "그린 샐러드는 상추, 시금치, 루꼴라 등 다양한 신선한 채소를 드레싱과 함께 즐기는 서양식 샐러드입니다. 가볍고 건강한 식사나 사이드 메뉴로 적합합니다.",
+      "aiRecipe": {
+        "summary": "신선한 잎채소에 간단한 드레싱을 더해 가볍게 먹는 산뜻한 채소 샐러드입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 10,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "로메인",
+            "amount": "120g"
+          },
+          {
+            "name": "어린잎채소",
+            "amount": "80g"
+          },
+          {
+            "name": "오이",
+            "amount": "1/2개"
+          },
+          {
+            "name": "방울토마토",
+            "amount": "8개"
+          },
+          {
+            "name": "올리브오일",
+            "amount": "2큰술"
+          },
+          {
+            "name": "레몬즙",
+            "amount": "1큰술"
+          }
+        ],
+        "steps": [
+          "잎채소는 씻어 물기를 충분히 뺍니다.",
+          "오이와 방울토마토는 먹기 좋게 자릅니다.",
+          "올리브오일, 레몬즙, 소금, 후추를 섞어 드레싱을 만듭니다.",
+          "큰 볼에 채소를 담고 드레싱을 가볍게 버무립니다.",
+          "접시에 담아 바로 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "양송이 수프",
+      "englishName": "mushroom-soup",
+      "category": "SOUP",
+      "tags": [
+        "CREAMY",
+        "MUSHROOM",
+        "SOUP",
+        "LIGHT",
+        "FILLING"
+      ],
+      "shortDescription": "부드러운 양송이와 크림이 어우러진 서양식 수프",
+      "description": "양송이 수프는 양송이버섯을 갈아 크림과 함께 조리해 부드럽고 진한 맛을 내는 서양식 수프입니다. 따뜻하게 즐기 좋으며, 전채 요리나 가벼운 식사로 적합합니다.",
+      "aiRecipe": {
+        "summary": "양송이버섯과 우유를 부드럽게 끓여 고소하게 완성하는 따뜻한 크림 수프입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 25,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "양송이버섯",
+            "amount": "200g"
+          },
+          {
+            "name": "양파",
+            "amount": "1/2개"
+          },
+          {
+            "name": "우유",
+            "amount": "400ml"
+          },
+          {
+            "name": "버터",
+            "amount": "1큰술"
+          },
+          {
+            "name": "밀가루",
+            "amount": "1큰술"
+          },
+          {
+            "name": "소금",
+            "amount": "1작은술"
+          }
+        ],
+        "steps": [
+          "양송이버섯과 양파는 얇게 썹니다.",
+          "냄비에 버터를 녹여 양파와 버섯을 볶습니다.",
+          "밀가루를 넣고 뭉치지 않게 섞습니다.",
+          "우유를 조금씩 부어가며 저어 끓입니다.",
+          "걸쭉해지면 소금과 후추로 간을 맞춥니다."
+        ]
+      }
+    },
+    {
+      "name": "치킨 샐러드",
+      "englishName": "chicken-salad",
+      "category": "SALAD",
+      "tags": [
+        "FRESH",
+        "CHICKEN",
+        "VEGETABLE",
+        "LIGHT",
+        "DRESSING"
+      ],
+      "shortDescription": "구운 닭고기와 신선한 채소를 곁들인 건강한 샐러드",
+      "description": "치킨 샐러드는 구운 닭가슴살과 다양한 신선한 채소를 드레싱과 함께 즐기는 서양식 샐러드입니다. 단백질과 채소를 함께 섭취할 수 있어 균형 잡힌 식사로 좋습니다.",
+      "aiRecipe": {
+        "summary": "담백하게 익힌 닭가슴살과 신선한 채소를 함께 담은 든든한 한 끼 샐러드입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 20,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "닭가슴살",
+            "amount": "250g"
+          },
+          {
+            "name": "로메인",
+            "amount": "120g"
+          },
+          {
+            "name": "방울토마토",
+            "amount": "8개"
+          },
+          {
+            "name": "오이",
+            "amount": "1/2개"
+          },
+          {
+            "name": "요거트",
+            "amount": "3큰술"
+          },
+          {
+            "name": "레몬즙",
+            "amount": "1큰술"
+          }
+        ],
+        "steps": [
+          "닭가슴살은 소금으로 밑간한 뒤 팬에서 속까지 익힙니다.",
+          "익힌 닭고기는 잠시 식혀 먹기 좋게 찢거나 썹니다.",
+          "채소는 씻어 물기를 빼고 한입 크기로 준비합니다.",
+          "요거트와 레몬즙을 섞어 드레싱을 만듭니다.",
+          "채소와 닭고기를 담고 드레싱을 곁들입니다."
+        ]
+      }
+    }
+  ]
+}

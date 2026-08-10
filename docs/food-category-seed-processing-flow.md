@@ -1,6 +1,6 @@
 # 음식 카테고리 시드 추가 및 반영 흐름
 
-이 문서는 `seed/food-category-seed.json`에 음식을 추가하거나 기존 음식 정보를 수정했을 때,
+이 문서는 `seed/cuisines/*.json`에 음식을 추가하거나 기존 음식 정보를 수정했을 때,
 배치가 데이터를 선택하고 데이터베이스에 반영하는 흐름을 설명합니다.
 
 ## 핵심 요약
@@ -14,11 +14,11 @@
 
 ## 시드 데이터 형식
 
-최상위 배열은 요리 유형별 그룹이며, 음식은 해당 그룹의 `foods` 배열에 추가합니다.
+요리 유형마다 하나의 파일을 사용하며 음식은 해당 파일의 `foods` 배열에 추가합니다.
+파일명은 `cuisineType`을 소문자로 변환한 값과 일치해야 합니다. 예를 들어 `KR`은 `kr.json`입니다.
 
 ```json
-[
-  {
+{
     "cuisineType": "KR",
     "foods": [
       {
@@ -27,11 +27,19 @@
         "category": "SOUP",
         "tags": ["SPICY", "HOT_SOUP", "PORK"],
         "shortDescription": "음식 목록에 표시할 짧은 설명",
-        "description": "음식 상세 화면에 표시할 설명"
+        "description": "음식 상세 화면에 표시할 설명",
+        "aiRecipe": {
+          "summary": "레시피 요약",
+          "serving": "2인분",
+          "cookingTimeMinutes": 25,
+          "difficulty": "EASY",
+          "sourceType": "CODEX_JSON",
+          "ingredients": [{"name": "재료", "amount": "분량"}],
+          "steps": ["조리 단계"]
+        }
       }
     ]
-  }
-]
+}
 ```
 
 필드의 용도는 다음과 같습니다.
@@ -45,21 +53,21 @@
 | `tags` | 추천 및 검색에 사용하는 태그 목록 |
 | `shortDescription` | 음식의 짧은 설명 |
 | `description` | 음식의 상세 설명 |
+| `aiRecipe` | 선택적인 AI 레시피. 생략하면 기존 DB 레시피를 변경하지 않음 |
 
 이미지 URL은 `englishName`을 이용해 `/assets/images/foods/{englishName}.png` 형태로 생성됩니다.
 시드 추가가 실제 이미지 파일을 생성하지는 않으므로 필요한 이미지 에셋은 별도로 준비해야 합니다.
 
-AI 레시피도 함께 반영하려면 `seed/food-ai-recipe-seed.json`에
-`cuisineType`, `category`, `name`이 모두 일치하는 항목을 추가해야 합니다.
+AI 레시피도 함께 반영하려면 해당 음식 객체에 `aiRecipe`를 추가합니다.
 
 ## 전체 처리 흐름
 
 ```text
-food-category-seed.json 수정
+seed/cuisines/{cuisineType}.json 수정
         ↓
 mukbangVideoCollectionJob 실행
         ↓
-설정 검증 및 두 시드 파일 로드
+설정 검증 및 요리 유형별 시드 파일 로드
         ↓
 요리 유형별 커서에서 수집 대상 음식 선택
         ↓
@@ -91,12 +99,12 @@ cd batch
 
 ### 2. 시드 로드
 
-배치는 다음 파일을 모두 읽습니다.
+배치는 `seed/cuisines/` 아래의 `.json` 파일을 파일명 순서로 모두 읽습니다.
+현재 파일은 `kr.json`, `jp.json`, `cn.json`, `west.json`, `sea.json`, `mx.json`입니다.
 
-- `seed/food-category-seed.json`: 음식 기본 정보와 수집 순서
-- `seed/food-ai-recipe-seed.json`: 선택된 음식에 연결할 AI 레시피
-
-파일이 없거나 JSON 변환에 실패하면 Job이 실패합니다.
+디렉터리나 JSON 파일이 없거나 JSON 변환에 실패하면 Job이 실패합니다. 파일명과
+`cuisineType`이 다르거나, 음식 키·`englishName`이 중복되어도 실패합니다. 파일명과
+`cuisineType`의 일치 규칙으로 하나의 디렉터리에 같은 요리 유형을 두 번 정의할 수 없습니다.
 
 ### 3. 커서 기반 음식 선택
 
@@ -133,11 +141,11 @@ cd batch
 
 - 기존 음식이 없으면 `foods`에 새로 생성합니다.
 - 기존 음식이 있으면 `englishName`, 요리 유형, 설명, 이미지 URL과 태그를 시드 값으로 갱신합니다.
-- `food-ai-recipe-seed.json`에 일치하는 레시피가 있으면 AI 레시피를 갱신하거나 생성합니다.
+- 음식의 `aiRecipe`가 있으면 AI 레시피를 갱신하거나 생성합니다.
 - 조회한 영상 메타데이터는 음식별 `mukbang_videos`에 갱신하거나 생성합니다.
 - 검색 결과 순서는 `mukbang_search_results`에 갱신하거나 생성합니다.
 
-레시피 시드에 일치하는 항목이 없으면 음식과 영상은 정상 반영되지만 AI 레시피는 변경하지 않습니다.
+`aiRecipe`가 없으면 음식과 영상은 정상 반영되지만 기존 AI 레시피는 변경하지 않습니다.
 
 ### 6. 커서 이동과 트랜잭션
 
@@ -154,7 +162,7 @@ YouTube 검색까지 정상 처리된 음식 수만큼 각 요리 유형의 커�
 | 새 음식 추가 | `foods` 생성 후 검색 결과와 먹방 영상 연결 |
 | 설명 또는 태그 수정 | 기존 음식의 시드 관리 필드 갱신 |
 | `englishName` 수정 | DB 영문명과 이미지 URL 갱신 |
-| AI 레시피 항목 추가 또는 수정 | 세 키가 일치하면 AI 레시피 갱신 또는 생성 |
+| AI 레시피 항목 추가 또는 수정 | 해당 음식의 AI 레시피 갱신 또는 생성 |
 | 음식 순서 변경 | 기존 커서의 실질적인 다음 대상이 달라질 수 있음 |
 | 음식 삭제 | 시드에서 더 이상 선택되지 않지만 기존 DB 행은 자동 삭제되지 않음 |
 
@@ -163,7 +171,7 @@ YouTube 검색까지 정상 처리된 음식 수만큼 각 요리 유형의 커�
 1. 올바른 `cuisineType`의 `foods` 배열에 음식을 추가했는지 확인합니다.
 2. `name`, `englishName`, `category`, 설명과 `tags`가 비어 있지 않은지 확인합니다.
 3. 대응하는 이미지 에셋이 필요한지 확인합니다.
-4. AI 레시피가 필요하면 레시피 시드의 세 키가 정확히 일치하는지 확인합니다.
+4. AI 레시피가 필요하면 같은 음식 객체에 `aiRecipe`를 추가했는지 확인합니다.
 5. 배치를 실행하고 `selectedFoods`, `upsertedVideos`, quota 로그를 확인합니다.
 6. 이번 실행에서 선택되지 않았다면 해당 요리 유형의 커서와 시드 내 추가 위치를 확인합니다.
 7. `foods`, `mukbang_search_results`, `mukbang_videos`의 반영 결과를 확인합니다.
@@ -175,4 +183,3 @@ YouTube 검색까지 정상 처리된 음식 수만큼 각 요리 유형의 커�
 - 스케줄 실행: `batch/src/main/java/com/recommendfood/batch/config/MukbangVideoCollectionScheduler.java`
 - 기동 시 실행: `batch/src/main/java/com/recommendfood/batch/config/MukbangVideoCollectionStartupRunner.java`
 - 시드 선택과 DB 반영: `batch/src/main/java/com/recommendfood/batch/service/MukbangCollectionService.java`
-

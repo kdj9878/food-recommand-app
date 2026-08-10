@@ -14,8 +14,7 @@ YouTube 먹방 영상 수집과 검색 결과 정리를 API 서버와 분리한 
 
 ## 역할
 
-- `seed/food-category-seed.json`에서 수집 대상 음식 선택
-- `seed/food-ai-recipe-seed.json`에서 AI 레시피 seed 반영
+- `seed/cuisines/*.json`에서 요리 유형별 수집 대상 음식과 AI 레시피 선택
 - 요리 유형별 cursor 기반 순환 수집
 - YouTube `search.list`로 새 검색 결과 수집
 - 기존 검색 이력과 새 video ID 병합
@@ -77,7 +76,7 @@ IDE에서 직접 실행할 때는 `src/main/resources/application.yml`이 실행
 
 기본 스케줄은 매일 새벽 3시입니다.
 
-`seed/food-category-seed.json`에 음식을 추가하거나 수정한 뒤 선택, YouTube 수집과
+`seed/cuisines/{cuisineType}.json`에 음식을 추가하거나 수정한 뒤 선택, YouTube 수집과
 DB 반영까지 이어지는 상세 흐름은
 [음식 카테고리 시드 추가 및 반영 흐름](../docs/food-category-seed-processing-flow.md)을 참고합니다.
 
@@ -87,8 +86,7 @@ mukbang:
     enabled: true
     run-on-startup: false
     cron: "0 0 3 * * *"
-    seed-file: ../seed/food-category-seed.json
-    recipe-seed-file: ../seed/food-ai-recipe-seed.json
+    seed-directory: ../seed/cuisines
     query-template: "{food} 먹방"
     videos-per-food: 50
     food-limit-per-category: 5
