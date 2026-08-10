@@ -77,6 +77,10 @@ IDE에서 직접 실행할 때는 `src/main/resources/application.yml`이 실행
 
 기본 스케줄은 매일 새벽 3시입니다.
 
+`seed/food-category-seed.json`에 음식을 추가하거나 수정한 뒤 선택, YouTube 수집과
+DB 반영까지 이어지는 상세 흐름은
+[음식 카테고리 시드 추가 및 반영 흐름](../docs/food-category-seed-processing-flow.md)을 참고합니다.
+
 ```yaml
 mukbang:
   collection:
