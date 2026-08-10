@@ -101,7 +101,7 @@ void main() {
     expect(find.text('최종 개정일 2026. 7. 15.'), findsOneWidget);
   });
 
-  testWidgets('문서 제목을 누르면 현재 전문 URL을 열기', (tester) async {
+  testWidgets('문서 아이콘을 누를 때만 현재 전문 URL을 열기', (tester) async {
     Uri? openedUri;
     await tester.pumpWidget(
       MaterialApp(
@@ -117,6 +117,10 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('맞춤형 광고 활용 동의'));
+    await tester.pump();
+    expect(openedUri, isNull);
+
+    await tester.tap(find.byTooltip('맞춤형 광고 활용 동의 전문 보기'));
     await tester.pump();
 
     expect(openedUri, Uri.parse('https://example.com/privacy/ads-v1'));
