@@ -31,7 +31,7 @@ void main() {
     await tester.pump();
     expect(childTapCount, 0);
 
-    // 강조 사각 경계 안이지만 둥근 모서리 바깥인 영역도 차단합니다.
+    // 강조 사각 경계 안이지만 둥근 모서리 바깥인 영역도 차단
     await tester.tapAt(const Offset(101, 201));
     await tester.pump();
     expect(childTapCount, 0);

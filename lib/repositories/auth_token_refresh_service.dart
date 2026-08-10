@@ -120,7 +120,7 @@ class AuthTokenRefreshService implements AuthTokenRefresher {
       try {
         await _sessionStore.clearSession();
       } on SessionStorageException {
-        // Secure Storage tombstone이 남아 다음 자동 복원을 차단합니다.
+        // Secure Storage tombstone을 유지해 다음 자동 복원 차단
       }
     }
     return false;

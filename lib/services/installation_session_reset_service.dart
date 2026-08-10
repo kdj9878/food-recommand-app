@@ -50,7 +50,7 @@ class InstallationSessionResetService {
     }
 
     // 세션 삭제가 실패하면 다음 실행에서 다시 시도할 수 있도록 마커를
-    // 세션 삭제가 완료된 뒤에 기록합니다.
+    // 세션 삭제 완료 후 기록
     await _sessionStore.clearSession();
     await _installationStateStore.saveInstallationMarker();
   }

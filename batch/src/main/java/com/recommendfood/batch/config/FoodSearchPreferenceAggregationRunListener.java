@@ -85,7 +85,7 @@ public class FoodSearchPreferenceAggregationRunListener
                     status
             ));
         } catch (DataIntegrityViolationException conflict) {
-            // 조회 이후 다른 실행이 같은 키를 먼저 저장한 경우 기존 행으로 복구한다.
+            // 조회 이후 다른 실행이 같은 키를 먼저 저장한 경우 기존 행으로 복구
             FoodSearchPreferenceAggregationRun concurrentlySaved = repository
                     .findByPolicyVersionAndCalculatedAt(
                             policyVersion,
@@ -107,7 +107,7 @@ public class FoodSearchPreferenceAggregationRunListener
         if (existing.getStatus() == status
                 || existing.getStatus()
                 == FoodSearchPreferenceAggregationRunStatus.COMPLETED) {
-            // 동일 통지는 최초 종료 시각을 보존하고 완료 결과는 실패로 강등하지 않는다.
+            // 동일 통지는 최초 종료 시각을 보존하고 완료 결과의 실패 강등 방지
             return;
         }
         existing.updateResult(completedAt, status);

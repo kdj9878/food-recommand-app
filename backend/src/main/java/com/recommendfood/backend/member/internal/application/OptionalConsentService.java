@@ -264,7 +264,7 @@ public class OptionalConsentService {
             MemberConsent latest,
             HistoryUsageConsentStatus historyUsageStatus
     ) {
-        // 구버전 문서의 결정은 현재 문서에 대한 동의로 승계하지 않는다.
+        // 구버전 문서 결정의 현재 문서 동의 승계 방지
         boolean currentDecision = latest != null
                 && latest.getDocument().getId().equals(document.getId());
         MemberConsentDecision decision = currentDecision ? latest.getDecision() : null;

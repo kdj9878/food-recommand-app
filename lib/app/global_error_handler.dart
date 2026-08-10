@@ -66,8 +66,8 @@ Future<void> recordNonFatalError(
       fatal: false,
     );
   } on FirebaseException {
-    // 오류 보고 실패가 앱의 복구 화면 표시를 방해하지 않도록 합니다.
+    // 오류 보고 실패가 앱의 복구 화면 표시를 방해하지 않도록 무시
   } on PlatformException {
-    // 오류 보고 실패가 앱의 복구 화면 표시를 방해하지 않도록 합니다.
+    // 오류 보고 실패가 앱의 복구 화면 표시를 방해하지 않도록 무시
   }
 }

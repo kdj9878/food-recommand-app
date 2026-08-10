@@ -34,7 +34,7 @@ Future<void> _cacheLaunchImage() async {
   try {
     await completer.future.timeout(const Duration(seconds: 3));
   } on TimeoutException {
-    // 이미지 문제로 앱 시작 자체가 멈추지 않도록 제한 시간 후 진행합니다.
+    // 이미지 문제로 앱 시작 자체가 멈추지 않도록 제한 시간 후 진행
   } finally {
     stream.removeListener(listener);
   }

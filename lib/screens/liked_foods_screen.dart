@@ -394,7 +394,7 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
       _isLoadingMore = true;
     });
 
-    // 현재는 목 데이터에서 다음 페이지를 노출합니다. Spring 연동 시 이 위치에서 API를 호출합니다.
+    // 현재는 목 데이터에서 다음 페이지 노출, Spring 연동 시 이 위치에서 API 호출
     await Future<void>.delayed(const Duration(milliseconds: 250));
 
     if (!mounted) {
