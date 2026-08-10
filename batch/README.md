@@ -44,8 +44,12 @@ FOOD_SEARCH_SCORE_HALF_LIFE=30d
 FOOD_SEARCH_SCORE_LOOKBACK_PERIOD=90d
 FOOD_SEARCH_SCORE_POLICY_VERSION=v1
 HISTORY_USAGE_CONSENT_POLICY_VERSION=privacy-v1
-SPRING_PROFILES_ACTIVE=prod
+SPRING_PROFILES_ACTIVE=local
 ```
+
+공통 설정은 `application.yml`, 로컬 개발 설정은 `application-local.yml`,
+운영 설정은 `application-prod.yml`에 분리되어 있습니다. 환경별 설정이
+누락되지 않도록 실행 시 `SPRING_PROFILES_ACTIVE`를 반드시 지정합니다.
 
 운영 환경에서는 `SPRING_PROFILES_ACTIVE=prod`를 지정합니다. `prod` 프로파일은
 `application-prod.yml`을 추가로 로드하고 다음 정책을 적용합니다.
@@ -55,7 +59,9 @@ SPRING_PROFILES_ACTIVE=prod
 - Hibernate SQL과 바인딩 파라미터 로그를 비활성화함
 
 따라서 운영 배포 전에 엔티티용 스키마와 Spring Batch 메타데이터 테이블을 별도
-마이그레이션으로 준비해야 합니다. 로컬 개발에서는 이 환경변수를 생략합니다.
+마이그레이션으로 준비해야 합니다. 로컬 개발은
+`SPRING_PROFILES_ACTIVE=local`로 실행하며, Hibernate 스키마 업데이트,
+Spring Batch 메타데이터 테이블 초기화와 DEBUG 로그를 활성화합니다.
 검색 이력 스키마와 배치 활성화 순서는
 [`docs/database/search-history-migration-deployment.md`](../docs/database/search-history-migration-deployment.md)를 따릅니다.
 
@@ -104,7 +110,7 @@ mukbang:
 
 ```bash
 cd batch
-./gradlew bootRun --args='--mukbang.collection.run-on-startup=true'
+SPRING_PROFILES_ACTIVE=local ./gradlew bootRun --args='--mukbang.collection.run-on-startup=true'
 ```
 
 ## 검색 결과 정리 배치
@@ -219,7 +225,7 @@ food-search:
 
 ```bash
 cd batch
-./gradlew bootRun
+SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
 ```
 
 기본값은 애플리케이션 기동 직후 수집 Job을 실행하지 않고, 각 cron 스케줄에 따라 실행합니다.
@@ -238,7 +244,7 @@ cd /Users/dongjun/recommand-food-app/batch
 ```bash
 cd /Users/dongjun/recommand-food-app/batch
 mkdir -p ../logs/batch
-nohup java -jar build/libs/recommend-food-batch-0.0.1-SNAPSHOT.jar > /dev/null 2>&1 &
+SPRING_PROFILES_ACTIVE=local nohup java -jar build/libs/recommend-food-batch-0.0.1-SNAPSHOT.jar > /dev/null 2>&1 &
 ```
 
 운영 프로파일로 실행할 때는 환경변수를 지정합니다.

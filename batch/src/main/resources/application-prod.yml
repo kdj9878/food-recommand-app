@@ -8,6 +8,7 @@ spring:
 
 logging:
   level:
+    com.recommendfood.batch: INFO
     org.hibernate.SQL: OFF
     org.hibernate.orm.jdbc.bind: OFF
     org.hibernate.type.descriptor.sql: OFF

@@ -1,0 +1,12 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+logging:
+  level:
+    com.recommendfood.backend: DEBUG
+    # SQL 로그 출력
+    org.hibernate.SQL: DEBUG
+    # 바인딩 파라미터 출력
+    org.hibernate.orm.jdbc.bind: TRACE

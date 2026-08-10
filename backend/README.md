@@ -28,18 +28,23 @@ REDIS_PORT=6379
 REDIS_PASSWORD=
 FOOD_SEARCH_DUPLICATE_TTL=5m
 HISTORY_USAGE_CONSENT_POLICY_VERSION=privacy-v1
-SPRING_PROFILES_ACTIVE=prod
+SPRING_PROFILES_ACTIVE=local
 ```
 
-운영 환경에서는 `SPRING_PROFILES_ACTIVE=prod`를 지정합니다. `prod` 프로파일은
-`application-prod.yml`을 추가로 로드하며, Hibernate의 `ddl-auto`를 `validate`로
-설정합니다. 따라서 애플리케이션이 운영 DB 스키마를 자동으로 변경하지 않고,
-엔티티와 스키마가 일치하지 않으면 기동에 실패합니다. 운영 스키마 변경은
-애플리케이션 실행 전에 별도 마이그레이션으로 반영해야 합니다.
+공통 설정은 `application.yml`, 로컬 개발 설정은 `application-local.yml`,
+운영 설정은 `application-prod.yml`에 분리되어 있습니다. 환경별 설정이
+누락되지 않도록 실행 시 `SPRING_PROFILES_ACTIVE`를 반드시 지정합니다.
+
+운영 환경은 `SPRING_PROFILES_ACTIVE=prod`를 사용합니다. `prod` 프로파일은
+Hibernate의 `ddl-auto`를 `validate`로 설정합니다. 따라서 애플리케이션이
+운영 DB 스키마를 자동으로 변경하지 않고, 엔티티와 스키마가 일치하지
+않으면 기동에 실패합니다. 운영 스키마 변경은 애플리케이션 실행 전에
+별도 마이그레이션으로 반영해야 합니다.
 검색 이력 스키마의 생성·검증·배포 순서는
 [`docs/database/search-history-migration-deployment.md`](../docs/database/search-history-migration-deployment.md)를 따릅니다.
 
-로컬 개발에서는 이 환경변수를 생략하며 기본값인 `ddl-auto=update`를 사용합니다.
+로컬 개발은 `SPRING_PROFILES_ACTIVE=local`로 실행하며
+`ddl-auto=update`와 애플리케이션 DEBUG 로그를 사용합니다.
 
 `/actuator/prometheus`는 Prometheus가 수집할 원본 지표만 제공하며 UI를 제공하지
 않습니다. 지표 검색과 그래프를 사용하려면 애플리케이션과 별도로 Prometheus 서버를
@@ -59,7 +64,7 @@ Redis 장애 시 검색 이력은 중복 판정을 생략하고 DB에 한 번 �
 
 ```bash
 cd backend
-./gradlew bootRun
+SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
 ```
 
 기본 포트는 `8080`입니다.
@@ -68,7 +73,7 @@ cd backend
 
 ```bash
 cd backend
-./gradlew bootRun --debug-jvm
+SPRING_PROFILES_ACTIVE=local ./gradlew bootRun --debug-jvm
 ```
 
 디버거는 기본적으로 `localhost:5005`에 attach합니다.
@@ -80,7 +85,7 @@ API 서버는 파일 로그를 `../logs/backend/recommend-food-backend.log`에 �
 ```bash
 cd /Users/dongjun/recommand-food-app/backend
 mkdir -p ../logs/backend
-./gradlew bootRun
+SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
 ```
 
 로그 확인:
@@ -122,7 +127,9 @@ logging:
 
 민감 정보는 로그에 남기지 않습니다. 특히 `Authorization` 헤더, JWT, idToken, request body 전문, email, SSO external ID, 사용자 이름/생년 정보는 기록 대상에서 제외합니다.
 
-개발 기본 설정은 Hibernate SQL 로그를 출력합니다. `SPRING_PROFILES_ACTIVE=prod`로 실행하면 `application-prod.yml`이 SQL 로그와 바인딩 파라미터 로그를 `OFF`로 덮어써서 운영 로그에 쿼리와 파라미터 값이 남지 않도록 합니다.
+`local` 프로파일은 애플리케이션 DEBUG 로그와 Hibernate SQL·바인딩
+파라미터 로그를 출력합니다. `prod` 프로파일은 SQL과 바인딩 파라미터
+로그를 `OFF`로 설정해 운영 로그에 쿼리와 파라미터 값이 남지 않도록 합니다.
 
 ## 데이터베이스
 
@@ -134,7 +141,9 @@ CREATE DATABASE `food-recommend-service`
   DEFAULT COLLATE utf8mb4_unicode_ci;
 ```
 
-개발 환경은 `spring.jpa.hibernate.ddl-auto=update`로 엔티티 변경을 반영합니다. 운영 환경은 `SPRING_PROFILES_ACTIVE=prod`를 지정하여 `ddl-auto=validate`를 사용하고, 별도 마이그레이션으로 스키마 변경을 관리합니다.
+`local` 프로파일은 `spring.jpa.hibernate.ddl-auto=update`로 엔티티 변경을
+반영합니다. `prod` 프로파일은 `ddl-auto=validate`를 사용하고, 별도
+마이그레이션으로 스키마 변경을 관리합니다.
 
 주요 테이블:
 

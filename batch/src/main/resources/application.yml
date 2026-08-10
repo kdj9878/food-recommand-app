@@ -21,15 +21,11 @@ spring:
       connect-timeout: ${REDIS_CONNECT_TIMEOUT:1s}
       timeout: ${REDIS_TIMEOUT:1s}
   jpa:
-    hibernate:
-      ddl-auto: update
     open-in-view: false
     properties:
       hibernate:
         format_sql: true
   batch:
-    jdbc:
-      initialize-schema: always
     job:
       enabled: false
 
@@ -44,10 +40,6 @@ logging:
       total-size-cap: 1GB
   level:
     root: INFO
-    # DDL 생성/수정 로그 출력
-    org.hibernate.SQL: DEBUG
-    # 바인딩 파라미터 출력
-    org.hibernate.type.descriptor.sql: TRACE
 
 management:
   endpoints:
