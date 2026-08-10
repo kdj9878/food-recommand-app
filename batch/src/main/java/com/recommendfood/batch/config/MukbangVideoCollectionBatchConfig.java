@@ -1,7 +1,9 @@
 package com.recommendfood.batch.config;
 
 import com.recommendfood.batch.service.MukbangCollectionResult;
+import com.recommendfood.batch.service.MukbangCollectionMetrics;
 import com.recommendfood.batch.service.MukbangCollectionService;
+import java.time.Duration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.batch.core.Job;
@@ -36,24 +38,26 @@ class MukbangVideoCollectionBatchConfig {
     Step mukbangVideoCollectionStep(
             JobRepository jobRepository,
             PlatformTransactionManager transactionManager,
-            MukbangCollectionService collectionService
+            MukbangCollectionService collectionService,
+            MukbangCollectionMetrics metrics
     ) {
         return new StepBuilder("mukbangVideoCollectionStep", jobRepository)
                 .tasklet((contribution, chunkContext) -> {
-                    MukbangCollectionResult result = collectionService.collect();
-                    log.info(
-                            "먹방 수집이 완료되었습니다. selectedFoods={}, upsertedVideos={}, estimatedYoutubeQuotaUnits={}",
-                            result.selectedFoods(),
-                            result.upsertedVideos(),
-                            result.usedQuotaUnits()
-                    );
-                    log.info(
-                            "YouTube 예상 할당량 사용량입니다. estimatedQuotaUnits={}, searchListCostPerCall={}, videosListCostPerCall={}",
-                            result.usedQuotaUnits(),
-                            YoutubeQuotaTracker.SEARCH_LIST_COST,
-                            YoutubeQuotaTracker.VIDEOS_LIST_COST
-                    );
-                    return RepeatStatus.FINISHED;
+                    long startedAt = System.nanoTime();
+                    try {
+                        MukbangCollectionResult result = collectionService.collect();
+                        Duration duration = Duration.ofNanos(System.nanoTime() - startedAt);
+                        metrics.recordSuccess(result, duration);
+                        log.info(
+                                "먹방 수집 완료. processedFoods={}, upsertedVideos={}, estimatedYoutubeQuotaUnits={}, durationMs={}",
+                                result.selectedFoods(), result.upsertedVideos(), result.usedQuotaUnits(), duration.toMillis()
+                        );
+                        return RepeatStatus.FINISHED;
+                    } catch (RuntimeException exception) {
+                        // 실패 횟수와 실패 시점까지의 처리 시간 보존 후 Spring Batch에 예외 전달
+                        metrics.recordFailure(Duration.ofNanos(System.nanoTime() - startedAt));
+                        throw exception;
+                    }
                 }, transactionManager)
                 .build();
     }

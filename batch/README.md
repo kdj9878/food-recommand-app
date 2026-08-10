@@ -113,6 +113,35 @@ cd batch
 SPRING_PROFILES_ACTIVE=local ./gradlew bootRun --args='--mukbang.collection.run-on-startup=true'
 ```
 
+### 수집 로그와 운영 지표
+
+기본 로그는 Job 실행 시작과 완료 요약, 할당량 부족 중단 및 실패만 기록합니다. 음식별
+수집 진행과 현재 할당량은 `DEBUG` 로그이므로 운영 및 일반 로컬 실행에서는 출력하지
+않습니다. 완료 요약에는 처리 음식 수, 저장 영상 수, 예상 YouTube 할당량과 처리 시간이
+포함됩니다.
+
+로그 파일은 파일당 10MB, 최대 14일, 전체 300MB까지 보존합니다.
+
+Prometheus의 `/actuator/prometheus`에서 다음 지표를 확인할 수 있습니다. 음식명과 회원 ID는
+metric tag에 포함하지 않습니다.
+
+- `mukbang_collection_executions_total{result="success|failure"}`: 실행 결과별 횟수
+- `mukbang_collection_foods_total`: 처리 음식 누적 수
+- `mukbang_collection_videos_total`: 저장·갱신 영상 누적 수
+- `mukbang_collection_youtube_quota_units_total`: 예상 YouTube 할당량 누적 사용량
+- `mukbang_collection_duration_seconds{result="success|failure"}`: 실행 결과별 처리 시간
+
+일반 로컬 실행에서는 Hibernate SQL과 바인딩 값을 출력하지 않습니다. SQL 분석이 필요한
+경우에만 `sql-debug` 프로필을 추가합니다.
+
+```bash
+cd batch
+SPRING_PROFILES_ACTIVE=local,sql-debug ./gradlew bootRun
+```
+
+`sql-debug`는 SQL을 `DEBUG`, 바인딩 값을 `TRACE`로 출력하므로 진단 완료 후 일반
+`local` 프로필로 복귀합니다.
+
 ## 검색 결과 정리 배치
 
 `mukbang_search_results`는 검색 결과 병합과 재사용을 위한 캐시성 테이블입니다. 레코드가 계속 누적되지 않도록 정리 배치를 별도로 실행합니다.

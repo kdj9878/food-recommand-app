@@ -36,8 +36,8 @@ logging:
     rollingpolicy:
       file-name-pattern: ../logs/batch/recommend-food-batch.%d{yyyy-MM-dd}.%i.log
       max-file-size: 10MB
-      max-history: 30
-      total-size-cap: 1GB
+      max-history: 14
+      total-size-cap: 300MB
   level:
     root: INFO
 
@@ -53,7 +53,7 @@ management:
 mukbang:
   collection:
     enabled: true
-    run-on-startup: false
+    run-on-startup: true
     cron: "0 0 3 * * *"
     seed-directory: ../seed/cuisines
     youtube-api-base-url: https://www.googleapis.com/youtube/v3

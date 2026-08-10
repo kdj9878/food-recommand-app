@@ -8,8 +8,7 @@ spring:
 
 logging:
   level:
-    com.recommendfood.batch: DEBUG
-    # SQL 로그 출력
-    org.hibernate.SQL: DEBUG
-    # 바인딩 파라미터 출력
-    org.hibernate.orm.jdbc.bind: TRACE
+    com.recommendfood.batch: INFO
+    org.hibernate.SQL: OFF
+    org.hibernate.orm.jdbc.bind: OFF
+    org.hibernate.type.descriptor.sql: OFF

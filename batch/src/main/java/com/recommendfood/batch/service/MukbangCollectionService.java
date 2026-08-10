@@ -90,13 +90,20 @@ public class MukbangCollectionService {
         List<SearchSelection> selections = new ArrayList<>();
 
         for (FoodSeed food : selectedFoods) {
-            log.info("할당량을 확인합니다: {}", quotaTracker.usedUnits());
+            log.debug("먹방 수집 할당량 확인. food={}, usedQuotaUnits={}", food.name(), quotaTracker.usedUnits());
             if (!quotaTracker.canSpend(YoutubeQuotaTracker.SEARCH_LIST_COST)) {
-                log.info("할당량 한도를 초과하여 음식 수집을 중단합니다: {}", food.name());
+                // 다음 검색 호출에 필요한 할당량 부족으로 안전한 조기 종료
+                log.warn(
+                        "YouTube 할당량 부족으로 먹방 수집을 중단합니다. food={}, processedFoods={}, usedQuotaUnits={}, quotaLimitUnits={}",
+                        food.name(), processedFoods.size(), quotaTracker.usedUnits(), properties.quotaLimitUnits()
+                );
                 break;
             }
 
-            log.info("음식의 동영상을 수집합니다: {} ({}/{})", food.name(), food.cuisineType(), food.category());
+            log.debug(
+                    "음식별 먹방 동영상 수집 시작. food={}, cuisineType={}, category={}",
+                    food.name(), food.cuisineType(), food.category()
+            );
             String query = properties.queryTemplate().replace("{food}", food.name())
                     .replace("{category}", food.category());
             List<String> searchedVideoIds = youtubeClient.searchVideoIds(
