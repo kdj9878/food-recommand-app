@@ -11,3 +11,18 @@
 
 - [음식 카테고리 시드 추가 및 반영 흐름](../docs/food-category-seed-processing-flow.md)
 - [음식 레시피 생성 자동화 운영 가이드](../docs/automation/food-ai-recipe-seed-automation.md)
+
+## 임시 개인정보 동의 문서
+
+로그인 전 개인정보 동의 화면을 로컬에서 확인할 때
+`privacy-consent-documents.sql`을 개발 MySQL 데이터베이스에 수동 실행합니다.
+
+```bash
+mysql -h localhost -u <사용자> -p <개발_DB> < seed/privacy-consent-documents.sql
+```
+
+- 서비스 이용약관과 개인정보 처리 안내: 필수
+- 검색·행동 이력, 맞춤형 광고, 오류·진단 데이터: 선택
+- 같은 유형·버전이 이미 있으면 삽입 생략
+- 고정 UUID는 Hibernate의 MySQL `BINARY(16)` 매핑 기준
+- URL과 해시는 UI 연동 확인용 임시 값이며 운영 환경 적용 금지
