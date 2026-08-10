@@ -19,6 +19,13 @@ import com.recommendfood.backend.member.internal.domain.ConsentType;
 public interface MemberConsentRepository extends JpaRepository<MemberConsent, UUID> {
 
     /**
+     * 회원 탈퇴 시 해당 회원의 개인정보 동의 결정 이력을 모두 삭제한다.
+     *
+     * @param memberId 삭제할 동의 이력의 회원 식별자
+     */
+    void deleteAllByMemberId(UUID memberId);
+
+    /**
      * 회원의 모든 결정을 서버 기록 시각과 식별자 순으로 조회한다.
      *
      * @param memberId 회원 식별자

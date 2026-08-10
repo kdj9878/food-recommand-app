@@ -13,9 +13,15 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import com.recommendfood.backend.member.internal.domain.MemberHistoryUsageConsent;
+import com.recommendfood.backend.member.internal.domain.ConsentDocument;
+import com.recommendfood.backend.member.internal.domain.ConsentType;
+import com.recommendfood.backend.member.internal.domain.MemberConsent;
+import com.recommendfood.backend.member.internal.domain.MemberConsentDecision;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 import com.recommendfood.backend.member.internal.domain.MemberStatus;
 import com.recommendfood.backend.member.internal.repository.MemberHistoryUsageConsentRepository;
+import com.recommendfood.backend.member.internal.repository.ConsentDocumentRepository;
+import com.recommendfood.backend.member.internal.repository.MemberConsentRepository;
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
 
 @DataJpaTest
@@ -33,13 +39,19 @@ class MemberAccountDeletionIntegrationTest {
     @Autowired
     private MemberHistoryUsageConsentRepository consentRepository;
 
+    @Autowired
+    private ConsentDocumentRepository consentDocumentRepository;
+
+    @Autowired
+    private MemberConsentRepository memberConsentRepository;
+
     @MockitoBean
     private RefreshTokenService refreshTokenService;
 
     @MockitoBean
     private ApplicationEventPublisher eventPublisher;
 
-    @DisplayName("회원 탈퇴 트랜잭션은 이력 활용 동의 설정을 삭제한다")
+    @DisplayName("회원 탈퇴 트랜잭션은 개인정보 동의 이력과 이력 활용 설정을 삭제한다")
     @Test
     void deleteAccountDeletesHistoryUsageConsent() {
         MemberProfile member = memberProfileRepository.saveAndFlush(MemberProfile.create(
@@ -56,11 +68,32 @@ class MemberAccountDeletionIntegrationTest {
                 "privacy-v1",
                 AGREED_AT
         ));
+        ConsentDocument document = consentDocumentRepository.saveAndFlush(
+                ConsentDocument.create(
+                        ConsentType.SERVICE_TERMS,
+                        "terms-deletion-v1",
+                        "서비스 이용약관",
+                        true,
+                        AGREED_AT.minusSeconds(60),
+                        "https://meochuri.xyz/terms/deletion-v1",
+                        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                        AGREED_AT.minusSeconds(60)
+                )
+        );
+        memberConsentRepository.saveAndFlush(MemberConsent.record(
+                member,
+                document,
+                MemberConsentDecision.AGREED,
+                AGREED_AT
+        ));
 
         memberService.deleteAccount(member.getId());
         consentRepository.flush();
 
         assertThat(consentRepository.findById(member.getId())).isEmpty();
+        assertThat(memberConsentRepository
+                .findAllByMemberIdOrderByDecidedAtAscIdAsc(member.getId()))
+                .isEmpty();
         assertThat(member.getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
         assertThat(memberProfileRepository.findById(member.getId()))
                 .get()

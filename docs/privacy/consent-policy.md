@@ -160,6 +160,7 @@ Apple App Privacy와 Google Play Data Safety 신고는 실제 SDK 설정과 일�
 현재 구현은 회원을 `WITHDRAWN` 상태로 변경하고 다음 회원별 데이터를 삭제한다.
 
 - 추천 조건
+- 개인정보 동의 결정 이력
 - 이력 활용 동의 상태
 - Refresh Token 사용 권한
 - 좋아요
