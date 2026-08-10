@@ -9,6 +9,7 @@ import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../widgets/section_card.dart';
 import '../widgets/feature_coach_overlay.dart';
+import '../services/personal_data_processing_consent_service.dart';
 import 'profile_edit_screen.dart';
 import 'privacy_consent_settings_screen.dart';
 import 'recommendation_list_settings_screen.dart';
@@ -181,6 +182,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         PrivacyConsentSettingsScreen(
           consentRepository: widget.authRepository,
           onConsentChanged: (type, agreed) async {
+            await PersonalDataProcessingConsentService.instance.applyDecision(
+              type,
+              agreed,
+            );
             if (type != ConsentType.historyUsage) {
               return;
             }
@@ -277,6 +282,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     try {
       await widget.authRepository.deleteAccount();
+      await PersonalDataProcessingConsentService.instance.reset();
       if (!mounted) {
         return;
       }

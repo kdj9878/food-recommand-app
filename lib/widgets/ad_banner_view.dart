@@ -3,6 +3,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../app/app_constants.dart';
 import '../config/ad_unit_ids.dart';
+import '../services/personal_data_processing_consent_service.dart';
 
 /// 음식 상세 화면 하단에 표시하는 작은 배너 광고.
 class AdBannerView extends StatefulWidget {
@@ -16,15 +17,22 @@ class AdBannerView extends StatefulWidget {
 class _AdBannerViewState extends State<AdBannerView> {
   BannerAd? _ad;
   bool _isLoaded = false;
+  int _requestRevision = 0;
 
   @override
   void initState() {
     super.initState();
+    PersonalDataProcessingConsentService.instance.addListener(
+      _handleAdvertisingConsentChanged,
+    );
     _loadAd();
   }
 
   @override
   void dispose() {
+    PersonalDataProcessingConsentService.instance.removeListener(
+      _handleAdvertisingConsentChanged,
+    );
     _ad?.dispose();
     super.dispose();
   }
@@ -58,13 +66,14 @@ class _AdBannerViewState extends State<AdBannerView> {
   }
 
   void _loadAd() {
+    final requestRevision = _requestRevision;
     final ad = BannerAd(
       adUnitId: AdUnitIds.detailBanner,
       size: AdSize.banner,
-      request: const AdRequest(),
+      request: PersonalDataProcessingConsentService.instance.createAdRequest(),
       listener: BannerAdListener(
         onAdLoaded: (ad) {
-          if (!mounted) {
+          if (!mounted || requestRevision != _requestRevision) {
             ad.dispose();
             return;
           }
@@ -81,5 +90,13 @@ class _AdBannerViewState extends State<AdBannerView> {
     );
 
     ad.load();
+  }
+
+  void _handleAdvertisingConsentChanged() {
+    _requestRevision += 1;
+    _ad?.dispose();
+    _ad = null;
+    _isLoaded = false;
+    _loadAd();
   }
 }

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../config/build_features.dart';
 import '../firebase_options_dev.dart' as firebase_dev;
 import '../firebase_options_prod.dart' as firebase_prod;
+import '../services/personal_data_processing_consent_service.dart';
 
 /// 예상하지 못한 프레임워크 및 비동기 오류를 전역 오류 경계로 전달.
 Future<void> configureGlobalErrorHandling() async {
@@ -36,15 +37,20 @@ Future<void> configureGlobalErrorHandling() async {
         : firebase_prod.DefaultFirebaseOptions.ios,
   );
   final crashlytics = FirebaseCrashlytics.instance;
-  await crashlytics.setCrashlyticsCollectionEnabled(true);
+  await PersonalDataProcessingConsentService.instance
+      .setCrashDiagnosticsHandler(crashlytics.setCrashlyticsCollectionEnabled);
   await crashlytics.setCustomKey('environment', environment);
 
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
-    crashlytics.recordFlutterFatalError(details);
+    if (PersonalDataProcessingConsentService.instance.crashDiagnosticsAllowed) {
+      crashlytics.recordFlutterFatalError(details);
+    }
   };
   PlatformDispatcher.instance.onError = (error, stackTrace) {
-    crashlytics.recordError(error, stackTrace, fatal: true);
+    if (PersonalDataProcessingConsentService.instance.crashDiagnosticsAllowed) {
+      crashlytics.recordError(error, stackTrace, fatal: true);
+    }
     return true;
   };
 }
@@ -55,7 +61,9 @@ Future<void> recordNonFatalError(
   StackTrace stackTrace, {
   String? reason,
 }) async {
-  if (!Platform.isIOS || Firebase.apps.isEmpty) {
+  if (!Platform.isIOS ||
+      Firebase.apps.isEmpty ||
+      !PersonalDataProcessingConsentService.instance.crashDiagnosticsAllowed) {
     return;
   }
   try {

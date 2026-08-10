@@ -5,6 +5,7 @@ import '../models/privacy_consent_selection.dart';
 import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
+import 'personal_data_processing_consent_service.dart';
 import '../screens/sign_up_screen.dart';
 import '../screens/privacy_consent_screen.dart';
 import '../navigation/slide_page_route.dart';
@@ -83,9 +84,13 @@ class AuthFlow {
   ) async {
     try {
       for (final document in selection.optionalDocuments) {
-        await authRepository.updateOptionalConsent(
+        final updated = await authRepository.updateOptionalConsent(
           documentId: document.id,
           agreed: selection.isAgreed(document),
+        );
+        await PersonalDataProcessingConsentService.instance.applyDecision(
+          updated.type,
+          updated.agreed,
         );
       }
     } on AuthException {

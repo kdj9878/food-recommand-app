@@ -18,10 +18,10 @@ import '../repositories/google_sign_in_authenticator.dart';
 import '../repositories/history_usage_consent_repository.dart';
 import '../screens/app_configuration_failure_screen.dart';
 import '../screens/session_restore_failure_screen.dart';
-import '../services/advertising_identifier_service.dart';
 import '../services/installation_session_reset_service.dart';
 import '../services/onboarding_progress_store.dart';
 import '../services/pending_behavior_event_queue.dart';
+import '../services/personal_data_processing_consent_service.dart';
 import 'app_constants.dart';
 import 'global_error_handler.dart';
 import 'recommend_food_app.dart';
@@ -167,6 +167,10 @@ class _AppBootstrapState extends State<AppBootstrap> {
 
     final restoredProfile = await authRepository.restoreSession();
     if (restoredProfile != null) {
+      final optionalConsents = await authRepository.getOptionalConsents();
+      await PersonalDataProcessingConsentService.instance.applyConsents(
+        optionalConsents,
+      );
       final consent = await (authRepository as HistoryUsageConsentRepository)
           .getHistoryUsageConsent();
       if (consent.consented) {
@@ -176,6 +180,8 @@ class _AppBootstrapState extends State<AppBootstrap> {
         // 이전 실행에서 남은 이벤트도 철회된 동의 범위로 전송하지 않도록 제거
         await foodRepository.clearPendingBehaviorEvents();
       }
+    } else {
+      await PersonalDataProcessingConsentService.instance.reset();
     }
     final onboardingProgressStore = SharedPreferencesOnboardingProgressStore();
     // 독립적인 로컬 조회를 병렬 실행하며 배열 순서는 앱 생성자의 플래그와 일치
@@ -203,10 +209,6 @@ class _AppBootstrapState extends State<AppBootstrap> {
   Future<void> _initializeAds() async {
     try {
       await MobileAds.instance.initialize();
-      assert(() {
-        unawaited(AdvertisingIdentifierService.logCurrentInfo());
-        return true;
-      }());
     } catch (error, stackTrace) {
       await recordNonFatalError(
         error,

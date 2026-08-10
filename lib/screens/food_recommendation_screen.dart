@@ -18,6 +18,7 @@ import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../services/auth_flow.dart';
 import '../services/interstitial_ad_service.dart';
+import '../services/personal_data_processing_consent_service.dart';
 import '../widgets/food_hero_card.dart';
 import '../widgets/feature_coach_overlay.dart';
 import '../widgets/login_prompt_sheet.dart';
@@ -373,9 +374,13 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
                 (kDebugMode || BuildFeatures.crashlyticsTestEnabled)
                 ? _showCrashlyticsTestDialog
                 : null,
-            onLogoutPressed: () {
+            onLogoutPressed: () async {
               Navigator.of(context).pop();
-              unawaited(widget.authRepository.signOut());
+              await widget.authRepository.signOut();
+              await PersonalDataProcessingConsentService.instance.reset();
+              if (!mounted) {
+                return;
+              }
               setState(() {
                 _userProfile = const UserProfile.guest();
               });
