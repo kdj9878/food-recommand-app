@@ -6,8 +6,11 @@ import '../config/api_config.dart';
 import '../config/api_constants.dart';
 import '../models/auth_provider.dart';
 import '../models/auth_session.dart';
+import '../models/consent_document.dart';
+import '../models/consent_type.dart';
 import '../models/member_recommendation_preferences.dart';
 import '../models/history_usage_consent.dart';
+import '../models/optional_consent.dart';
 import '../models/sign_up_profile.dart';
 import '../models/sso_account.dart';
 import '../models/update_user_profile.dart';
@@ -18,11 +21,15 @@ import 'auth_session_store.dart';
 import 'auth_token_refresh_service.dart';
 import 'authenticated_request_executor.dart';
 import 'history_usage_consent_repository.dart';
+import 'privacy_consent_repository.dart';
 import 'sso_authenticator.dart';
 
 /// SSO SDK 인증 결과를 백엔드 회원 API와 연결하는 저장소입니다.
 class ApiAuthRepository
-    implements AuthRepository, HistoryUsageConsentRepository {
+    implements
+        AuthRepository,
+        HistoryUsageConsentRepository,
+        PrivacyConsentRepository {
   /// API 인증 저장소를 만듭니다.
   ApiAuthRepository({
     required SsoAuthenticator authenticator,
@@ -205,6 +212,46 @@ class ApiAuthRepository
   }
 
   @override
+  Future<List<ConsentDocument>> getConsentDocuments() async {
+    final response = await _sendJsonList(
+      method: ApiHttpMethod.get,
+      path: '/api/privacy/consent-documents',
+      failureMessage: '개인정보 동의 문서를 불러오지 못했습니다.',
+      invalidResponseMessage: '개인정보 동의 문서 응답 형식이 올바르지 않습니다.',
+    );
+    return response.map(_consentDocumentFromJson).toList(growable: false);
+  }
+
+  @override
+  Future<List<OptionalConsent>> getOptionalConsents() async {
+    final response = await _sendJsonList(
+      method: ApiHttpMethod.get,
+      path: '/api/me/privacy/optional-consents',
+      failureMessage: '개인정보 선택 동의를 불러오지 못했습니다.',
+      invalidResponseMessage: '개인정보 선택 동의 응답 형식이 올바르지 않습니다.',
+      authorized: true,
+    );
+    return response.map(_optionalConsentFromJson).toList(growable: false);
+  }
+
+  @override
+  Future<OptionalConsent> updateOptionalConsent({
+    required String documentId,
+    required bool agreed,
+  }) async {
+    final encodedDocumentId = Uri.encodeComponent(documentId);
+    final response = await _sendJsonObject(
+      method: ApiHttpMethod.put,
+      path: '/api/me/privacy/optional-consents/$encodedDocumentId',
+      body: {'agreed': agreed},
+      failureMessage: '개인정보 선택 동의를 변경하지 못했습니다.',
+      invalidResponseMessage: '개인정보 선택 동의 응답 형식이 올바르지 않습니다.',
+      authorized: true,
+    );
+    return _optionalConsentFromJson(response);
+  }
+
+  @override
   /// 서버 회원과 연관 데이터를 삭제한 뒤 모든 로컬 인증 상태를 정리
   ///
   /// 서버 삭제가 실패하면 로컬 세션은 유지해 사용자가 다시 시도할 수 있다.
@@ -381,6 +428,35 @@ class ApiAuthRepository
     }
   }
 
+  Future<List<Map<String, Object?>>> _sendJsonList({
+    required ApiHttpMethod method,
+    required String path,
+    required String failureMessage,
+    required String invalidResponseMessage,
+    bool authorized = false,
+  }) async {
+    final responseBody = await _sendJson(
+      method: method,
+      path: path,
+      failureMessage: failureMessage,
+      authorized: authorized,
+    );
+    try {
+      final decoded = jsonDecode(responseBody);
+      if (decoded is! List) {
+        throw AuthException(invalidResponseMessage);
+      }
+      return decoded.map((item) {
+        if (item is! Map<String, Object?>) {
+          throw AuthException(invalidResponseMessage);
+        }
+        return item;
+      }).toList(growable: false);
+    } on FormatException {
+      throw AuthException(invalidResponseMessage);
+    }
+  }
+
   Future<String> _sendJson({
     required ApiHttpMethod method,
     required String path,
@@ -493,6 +569,96 @@ class ApiAuthRepository
       withdrawnAt: date('withdrawnAt'),
       updatedAt: date('updatedAt'),
     );
+  }
+
+  ConsentDocument _consentDocumentFromJson(Map<String, Object?> json) {
+    final id = _requiredString(json, 'id');
+    final type = _consentTypeFromJson(json);
+    final version = _requiredString(json, 'version');
+    final title = _requiredString(json, 'title');
+    final required = json['required'];
+    final effectiveAt = _dateTimeFromJson(json, 'effectiveAt');
+    final contentUrl = _httpsUriFromJson(json, 'contentUrl');
+    if (required is! bool) {
+      throw const AuthException('개인정보 동의 문서 응답 형식이 올바르지 않습니다.');
+    }
+    return ConsentDocument(
+      id: id,
+      type: type,
+      version: version,
+      title: title,
+      required: required,
+      effectiveAt: effectiveAt,
+      contentUrl: contentUrl,
+    );
+  }
+
+  OptionalConsent _optionalConsentFromJson(Map<String, Object?> json) {
+    final agreed = json['agreed'];
+    if (agreed is! bool) {
+      throw const AuthException('개인정보 선택 동의 응답 형식이 올바르지 않습니다.');
+    }
+    return OptionalConsent(
+      documentId: _requiredString(json, 'documentId'),
+      type: _consentTypeFromJson(json),
+      version: _requiredString(json, 'version'),
+      title: _requiredString(json, 'title'),
+      contentUrl: _httpsUriFromJson(json, 'contentUrl'),
+      agreed: agreed,
+      decidedAt: _nullableDateTimeFromJson(json, 'decidedAt'),
+    );
+  }
+
+  ConsentType _consentTypeFromJson(Map<String, Object?> json) {
+    final value = json['type'];
+    final type = value is String ? ConsentType.tryParse(value) : null;
+    if (type == null) {
+      throw const AuthException('개인정보 동의 응답 형식이 올바르지 않습니다.');
+    }
+    return type;
+  }
+
+  String _requiredString(Map<String, Object?> json, String key) {
+    final value = json[key];
+    if (value is! String || value.trim().isEmpty) {
+      throw const AuthException('개인정보 동의 응답 형식이 올바르지 않습니다.');
+    }
+    return value;
+  }
+
+  DateTime _dateTimeFromJson(Map<String, Object?> json, String key) {
+    final value = _nullableDateTimeFromJson(json, key);
+    if (value == null) {
+      throw const AuthException('개인정보 동의 응답 형식이 올바르지 않습니다.');
+    }
+    return value;
+  }
+
+  DateTime? _nullableDateTimeFromJson(
+    Map<String, Object?> json,
+    String key,
+  ) {
+    final value = json[key];
+    if (value == null) {
+      return null;
+    }
+    if (value is! String) {
+      throw const AuthException('개인정보 동의 응답 형식이 올바르지 않습니다.');
+    }
+    final date = DateTime.tryParse(value);
+    if (date == null) {
+      throw const AuthException('개인정보 동의 응답 형식이 올바르지 않습니다.');
+    }
+    return date;
+  }
+
+  Uri _httpsUriFromJson(Map<String, Object?> json, String key) {
+    final value = _requiredString(json, key);
+    final uri = Uri.tryParse(value);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      throw const AuthException('개인정보 동의 응답 형식이 올바르지 않습니다.');
+    }
+    return uri;
   }
 
   List<String> _stringListFromJson(Map<String, Object?> json, String key) {
