@@ -77,7 +77,6 @@ class HistoryUsageConsentWithdrawalIntegrationTest {
                 "google",
                 "withdrawal-integration",
                 "withdrawal@example.com",
-                "Withdrawal User",
                 "회원",
                 null,
                 null

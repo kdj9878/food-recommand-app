@@ -157,7 +157,6 @@ class MemberServiceTest {
                 "google",
                 "external-1",
                 "user@example.com",
-                "Google User",
                 "민지",
                 "F",
                 1995

@@ -61,7 +61,6 @@ class AuthControllerTest {
                 "google",
                 "external-1",
                 "user@example.com",
-                "Google User",
                 "민지",
                 "F",
                 1995
@@ -204,7 +203,6 @@ class AuthControllerTest {
                 "google",
                 "external-1",
                 "user@example.com",
-                "Google User",
                 "민지",
                 "F",
                 1995

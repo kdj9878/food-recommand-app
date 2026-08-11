@@ -224,7 +224,6 @@ class OptionalConsentServiceTest {
                 "google",
                 "google-profile",
                 "google-profile@example.com",
-                "Google Profile User",
                 "회원",
                 "F",
                 1995
@@ -249,7 +248,6 @@ class OptionalConsentServiceTest {
                 "google",
                 externalId,
                 externalId + "@example.com",
-                "Optional Consent User",
                 "회원",
                 null,
                 null

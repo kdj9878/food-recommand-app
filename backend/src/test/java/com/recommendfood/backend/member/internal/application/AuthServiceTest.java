@@ -114,7 +114,6 @@ class AuthServiceTest {
         assertThat(result.getSsoProvider()).isEqualTo("google");
         assertThat(result.getSsoExternalId()).isEqualTo("external-1");
         assertThat(result.getEmail()).isEqualTo("user@example.com");
-        assertThat(result.getSsoDisplayName()).isEqualTo("Google User");
         assertThat(result.getName()).isEqualTo("민지");
     }
 
@@ -123,7 +122,6 @@ class AuthServiceTest {
                 "google",
                 "external-1",
                 "user@example.com",
-                "Google User",
                 name,
                 gender,
                 birthYear

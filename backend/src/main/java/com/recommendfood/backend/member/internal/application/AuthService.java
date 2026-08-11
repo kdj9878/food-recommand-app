@@ -58,7 +58,7 @@ public class AuthService {
         if (existing.isPresent()) {
             MemberProfile member = existing.get();
             if (!member.isActive()) {
-                member.reactivate(account.email(), account.ssoDisplayName(), profile.name(), profile.gender(), profile.birthYear());
+                member.reactivate(account.email(), profile.name(), profile.gender(), profile.birthYear());
                 log.info("SSO 회원 프로필을 다시 활성화했습니다. provider={}, memberId={}", provider, member.getId());
                 return member;
             }
@@ -70,7 +70,6 @@ public class AuthService {
                 provider,
                 account.externalId(),
                 account.email(),
-                account.ssoDisplayName(),
                 profile.name(),
                 profile.gender(),
                 profile.birthYear()

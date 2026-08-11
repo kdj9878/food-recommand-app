@@ -220,7 +220,6 @@ class HistoryUsageConsentCommandServiceTest {
                 "google",
                 "external-1",
                 "user@example.com",
-                "Google User",
                 "회원",
                 null,
                 null

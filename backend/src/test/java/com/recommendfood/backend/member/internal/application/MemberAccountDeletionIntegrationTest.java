@@ -58,7 +58,6 @@ class MemberAccountDeletionIntegrationTest {
                 "google",
                 "account-deletion-integration",
                 "deletion@example.com",
-                "Deletion User",
                 "회원",
                 null,
                 null

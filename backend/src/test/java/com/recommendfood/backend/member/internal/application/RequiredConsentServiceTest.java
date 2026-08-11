@@ -296,7 +296,6 @@ class RequiredConsentServiceTest {
                 "google",
                 externalId,
                 externalId + "@example.com",
-                "Consent User",
                 "회원",
                 null,
                 null

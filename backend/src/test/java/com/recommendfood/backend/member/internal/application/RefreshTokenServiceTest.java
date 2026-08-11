@@ -44,7 +44,7 @@ class RefreshTokenServiceTest {
     @DisplayName("토큰 회전은 비관적 잠금 조회만 사용한다")
     @Test
     void rotateUsesPessimisticLockLookupOnly() {
-        MemberProfile member = MemberProfile.create("google", "external", "user@example.com", null, "회원", null, null);
+        MemberProfile member = MemberProfile.create("google", "external", "user@example.com", "회원", null, null);
         Instant now = Instant.now();
         MemberRefreshToken token = MemberRefreshToken.create(member, "hash", UUID.randomUUID(), "device", "android", now, now.plusSeconds(3600));
         given(repository.findByTokenHashForUpdate(anyString())).willReturn(Optional.of(token));
@@ -70,7 +70,7 @@ class RefreshTokenServiceTest {
     @DisplayName("회전된 토큰 재사용 시 같은 패밀리의 활성 토큰을 모두 폐기한다")
     @Test
     void reusedRotatedTokenRevokesWholeTokenFamily() {
-        MemberProfile member = MemberProfile.create("google", "external", "user@example.com", null, "회원", null, null);
+        MemberProfile member = MemberProfile.create("google", "external", "user@example.com", "회원", null, null);
         Instant now = Instant.now();
         UUID familyId = UUID.randomUUID();
         MemberRefreshToken rotated = MemberRefreshToken.create(member, "old", familyId, "device", "android", now, now.plusSeconds(3600));

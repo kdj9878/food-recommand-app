@@ -102,7 +102,6 @@ class MemberConsentTest {
                 "google",
                 "consent-domain-test",
                 "consent@example.com",
-                "Consent User",
                 "회원",
                 null,
                 null

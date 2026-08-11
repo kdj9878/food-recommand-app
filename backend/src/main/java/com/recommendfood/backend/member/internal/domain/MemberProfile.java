@@ -70,12 +70,6 @@ public class MemberProfile {
     private String email;
 
     /**
-     * SSO 제공자가 전달한 원본 표시 이름
-     */
-    @Column(name = "sso_display_name", length = 100)
-    private String ssoDisplayName;
-
-    /**
      * 회원 이름
      */
     @Column(nullable = false, length = 10)
@@ -134,7 +128,6 @@ public class MemberProfile {
      * @param ssoProvider SSO 제공자
      * @param ssoExternalId SSO 제공자의 외부 계정 식별자
      * @param email 회원 이메일
-     * @param ssoDisplayName SSO 원본 표시 이름
      * @param name 앱 표시 이름
      * @param gender 성별
      * @param birthYear 출생연도
@@ -143,7 +136,6 @@ public class MemberProfile {
             String ssoProvider,
             String ssoExternalId,
             String email,
-            String ssoDisplayName,
             String name,
             String gender,
             Integer birthYear
@@ -151,7 +143,6 @@ public class MemberProfile {
         this.ssoProvider = ssoProvider;
         this.ssoExternalId = ssoExternalId;
         this.email = email;
-        this.ssoDisplayName = ssoDisplayName;
         this.name = name;
         this.gender = gender;
         this.birthYear = birthYear;
@@ -161,13 +152,12 @@ public class MemberProfile {
     /**
      * 새 회원 프로필을 생성하는 정적 팩토리 메서드.
      * <p>
-     * 주어진 SSO 제공자, 외부 계정 ID, 이메일, SSO 원본 표시 이름, 회원 이름, 성별, 출생연도를 기반으로
+     * 주어진 SSO 제공자, 외부 계정 ID, 이메일, 회원 이름, 성별, 출생연도를 기반으로
      * 회원 프로필 객체를 생성한다.
      *
      * @param ssoProvider SSO 제공자의 이름 (예: Google, Facebook 등)
      * @param ssoExternalId SSO 제공자에서 제공한 외부 계정 ID
      * @param email 회원의 이메일 주소
-     * @param ssoDisplayName SSO에서 제공된 원본 표시 이름
      * @param name 앱 화면에 표시할 회원 이름
      * @param gender 회원의 성별
      * @param birthYear 회원의 출생연도
@@ -177,12 +167,11 @@ public class MemberProfile {
             String ssoProvider,
             String ssoExternalId,
             String email,
-            String ssoDisplayName,
             String name,
             String gender,
             Integer birthYear
     ) {
-        return new MemberProfile(ssoProvider, ssoExternalId, email, ssoDisplayName, name, gender, birthYear);
+        return new MemberProfile(ssoProvider, ssoExternalId, email, name, gender, birthYear);
     }
 
     /**
@@ -246,14 +235,12 @@ public class MemberProfile {
      * 탈퇴 회원을 최신 SSO 및 프로필 정보로 다시 활성화한다.
      *
      * @param email 최신 회원 이메일
-     * @param displayName 최신 SSO 원본 표시 이름
      * @param name 앱 표시 이름
      * @param gender 성별
      * @param birthYear 출생연도
      */
-    public void reactivate(String email, String displayName, String name, String gender, Integer birthYear) {
+    public void reactivate(String email, String name, String gender, Integer birthYear) {
         this.email = email;
-        this.ssoDisplayName = displayName;
         this.name = name;
         this.gender = gender;
         this.birthYear = birthYear;

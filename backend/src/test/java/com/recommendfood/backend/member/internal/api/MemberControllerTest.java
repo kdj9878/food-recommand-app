@@ -45,7 +45,7 @@ class MemberControllerTest {
     @DisplayName("프로필 조회는 JWT의 회원 ID를 사용한다")
     @Test
     void profileUsesMemberIdFromJwt() throws Exception {
-        MemberProfile profile = MemberProfile.create("google", "external", "user@example.com", null, "회원", null, null);
+        MemberProfile profile = MemberProfile.create("google", "external", "user@example.com", "회원", null, null);
         given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
         given(memberService.getProfile(MEMBER_ID)).willReturn(profile);
 
@@ -57,7 +57,7 @@ class MemberControllerTest {
     @DisplayName("프로필 수정은 JWT의 회원 ID를 사용한다")
     @Test
     void updateProfileUsesMemberIdFromJwt() throws Exception {
-        MemberProfile profile = MemberProfile.create("google", "external", "user@example.com", null, "준", "M", 1990);
+        MemberProfile profile = MemberProfile.create("google", "external", "user@example.com", "준", "M", 1990);
         given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
         given(memberService.updateProfile(eq(MEMBER_ID), any())).willReturn(profile);
 

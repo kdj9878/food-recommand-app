@@ -83,6 +83,6 @@ class AuthSessionServiceTest {
     }
 
     private MemberProfile member() {
-        return MemberProfile.create("google", "external", "user@example.com", "Google User", "회원", null, null);
+        return MemberProfile.create("google", "external", "user@example.com", "회원", null, null);
     }
 }
