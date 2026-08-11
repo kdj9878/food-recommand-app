@@ -59,7 +59,7 @@ member:
 
 mukbang:
   collection:
-    enabled: true
+    enabled: ${MUKBANG_COLLECTION_ENABLED:true}
     run-on-startup: false
     cron: "0 0 3 * * *"
     seed-directory: ../seed/cuisines
@@ -71,7 +71,7 @@ mukbang:
     food-limit-per-category: 5
     quota-limit-units: 4000
   search-result-retention:
-    enabled: true
+    enabled: ${MUKBANG_SEARCH_RESULT_RETENTION_ENABLED:true}
     cron: "0 0 4 * * *"
     max-results-per-query: 300
     delete-batch-size: 1000
@@ -94,7 +94,7 @@ food-search:
     delete-chunk-size: ${FOOD_RECOMMENDATION_QUALITY_RETENTION_DELETE_CHUNK_SIZE:1000}
     protected-policy-versions: ${FOOD_RECOMMENDATION_QUALITY_PROTECTED_POLICY_VERSIONS:}
   preference-aggregation:
-    enabled: true
+    enabled: ${FOOD_SEARCH_PREFERENCE_AGGREGATION_ENABLED:true}
     cron: "0 0 5 * * *"
     member-chunk-size: 100
     food-base-score: ${FOOD_SEARCH_FOOD_BASE_SCORE:4.0}
