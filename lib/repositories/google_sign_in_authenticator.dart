@@ -30,6 +30,7 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
   bool _isInitialized = false;
   GoogleSignInAccount? _account;
 
+  /// [provider] Google 인증 결과를 SSO 계정으로 변환.
   @override
   Future<SsoAccount?> authenticate(AuthProvider provider) async {
     if (provider.id != AuthProvider.google.id) {
@@ -61,6 +62,7 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
     }
   }
 
+  /// 추가 프로필 범위 승인 후 People API의 성별·출생연도 조회.
   @override
   Future<GoogleProfileData> requestGoogleProfileData() async {
     await _initialize();
@@ -95,6 +97,7 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
     }
   }
 
+  /// Google 세션과 메모리에 보관한 현재 계정 해제.
   @override
   Future<void> signOut() async {
     await _initialize();
@@ -102,11 +105,13 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
     _account = null;
   }
 
+  /// 기존 Google 계정의 경량 인증 복원 결과.
   Future<GoogleSignInAccount?> _restoreGoogleAccount() async {
     final attempt = _googleSignIn.attemptLightweightAuthentication();
     return attempt == null ? null : await attempt;
   }
 
+  /// [accessToken]으로 People API 프로필을 조회해 허용 값만 변환.
   Future<GoogleProfileData> _getGoogleProfileData(String accessToken) async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
     try {
@@ -135,44 +140,13 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
       if (json is! Map<String, Object?>) {
         throw const FormatException();
       }
-      return GoogleProfileData(
-        gender: _genderFromJson(json['genders']),
-        birthYear: _birthYearFromJson(json['birthdays']),
-      );
+      return GoogleProfileData.fromPeopleApiJson(json);
     } finally {
       client.close(force: true);
     }
   }
 
-  String? _genderFromJson(Object? value) {
-    if (value is! List) {
-      return null;
-    }
-    for (final item in value.whereType<Map>()) {
-      switch (item['value']) {
-        case 'male':
-          return 'M';
-        case 'female':
-          return 'F';
-      }
-    }
-    return null;
-  }
-
-  int? _birthYearFromJson(Object? value) {
-    if (value is! List) {
-      return null;
-    }
-    for (final item in value.whereType<Map>()) {
-      final date = item['date'];
-      final year = date is Map ? date['year'] : null;
-      if (year is int && year > 0) {
-        return year;
-      }
-    }
-    return null;
-  }
-
+  /// Google Sign-In SDK의 최초 한 번 초기화.
   Future<void> _initialize() async {
     if (_isInitialized) {
       return;

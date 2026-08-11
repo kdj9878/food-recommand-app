@@ -43,7 +43,7 @@ Google 계정에서 앱 권한을 별도로 철회한 경우 다음 동기화 �
 - [x] Google Cloud Console에서 People API 활성화
 - [x] OAuth 동의 화면에 birthday·gender 범위와 목적 등록
 - [ ] 민감한 범위 검증 또는 앱 심사 필요 여부 확인
-- [ ] 테스트 계정의 성별 미설정·사용자 정의 값과 생일 연도 미공개 응답 확인
+- [x] 성별 미설정·사용자 정의 값과 생일 연도 미공개 People API fixture 응답 변환 테스트
 - [x] 동의 철회 후 DB의 `gender`, `birth_year`가 `NULL`인지 확인
 - [ ] 개인정보 처리방침과 스토어 신고에 Google People API 처리 반영
 
