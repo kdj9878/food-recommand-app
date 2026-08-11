@@ -48,7 +48,7 @@ Content-Type: application/json
 
 `registered=true`이면 앱은
 [필수 개인정보 동의 대상 조회](get-required-consents.md) 결과가 있을 때만 동의 화면을
-표시한다. 대상이 없으면 기존 회원에게 가입용 전체 동의 화면을 반복 표시하지 않는다.
+표시한다. 대상이 없으면 기존 회원에게 신규 회원 선택 동의 화면을 표시하지 않는다.
 `registered=false`이면 Google 표시 이름으로 가입을 처리한 뒤 선택 항목 동의 화면으로 이동한다.
 
 미등록 계정도 `200 OK`이며 `registered`는 `false`, 프로필과 토큰은 `null`, 만료 시간은 `0`이다.
