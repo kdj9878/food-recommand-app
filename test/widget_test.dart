@@ -124,8 +124,8 @@ void main() {
 
     expect(find.text('회원가입'), findsOneWidget);
     expect(find.text('이름'), findsOneWidget);
-    expect(find.text('성별'), findsOneWidget);
-    expect(find.text('출생 연도'), findsOneWidget);
+    expect(find.text('성별'), findsNothing);
+    expect(find.text('출생 연도'), findsNothing);
 
     await tester.tap(find.text('가입하기'));
     await tester.pumpAndSettle();
@@ -326,7 +326,7 @@ void main() {
     expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsOneWidget);
   });
 
-  testWidgets('회원가입 시 성별 코드를 전송하고 이름을 10자로 제한', (tester) async {
+  testWidgets('회원가입에서 성별 입력 없이 이름을 10자로 제한', (tester) async {
     final authRepository = _CapturingAuthRepository();
 
     await tester.pumpWidget(
@@ -345,12 +345,12 @@ void main() {
     );
 
     await tester.enterText(find.byType(TextFormField), '가나다라마바사아자차카');
-    await tester.tap(find.text('여'));
     await tester.tap(find.text('가입하기'));
     await tester.pumpAndSettle();
 
     expect(authRepository.lastProfile?.name, '가나다라마바사아자차');
-    expect(authRepository.lastProfile?.gender, 'F');
+    expect(authRepository.lastProfile?.gender, isNull);
+    expect(authRepository.lastProfile?.birthYear, isNull);
   });
 
   testWidgets('로그인 상태이면 기본 프로필 아이콘을 표시', (tester) async {
@@ -636,12 +636,8 @@ void main() {
     expect(find.text('이미지 변경'), findsNothing);
     expect(find.text('기본 이미지로 변경'), findsNothing);
     expect(find.widgetWithText(TextFormField, '테스트회원'), findsOneWidget);
-    expect(find.text('회원 성별'), findsOneWidget);
-    expect(find.text('남'), findsOneWidget);
-    expect(find.text('여'), findsOneWidget);
-    expect(find.text('출생 연도'), findsOneWidget);
-    expect(find.text('출생 연도를 선택해 주세요'), findsOneWidget);
-    expect(find.text('선택 입력'), findsNWidgets(2));
+    expect(find.text('회원 성별'), findsNothing);
+    expect(find.text('출생 연도'), findsNothing);
   });
 
   testWidgets('프로필 변경을 저장하고 로그인 사용자 이름을 갱신', (tester) async {
@@ -668,7 +664,7 @@ void main() {
     expect(find.text('회원 이름'), findsNothing);
   });
 
-  testWidgets('프로필 입력란 바로 아래에 출생 연도 선택지를 표시', (tester) async {
+  testWidgets('프로필 변경 화면에서 성별과 출생 연도를 직접 입력하지 않음', (tester) async {
     await tester.pumpWidget(
       const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
     );
@@ -679,11 +675,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('프로필 변경'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('출생 연도를 선택해 주세요'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('미선택'), findsOneWidget);
-    expect(find.text('${DateTime.now().year}년'), findsOneWidget);
+    expect(find.text('회원 성별'), findsNothing);
+    expect(find.text('출생 연도'), findsNothing);
+    expect(find.byType(TextFormField), findsOneWidget);
   });
 
   testWidgets('왼쪽 스와이프는 다음 음식, 오른쪽 스와이프는 이전 음식으로 이동', (tester) async {
@@ -937,6 +931,12 @@ class _EmptyLikedFoodsRepository extends TestFoodRepository {
 class _CapturingAuthRepository implements AuthRepository {
   SignUpProfile? lastProfile;
   UpdateUserProfile? lastUpdatedProfile;
+
+  @override
+  Future<UserProfile> applyGoogleProfileConsent({
+    required UserProfile currentProfile,
+    required bool agreed,
+  }) async => currentProfile;
 
   @override
   Future<List<ConsentDocument>> getConsentDocuments() async => const [];

@@ -20,6 +20,9 @@ public enum ConsentType {
     /** 맞춤형 광고와 광고 식별자 활용 동의 */
     PERSONALIZED_ADS,
 
+    /** Google 계정 성별·출생연도 활용 동의 */
+    GOOGLE_PROFILE,
+
     /** 오류·진단 데이터 처리 동의 */
     CRASH_DIAGNOSTICS
 }

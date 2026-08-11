@@ -217,6 +217,33 @@ class OptionalConsentServiceTest {
         );
     }
 
+    @DisplayName("Google 프로필 선택 동의를 철회하면 성별과 출생연도를 삭제한다")
+    @Test
+    void clearsGoogleProfileDataOnWithdrawal() {
+        MemberProfile member = memberRepository.save(MemberProfile.create(
+                "google",
+                "google-profile",
+                "google-profile@example.com",
+                "Google Profile User",
+                "회원",
+                "F",
+                1995
+        ));
+        ConsentDocument document = documentRepository.saveAndFlush(document(
+                ConsentType.GOOGLE_PROFILE,
+                "google-profile-v1",
+                false
+        ));
+        given(documentQueryService.getCurrentDocuments()).willReturn(List.of(document));
+
+        service.update(member.getId(), document.getId(), false);
+        memberRepository.flush();
+
+        MemberProfile updated = memberRepository.findById(member.getId()).orElseThrow();
+        assertThat(updated.getGender()).isNull();
+        assertThat(updated.getBirthYear()).isNull();
+    }
+
     private MemberProfile member(String externalId) {
         return MemberProfile.create(
                 "google",

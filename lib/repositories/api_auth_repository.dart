@@ -165,6 +165,25 @@ class ApiAuthRepository
   }
 
   @override
+  Future<UserProfile> applyGoogleProfileConsent({
+    required UserProfile currentProfile,
+    required bool agreed,
+  }) async {
+    if (!agreed) {
+      // 서버 동의 철회 트랜잭션에서 두 값이 삭제된 결과를 로컬에 즉시 반영
+      return UserProfile.signedIn(name: currentProfile.name);
+    }
+    final googleProfile = await _authenticator.requestGoogleProfileData();
+    return updateProfile(
+      UpdateUserProfile(
+        name: currentProfile.name,
+        gender: googleProfile.gender,
+        birthYear: googleProfile.birthYear,
+      ),
+    );
+  }
+
+  @override
   Future<MemberRecommendationPreferences> getRecommendationPreferences() async {
     final response = await _getJson(
       '/api/me/profile/recommendation-preferences',
@@ -368,16 +387,11 @@ class ApiAuthRepository
   }
 
   Map<String, Object?> _profileJson(UpdateUserProfile profile) {
-    final body = <String, Object?>{'name': profile.name};
-    final gender = profile.gender;
-    if (gender != null) {
-      body['gender'] = gender;
-    }
-    final birthYear = profile.birthYear;
-    if (birthYear != null) {
-      body['birthYear'] = birthYear;
-    }
-    return body;
+    return {
+      'name': profile.name,
+      'gender': profile.gender,
+      'birthYear': profile.birthYear,
+    };
   }
 
   Future<Map<String, Object?>> _postJson(

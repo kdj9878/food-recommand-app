@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/auth_provider.dart';
+import '../models/consent_type.dart';
 import '../models/privacy_consent_selection.dart';
 import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
@@ -52,8 +53,9 @@ class AuthFlow {
         if (!context.mounted) {
           return null;
         }
-        await _saveOptionalConsents(context, consentSelection);
-        return session.userProfile ?? const UserProfile.signedIn(name: '회원');
+        final profile =
+            session.userProfile ?? const UserProfile.signedIn(name: '회원');
+        return _saveOptionalConsents(context, consentSelection, profile);
       }
 
       final profile = await Navigator.of(context).push<UserProfile>(
@@ -69,9 +71,13 @@ class AuthFlow {
         return null;
       }
 
-      await _saveOptionalConsents(context, consentSelection);
+      final updatedProfile = await _saveOptionalConsents(
+        context,
+        consentSelection,
+        profile,
+      );
       await onRegistrationCompleted?.call();
-      return profile;
+      return updatedProfile;
     } on AuthException catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(
@@ -107,10 +113,12 @@ class AuthFlow {
     }
   }
 
-  Future<void> _saveOptionalConsents(
+  Future<UserProfile> _saveOptionalConsents(
     BuildContext context,
     PrivacyConsentSelection selection,
+    UserProfile profile,
   ) async {
+    var currentProfile = profile;
     try {
       for (final document in selection.optionalDocuments) {
         final updated = await authRepository.updateOptionalConsent(
@@ -121,6 +129,23 @@ class AuthFlow {
           updated.type,
           updated.agreed,
         );
+        if (updated.type == ConsentType.googleProfile) {
+          try {
+            currentProfile = await authRepository.applyGoogleProfileConsent(
+              currentProfile: currentProfile,
+              agreed: updated.agreed,
+            );
+          } on AuthException {
+            if (updated.agreed) {
+              // Google 권한·동기화 실패 시 처리 근거가 남지 않도록 동의 취소
+              await authRepository.updateOptionalConsent(
+                documentId: updated.documentId,
+                agreed: false,
+              );
+            }
+            rethrow;
+          }
+        }
       }
     } on AuthException {
       if (context.mounted) {
@@ -131,5 +156,6 @@ class AuthFlow {
         );
       }
     }
+    return currentProfile;
   }
 }

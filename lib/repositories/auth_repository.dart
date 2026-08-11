@@ -36,6 +36,15 @@ abstract interface class AuthRepository implements PrivacyConsentRepository {
   /// 현재 회원 프로필을 [profile]로 변경하고 서버에 반영된 프로필을 반환.
   Future<UserProfile> updateProfile(UpdateUserProfile profile);
 
+  /// Google 프로필 선택 동의 상태에 따라 성별·출생연도를 동기화하거나 삭제.
+  ///
+  /// [agreed]가 참이면 Google 추가 권한 요청 후 People API 값을 저장하고,
+  /// 거짓이면 서버에 저장된 두 값을 삭제.
+  Future<UserProfile> applyGoogleProfileConsent({
+    required UserProfile currentProfile,
+    required bool agreed,
+  });
+
   /// 현재 로그인한 회원의 추천 음식 조건을 조회.
   Future<MemberRecommendationPreferences> getRecommendationPreferences();
 

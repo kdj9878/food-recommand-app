@@ -146,6 +146,18 @@ class MockAuthRepository
   }
 
   @override
+  Future<UserProfile> applyGoogleProfileConsent({
+    required UserProfile currentProfile,
+    required bool agreed,
+  }) async {
+    return UserProfile.signedIn(
+      name: currentProfile.name,
+      gender: agreed ? 'M' : null,
+      birthYear: agreed ? 2000 : null,
+    );
+  }
+
+  @override
   Future<MemberRecommendationPreferences> getRecommendationPreferences() async {
     return _recommendationPreferences;
   }

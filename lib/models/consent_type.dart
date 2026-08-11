@@ -12,6 +12,9 @@ enum ConsentType {
   /// 맞춤형 광고와 광고 식별자 활용 동의.
   personalizedAds('PERSONALIZED_ADS'),
 
+  /// Google 계정 성별·출생연도 활용 동의.
+  googleProfile('GOOGLE_PROFILE'),
+
   /// 오류·진단 데이터 처리 동의.
   crashDiagnostics('CRASH_DIAGNOSTICS');
 

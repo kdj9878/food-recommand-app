@@ -145,6 +145,32 @@ void main() {
     expect(find.textContaining('database'), findsNothing);
     expect(find.text('다시 시도'), findsOneWidget);
   });
+
+  testWidgets('동의 후속 처리가 실패하면 서버 결정을 이전 상태로 되돌림', (tester) async {
+    final repository = _OptionalConsentRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PrivacyConsentSettingsScreen(
+          consentRepository: repository,
+          onConsentChanged: (_, _) async {
+            throw const AuthException('Google 권한 실패');
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('optionalConsentSwitch-ads-v1')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(repository.agreements, [true, false]);
+    expect(
+      find.text('개인정보 동의 설정을 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.'),
+      findsOneWidget,
+    );
+  });
 }
 
 class _OptionalConsentRepository extends MockAuthRepository {
@@ -157,6 +183,7 @@ class _OptionalConsentRepository extends MockAuthRepository {
   final AuthException? loadError;
   String? lastDocumentId;
   bool? lastAgreement;
+  final List<bool> agreements = [];
 
   @override
   Future<List<OptionalConsent>> getOptionalConsents() async {
@@ -174,6 +201,7 @@ class _OptionalConsentRepository extends MockAuthRepository {
   }) async {
     lastDocumentId = documentId;
     lastAgreement = agreed;
+    agreements.add(agreed);
     final current = _consents.singleWhere(
       (consent) => consent.documentId == documentId,
     );

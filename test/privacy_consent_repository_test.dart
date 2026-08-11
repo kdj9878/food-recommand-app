@@ -5,6 +5,7 @@ import 'package:recommend_food_app/config/api_config.dart';
 import 'package:recommend_food_app/config/api_constants.dart';
 import 'package:recommend_food_app/models/auth_provider.dart';
 import 'package:recommend_food_app/models/consent_type.dart';
+import 'package:recommend_food_app/models/google_profile_data.dart';
 import 'package:recommend_food_app/models/sso_account.dart';
 import 'package:recommend_food_app/repositories/api_auth_repository.dart';
 import 'package:recommend_food_app/repositories/api_client.dart';
@@ -188,6 +189,11 @@ class _RecordingApiClient implements ApiClient {
 
 class _UnusedAuthenticator implements SsoAuthenticator {
   const _UnusedAuthenticator();
+
+  @override
+  Future<GoogleProfileData> requestGoogleProfileData() {
+    throw UnsupportedError('이 테스트에서는 Google 프로필을 사용하지 않습니다.');
+  }
 
   @override
   Future<SsoAccount?> authenticate(AuthProvider provider) {

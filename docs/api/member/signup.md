@@ -14,8 +14,6 @@ Content-Type: application/json
   "displayName": null,
   "idToken": "google-id-token",
   "name": "사용자",
-  "gender": "F",
-  "birthYear": 2000,
   "deviceId": "device-installation-id",
   "platform": "ios",
   "requiredConsentDocumentIds": [
@@ -50,8 +48,8 @@ Content-Type: application/json
 | `displayName` | string | 아니요 | 신뢰하지 않는 레거시 입력값 |
 | `idToken` | string | 예 | 공백 불가 |
 | `name` | string | 예 | 공백 불가, 최대 10자 |
-| `gender` | string 또는 null | 아니요 | 값이 있으면 `M` 또는 `F` |
-| `birthYear` | integer 또는 null | 아니요 | Controller 범위 제약 없음 |
+| `gender` | string 또는 null | 아니요 | 호환 필드, 앱 회원가입 화면에서는 전송하지 않음 |
+| `birthYear` | integer 또는 null | 아니요 | 호환 필드, 앱 회원가입 화면에서는 전송하지 않음 |
 | `deviceId` | string | 예 | 공백 불가, 최대 100자 |
 | `platform` | string | 예 | `android` 또는 `ios` |
 | `requiredConsentDocumentIds` | UUID[] | 예 | 현재 필수 문서 ID 전체, `null` 원소 불가 |
@@ -63,14 +61,17 @@ Content-Type: application/json
 ```json
 {
   "name": "사용자",
-  "gender": "F",
-  "birthYear": 2000,
+  "gender": null,
+  "birthYear": null,
   "accessToken": "access-token",
   "refreshToken": "refresh-token",
   "accessTokenExpiresIn": 1800,
   "refreshTokenExpiresIn": 2592000
 }
 ```
+
+회원가입 화면에서는 성별과 출생연도를 직접 입력받지 않는다. 가입 후 `GOOGLE_PROFILE`
+선택 동의가 저장되면 Google People API 추가 권한을 요청하고 프로필 수정 API로 동기화한다.
 
 회원 프로필, 필수 문서별 `AGREED` 결정 이력과 Refresh Token은 하나의 트랜잭션에서
 저장된다. 동의 검증이나 세션 발급이 실패하면 회원 생성·재활성화와 동의 이력도 함께

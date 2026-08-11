@@ -52,6 +52,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _isDeletingAccount = false;
   late bool _showRecommendationSettingsTutorial;
+  late UserProfile _userProfile;
 
   bool _recommendationSettingsTutorialCompleted = false;
   bool _recommendationSettingsTutorialCompletionReported = false;
@@ -62,6 +63,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     _showRecommendationSettingsTutorial =
         widget.showRecommendationSettingsTutorial;
+    _userProfile = widget.userProfile;
   }
 
   @override
@@ -165,7 +167,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final profile = await Navigator.of(context).push<UserProfile>(
       createSlidePageRoute<UserProfile>(
         ProfileEditScreen(
-          userProfile: widget.userProfile,
+          userProfile: _userProfile,
           authRepository: widget.authRepository,
         ),
       ),
@@ -173,10 +175,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted || profile == null) {
       return;
     }
+    _userProfile = profile;
     Navigator.of(context).pop<SettingsResult>(SettingsProfileUpdated(profile));
   }
 
   Future<void> _openPrivacyConsentSettingsScreen() async {
+    var profileChanged = false;
     await Navigator.of(context).push<void>(
       createSlidePageRoute<void>(
         PrivacyConsentSettingsScreen(
@@ -186,6 +190,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               type,
               agreed,
             );
+            if (type == ConsentType.googleProfile) {
+              _userProfile = await widget.authRepository
+                  .applyGoogleProfileConsent(
+                    currentProfile: _userProfile,
+                    agreed: agreed,
+                  );
+              profileChanged = true;
+              return;
+            }
             if (type != ConsentType.historyUsage) {
               return;
             }
@@ -194,6 +207,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
+    if (mounted && profileChanged) {
+      Navigator.of(
+        context,
+      ).pop<SettingsResult>(SettingsProfileUpdated(_userProfile));
+    }
   }
 
   Future<void> _openRecommendationListSettingsScreen() async {

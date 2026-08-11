@@ -185,14 +185,17 @@ class _PrivacyConsentSettingsScreenState
       _updatingDocumentIds.add(consent.documentId);
       _errorMessage = null;
     });
+    var serverUpdated = false;
     try {
       final updated = await widget.consentRepository.updateOptionalConsent(
         documentId: consent.documentId,
         agreed: agreed,
       );
+      serverUpdated = true;
       if (!mounted) {
         return;
       }
+      await widget.onConsentChanged?.call(updated.type, updated.agreed);
       setState(() {
         _consents = _consents!
             .map(
@@ -202,8 +205,17 @@ class _PrivacyConsentSettingsScreenState
             )
             .toList(growable: false);
       });
-      await widget.onConsentChanged?.call(updated.type, updated.agreed);
     } on AuthException {
+      if (serverUpdated) {
+        try {
+          await widget.consentRepository.updateOptionalConsent(
+            documentId: consent.documentId,
+            agreed: consent.agreed,
+          );
+        } on AuthException {
+          // 서버 상태는 다음 화면 조회에서 다시 동기화
+        }
+      }
       if (mounted) {
         setState(() {
           _errorMessage = '개인정보 동의 설정을 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.';

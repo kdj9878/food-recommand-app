@@ -46,6 +46,7 @@ class PersonalDataProcessingConsentService extends ChangeNotifier {
           personalizedAdsAllowed = consent.agreed;
         case ConsentType.crashDiagnostics:
           crashDiagnosticsAllowed = consent.agreed;
+        case ConsentType.googleProfile:
         case ConsentType.serviceTerms:
         case ConsentType.privacyProcessing:
         case ConsentType.historyUsage:
@@ -65,6 +66,7 @@ class PersonalDataProcessingConsentService extends ChangeNotifier {
         await _update(personalizedAdsAllowed: agreed);
       case ConsentType.crashDiagnostics:
         await _update(crashDiagnosticsAllowed: agreed);
+      case ConsentType.googleProfile:
       case ConsentType.serviceTerms:
       case ConsentType.privacyProcessing:
       case ConsentType.historyUsage:

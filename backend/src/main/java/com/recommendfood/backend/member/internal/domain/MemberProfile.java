@@ -201,6 +201,14 @@ public class MemberProfile {
     }
 
     /**
+     * Google 프로필 선택 동의 철회에 따른 성별·출생연도 삭제
+     */
+    public void clearGoogleProfileData() {
+        this.gender = null;
+        this.birthYear = null;
+    }
+
+    /**
      * 회원의 추천받을 요리 유형 코드와 카테고리 코드를 업데이트하는 메서드.
      * <p>
      * 기존에 저장된 추천 요리 유형 코드 및 카테고리 코드를 비우고, 제공된 새로운 값을 설정한다.
@@ -225,10 +233,11 @@ public class MemberProfile {
     }
 
     /**
-     * 회원을 탈퇴 상태로 변경하고 추천 조건을 제거한다.
+     * 회원을 탈퇴 상태로 변경하고 선택 프로필·추천 조건을 제거한다.
      */
     public void withdraw() {
         status = MemberStatus.WITHDRAWN;
+        clearGoogleProfileData();
         recommendationCuisineTypeCodes.clear();
         recommendationCategoryCodes.clear();
     }

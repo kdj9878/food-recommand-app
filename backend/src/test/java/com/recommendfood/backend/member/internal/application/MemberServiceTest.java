@@ -126,6 +126,8 @@ class MemberServiceTest {
         assertThat(member.getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
         assertThat(member.getRecommendationCuisineTypeCodes()).isEmpty();
         assertThat(member.getRecommendationCategoryCodes()).isEmpty();
+        assertThat(member.getGender()).isNull();
+        assertThat(member.getBirthYear()).isNull();
         verify(memberProfileRepository, never()).delete(any());
         verify(memberConsentRepository).deleteAllByMemberId(member.getId());
         verify(historyUsageConsentRepository).deleteById(member.getId());

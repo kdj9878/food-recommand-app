@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/config/api_config.dart';
 import 'package:recommend_food_app/config/api_constants.dart';
 import 'package:recommend_food_app/models/auth_provider.dart';
+import 'package:recommend_food_app/models/google_profile_data.dart';
 import 'package:recommend_food_app/models/sign_up_profile.dart';
 import 'package:recommend_food_app/models/sso_account.dart';
+import 'package:recommend_food_app/models/user_profile.dart';
 import 'package:recommend_food_app/repositories/api_auth_repository.dart';
 import 'package:recommend_food_app/repositories/auth_repository.dart';
 import 'package:recommend_food_app/repositories/auth_session_store.dart';
@@ -333,6 +335,50 @@ void main() {
     expect(requestBody, {'consented': false, 'policyVersion': null});
     expect(pendingEventsCleared, isTrue);
   });
+
+  test('Google 프로필 동의 시 People API 값을 프로필에 저장한다', () async {
+    final store = MemoryAuthSessionStore()..saveAccessToken('access-token');
+    Map<String, Object?>? requestBody;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      requestBody =
+          jsonDecode(await utf8.decoder.bind(request).join())
+              as Map<String, Object?>;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode({'name': '민지', 'gender': 'F', 'birthYear': 1995}),
+      );
+      await request.response.close();
+    });
+    final repository = _repository(store, 'http://127.0.0.1:${server.port}');
+
+    final profile = await repository.applyGoogleProfileConsent(
+      currentProfile: const UserProfile.signedIn(name: '민지'),
+      agreed: true,
+    );
+
+    expect(requestBody, {'name': '민지', 'gender': 'F', 'birthYear': 1995});
+    expect(profile.gender, 'F');
+    expect(profile.birthYear, 1995);
+  });
+
+  test('Google 프로필 동의 철회 시 성별과 출생연도를 삭제한다', () async {
+    final store = MemoryAuthSessionStore()..saveAccessToken('access-token');
+    final repository = _repository(store, 'http://127.0.0.1:1');
+
+    final profile = await repository.applyGoogleProfileConsent(
+      currentProfile: const UserProfile.signedIn(
+        name: '민지',
+        gender: 'F',
+        birthYear: 1995,
+      ),
+      agreed: false,
+    );
+
+    expect(profile.gender, isNull);
+    expect(profile.birthYear, isNull);
+  });
 }
 
 ApiAuthRepository _repository(AuthSessionStore store, String baseUrl) {
@@ -423,6 +469,10 @@ class _TestAuthenticator implements SsoAuthenticator {
   final SsoAccount? account;
   final bool failSignOut;
   bool signOutCalled = false;
+
+  @override
+  Future<GoogleProfileData> requestGoogleProfileData() async =>
+      const GoogleProfileData(gender: 'F', birthYear: 1995);
 
   @override
   Future<SsoAccount?> authenticate(AuthProvider provider) {

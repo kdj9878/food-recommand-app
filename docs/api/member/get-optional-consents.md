@@ -36,6 +36,9 @@ Authorization: Bearer {accessToken}
 현재 선택 문서가 없으면 빈 배열을 반환한다. `contentHash`와 과거 결정 이력은 응답에
 노출하지 않는다.
 
+현재 문서가 등록되면 `GOOGLE_PROFILE`도 선택 동의 유형으로 반환한다. 이 항목은 Google
+People API 성별·출생연도 추가 권한 요청과 연결된다.
+
 ## 응답 필드
 
 | 필드 | 타입 | 설명 |

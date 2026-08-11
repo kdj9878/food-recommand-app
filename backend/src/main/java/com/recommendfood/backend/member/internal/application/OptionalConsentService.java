@@ -127,6 +127,10 @@ public class OptionalConsentService {
                     new HistoryUsageConsentCommand(agreed, agreed ? document.getVersion() : null)
             );
         }
+        if (document.getType() == ConsentType.GOOGLE_PROFILE && !agreed) {
+            // 선택 동의 철회와 프로필 파기의 원자적 처리
+            member.clearGoogleProfileData();
+        }
 
         MemberConsent latest = latestDecision(memberId, document.getType()).orElse(null);
         Instant decidedAt;
