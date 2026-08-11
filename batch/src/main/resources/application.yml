@@ -56,6 +56,11 @@ member:
     cron: ${MEMBER_TOMBSTONE_RETENTION_CRON:0 0 7 * * *}
     retention-period: ${MEMBER_TOMBSTONE_RETENTION_PERIOD:90d}
     delete-chunk-size: ${MEMBER_TOMBSTONE_RETENTION_DELETE_CHUNK_SIZE:100}
+  refresh-token-retention:
+    enabled: ${MEMBER_REFRESH_TOKEN_RETENTION_ENABLED:true}
+    cron: ${MEMBER_REFRESH_TOKEN_RETENTION_CRON:0 30 7 * * *}
+    retention-period: ${MEMBER_REFRESH_TOKEN_RETENTION_PERIOD:90d}
+    delete-chunk-size: ${MEMBER_REFRESH_TOKEN_RETENTION_DELETE_CHUNK_SIZE:1000}
 
 mukbang:
   collection:

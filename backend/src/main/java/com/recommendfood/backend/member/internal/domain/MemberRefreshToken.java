@@ -28,7 +28,11 @@ import lombok.NoArgsConstructor;
         name = "member_refresh_tokens",
         indexes = {
                 @Index(name = "idx_member_refresh_token_member", columnList = "member_id"),
-                @Index(name = "idx_member_refresh_token_family", columnList = "token_family_id")
+                @Index(name = "idx_member_refresh_token_family", columnList = "token_family_id"),
+                @Index(
+                        name = "idx_member_refresh_token_retention",
+                        columnList = "expires_at, revoked_at, id"
+                )
         },
         uniqueConstraints = @UniqueConstraint(
                 name = "uk_member_refresh_token_hash",

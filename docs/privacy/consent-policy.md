@@ -224,7 +224,7 @@ Apple App Privacy와 Google Play Data Safety 신고는 실제 SDK 설정과 일�
 - [x] 개인 운영자 개인정보처리자·보호책임자 성명과 문의 이메일
 - [ ] 계정·서비스 제공 데이터별 정확한 법적 처리 근거
 - [x] 탈퇴 회원 프로필 tombstone의 90일 보존과 물리 삭제 방식
-- [ ] 폐기된 Refresh Token 감사 레코드의 보존 기간
+- [x] 폐기·만료 Refresh Token 감사 레코드의 90일 보존과 물리 삭제 방식
 - [ ] Google Sign-In, Firebase, Google Mobile Ads의 위탁·제3자 제공 구분
 - [ ] 외부 사업자별 국외 이전 국가, 시점, 방법과 보유기간
 - [ ] Crashlytics 처리 근거와 동의 필요 여부

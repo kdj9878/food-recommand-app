@@ -43,6 +43,7 @@
 | `MemberRefreshTokenRepository.findByTokenHash` 및 잠금 조회 | `token_hash` | `uk_member_refresh_token_hash` |
 | 토큰 재사용 탐지 후 패밀리 잠금·폐기 | `token_family_id` | `idx_member_refresh_token_family` |
 | 회원의 전체 로그인 세션 조회·폐기 | `member_id` | `idx_member_refresh_token_member` |
+| 만료·폐기 Refresh Token 보존 배치 대상 조회 | `expires_at`, `revoked_at`, `id` 정렬과 token family 보호 조건 | `idx_member_refresh_token_retention`, `idx_member_refresh_token_family` |
 
 ## 개인정보 동의
 

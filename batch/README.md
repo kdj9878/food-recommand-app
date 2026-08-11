@@ -23,6 +23,7 @@ YouTube 먹방 영상 수집과 검색 결과 정리를 API 서버와 분리한 
 - `mukbang_search_results` 검색 이력 retention 정리
 - 회원별 음식 검색 이력 최근성 점수 집계
 - 탈퇴 후 90일이 지난 회원 tombstone과 폐기 Refresh Token 물리 삭제
+- 사용할 수 없게 된 뒤 90일이 지난 Refresh Token 감사 레코드 물리 삭제
 - 실행 1회당 YouTube quota를 설정값 이하로 제한
 
 ## 설정
@@ -221,6 +222,36 @@ member:
 ```sql
 CREATE INDEX idx_member_profile_tombstone_retention
 ON member_profiles (status, withdrawn_at, id);
+```
+
+## Refresh Token 감사 레코드 정리 배치
+
+만료 또는 폐기된 Refresh Token의 SHA-256 해시와 감사 레코드는 토큰을 사용할 수 없게 된
+시점부터 90일간 보관한 뒤 `memberRefreshTokenRetentionJob`에서 물리 삭제합니다.
+
+```yaml
+member:
+  refresh-token-retention:
+    enabled: true
+    cron: "0 30 7 * * *"
+    retention-period: 90d
+    delete-chunk-size: 1000
+```
+
+처리 방식:
+
+- Job: `memberRefreshTokenRetentionJob`
+- Step: `memberRefreshTokenRetentionStep`
+- 기준: token family의 모든 `expires_at`, `revoked_at`이 `requestedAt - retentionPeriod` 미만
+- 정확히 경계 시각인 토큰과 경계 이후 토큰이 하나라도 있는 family는 전체 보존
+- `ACCOUNT_DELETED` 토큰이 있는 family는 회원 tombstone 정리 배치에 위임
+- token ID chunk마다 `REQUIRES_NEW` 트랜잭션으로 독립 커밋
+
+대상 조회에는 다음 인덱스를 사용합니다.
+
+```sql
+CREATE INDEX idx_member_refresh_token_retention
+ON member_refresh_tokens (expires_at, revoked_at, id);
 ```
 
 ## 검색 선호도 집계 배치

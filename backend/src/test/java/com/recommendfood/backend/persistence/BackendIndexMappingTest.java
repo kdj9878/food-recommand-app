@@ -53,6 +53,11 @@ class BackendIndexMappingTest {
                 "idx_member_refresh_token_family",
                 "token_family_id"
         );
+        assertIndex(
+                MemberRefreshToken.class,
+                "idx_member_refresh_token_retention",
+                "expires_at, revoked_at, id"
+        );
         assertUniqueConstraint(
                 MemberRefreshToken.class,
                 "uk_member_refresh_token_hash",
