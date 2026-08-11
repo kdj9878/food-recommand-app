@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -156,6 +157,138 @@ class RequiredConsentServiceTest {
                 .hasMessage("현재 시행 중인 필수 개인정보 동의 문서가 없습니다.");
 
         assertThat(memberConsentRepository.count()).isZero();
+    }
+
+    @DisplayName("구버전 동의가 있으면 현재 필수 문서를 동의 대상으로 반환한다")
+    @Test
+    void getsPendingCurrentRequiredDocuments() {
+        MemberProfile member = memberProfileRepository.save(member("pending-query"));
+        ConsentDocument old = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-v1",
+                true
+        ));
+        ConsentDocument current = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-v2",
+                true
+        ));
+        memberConsentRepository.saveAndFlush(MemberConsent.record(
+                member,
+                old,
+                MemberConsentDecision.AGREED,
+                NOW
+        ));
+        given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(current));
+
+        assertThat(requiredConsentService.getPendingRequiredDocuments(member.getId()))
+                .containsExactly(current);
+    }
+
+    @DisplayName("현재 필수 문서 동의를 기록하면 더 이상 동의 대상으로 반환하지 않는다")
+    @Test
+    void recordsPendingRequiredAgreements() {
+        MemberProfile member = memberProfileRepository.save(member("pending-save"));
+        ConsentDocument current = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.PRIVACY_PROCESSING,
+                "privacy-v2",
+                true
+        ));
+        given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(current));
+
+        requiredConsentService.recordPendingRequiredAgreements(
+                member.getId(),
+                Set.of(current.getId())
+        );
+        memberConsentRepository.flush();
+
+        assertThat(requiredConsentService.getPendingRequiredDocuments(member.getId()))
+                .isEmpty();
+        assertThat(memberConsentRepository
+                .findAllByMemberIdOrderByDecidedAtAscIdAsc(member.getId()))
+                .singleElement()
+                .satisfies(consent -> {
+                    assertThat(consent.getDocument()).isEqualTo(current);
+                    assertThat(consent.getDecision()).isEqualTo(MemberConsentDecision.AGREED);
+                });
+    }
+
+    @DisplayName("화면 조회 후 필수 문서 버전이 바뀌면 이전 문서 동의를 거부한다")
+    @Test
+    void rejectsStalePendingRequiredAgreement() {
+        MemberProfile member = memberProfileRepository.save(member("pending-stale"));
+        ConsentDocument old = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-v1",
+                true
+        ));
+        ConsentDocument current = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-v2",
+                true
+        ));
+        given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(current));
+
+        assertThatThrownBy(() -> requiredConsentService.recordPendingRequiredAgreements(
+                member.getId(),
+                Set.of(old.getId())
+        ))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("현재 필수 개인정보 동의 문서가 누락되었거나 유효하지 않습니다.");
+        assertThat(memberConsentRepository.count()).isZero();
+    }
+
+    @DisplayName("존재하지 않거나 탈퇴한 회원의 필수 동의 조회를 거부한다")
+    @Test
+    void rejectsPendingRequiredDocumentQueryForInactiveMember() {
+        MemberProfile withdrawn = memberProfileRepository.save(member("pending-withdrawn"));
+        withdrawn.withdraw();
+        memberProfileRepository.flush();
+
+        assertThatThrownBy(() -> requiredConsentService
+                .getPendingRequiredDocuments(UUID.randomUUID()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("회원 정보를 찾을 수 없습니다.");
+        assertThatThrownBy(() -> requiredConsentService
+                .getPendingRequiredDocuments(withdrawn.getId()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("회원 정보를 찾을 수 없습니다.");
+    }
+
+    @DisplayName("존재하지 않는 회원의 필수 동의 저장을 거부한다")
+    @Test
+    void rejectsPendingRequiredAgreementForMissingMember() {
+        assertThatThrownBy(() -> requiredConsentService
+                .recordPendingRequiredAgreements(UUID.randomUUID(), Set.of(UUID.randomUUID())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("회원 정보를 찾을 수 없습니다.");
+    }
+
+    @DisplayName("필수 동의 문서 ID에 null이 포함되면 저장을 거부한다")
+    @Test
+    void rejectsNullPendingRequiredDocumentId() {
+        MemberProfile member = memberProfileRepository.save(member("pending-null"));
+        Set<UUID> documentIds = new HashSet<>();
+        documentIds.add(null);
+
+        assertThatThrownBy(() -> requiredConsentService.recordPendingRequiredAgreements(
+                member.getId(),
+                documentIds
+        ))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("필수 동의 문서 ID에는 null을 포함할 수 없습니다.");
+    }
+
+    @DisplayName("현재 시행 중인 필수 문서가 없으면 필수 동의 조회를 닫힌 상태로 실패시킨다")
+    @Test
+    void pendingRequiredDocumentQueryFailsClosedWithoutCurrentDocuments() {
+        MemberProfile member = memberProfileRepository.save(member("pending-no-document"));
+        given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of());
+
+        assertThatThrownBy(() -> requiredConsentService
+                .getPendingRequiredDocuments(member.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("현재 시행 중인 필수 개인정보 동의 문서가 없습니다.");
     }
 
     private MemberProfile member(String externalId) {

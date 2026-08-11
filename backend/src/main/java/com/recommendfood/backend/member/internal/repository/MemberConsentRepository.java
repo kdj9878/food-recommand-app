@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.recommendfood.backend.member.internal.domain.MemberConsent;
 import com.recommendfood.backend.member.internal.domain.ConsentType;
+import com.recommendfood.backend.member.internal.domain.MemberConsentDecision;
 
 /**
  * 회원의 버전별 동의·거부 결정 이력을 저장한다.
@@ -17,6 +18,20 @@ import com.recommendfood.backend.member.internal.domain.ConsentType;
  * <p>기존 결정을 갱신하지 않고 회원의 새 결정을 별도 행으로 추가한다.</p>
  */
 public interface MemberConsentRepository extends JpaRepository<MemberConsent, UUID> {
+
+    /**
+     * 회원이 정확한 문서 버전에 지정 결정을 남겼는지 확인
+     *
+     * @param memberId 회원 식별자
+     * @param documentId 동의 문서 식별자
+     * @param decision 확인할 결정
+     * @return 일치하는 결정 이력 존재 여부
+     */
+    boolean existsByMemberIdAndDocumentIdAndDecision(
+            UUID memberId,
+            UUID documentId,
+            MemberConsentDecision decision
+    );
 
     /**
      * 회원 탈퇴 시 해당 회원의 개인정보 동의 결정 이력을 모두 삭제한다.

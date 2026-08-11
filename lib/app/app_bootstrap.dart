@@ -18,6 +18,7 @@ import '../repositories/google_sign_in_authenticator.dart';
 import '../repositories/history_usage_consent_repository.dart';
 import '../screens/app_configuration_failure_screen.dart';
 import '../screens/session_restore_failure_screen.dart';
+import '../screens/pending_required_consent_screen.dart';
 import '../services/installation_session_reset_service.dart';
 import '../services/onboarding_progress_store.dart';
 import '../services/pending_behavior_event_queue.dart';
@@ -126,7 +127,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
   ///
   /// 로그인 복원에 성공하면 이력 활용 동의를 확인해 미전송 이벤트를 처리함
   /// 튜토리얼 플래그는 서로 독립적이므로 병렬 조회해 시작 시간을 줄임
-  Future<RecommendFoodApp> _createApp() async {
+  Future<Widget> _createApp() async {
     final env = await AppEnv.load();
     final apiConfig = ApiConfig(baseUrl: env.apiBaseUrl);
     apiConfig.validate();
@@ -167,6 +168,23 @@ class _AppBootstrapState extends State<AppBootstrap> {
 
     final restoredProfile = await authRepository.restoreSession();
     if (restoredProfile != null) {
+      final pendingRequiredConsents = await authRepository
+          .getPendingRequiredConsents();
+      if (pendingRequiredConsents.isNotEmpty) {
+        return _BootstrapMaterialApp(
+          key: const ValueKey('pendingRequiredConsent'),
+          home: PendingRequiredConsentScreen(
+            authRepository: authRepository,
+            initialDocuments: pendingRequiredConsents,
+            onCompleted: start,
+            onLogout: () async {
+              await authRepository.signOut();
+              await PersonalDataProcessingConsentService.instance.reset();
+              await start();
+            },
+          ),
+        );
+      }
       final optionalConsents = await authRepository.getOptionalConsents();
       await PersonalDataProcessingConsentService.instance.applyConsents(
         optionalConsents,

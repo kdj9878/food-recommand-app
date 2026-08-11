@@ -48,6 +48,10 @@ class AuthFlow {
       }
 
       if (session.isRegistered) {
+        await _saveRequiredConsentsForRegisteredMember(consentSelection);
+        if (!context.mounted) {
+          return null;
+        }
         await _saveOptionalConsents(context, consentSelection);
         return session.userProfile ?? const UserProfile.signedIn(name: '회원');
       }
@@ -75,6 +79,31 @@ class AuthFlow {
         ).showSnackBar(SnackBar(content: Text(error.message)));
       }
       return null;
+    }
+  }
+
+  Future<void> _saveRequiredConsentsForRegisteredMember(
+    PrivacyConsentSelection selection,
+  ) async {
+    try {
+      final pending = await authRepository.getPendingRequiredConsents();
+      if (pending.isEmpty) {
+        return;
+      }
+      final selectedRequiredIds = selection.requiredDocumentIds.toSet();
+      if (pending.any(
+        (document) => !selectedRequiredIds.contains(document.id),
+      )) {
+        // SSO 진행 중 문서가 개정된 경우 확인하지 않은 문서의 자동 동의 방지
+        throw const AuthException('필수 개인정보 문서가 변경되었습니다. 다시 확인해 주세요.');
+      }
+      await authRepository.agreeToRequiredConsents(
+        pending.map((document) => document.id),
+      );
+    } on AuthException {
+      // 필수 동의 저장 전 생성된 인증 세션을 통한 서비스 우회 방지
+      await authRepository.signOut();
+      rethrow;
     }
   }
 

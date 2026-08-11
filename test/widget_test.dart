@@ -6,6 +6,7 @@ import 'package:recommend_food_app/data/mock_foods.dart';
 import 'package:recommend_food_app/models/auth_provider.dart';
 import 'package:recommend_food_app/models/auth_session.dart';
 import 'package:recommend_food_app/models/consent_document.dart';
+import 'package:recommend_food_app/models/consent_type.dart';
 import 'package:recommend_food_app/models/food_item.dart';
 import 'package:recommend_food_app/models/food_search_filter.dart';
 import 'package:recommend_food_app/models/food_search_options.dart';
@@ -182,11 +183,8 @@ void main() {
   });
 
   testWidgets('등록된 Google 계정이면 추천 화면을 표시', (tester) async {
-    await tester.pumpWidget(
-      const RecommendFoodApp(
-        authRepository: MockAuthRepository(isRegistered: true),
-      ),
-    );
+    final authRepository = _PendingRequiredConsentAuthRepository();
+    await tester.pumpWidget(RecommendFoodApp(authRepository: authRepository));
 
     await tester.tap(find.text('로그인'));
     await tester.pumpAndSettle();
@@ -197,6 +195,21 @@ void main() {
     expect(find.text('김치찌개'), findsOneWidget);
     expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsNothing);
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+    expect(authRepository.agreedDocumentIds, {'mock-service-terms-v1'});
+  });
+
+  testWidgets('로그인 중 필수 문서가 변경되면 인증 세션을 해제한다', (tester) async {
+    final authRepository = _ChangedRequiredConsentAuthRepository();
+    await tester.pumpWidget(RecommendFoodApp(authRepository: authRepository));
+
+    await tester.tap(find.text('로그인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google로 로그인'));
+    await acceptRequiredPrivacyConsent(tester);
+
+    expect(authRepository.signedOut, isTrue);
+    expect(find.text('필수 개인정보 문서가 변경되었습니다. 다시 확인해 주세요.'), findsOneWidget);
+    expect(find.text('로그인'), findsOneWidget);
   });
 
   testWidgets('추천 설정 튜토리얼을 건너뛰면 완료 처리', (tester) async {
@@ -929,6 +942,12 @@ class _CapturingAuthRepository implements AuthRepository {
   Future<List<ConsentDocument>> getConsentDocuments() async => const [];
 
   @override
+  Future<List<ConsentDocument>> getPendingRequiredConsents() async => const [];
+
+  @override
+  Future<void> agreeToRequiredConsents(Iterable<String> documentIds) async {}
+
+  @override
   Future<List<OptionalConsent>> getOptionalConsents() async => const [];
 
   @override
@@ -987,4 +1006,48 @@ class _CapturingAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {}
+}
+
+class _PendingRequiredConsentAuthRepository extends MockAuthRepository {
+  _PendingRequiredConsentAuthRepository() : super(isRegistered: true);
+
+  Set<String>? agreedDocumentIds;
+
+  @override
+  Future<List<ConsentDocument>> getPendingRequiredConsents() async {
+    return (await getConsentDocuments())
+        .where((document) => document.required)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<void> agreeToRequiredConsents(Iterable<String> documentIds) async {
+    agreedDocumentIds = documentIds.toSet();
+  }
+}
+
+class _ChangedRequiredConsentAuthRepository extends MockAuthRepository {
+  _ChangedRequiredConsentAuthRepository() : super(isRegistered: true);
+
+  bool signedOut = false;
+
+  @override
+  Future<List<ConsentDocument>> getPendingRequiredConsents() async {
+    return [
+      ConsentDocument(
+        id: 'terms-v3',
+        type: ConsentType.serviceTerms,
+        version: 'terms-v3',
+        title: '서비스 이용약관 개정본',
+        required: true,
+        effectiveAt: DateTime.utc(2026, 8, 11),
+        contentUrl: Uri.parse('https://example.com/terms-v3'),
+      ),
+    ];
+  }
+
+  @override
+  Future<void> signOut() async {
+    signedOut = true;
+  }
 }
