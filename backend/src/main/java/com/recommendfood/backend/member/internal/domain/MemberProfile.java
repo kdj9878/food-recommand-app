@@ -13,6 +13,7 @@ import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.PrePersist;
@@ -33,6 +34,10 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(
         name = "member_profiles",
+        indexes = @Index(
+                name = "idx_member_profile_tombstone_retention",
+                columnList = "status, withdrawn_at, id"
+        ),
         uniqueConstraints = @UniqueConstraint(
                 name = "uk_member_profile_sso_account",
                 columnNames = {"sso_provider", "sso_external_id"}

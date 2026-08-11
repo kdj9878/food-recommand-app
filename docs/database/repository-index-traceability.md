@@ -39,6 +39,7 @@
 | Repository 작업 | 주요 조건과 정렬 | 지원 인덱스·제약 |
 | --- | --- | --- |
 | `MemberProfileRepository.findBySsoProviderAndSsoExternalId` | `sso_provider`, `sso_external_id` | `uk_member_profile_sso_account` |
+| 탈퇴 tombstone 보존 배치 대상 조회 | `status`, `withdrawn_at`, `id` 정렬과 조회 개수 제한 | `idx_member_profile_tombstone_retention` |
 | `MemberRefreshTokenRepository.findByTokenHash` 및 잠금 조회 | `token_hash` | `uk_member_refresh_token_hash` |
 | 토큰 재사용 탐지 후 패밀리 잠금·폐기 | `token_family_id` | `idx_member_refresh_token_family` |
 | 회원의 전체 로그인 세션 조회·폐기 | `member_id` | `idx_member_refresh_token_member` |

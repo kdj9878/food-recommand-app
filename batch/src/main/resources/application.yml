@@ -50,6 +50,13 @@ management:
     tags:
       application: ${spring.application.name}
 
+member:
+  tombstone-retention:
+    enabled: ${MEMBER_TOMBSTONE_RETENTION_ENABLED:true}
+    cron: ${MEMBER_TOMBSTONE_RETENTION_CRON:0 0 7 * * *}
+    retention-period: ${MEMBER_TOMBSTONE_RETENTION_PERIOD:90d}
+    delete-chunk-size: ${MEMBER_TOMBSTONE_RETENTION_DELETE_CHUNK_SIZE:100}
+
 mukbang:
   collection:
     enabled: true

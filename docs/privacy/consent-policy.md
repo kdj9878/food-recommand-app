@@ -205,8 +205,8 @@ Apple App Privacy와 Google Play Data Safety 신고는 실제 SDK 설정과 일�
 
 회원 프로필은 탈퇴 시 SSO 제공자·외부 식별자, 이메일, 표시 이름, 성별과 출생연도를
 삭제한다. tombstone에는 내부 회원 UUID, `WITHDRAWN` 상태, 생성·수정·탈퇴 시각만 남겨
-참조 무결성과 탈퇴 상태를 식별한다. 동일한 SSO 계정으로 다시 가입하면 기존 tombstone을
-재활성화하지 않고 신규 회원으로 처리한다.
+참조 무결성과 탈퇴 상태를 식별하고 탈퇴일로부터 90일 후 물리 삭제한다. 동일한 SSO 계정으로
+다시 가입하면 기존 tombstone을 재활성화하지 않고 신규 회원으로 처리한다.
 
 ## 8. 아동 개인정보
 
@@ -223,7 +223,7 @@ Apple App Privacy와 Google Play Data Safety 신고는 실제 SDK 설정과 일�
 
 - [x] 개인 운영자 개인정보처리자·보호책임자 성명과 문의 이메일
 - [ ] 계정·서비스 제공 데이터별 정확한 법적 처리 근거
-- [ ] 탈퇴 회원 프로필 tombstone의 최종 보존기간과 파기 방식
+- [x] 탈퇴 회원 프로필 tombstone의 90일 보존과 물리 삭제 방식
 - [ ] 폐기된 Refresh Token 감사 레코드의 보존 기간
 - [ ] Google Sign-In, Firebase, Google Mobile Ads의 위탁·제3자 제공 구분
 - [ ] 외부 사업자별 국외 이전 국가, 시점, 방법과 보유기간

@@ -22,6 +22,7 @@ YouTube 먹방 영상 수집과 검색 결과 정리를 API 서버와 분리한 
 - `foods`, `food_ai_recipes`, `mukbang_videos`, 검색 이력, cursor 테이블 upsert
 - `mukbang_search_results` 검색 이력 retention 정리
 - 회원별 음식 검색 이력 최근성 점수 집계
+- 탈퇴 후 90일이 지난 회원 tombstone과 폐기 Refresh Token 물리 삭제
 - 실행 1회당 YouTube quota를 설정값 이하로 제한
 
 ## 설정
@@ -179,6 +180,37 @@ ON mukbang_search_results (cuisine_type, food_name, query, result_order, id);
 ```
 
 개발 DB에 직접 반영할 때는 위 `CREATE INDEX` 구문을 실행합니다.
+
+## 탈퇴 회원 tombstone 정리 배치
+
+회원 탈퇴 시 식별정보를 제거한 `member_profiles` tombstone은 90일 동안 보관한 뒤
+`memberTombstoneRetentionJob`에서 물리 삭제합니다.
+
+```yaml
+member:
+  tombstone-retention:
+    enabled: true
+    cron: "0 0 7 * * *"
+    retention-period: 90d
+    delete-chunk-size: 100
+```
+
+처리 방식:
+
+- Job: `memberTombstoneRetentionJob`
+- Step: `memberTombstoneRetentionStep`
+- 기준: `withdrawn_at < requestedAt - retentionPeriod`
+- 정확히 90일이 된 tombstone은 보존하고 90일을 초과한 다음 실행부터 삭제
+- chunk마다 `REQUIRES_NEW` 트랜잭션으로 독립 커밋
+- 회원 FK를 참조하는 폐기 Refresh Token을 먼저 삭제한 뒤 tombstone 삭제
+- 활성 회원과 `withdrawn_at`이 없는 행은 삭제 대상에서 제외
+
+대상 조회에는 다음 인덱스가 필요합니다.
+
+```sql
+CREATE INDEX idx_member_profile_tombstone_retention
+ON member_profiles (status, withdrawn_at, id);
+```
 
 ## 검색 선호도 집계 배치
 

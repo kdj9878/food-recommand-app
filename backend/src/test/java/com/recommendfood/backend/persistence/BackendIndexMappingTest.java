@@ -31,6 +31,16 @@ class BackendIndexMappingTest {
     }
 
     @Test
+    @DisplayName("탈퇴 회원 tombstone 보존 배치 조회 인덱스를 매핑한다")
+    void mapsMemberProfileTombstoneRetentionIndex() {
+        assertIndex(
+                MemberProfile.class,
+                "idx_member_profile_tombstone_retention",
+                "status, withdrawn_at, id"
+        );
+    }
+
+    @Test
     @DisplayName("리프레시 토큰 조회와 세션 패밀리 폐기용 인덱스를 매핑한다")
     void mapsRefreshTokenIndexes() {
         assertIndex(
