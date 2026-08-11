@@ -54,25 +54,25 @@ public class MemberProfile {
     /**
      * SSO 제공자
      */
-    @Column(name = "sso_provider", nullable = false, length = 30)
+    @Column(name = "sso_provider", length = 30)
     private String ssoProvider;
 
     /**
      * SSO 제공자 내부 계정 ID
      */
-    @Column(name = "sso_external_id", nullable = false, length = 150)
+    @Column(name = "sso_external_id", length = 150)
     private String ssoExternalId;
 
     /**
      * 이메일
      */
-    @Column(nullable = false, length = 150)
+    @Column(length = 150)
     private String email;
 
     /**
      * 회원 이름
      */
-    @Column(nullable = false, length = 10)
+    @Column(length = 10)
     private String name;
 
     /**
@@ -105,6 +105,12 @@ public class MemberProfile {
      */
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    /**
+     * 회원이 탈퇴한 시각
+     */
+    @Column(name = "withdrawn_at")
+    private Instant withdrawnAt;
 
     /**
      * 추천받을 음식 요리 유형 코드
@@ -222,29 +228,24 @@ public class MemberProfile {
     }
 
     /**
-     * 회원을 탈퇴 상태로 변경하고 선택 프로필·추천 조건을 제거한다.
+     * 회원을 탈퇴 상태로 변경하고 식별·프로필·추천 정보를 제거한다.
+     *
+     * @param withdrawnAt 회원 탈퇴 시각
      */
-    public void withdraw() {
+    public void withdraw(Instant withdrawnAt) {
+        if (withdrawnAt == null) {
+            // 탈퇴 tombstone의 보존 기준 시점 누락 방지
+            throw new IllegalArgumentException("탈퇴 시각은 필수입니다.");
+        }
         status = MemberStatus.WITHDRAWN;
+        ssoProvider = null;
+        ssoExternalId = null;
+        email = null;
+        name = null;
         clearGoogleProfileData();
         recommendationCuisineTypeCodes.clear();
         recommendationCategoryCodes.clear();
-    }
-
-    /**
-     * 탈퇴 회원을 최신 SSO 및 프로필 정보로 다시 활성화한다.
-     *
-     * @param email 최신 회원 이메일
-     * @param name 앱 표시 이름
-     * @param gender 성별
-     * @param birthYear 출생연도
-     */
-    public void reactivate(String email, String name, String gender, Integer birthYear) {
-        this.email = email;
-        this.name = name;
-        this.gender = gender;
-        this.birthYear = birthYear;
-        this.status = MemberStatus.ACTIVE;
+        this.withdrawnAt = withdrawnAt;
     }
 
     @PrePersist

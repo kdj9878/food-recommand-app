@@ -7,6 +7,8 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -33,6 +35,7 @@ import com.recommendfood.backend.member.internal.repository.MemberProfileReposit
 @ExtendWith(MockitoExtension.class)
 class MemberServiceTest {
     private static final UUID MEMBER_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final Instant WITHDRAWN_AT = Instant.parse("2026-08-11T00:00:00Z");
 
     @Mock
     private MemberProfileRepository memberProfileRepository;
@@ -48,6 +51,9 @@ class MemberServiceTest {
 
     @Mock
     private RefreshTokenService refreshTokenService;
+
+    @Mock
+    private Clock clock;
 
     @InjectMocks
     private MemberService memberService;
@@ -120,6 +126,7 @@ class MemberServiceTest {
         MemberProfile member = memberProfile();
         member.updateRecommendationPreferences(Set.of("KR", "JP"), Set.of("SOUP"));
         given(memberProfileRepository.findById(MEMBER_ID)).willReturn(Optional.of(member));
+        given(clock.instant()).willReturn(WITHDRAWN_AT);
 
         memberService.deleteAccount(MEMBER_ID);
 
@@ -128,6 +135,11 @@ class MemberServiceTest {
         assertThat(member.getRecommendationCategoryCodes()).isEmpty();
         assertThat(member.getGender()).isNull();
         assertThat(member.getBirthYear()).isNull();
+        assertThat(member.getSsoProvider()).isNull();
+        assertThat(member.getSsoExternalId()).isNull();
+        assertThat(member.getEmail()).isNull();
+        assertThat(member.getName()).isNull();
+        assertThat(member.getWithdrawnAt()).isEqualTo(WITHDRAWN_AT);
         verify(memberProfileRepository, never()).delete(any());
         verify(memberConsentRepository).deleteAllByMemberId(member.getId());
         verify(historyUsageConsentRepository).deleteById(member.getId());

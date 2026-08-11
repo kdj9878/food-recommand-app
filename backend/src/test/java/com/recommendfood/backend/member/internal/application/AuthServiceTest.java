@@ -18,7 +18,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
-import com.recommendfood.backend.member.internal.domain.MemberStatus;
 import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
 import com.recommendfood.backend.member.internal.records.SsoAccount;
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
@@ -48,20 +47,20 @@ class AuthServiceTest {
     @Test
     void findMemberExcludesWithdrawnMember() {
         MemberProfile profile = memberProfile("기존", "M", 1990);
-        profile.withdraw();
+        profile.withdraw(java.time.Instant.parse("2026-08-11T00:00:00Z"));
         given(memberProfileRepository.findBySsoProviderAndSsoExternalId("google", "external-1"))
                 .willReturn(Optional.of(profile));
 
         assertThat(authService.findMember("google", "external-1")).isEmpty();
     }
 
-    @DisplayName("탈퇴한 SSO 계정은 기존 회원 행을 활성화하여 재가입한다")
+    @DisplayName("탈퇴한 SSO 계정은 기존 회원과 연결되지 않고 신규 가입한다")
     @Test
-    void signUpReactivatesWithdrawnMember() {
-        MemberProfile profile = memberProfile("기존", "M", 1990);
-        profile.withdraw();
+    void signUpCreatesNewMemberForWithdrawnSsoAccount() {
         given(memberProfileRepository.findBySsoProviderAndSsoExternalId("google", "external-1"))
-                .willReturn(Optional.of(profile));
+                .willReturn(Optional.empty());
+        given(memberProfileRepository.save(any(MemberProfile.class)))
+                .willAnswer(invocation -> invocation.getArgument(0));
 
         MemberProfile result = authService.signUp(
                 "google",
@@ -69,11 +68,10 @@ class AuthServiceTest {
                 new MemberProfileCommand("재가입", "F", 2000)
         );
 
-        assertThat(result).isSameAs(profile);
-        assertThat(result.getStatus()).isEqualTo(MemberStatus.ACTIVE);
+        assertThat(result.getSsoExternalId()).isEqualTo("external-1");
         assertThat(result.getEmail()).isEqualTo("new@example.com");
         assertThat(result.getName()).isEqualTo("재가입");
-        verify(memberProfileRepository, never()).save(any());
+        verify(memberProfileRepository).save(any(MemberProfile.class));
     }
 
     @DisplayName("기존 SSO 계정 회원가입은 예외를 던지고 저장하지 않는다")

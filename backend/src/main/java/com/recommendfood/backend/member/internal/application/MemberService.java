@@ -1,5 +1,7 @@
 package com.recommendfood.backend.member.internal.application;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 
@@ -34,6 +36,7 @@ public class MemberService {
     private final MemberConsentRepository memberConsentRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final RefreshTokenService refreshTokenService;
+    private final Clock clock;
 
     /**
      * 주어진 회원 ID를 기반으로 회원 프로필을 조회하는 메서드.
@@ -149,7 +152,7 @@ public class MemberService {
      * @param member 탈퇴 처리할 회원의 프로필 객체
      */
     private void withdraw(MemberProfile member) {
-        member.withdraw();
+        member.withdraw(Instant.now(clock));
         memberConsentRepository.deleteAllByMemberId(member.getId());
         historyUsageConsentRepository.deleteById(member.getId());
         refreshTokenService.revokeAllForMember(member.getId(), RefreshTokenRevocationReason.ACCOUNT_DELETED);

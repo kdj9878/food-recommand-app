@@ -2,6 +2,7 @@ package com.recommendfood.backend.member.internal.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.time.Instant;
 
 import org.junit.jupiter.api.DisplayName;
@@ -51,6 +52,9 @@ class MemberAccountDeletionIntegrationTest {
     @MockitoBean
     private ApplicationEventPublisher eventPublisher;
 
+    @MockitoBean
+    private Clock clock;
+
     @DisplayName("회원 탈퇴 트랜잭션은 개인정보 동의 이력과 이력 활용 설정을 삭제한다")
     @Test
     void deleteAccountDeletesHistoryUsageConsent() {
@@ -85,6 +89,7 @@ class MemberAccountDeletionIntegrationTest {
                 MemberConsentDecision.AGREED,
                 AGREED_AT
         ));
+        org.mockito.BDDMockito.given(clock.instant()).willReturn(AGREED_AT);
 
         memberService.deleteAccount(member.getId());
         consentRepository.flush();
@@ -94,9 +99,25 @@ class MemberAccountDeletionIntegrationTest {
                 .findAllByMemberIdOrderByDecidedAtAscIdAsc(member.getId()))
                 .isEmpty();
         assertThat(member.getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
-        assertThat(memberProfileRepository.findById(member.getId()))
-                .get()
-                .extracting(MemberProfile::getStatus)
-                .isEqualTo(MemberStatus.WITHDRAWN);
+        MemberProfile tombstone = memberProfileRepository.findById(member.getId()).orElseThrow();
+        assertThat(tombstone.getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
+        assertThat(tombstone.getSsoProvider()).isNull();
+        assertThat(tombstone.getSsoExternalId()).isNull();
+        assertThat(tombstone.getEmail()).isNull();
+        assertThat(tombstone.getName()).isNull();
+        assertThat(tombstone.getGender()).isNull();
+        assertThat(tombstone.getBirthYear()).isNull();
+        assertThat(tombstone.getWithdrawnAt()).isEqualTo(AGREED_AT);
+
+        MemberProfile rejoined = memberProfileRepository.saveAndFlush(MemberProfile.create(
+                "google",
+                "account-deletion-integration",
+                "rejoined@example.com",
+                "재가입",
+                null,
+                null
+        ));
+        assertThat(rejoined.getId()).isNotEqualTo(tombstone.getId());
+        assertThat(rejoined.getStatus()).isEqualTo(MemberStatus.ACTIVE);
     }
 }

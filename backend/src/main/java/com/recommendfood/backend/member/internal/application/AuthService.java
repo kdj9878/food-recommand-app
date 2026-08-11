@@ -42,26 +42,22 @@ public class AuthService {
     }
 
     /**
-     * 새로운 회원 프로필을 생성하거나 기존 비활성화된 프로필을 재활성화하여 회원가입을 처리한다.
-     * SSO 제공자와 외부 계정 ID로 기존 회원 데이터를 조회하고, 기존 활성 회원이 존재하면 예외를 발생시킨다.
+     * 새로운 회원 프로필을 생성하여 회원가입을 처리한다.
+     * SSO 제공자와 외부 계정 ID로 기존 회원 데이터를 조회하고, 기존 회원이 존재하면 예외를 발생시킨다.
      *
      * @param provider SSO 제공자의 이름 (예: "google", "facebook")
      * @param account SSO 계정 정보 객체로, 외부 계정 ID와 이메일, 디스플레이 이름 등의 정보를 포함
      * @param profile 회원 프로필 정보 객체로, 사용자의 이름, 성별, 출생 연도를 포함
-     * @return 생성되거나 재활성화된 {@link MemberProfile} 객체
-     * @throws IllegalStateException 이미 가입된 활성화된 회원이 존재하는 경우 발생
+     * @return 생성된 {@link MemberProfile} 객체
+     * @throws IllegalStateException 이미 가입된 회원이 존재하는 경우 발생
      */
     @Transactional
     public MemberProfile signUp(String provider, SsoAccount account, MemberProfileCommand profile) {
         Optional<MemberProfile> existing = memberProfileRepository
                 .findBySsoProviderAndSsoExternalId(provider, account.externalId());
         if (existing.isPresent()) {
+            // 활성 SSO 계정의 중복 회원 생성 방지
             MemberProfile member = existing.get();
-            if (!member.isActive()) {
-                member.reactivate(account.email(), profile.name(), profile.gender(), profile.birthYear());
-                log.info("SSO 회원 프로필을 다시 활성화했습니다. provider={}, memberId={}", provider, member.getId());
-                return member;
-            }
             log.warn("회원 가입 중 기존 SSO 회원을 찾았습니다. provider={}, memberId={}", provider, member.getId());
             throw new IllegalStateException("이미 가입된 회원입니다.");
         }

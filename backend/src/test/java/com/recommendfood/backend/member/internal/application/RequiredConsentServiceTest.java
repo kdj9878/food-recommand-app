@@ -242,7 +242,7 @@ class RequiredConsentServiceTest {
     @Test
     void rejectsPendingRequiredDocumentQueryForInactiveMember() {
         MemberProfile withdrawn = memberProfileRepository.save(member("pending-withdrawn"));
-        withdrawn.withdraw();
+        withdrawn.withdraw(NOW);
         memberProfileRepository.flush();
 
         assertThatThrownBy(() -> requiredConsentService
