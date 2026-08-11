@@ -20,7 +20,7 @@
 | 항목 | iOS | Android | 신고 영향 |
 | --- | --- | --- | --- |
 | Google 로그인 | 포함 | 포함 | 계정 정보와 식별자 신고 검토 |
-| Google People API | 선택 동의 시 포함 | 선택 동의 시 포함 | 성별·출생연도와 선택 수집 신고 검토 |
+| Google People API | 선택 동의 시 포함 | 선택 동의 시 포함 | 성별·출생연도를 선택 수집하고 계정에 연결, 제3자 공유·추적 없음 |
 | Google Mobile Ads | 포함 | 포함 | 비맞춤형 광고도 SDK 자동 수집·공유 항목 신고 필요 |
 | 맞춤형 광고 선택 동의 | 포함 | 포함 | 선택 수집 여부와 광고 목적 구분 |
 | 광고 식별자 제어 | ATT 상태 조회만 구현, 권한 요청 없음 | 광고 ID 수집 제한 매니페스트 미확인 | 추적·광고 ID 신고를 제출 전 확정 |
@@ -45,7 +45,7 @@ Apple은 계정뿐 아니라 기기나 제3자 파트너가 식별할 수 있는
 | Usage Data / Advertising Data | 노출된 광고와 상호작용 | Third-Party Advertising | SDK 확인 | 맞춤형 광고 시 예 후보 | 비맞춤형 광고에서도 SDK 처리 확인 |
 | Diagnostics / Crash Data | iOS Crashlytics 충돌 정보 | App Functionality | 기기 연결 후보 | 아니요 | 오류·진단 동의 시에만 수집 |
 | Diagnostics / Performance Data | 광고 SDK 진단, Crashlytics 실행 정보 | App Functionality, Analytics, Third-Party Advertising | 기기 연결 후보 | SDK 확인 | SDK 최신 공개 문서 대조 |
-| Other Data / Other Data Types | People API 성별·출생연도, 추천 조건 | Product Personalization, App Functionality | 예 | 아니요 | Google 프로필 동의에 따른 선택 수집, Apple 유형 정의 최종 검토 |
+| Other Data / Other Data Types | People API 성별·출생연도 | Product Personalization | 예 | 아니요 | Google 프로필 동의에 따른 선택 수집, 제3자 공유 없음, Apple 유형 정의 최종 검토 |
 
 현재 코드에서 위치, 연락처, 사진·영상, 오디오, 건강·운동, 금융·결제, 구매 이력의 수집 근거는
 확인되지 않았다. 해당 권한·SDK·기능을 추가하면 `Not Collected` 판단을 즉시 재검토한다.
@@ -72,16 +72,16 @@ Google Mobile Ads 최신 Android 안내는 IP 주소, 사용자 상호작용, �
 | Personal info / Name | Google·앱 표시 이름 | 예 | 서비스 제공자 예외 검토 | App functionality, Personalization | 계정 기능 |
 | Personal info / Email address | Google 이메일 | 예 | 서비스 제공자 예외 검토 | Account management, App functionality | 계정 기능 |
 | Personal info / User IDs | 회원 UUID, Google 외부 ID | 예 | 서비스 제공자 예외 검토 | Account management, App functionality, Security | 계정 기능 |
-| Personal info / Other info | People API 성별·출생연도, 추천 조건 | 예 | 서비스 제공자 예외 검토 | Personalization, App functionality | Google 프로필 동의에 따른 선택 수집 |
+| Personal info / Other info | People API 성별·출생연도 | 예 | 아니요 | Personalization | Google 프로필 동의에 따른 선택 수집, 사용자 계정에 연결, 추적에 사용하지 않음 |
 | App activity / In-app search history | 검색어·조건 | 예 | 아니요 후보 | Personalization, App functionality | 이력 활용 동의에 따른 선택 수집 |
 | App activity / App interactions | 좋아요·선택·추천 노출, 광고 상호작용 | 예 | 광고 SDK는 예 | Personalization, App functionality, Advertising or marketing, Analytics | 앱 이력은 동의 상태에 따라 선택, 광고 SDK 자동 처리 별도 |
 | App info and performance / Diagnostics | Google Mobile Ads 진단 | 예 | 예 | Advertising or marketing, Analytics, Fraud prevention | Android Crashlytics가 아닌 광고 SDK 기준 |
 | Device or other IDs | 앱 생성 기기 ID, 광고 ID·app set ID 등 | 예 | 광고 SDK는 예 | Account management, Security, Advertising or marketing, Analytics, Fraud prevention | 앱 ID는 세션에 필수, 광고 식별자는 SDK 설정 확인 |
 | Location / Approximate location | 광고 SDK가 IP 주소로 추정 가능한 위치 | 예 후보 | 예 후보 | Advertising or marketing, Analytics, Fraud prevention | SDK 최신 가이드와 콘솔 정의 재확인 |
 
-`공유`는 Google이 개발자의 지시에 따라 처리하는 서비스 제공자 예외가 적용되는지와 광고
-네트워크 전달인지에 따라 달라진다. Google Sign-In·Firebase·광고 각각의 약관과 실제 목적을
-검토하고 일괄적으로 `공유하지 않음`을 선택하지 않는다.
+People API로 수집한 성별·출생연도는 국내 서버에서 운영자가 직접 처리하며 제3자에게
+공유하거나 추적에 사용하지 않는다. Google Sign-In·Firebase·광고의 데이터 처리는 별도이며,
+각 서비스의 약관과 실제 목적을 검토하고 일괄적으로 `공유하지 않음`을 선택하지 않는다.
 
 ### Data Safety 공통 질문
 
@@ -100,7 +100,7 @@ Google Mobile Ads 최신 Android 안내는 IP 주소, 사용자 상호작용, �
 
 - [x] 개인 운영자 개인정보처리자·보호책임자와 문의 이메일 확정
 - [ ] 프로필 tombstone, Refresh Token과 앱 생성 기기 ID 보존기간 확정
-- [ ] Google 서비스별 처리위탁·제3자 제공과 국외 이전 정보 확정
+- [ ] Google Sign-In·Firebase·광고의 처리위탁·제3자 제공과 국외 이전 정보 확정
 - [ ] iOS ATT 요청 여부와 맞춤형 광고 거부 시 동작 확정
 - [ ] Android 광고 ID 수집 제한과 Limited Ads 설정 확정
 - [ ] iOS Privacy Manifest와 SDK privacy report 검토
