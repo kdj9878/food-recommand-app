@@ -7,12 +7,16 @@
 | [개인정보 처리 및 동의 정책](consent-policy.md) | 서비스 전체의 필수·선택 고지, 동의 시점, 버전과 철회 원칙 |
 | [개인정보 데이터 인벤토리](data-inventory.md) | 앱·서버·외부 SDK가 처리하는 데이터와 보존·삭제 현황 |
 | [이력 활용 동의와 추천 운영 정책](history-usage-consent-policy.md) | 동의 항목, 정책 버전, 추천 분기, 이벤트 수집, 철회 삭제와 운영 점검 기준 |
+| [Google 프로필 정보 활용 정책](google-profile-consent-policy.md) | 성별·출생연도 추가 권한, People API 조회와 철회 삭제 기준 |
+| [개인정보 처리방침 게시 초안](privacy-policy-draft.md) | 대외 게시문 구조, 현재 처리 내역과 게시 전 확정 항목 |
+| [스토어 데이터 신고 점검표](store-data-disclosure.md) | App Store App Privacy와 Google Play Data Safety 신고 후보 및 검증 절차 |
 
 API 요청·응답 형식은 [`../api/`](../api/README.md), 앱 화면 동작은
 [`../app/`](../app/README.md), 데이터 보존 기간은
 [검색 이력 이벤트 및 보존 정책](../mvp/food-search-history/event-retention-policy.md)을
 함께 참고한다.
 
-이 디렉터리의 문서는 제품·개발·운영 기준이다. 실제 이용약관과 개인정보 처리방침을
-게시하기 전에는 미확정 항목을 모두 확정하고 개인정보 담당자 또는 법률 전문가의 검토를
-거쳐야 한다.
+`privacy-policy-draft.md`는 대외 게시 형식의 초안이지만 `[확정 필요]`가 남아 있는 동안
+게시하지 않는다. 스토어 신고는 `store-data-disclosure.md`를 그대로 복사하지 않고 제출할
+빌드, SDK 버전과 콘솔 설정을 다시 확인한다. 실제 이용약관과 개인정보 처리방침을 게시하기
+전에는 개인정보 담당자 또는 법률 전문가의 검토를 거친다.
