@@ -9,7 +9,7 @@ AppBootstrap
           ├─ FoodSearchScreen
           │   └─ FoodDetailScreen
           ├─ FoodDetailScreen
-          ├─ 로그인 / SignUpScreen
+          ├─ 로그인 / 자동 회원가입 / 선택 동의
           └─ ProfileMenuScreen
               ├─ LikedFoodsScreen
               │   ├─ FoodDetailScreen
@@ -33,7 +33,6 @@ AppBootstrap
 | `SettingsScreen` | Repository, 사용자 프로필 | `SettingsResult` |
 | `ProfileEditScreen` | 현재 프로필 | 변경된 `UserProfile` |
 | `RecommendationListSettingsScreen` | Repository | 저장 성공 여부 `bool` |
-| `SignUpScreen` | SSO 계정 | 가입 완료 `UserProfile` |
 
 ## 추천 화면에서의 이동
 

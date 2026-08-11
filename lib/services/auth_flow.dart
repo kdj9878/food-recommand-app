@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '../models/auth_provider.dart';
 import '../models/consent_type.dart';
 import '../models/privacy_consent_selection.dart';
+import '../models/sign_up_profile.dart';
+import '../models/sso_account.dart';
 import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import 'personal_data_processing_consent_service.dart';
-import '../screens/sign_up_screen.dart';
 import '../screens/privacy_consent_screen.dart';
 import '../navigation/slide_page_route.dart';
 
@@ -33,41 +34,62 @@ class AuthFlow {
     Future<void> Function()? onRegistrationCompleted,
   }) async {
     try {
-      final consentSelection = await Navigator.of(context)
-          .push<PrivacyConsentSelection>(
-            createSlidePageRoute<PrivacyConsentSelection>(
-              PrivacyConsentScreen(consentRepository: authRepository),
-            ),
-          );
-      if (!context.mounted || consentSelection == null) {
-        return null;
-      }
-
       final session = await authRepository.signInWithProvider(provider);
       if (!context.mounted) {
         return null;
       }
 
       if (session.isRegistered) {
-        await _saveRequiredConsentsForRegisteredMember(consentSelection);
-        if (!context.mounted) {
-          return null;
-        }
         final profile =
             session.userProfile ?? const UserProfile.signedIn(name: '회원');
-        return _saveOptionalConsents(context, consentSelection, profile);
+        return await _continueRegisteredLogin(context, profile);
       }
 
-      final profile = await Navigator.of(context).push<UserProfile>(
-        createSlidePageRoute<UserProfile>(
-          SignUpScreen(
-            account: session.account,
-            authRepository: authRepository,
-            requiredConsentDocumentIds: consentSelection.requiredDocumentIds,
-          ),
+      final documents = await authRepository.getConsentDocuments();
+      final requiredDocumentIds = documents
+          .where((document) => document.required)
+          .map((document) => document.id)
+          .toList(growable: false);
+      if (requiredDocumentIds.isEmpty) {
+        throw const AuthException('현재 필수 개인정보 동의 문서를 불러올 수 없습니다.');
+      }
+      final optionalDocuments = documents
+          .where((document) => !document.required)
+          .toList(growable: false);
+      if (!context.mounted) {
+        return null;
+      }
+
+      final profile = await authRepository.signUp(
+        SignUpProfile(
+          account: session.account,
+          name: _memberName(session.account),
+          requiredConsentDocumentIds: requiredDocumentIds,
         ),
       );
-      if (!context.mounted || profile == null) {
+      if (!context.mounted) {
+        return null;
+      }
+
+      final consentSelection = optionalDocuments.isEmpty
+          ? const PrivacyConsentSelection(
+              documents: [],
+              selectedDocumentIds: {},
+            )
+          : await Navigator.of(context).push<PrivacyConsentSelection>(
+                  createSlidePageRoute<PrivacyConsentSelection>(
+                    PrivacyConsentScreen(
+                      consentRepository: authRepository,
+                      initialDocuments: optionalDocuments,
+                      mode: PrivacyConsentScreenMode.optional,
+                    ),
+                  ),
+                ) ??
+                PrivacyConsentSelection(
+                  documents: optionalDocuments,
+                  selectedDocumentIds: const {},
+                );
+      if (!context.mounted) {
         return null;
       }
 
@@ -88,26 +110,52 @@ class AuthFlow {
     }
   }
 
-  Future<void> _saveRequiredConsentsForRegisteredMember(
-    PrivacyConsentSelection selection,
+  /// SSO 표시 이름을 앱 이름 제한에 맞춘 가입 이름.
+  String _memberName(SsoAccount account) {
+    final displayName = account.displayName?.trim();
+    final emailName = account.email.split('@').first.trim();
+    final candidate = displayName != null && displayName.isNotEmpty
+        ? displayName
+        : emailName.isNotEmpty
+        ? emailName
+        : '회원';
+    return candidate.length <= 10 ? candidate : candidate.substring(0, 10);
+  }
+
+  Future<UserProfile?> _continueRegisteredLogin(
+    BuildContext context,
+    UserProfile profile,
   ) async {
     try {
       final pending = await authRepository.getPendingRequiredConsents();
-      if (pending.isEmpty) {
-        return;
+      if (!context.mounted) {
+        return null;
       }
-      final selectedRequiredIds = selection.requiredDocumentIds.toSet();
-      if (pending.any(
-        (document) => !selectedRequiredIds.contains(document.id),
-      )) {
-        // SSO 진행 중 문서가 개정된 경우 확인하지 않은 문서의 자동 동의 방지
-        throw const AuthException('필수 개인정보 문서가 변경되었습니다. 다시 확인해 주세요.');
+      if (pending.isNotEmpty) {
+        final selection = await Navigator.of(context)
+            .push<PrivacyConsentSelection>(
+              createSlidePageRoute<PrivacyConsentSelection>(
+                PrivacyConsentScreen(
+                  consentRepository: authRepository,
+                  initialDocuments: pending,
+                ),
+              ),
+            );
+        if (!context.mounted || selection == null) {
+          await authRepository.signOut();
+          return null;
+        }
+        await authRepository.agreeToRequiredConsents(
+          selection.requiredDocumentIds,
+        );
       }
-      await authRepository.agreeToRequiredConsents(
-        pending.map((document) => document.id),
+      final optionalConsents = await authRepository.getOptionalConsents();
+      await PersonalDataProcessingConsentService.instance.applyConsents(
+        optionalConsents,
       );
+      return profile;
     } on AuthException {
-      // 필수 동의 저장 전 생성된 인증 세션을 통한 서비스 우회 방지
+      // 현재 필수 동의 확인 실패 후 생성된 인증 세션을 통한 서비스 우회 방지
       await authRepository.signOut();
       rethrow;
     }

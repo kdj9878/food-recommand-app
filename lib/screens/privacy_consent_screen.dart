@@ -7,17 +7,34 @@ import '../models/privacy_consent_selection.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/privacy_consent_repository.dart';
 
+/// 개인정보 동의 화면에서 처리할 문서 범위.
+enum PrivacyConsentScreenMode {
+  /// 필수 문서 동의.
+  required,
+
+  /// 선택 문서 개별 동의.
+  optional,
+}
+
 /// SSO 인증 전에 현재 개인정보 동의 문서를 확인하는 화면.
 class PrivacyConsentScreen extends StatefulWidget {
   /// 개인정보 동의 화면 생성.
   const PrivacyConsentScreen({
     required this.consentRepository,
+    this.initialDocuments,
+    this.mode = PrivacyConsentScreenMode.required,
     this.openDocument,
     super.key,
   });
 
   /// 현재 동의 문서를 조회할 저장소.
   final PrivacyConsentRepository consentRepository;
+
+  /// 이미 조회한 문서가 있으면 추가 조회 없이 표시할 목록.
+  final List<ConsentDocument>? initialDocuments;
+
+  /// 화면에서 처리할 문서 범위.
+  final PrivacyConsentScreenMode mode;
 
   /// 테스트 또는 플랫폼별 전문 열기 동작.
   final Future<bool> Function(Uri uri)? openDocument;
@@ -34,7 +51,12 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
   @override
   void initState() {
     super.initState();
-    _loadDocuments();
+    final initialDocuments = widget.initialDocuments;
+    if (initialDocuments == null) {
+      _loadDocuments();
+    } else {
+      _documents = List.unmodifiable(initialDocuments);
+    }
   }
 
   bool get _allSelected {
@@ -55,15 +77,20 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
             .every((document) => _selectedDocumentIds.contains(document.id));
   }
 
+  bool get _canContinue =>
+      widget.mode == PrivacyConsentScreenMode.optional || _requiredSelected;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.background,
-        title: const Text(
-          '서비스 이용 동의',
-          style: TextStyle(fontWeight: FontWeight.w900),
+        title: Text(
+          widget.mode == PrivacyConsentScreenMode.optional
+              ? '선택 항목 동의'
+              : '서비스 이용 동의',
+          style: const TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
       body: _buildBody(),
@@ -107,7 +134,8 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  '선택 항목에 동의하지 않아도 기본 서비스를 이용할 수 있습니다.',
+                  '선택 항목에 동의하지 않아도 기본 서비스를 이용할 수 있으며, '
+                  '설정 > 개인정보 및 동의 관리에서 언제든 비동의로 변경할 수 있습니다.',
                   style: TextStyle(color: AppColors.muted, height: 1.45),
                 ),
                 const SizedBox(height: 22),
@@ -134,16 +162,18 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
             child: FilledButton(
               key: const Key('continue-with-consents'),
-              onPressed: _requiredSelected ? _continue : null,
+              onPressed: _canContinue ? _continue : null,
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
                 backgroundColor: AppColors.ink,
                 foregroundColor: Colors.white,
                 disabledBackgroundColor: AppColors.border,
               ),
-              child: const Text(
-                '동의하고 계속하기',
-                style: TextStyle(fontWeight: FontWeight.w900),
+              child: Text(
+                widget.mode == PrivacyConsentScreenMode.optional
+                    ? '선택 완료'
+                    : '동의하고 계속하기',
+                style: const TextStyle(fontWeight: FontWeight.w900),
               ),
             ),
           ),
@@ -163,14 +193,27 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
       if (!mounted) {
         return;
       }
-      if (!documents.any((document) => document.required)) {
+      final visibleDocuments = documents
+          .where(
+            (document) => widget.mode == PrivacyConsentScreenMode.optional
+                ? !document.required
+                : true,
+          )
+          .toList(growable: false);
+      final missingExpectedDocuments =
+          visibleDocuments.isEmpty ||
+          (widget.mode == PrivacyConsentScreenMode.required &&
+              !visibleDocuments.any((document) => document.required));
+      if (missingExpectedDocuments) {
         setState(() {
-          _errorMessage = '현재 필수 개인정보 동의 문서를 불러올 수 없습니다.';
+          _errorMessage = widget.mode == PrivacyConsentScreenMode.optional
+              ? '현재 선택 개인정보 동의 문서를 불러올 수 없습니다.'
+              : '현재 필수 개인정보 동의 문서를 불러올 수 없습니다.';
         });
         return;
       }
       setState(() {
-        _documents = documents;
+        _documents = visibleDocuments;
       });
     } on AuthException catch (error) {
       if (mounted) {

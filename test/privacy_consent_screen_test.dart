@@ -71,6 +71,48 @@ void main() {
     expect(tester.widget<Checkbox>(find.byType(Checkbox).at(2)).value, isTrue);
   });
 
+  testWidgets('선택 동의 화면은 필수 문서를 숨기고 미선택 상태로 완료', (tester) async {
+    PrivacyConsentSelection? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => ElevatedButton(
+            onPressed: () async {
+              result = await Navigator.of(context).push(
+                MaterialPageRoute<PrivacyConsentSelection>(
+                  builder: (_) => PrivacyConsentScreen(
+                    consentRepository: _ConsentRepository(),
+                    mode: PrivacyConsentScreenMode.optional,
+                  ),
+                ),
+              );
+            },
+            child: const Text('열기'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('선택 항목 동의'), findsOneWidget);
+    expect(find.text('[필수] 서비스 이용약관'), findsNothing);
+    expect(find.text('[선택] 검색·행동 이력 활용'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('continue-with-consents')))
+          .onPressed,
+      isNotNull,
+    );
+
+    await tester.tap(find.text('선택 완료'));
+    await tester.pumpAndSettle();
+
+    expect(result?.selectedDocumentIds, isEmpty);
+    expect(result?.optionalDocuments, hasLength(1));
+  });
+
   testWidgets('문서 전문 버튼은 현재 문서 URL을 열기', (tester) async {
     Uri? openedUri;
     await tester.pumpWidget(

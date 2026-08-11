@@ -311,7 +311,10 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
       context: context,
       showDragHandle: true,
       builder: (context) {
-        return LoginPromptSheet(onProviderPressed: _handleAuthProviderPressed);
+        return LoginPromptSheet(
+          consentRepository: widget.authRepository,
+          onProviderPressed: _handleAuthProviderPressed,
+        );
       },
     );
   }

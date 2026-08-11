@@ -18,7 +18,6 @@ import 'package:recommend_food_app/models/recommendation_option.dart';
 import 'package:recommend_food_app/models/recommendation_preferences.dart';
 import 'package:recommend_food_app/models/sign_up_profile.dart';
 import 'package:recommend_food_app/models/sort_option.dart';
-import 'package:recommend_food_app/models/sso_account.dart';
 import 'package:recommend_food_app/models/update_user_profile.dart';
 import 'package:recommend_food_app/models/user_profile.dart';
 import 'package:recommend_food_app/repositories/auth_repository.dart';
@@ -27,7 +26,6 @@ import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
 import 'package:recommend_food_app/screens/liked_foods_screen.dart';
 import 'package:recommend_food_app/screens/recommendation_list_settings_screen.dart';
 import 'package:recommend_food_app/screens/settings_screen.dart';
-import 'package:recommend_food_app/screens/sign_up_screen.dart';
 import 'package:recommend_food_app/widgets/auth_action_button.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
 
@@ -37,6 +35,11 @@ Finder findAppLogo() => find.image(const AssetImage(AppAssets.logo));
 
 Future<void> acceptRequiredPrivacyConsent(WidgetTester tester) async {
   await tester.pumpAndSettle();
+  if (find.text('선택 항목 동의').evaluate().isNotEmpty) {
+    await tester.tap(find.text('선택 완료'));
+    await tester.pumpAndSettle();
+    return;
+  }
   await tester.tap(find.text('[필수] 서비스 이용약관'));
   await tester.pump();
   await tester.tap(find.text('동의하고 계속하기'));
@@ -82,11 +85,11 @@ void main() {
     await tester.tap(find.byTooltip('음식 좋아요'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Google로 로그인'));
-    await acceptRequiredPrivacyConsent(tester);
+    await tester.pumpAndSettle();
 
-    expect(find.text('회원가입'), findsOneWidget);
-
-    await tester.tap(find.text('가입하기'));
+    expect(find.text('선택 항목 동의'), findsOneWidget);
+    expect(find.text('[선택] 검색·행동 이력 활용'), findsOneWidget);
+    await tester.tap(find.text('선택 완료'));
     await tester.pumpAndSettle();
 
     expect(find.text('로그인'), findsNothing);
@@ -112,7 +115,7 @@ void main() {
     expect(find.byIcon(Icons.person_rounded), findsNothing);
   });
 
-  testWidgets('등록되지 않은 Google 계정이면 회원가입 화면을 표시', (tester) async {
+  testWidgets('등록되지 않은 Google 계정이면 별도 이름 입력 없이 가입', (tester) async {
     await tester.pumpWidget(
       RecommendFoodApp(foodRepository: _RecommendationOptionsFoodRepository()),
     );
@@ -120,14 +123,17 @@ void main() {
     await tester.tap(find.text('로그인'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Google로 로그인'));
-    await acceptRequiredPrivacyConsent(tester);
+    await tester.pumpAndSettle();
 
-    expect(find.text('회원가입'), findsOneWidget);
-    expect(find.text('이름'), findsOneWidget);
+    expect(find.text('회원가입'), findsNothing);
+    expect(find.text('이름'), findsNothing);
     expect(find.text('성별'), findsNothing);
     expect(find.text('출생 연도'), findsNothing);
 
-    await tester.tap(find.text('가입하기'));
+    expect(find.text('선택 항목 동의'), findsOneWidget);
+    expect(find.text('[선택] 검색·행동 이력 활용'), findsOneWidget);
+    expect(find.text('회원가입'), findsNothing);
+    await tester.tap(find.text('선택 완료'));
     await tester.pumpAndSettle();
 
     expect(find.text('회원가입'), findsNothing);
@@ -198,17 +204,38 @@ void main() {
     expect(authRepository.agreedDocumentIds, {'mock-service-terms-v1'});
   });
 
-  testWidgets('로그인 중 필수 문서가 변경되면 인증 세션을 해제한다', (tester) async {
+  testWidgets('기존 동의가 유효한 Google 회원은 동의 화면 없이 로그인', (tester) async {
+    await tester.pumpWidget(
+      const RecommendFoodApp(
+        authRepository: MockAuthRepository(isRegistered: true),
+      ),
+    );
+
+    await tester.tap(find.text('로그인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google로 로그인'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('서비스 이용 동의'), findsNothing);
+    expect(find.text('회원가입'), findsNothing);
+    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+  });
+
+  testWidgets('필수 동의 저장에 실패하면 인증 세션을 해제한다', (tester) async {
     final authRepository = _ChangedRequiredConsentAuthRepository();
     await tester.pumpWidget(RecommendFoodApp(authRepository: authRepository));
 
     await tester.tap(find.text('로그인'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Google로 로그인'));
-    await acceptRequiredPrivacyConsent(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('[필수] 서비스 이용약관 개정본'));
+    await tester.pump();
+    await tester.tap(find.text('동의하고 계속하기'));
+    await tester.pumpAndSettle();
 
     expect(authRepository.signedOut, isTrue);
-    expect(find.text('필수 개인정보 문서가 변경되었습니다. 다시 확인해 주세요.'), findsOneWidget);
+    expect(find.text('필수 개인정보 동의를 저장하지 못했습니다.'), findsOneWidget);
     expect(find.text('로그인'), findsOneWidget);
   });
 
@@ -324,33 +351,6 @@ void main() {
 
     expect(completionCount, 0);
     expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsOneWidget);
-  });
-
-  testWidgets('회원가입에서 성별 입력 없이 이름을 10자로 제한', (tester) async {
-    final authRepository = _CapturingAuthRepository();
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SignUpScreen(
-          account: const SsoAccount(
-            provider: AuthProvider.google,
-            externalId: 'google-user',
-            email: 'user@example.com',
-            idToken: 'id-token',
-          ),
-          authRepository: authRepository,
-          requiredConsentDocumentIds: const ['terms-v1'],
-        ),
-      ),
-    );
-
-    await tester.enterText(find.byType(TextFormField), '가나다라마바사아자차카');
-    await tester.tap(find.text('가입하기'));
-    await tester.pumpAndSettle();
-
-    expect(authRepository.lastProfile?.name, '가나다라마바사아자차');
-    expect(authRepository.lastProfile?.gender, isNull);
-    expect(authRepository.lastProfile?.birthYear, isNull);
   });
 
   testWidgets('로그인 상태이면 기본 프로필 아이콘을 표시', (tester) async {
@@ -1044,6 +1044,11 @@ class _ChangedRequiredConsentAuthRepository extends MockAuthRepository {
         contentUrl: Uri.parse('https://example.com/terms-v3'),
       ),
     ];
+  }
+
+  @override
+  Future<void> agreeToRequiredConsents(Iterable<String> documentIds) {
+    throw const AuthException('필수 개인정보 동의를 저장하지 못했습니다.');
   }
 
   @override

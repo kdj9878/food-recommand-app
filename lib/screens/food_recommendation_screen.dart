@@ -326,7 +326,10 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       context: context,
       showDragHandle: true,
       builder: (context) {
-        return LoginPromptSheet(onProviderPressed: _handleAuthProviderPressed);
+        return LoginPromptSheet(
+          consentRepository: widget.authRepository,
+          onProviderPressed: _handleAuthProviderPressed,
+        );
       },
     );
   }
