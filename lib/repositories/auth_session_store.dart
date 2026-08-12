@@ -31,6 +31,12 @@ abstract interface class AuthSessionStore {
 
   /// Access Token과 Refresh Token을 모두 삭제
   Future<void> clearSession();
+
+  /// 기존 앱 설치 기기 ID를 반환하거나 새 값을 생성
+  Future<String> getOrCreateDeviceId();
+
+  /// 기존 앱 설치 기기 ID를 삭제하고 새 값을 생성해 반환
+  Future<String> resetDeviceId();
 }
 
 /// 인증 저장소에서 실패한 작업 종류
@@ -91,6 +97,7 @@ class MemoryAuthSessionStore implements AuthSessionStore {
   }
 
   String? _refreshToken;
+  String? _deviceId;
   @override
   Future<String?> readRefreshToken() async => _refreshToken;
   @override
@@ -117,6 +124,24 @@ class MemoryAuthSessionStore implements AuthSessionStore {
     clearAccessToken();
     await deleteRefreshToken();
   }
+
+  /// 기존 인증 기기 ID를 반환하거나 안전한 난수 ID를 생성
+  @override
+  Future<String> getOrCreateDeviceId() async {
+    return _deviceId ??= _generateDeviceId();
+  }
+
+  @override
+  Future<String> resetDeviceId() async {
+    _deviceId = _generateDeviceId();
+    return _deviceId!;
+  }
+}
+
+/// OS 저장소에 노출할 원본 정보를 포함하지 않는 난수 기기 ID 생성
+String _generateDeviceId() {
+  final bytes = List<int>.generate(16, (_) => Random.secure().nextInt(256));
+  return base64UrlEncode(bytes).replaceAll('=', '');
 }
 
 /// Refresh Token은 OS 보안 저장소에, Access Token은 메모리에 보관.
@@ -243,6 +268,7 @@ class SecureAuthSessionStore extends MemoryAuthSessionStore {
   ///
   /// 앱 설치 단위 인증 세션을 구분하는 값이며 저장 실패 시 매 실행마다 다른
   /// ID로 인증 요청을 보내지 않도록 [DeviceIdStorageException]을 발생시킴
+  @override
   Future<String> getOrCreateDeviceId() async {
     final String? existing;
     try {
@@ -258,8 +284,7 @@ class SecureAuthSessionStore extends MemoryAuthSessionStore {
       return existing;
     }
 
-    final bytes = List<int>.generate(16, (_) => Random.secure().nextInt(256));
-    final generated = base64UrlEncode(bytes).replaceAll('=', '');
+    final generated = _generateDeviceId();
     try {
       await _storage.write(key: _deviceIdKey, value: generated);
     } on PlatformException catch (exception, stackTrace) {
@@ -270,5 +295,23 @@ class SecureAuthSessionStore extends MemoryAuthSessionStore {
       );
     }
     return generated;
+  }
+
+  @override
+  /// 기존 인증 기기 ID를 삭제하고 새 설치 식별자를 저장해 반환
+  ///
+  /// 삭제 또는 저장 실패 시 이전 값을 계속 사용하지 않도록
+  /// [DeviceIdStorageException]을 발생시킴
+  Future<String> resetDeviceId() async {
+    try {
+      await _storage.delete(key: _deviceIdKey);
+    } on PlatformException catch (exception, stackTrace) {
+      throw DeviceIdStorageException(
+        SessionStorageOperation.delete,
+        exception,
+        stackTrace,
+      );
+    }
+    return getOrCreateDeviceId();
   }
 }

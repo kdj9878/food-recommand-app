@@ -33,7 +33,7 @@ class SharedPreferencesInstallationStateStore
   }
 }
 
-/// 앱 삭제 후 재설치된 첫 실행에서는 Keychain 등에 남은 세션을 제거.
+/// 앱 삭제 후 재설치된 첫 실행에서는 Keychain 등에 남은 세션과 기기 ID를 제거.
 class InstallationSessionResetService {
   /// 설치 상태와 인증 세션 저장소를 연결하는 초기화 서비스 생성
   InstallationSessionResetService({
@@ -45,7 +45,7 @@ class InstallationSessionResetService {
   final InstallationStateStore _installationStateStore;
   final AuthSessionStore _sessionStore;
 
-  /// 최초 실행이면 이전 설치에서 남은 인증 세션을 제거하고 마커를 저장
+  /// 최초 실행이면 이전 설치의 인증 세션과 기기 ID를 초기화한 뒤 마커를 저장
   Future<void> resetSessionIfFirstLaunch() async {
     if (await _installationStateStore.hasInstallationMarker()) {
       return;
@@ -54,6 +54,7 @@ class InstallationSessionResetService {
     // 세션 삭제가 실패하면 다음 실행에서 다시 시도할 수 있도록 마커를
     // 세션 삭제 완료 후 기록
     await _sessionStore.clearSession();
+    await _sessionStore.resetDeviceId();
     await _installationStateStore.saveInstallationMarker();
   }
 }

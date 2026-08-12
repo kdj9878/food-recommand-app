@@ -127,6 +127,53 @@ void main() {
     );
     expect(platform.values['auth.device_id'], isNull);
   });
+
+  test('Device ID 초기화 시 기존 값을 삭제하고 새 값을 저장한다', () async {
+    final platform = _TestSecureStoragePlatform(
+      values: {'auth.device_id': 'old-device-id'},
+    );
+    FlutterSecureStoragePlatform.instance = platform;
+
+    final deviceId = await SecureAuthSessionStore().resetDeviceId();
+
+    expect(deviceId, isNot('old-device-id'));
+    expect(platform.values['auth.device_id'], deviceId);
+  });
+
+  test('인증 세션 삭제 시 Device ID는 유지한다', () async {
+    final platform = _TestSecureStoragePlatform(
+      values: {
+        'auth.refresh_token': 'refresh-token',
+        'auth.device_id': 'device-id',
+      },
+    );
+    FlutterSecureStoragePlatform.instance = platform;
+
+    await SecureAuthSessionStore().clearSession();
+
+    expect(platform.values['auth.refresh_token'], isNull);
+    expect(platform.values['auth.device_id'], 'device-id');
+  });
+
+  test('Device ID 삭제 실패 시 새 값을 생성하지 않고 저장소 예외를 전달한다', () async {
+    final platform = _TestSecureStoragePlatform(
+      values: {'auth.device_id': 'old-device-id'},
+      failDeviceIdDelete: true,
+    );
+    FlutterSecureStoragePlatform.instance = platform;
+
+    await expectLater(
+      SecureAuthSessionStore().resetDeviceId(),
+      throwsA(
+        isA<DeviceIdStorageException>().having(
+          (exception) => exception.operation,
+          'operation',
+          SessionStorageOperation.delete,
+        ),
+      ),
+    );
+    expect(platform.values['auth.device_id'], 'old-device-id');
+  });
 }
 
 class _TestSecureStoragePlatform extends FlutterSecureStoragePlatform {
@@ -136,6 +183,7 @@ class _TestSecureStoragePlatform extends FlutterSecureStoragePlatform {
     this.failRefreshTokenDelete = false,
     this.failDeviceIdRead = false,
     this.failDeviceIdWrite = false,
+    this.failDeviceIdDelete = false,
   }) : values = Map.of(values);
 
   final Map<String, String> values;
@@ -143,6 +191,7 @@ class _TestSecureStoragePlatform extends FlutterSecureStoragePlatform {
   final bool failRefreshTokenDelete;
   final bool failDeviceIdRead;
   final bool failDeviceIdWrite;
+  final bool failDeviceIdDelete;
   int refreshTokenDeleteAttempts = 0;
 
   @override
@@ -176,6 +225,9 @@ class _TestSecureStoragePlatform extends FlutterSecureStoragePlatform {
     required String key,
     required Map<String, String> options,
   }) async {
+    if (failDeviceIdDelete && key == 'auth.device_id') {
+      throw PlatformException(code: 'delete_failed');
+    }
     if (key == 'auth.refresh_token') {
       refreshTokenDeleteAttempts += 1;
       if (failRefreshTokenDelete) {

@@ -222,7 +222,7 @@ void main() {
   });
 
   test('로그아웃 시 공통 로컬 정리를 수행하고 서버 Refresh 세션을 폐기한다', () async {
-    final store = MemoryAuthSessionStore()..saveAccessToken('access-token');
+    final store = _TestSessionStore()..saveAccessToken('access-token');
     await store.saveRefreshToken('refresh-token');
     final tokenRefresher = _TestTokenRefresher();
     final authenticator = _TestAuthenticator();
@@ -257,6 +257,7 @@ void main() {
     expect(authenticator.signOutCalled, isTrue);
     expect(pendingBehaviorEventsCleared, isTrue);
     expect(receivedRefreshToken, 'refresh-token');
+    expect(store.resetDeviceIdCount, 0);
   });
 
   test('회원 탈퇴 후 로컬 정리가 실패해도 정상 완료하고 나머지 정리를 시도한다', () async {
@@ -291,6 +292,49 @@ void main() {
     expect(store.clearSessionCalled, isTrue);
     expect(store.accessToken, isNull);
     expect(authenticator.signOutCalled, isTrue);
+    expect(store.resetDeviceIdCount, 1);
+  });
+
+  test('회원 탈퇴 후 다음 로그인에는 새 Device ID를 전달한다', () async {
+    final store = _TestSessionStore(resetDeviceIdValue: 'device-2')
+      ..saveAccessToken('access-token');
+    final authenticator = _TestAuthenticator(
+      account: const SsoAccount(
+        provider: AuthProvider.google,
+        externalId: 'external-1',
+        email: 'user@example.com',
+        idToken: 'id-token',
+      ),
+    );
+    String? loginDeviceId;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      request.response.headers.contentType = ContentType.json;
+      if (request.method == ApiHttpMethod.delete.value) {
+        request.response.statusCode = HttpStatus.noContent;
+      } else {
+        final body =
+            jsonDecode(await utf8.decoder.bind(request).join())
+                as Map<String, Object?>;
+        loginDeviceId = body['deviceId'] as String?;
+        request.response.write(jsonEncode({'registered': false}));
+      }
+      await request.response.close();
+    });
+    final repository = ApiAuthRepository(
+      authenticator: authenticator,
+      deviceId: 'device-1',
+      platform: 'ios',
+      apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
+      sessionStore: store,
+      tokenRefresher: _TestTokenRefresher(),
+    );
+
+    await repository.deleteAccount();
+    await repository.signInWithProvider(AuthProvider.google);
+
+    expect(loginDeviceId, 'device-2');
   });
 
   test('이력 활용 동의를 철회하면 PUT 요청 후 미전송 이벤트를 삭제한다', () async {
@@ -396,12 +440,15 @@ class _TestSessionStore extends MemoryAuthSessionStore {
     this.failReadRefreshToken = false,
     this.failSaveSession = false,
     this.failClearSession = false,
+    this.resetDeviceIdValue,
   });
 
   final bool failReadRefreshToken;
   final bool failSaveSession;
   final bool failClearSession;
+  final String? resetDeviceIdValue;
   bool clearSessionCalled = false;
+  int resetDeviceIdCount = 0;
 
   @override
   Future<String?> readRefreshToken() {
@@ -434,6 +481,16 @@ class _TestSessionStore extends MemoryAuthSessionStore {
     }
     await super.clearSession();
     throw _storageException(SessionStorageOperation.write);
+  }
+
+  @override
+  Future<String> resetDeviceId() async {
+    resetDeviceIdCount += 1;
+    final value = resetDeviceIdValue;
+    if (value != null) {
+      return value;
+    }
+    return super.resetDeviceId();
   }
 
   SessionStorageException _storageException(

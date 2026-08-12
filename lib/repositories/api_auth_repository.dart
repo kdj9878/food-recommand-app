@@ -33,7 +33,7 @@ class ApiAuthRepository
   /// API 인증 저장소를 생성
   ApiAuthRepository({
     required SsoAuthenticator authenticator,
-    required this.deviceId,
+    required String deviceId,
     required this.platform,
     ApiConfig apiConfig = const ApiConfig(),
     required AuthSessionStore sessionStore,
@@ -41,6 +41,7 @@ class ApiAuthRepository
     ApiClient? apiClient,
     Future<void> Function()? clearPendingBehaviorEvents,
   }) : _authenticator = authenticator,
+       _deviceId = deviceId,
        _apiConfig = apiConfig,
        _sessionStore = sessionStore,
        _apiClient = apiClient ?? const IoApiClient(),
@@ -67,7 +68,7 @@ class ApiAuthRepository
   late final AuthenticatedRequestExecutor _authenticatedRequestExecutor;
 
   /// 서버 인증 세션과 연결할 앱 설치 기기 ID
-  final String deviceId;
+  String _deviceId;
 
   /// 인증 요청을 보낸 운영체제 이름
   final String platform;
@@ -302,6 +303,22 @@ class ApiAuthRepository
   Future<void> deleteAccount() async {
     await _delete('/api/me');
     await _clearLocalAuthentication('account deletion');
+    await _resetDeviceIdAfterAccountDeletion();
+  }
+
+  /// 탈퇴한 회원과 이후 로그인 회원을 분리하기 위한 설치 기기 ID 교체
+  Future<void> _resetDeviceIdAfterAccountDeletion() async {
+    try {
+      _deviceId = await _sessionStore.resetDeviceId();
+    } on Object catch (error, stackTrace) {
+      developer.log(
+        'Authentication cleanup failed (account deletion): reset device ID',
+        name: 'ApiAuthRepository',
+        level: 900,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   Future<void> _clearLocalAuthentication(String reason) async {
@@ -381,7 +398,7 @@ class ApiAuthRepository
       'email': account.email,
       'displayName': account.displayName,
       'idToken': account.idToken,
-      'deviceId': deviceId,
+      'deviceId': _deviceId,
       'platform': platform,
     };
   }
