@@ -31,7 +31,7 @@ Google Sign-In, Google People API, Firebase Crashlytics와 Google Mobile Ads가 
 ### 3.1 출시 대상과 SDK 범위 확정
 
 - [x] 출시 플랫폼과 최소 지원 버전 확정
-- [ ] 의존성 잠금 파일 기준 Google 관련 SDK 이름과 버전 기록
+- [x] 의존성 잠금 파일 기준 Google 관련 SDK 이름과 버전 기록
 - [ ] Firebase에서 실제 초기화되는 제품 목록 확인
 - [ ] AdMob 미디에이션, 입찰 광고 소스와 제3자 광고 SDK 사용 여부 확인
 - [ ] 개발·테스트 전용 SDK와 운영 빌드 포함 SDK 구분
@@ -49,6 +49,60 @@ Google Sign-In, Google People API, Firebase Crashlytics와 Google Mobile Ads가 
 
 현재 `pubspec.yaml`의 앱 버전은 `1.0.0+1`이다. App Store 제출 시 마케팅 버전과 빌드
 번호가 변경될 수 있으므로 각 출시 증적에는 실제 아카이브 값을 별도로 기록한다.
+
+#### Google 관련 SDK 버전
+
+2026-08-14의 `pubspec.lock`과 `ios/Podfile.lock`을 기준으로 확인한 결과다. `pubspec.yaml`의
+버전 범위가 아니라 잠금 파일에 기록된 실제 해석 버전을 사용한다.
+
+| Flutter 패키지 | 버전 | 의존 관계 | 주요 용도 |
+| --- | --- | --- | --- |
+| `google_sign_in` | 7.2.0 | 직접 | Google 로그인과 OAuth 권한 요청 |
+| `google_sign_in_ios` | 6.3.0 | 전이·iOS 구현 | Google Sign-In iOS 연결 |
+| `google_mobile_ads` | 9.0.0 | 직접 | Google Mobile Ads 연결 |
+| `firebase_core` | 4.12.1 | 직접 | Firebase 초기화 |
+| `firebase_crashlytics` | 5.2.6 | 직접 | 오류·진단 선택 동의 기반 충돌 수집 |
+
+Google People API 전용 Flutter 또는 CocoaPods SDK는 포함하지 않는다. People API 조회는
+`google_sign_in`에서 받은 OAuth Access Token과 Dart `HttpClient`를 사용한 HTTPS 요청으로
+구현되어 있어 별도 잠금 버전이 없다.
+
+| iOS CocoaPod | 버전 | 도입 경로 | 개인정보 점검 관련성 |
+| --- | --- | --- | --- |
+| `GoogleSignIn` | 9.1.0 | `google_sign_in_ios` | Google 계정 인증 |
+| `Google-Mobile-Ads-SDK` | 13.3.0 | `google_mobile_ads` | 광고 요청·측정과 광고 식별자 처리 후보 |
+| `GoogleUserMessagingPlatform` | 3.1.0 | Google Mobile Ads SDK | 광고 개인정보 선택 지원 구성 요소 |
+| `Firebase/CoreOnly`·`FirebaseCore` | 12.15.0 | `firebase_core` | Firebase 앱 초기화 |
+| `Firebase/Crashlytics`·`FirebaseCrashlytics` | 12.15.0 | `firebase_crashlytics` | 충돌·진단 정보 처리 |
+| `FirebaseInstallations` | 12.15.0 | Firebase Crashlytics | Firebase Installation ID 처리 |
+| `FirebaseSessions` | 12.15.0 | Firebase Crashlytics | Firebase 세션 식별자 처리 |
+| `GoogleDataTransport` | 10.1.0 | Firebase Crashlytics | 진단 데이터 전송 지원 |
+| `GoogleUtilities` | 8.1.0 | Firebase·Google SDK | 환경·로깅·설정 지원 |
+
+다음 지원 라이브러리도 iOS 잠금 파일에 전이 의존성으로 포함된다.
+
+| 지원 라이브러리 | 버전 | 상위 SDK |
+| --- | --- | --- |
+| `AppAuth` | 2.0.0 | Google Sign-In |
+| `AppCheckCore` | 11.2.0 | Google Sign-In |
+| `GTMAppAuth` | 5.0.0 | Google Sign-In |
+| `GTMSessionFetcher` | 3.5.0 | Google Sign-In |
+| `FirebaseCoreExtension`·`FirebaseCoreInternal` | 12.15.0 | Firebase |
+| `FirebaseRemoteConfigInterop` | 12.15.0 | Firebase Crashlytics |
+| `nanopb` | 3.30910.0 | Firebase·GoogleDataTransport |
+| `PromisesObjC`·`PromisesSwift` | 2.4.0 | Firebase·Google SDK |
+
+현재 `Podfile.lock`에는 Google Mobile Ads SDK와 UMP 외의 제3자 광고 미디에이션 어댑터가
+기록되어 있지 않다. 미디에이션 사용 여부는 AdMob 콘솔 설정과 운영 빌드에서도 별도로
+확인한다.
+
+버전 증적 파일:
+
+- Flutter 패키지: 저장소 루트 `pubspec.lock`
+- iOS 네이티브 SDK와 전이 의존성: `ios/Podfile.lock`
+- CocoaPods 도구 버전: 1.16.2
+
+의존성을 갱신하거나 `pod install` 결과가 변경되면 이 표의 확인일과 버전을 함께 갱신한다.
 
 ### 3.2 설정과 계약 상대방 확인
 
