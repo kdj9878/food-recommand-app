@@ -6,7 +6,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
-import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
 import com.recommendfood.backend.member.internal.records.SsoAccount;
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
 
@@ -46,13 +45,12 @@ public class AuthService {
      * SSO 제공자와 외부 계정 ID로 기존 회원 데이터를 조회하고, 기존 회원이 존재하면 예외를 발생시킨다.
      *
      * @param provider SSO 제공자의 이름 (예: "google", "facebook")
-     * @param account SSO 계정 정보 객체로, 외부 계정 ID와 이메일, 디스플레이 이름 등의 정보를 포함
-     * @param profile 회원 프로필 정보 객체로, 사용자의 이름, 성별, 출생 연도를 포함
+     * @param account 검증된 SSO 외부 계정 식별자
      * @return 생성된 {@link MemberProfile} 객체
      * @throws IllegalStateException 이미 가입된 회원이 존재하는 경우 발생
      */
     @Transactional
-    public MemberProfile signUp(String provider, SsoAccount account, MemberProfileCommand profile) {
+    public MemberProfile signUp(String provider, SsoAccount account) {
         Optional<MemberProfile> existing = memberProfileRepository
                 .findBySsoProviderAndSsoExternalId(provider, account.externalId());
         if (existing.isPresent()) {
@@ -65,10 +63,8 @@ public class AuthService {
         MemberProfile member = memberProfileRepository.save(MemberProfile.create(
                 provider,
                 account.externalId(),
-                account.email(),
-                profile.name(),
-                profile.gender(),
-                profile.birthYear()
+                null,
+                null
         ));
         log.info("SSO 회원 프로필을 생성했습니다. provider={}, memberId={}", provider, member.getId());
         return member;

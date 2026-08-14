@@ -55,20 +55,18 @@ class AuthSessionServiceTest {
                 requiredConsentService
         );
         MemberProfile member = member();
-        SsoAccount account = new SsoAccount("external", "user@example.com", "Google User");
-        MemberProfileCommand profile = new MemberProfileCommand("회원", null, null);
+        SsoAccount account = new SsoAccount("external");
         DeviceSessionInfo device = new DeviceSessionInfo("device", "ios");
         Set<UUID> requiredConsentDocumentIds = Set.of(
                 UUID.fromString("11111111-1111-1111-1111-111111111111")
         );
         AuthTokenPair tokens = new AuthTokenPair("access", "refresh", 1800, 2592000);
-        given(authService.signUp("google", account, profile)).willReturn(member);
+        given(authService.signUp("google", account)).willReturn(member);
         given(refreshTokenService.issue(member, device)).willReturn(tokens);
 
         var result = service.signUp(
                 "google",
                 account,
-                profile,
                 device,
                 requiredConsentDocumentIds
         );
@@ -83,6 +81,6 @@ class AuthSessionServiceTest {
     }
 
     private MemberProfile member() {
-        return MemberProfile.create("google", "external", "user@example.com", "회원", null, null);
+        return MemberProfile.create("google", "external", null, null);
     }
 }

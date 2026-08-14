@@ -140,8 +140,6 @@ class MemberConsentRepositoryTest {
         return MemberProfile.create(
                 "google",
                 externalId,
-                externalId + "@example.com",
-                "회원",
                 null,
                 null
         );

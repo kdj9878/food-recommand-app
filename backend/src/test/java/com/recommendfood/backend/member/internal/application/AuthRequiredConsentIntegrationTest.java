@@ -76,7 +76,6 @@ class AuthRequiredConsentIntegrationTest {
         var result = authSessionService.signUp(
                 "google",
                 account("atomic-success"),
-                new MemberProfileCommand("회원", null, null),
                 new DeviceSessionInfo("device", "ios"),
                 Set.of(requiredDocument.getId())
         );
@@ -97,7 +96,6 @@ class AuthRequiredConsentIntegrationTest {
         assertThatThrownBy(() -> authSessionService.signUp(
                 "google",
                 account("atomic-failure"),
-                new MemberProfileCommand("회원", null, null),
                 new DeviceSessionInfo("device", "android"),
                 Set.of()
         ))
@@ -124,11 +122,7 @@ class AuthRequiredConsentIntegrationTest {
     }
 
     private SsoAccount account(String externalId) {
-        return new SsoAccount(
-                externalId,
-                externalId + "@example.com",
-                "Consent User"
-        );
+        return new SsoAccount(externalId);
     }
 
     private AuthTokenPair tokens() {

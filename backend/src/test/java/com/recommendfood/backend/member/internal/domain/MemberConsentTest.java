@@ -101,8 +101,6 @@ class MemberConsentTest {
         return MemberProfile.create(
                 "google",
                 "consent-domain-test",
-                "consent@example.com",
-                "회원",
                 null,
                 null
         );

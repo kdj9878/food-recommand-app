@@ -24,23 +24,10 @@ import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 
 /**
- * AuthController는 SSO(Single Sign-On)를 사용하여 사용자 인증, 회원 가입 및 탈퇴와 관련된
- * API를 제공하는 컨트롤러야.
+ * 검증된 SSO 계정 식별자를 이용한 인증 세션 API.
  *
- * <p>
- * 이 컨트롤러는 외부 OAuth2 제공자(provider)와 통합하여 사용자를 인증하거나 등록하며,
- * 회원 정보 삭제를 처리해. 각 메서드는 요청 처리 후 적절한 응답을 반환해.
- * </p>
- *
- * <p>
- * 기본적으로 `/api/auth/sso`를 URI 경로로 사용하여 요청을 처리 </p>
- *
- * 주요 기능:
- * <ul>
- *     <li>SSO 로그인 처리</li>
- *     <li>SSO 회원 가입 처리</li>
- *     <li>사용자 계정 탈퇴 처리</li>
- * </ul>
+ * <p>ID Token의 이메일과 표시 이름을 회원 정보로 수집하지 않고, 제공자의 영구 계정
+ * 식별자만 로그인 및 가입에 사용한다.</p>
  */
 @RestController
 @RequestMapping("/api/auth/sso")
@@ -63,10 +50,9 @@ class AuthController {
      * <p>제공된 SSO 제공자 이름과 로그인 요청 데이터를 기반으로 회원 정보를 조회하거나,
      * 신규 회원이 아닌 경우 로그인 실패 응답을 반환한다. 로그인 성공 시 인증 토큰 쌍을 발급한다.</p>
      *
-     * @param provider SSO 제공자 이름 (예: google, facebook 등).
-     * @param request 로그인 요청 데이터. 외부 계정 ID, 이메일, 디스플레이 이름, ID 토큰 및 디바이스 정보를 포함한다.
-     * @return {@code SsoLoginResponse} 객체. 회원 등록 여부, 회원 이름, 성별, 출생 연도,
-     *         액세스 토큰, 리프레시 토큰 및 토큰 유효시간을 포함한다.
+     * @param provider SSO 제공자 이름
+     * @param request ID Token과 디바이스 정보
+     * @return 가입 여부, 선택 프로필 정보와 인증 토큰
      */
     @PostMapping("/{provider}/login")
     SsoLoginResponse login(@PathVariable String provider, @Valid @RequestBody SsoLoginRequest request) {
@@ -77,13 +63,12 @@ class AuthController {
                     AuthTokenPair tokens = session.tokens();
                     return new SsoLoginResponse(
                         true,
-                        member.getName(),
                         member.getGender(),
                         member.getBirthYear(),
                         tokens.accessToken(), tokens.refreshToken(), tokens.accessTokenExpiresIn(), tokens.refreshTokenExpiresIn()
                     );
                 })
-                .orElseGet(() -> new SsoLoginResponse(false, null, null, null, null, null, 0, 0));
+                .orElseGet(() -> new SsoLoginResponse(false, null, null, null, null, 0, 0));
     }
 
     /**
@@ -92,10 +77,9 @@ class AuthController {
      * <p>제공된 SSO 제공자와 회원 가입 요청 데이터를 기반으로 새로운 회원 정보를 생성하고,
      * 인증 토큰을 발급하여 회원 프로필 정보를 반환한다.</p>
      *
-     * @param provider SSO 제공자 이름 (예: google, facebook 등).
-     * @param request 회원 가입 요청 데이터. 외부 계정 ID, 이메일, 표시 이름, ID 토큰, 이름, 성별, 출생 연도 및 디바이스 정보를 포함한다.
-     * @return {@code SsoProfileResponse} 객체. 회원 이름, 성별, 출생 연도, 액세스 토큰, 리프레시 토큰,
-     *         액세스 토큰 유효 시간, 리프레시 토큰 유효 시간을 포함한다.
+     * @param provider SSO 제공자 이름
+     * @param request ID Token, 디바이스 정보와 필수 문서 동의 ID
+     * @return 선택 프로필 정보와 인증 토큰
      */
     @PostMapping("/{provider}/signup")
     SsoProfileResponse signUp(@PathVariable String provider, @Valid @RequestBody SsoSignUpRequest request) {
@@ -103,18 +87,12 @@ class AuthController {
         var session = authSessionService.signUp(
                 provider,
                 verifiedAccount,
-                new MemberProfileCommand(
-                        request.name(),
-                        request.gender(),
-                        request.birthYear()
-                ),
                 request.device(),
                 request.requiredConsentDocumentIds()
         );
         MemberProfile profile = session.member();
         AuthTokenPair tokens = session.tokens();
         return new SsoProfileResponse(
-                profile.getName(),
                 profile.getGender(),
                 profile.getBirthYear(),
                 tokens.accessToken(), tokens.refreshToken(), tokens.accessTokenExpiresIn(), tokens.refreshTokenExpiresIn()
@@ -152,9 +130,6 @@ class AuthController {
     }
 
     record SsoLoginRequest(
-            String externalId,
-            String email,
-            String displayName,
             @NotBlank String idToken,
             @NotBlank @Size(max = 100) String deviceId,
             @NotBlank @Pattern(regexp = "android|ios") String platform
@@ -163,13 +138,7 @@ class AuthController {
     }
 
     record SsoSignUpRequest(
-            String externalId,
-            String email,
-            String displayName,
             @NotBlank String idToken,
-            @NotBlank @Size(max = 10) String name,
-            @Pattern(regexp = "M|F") String gender,
-            Integer birthYear,
             @NotBlank @Size(max = 100) String deviceId,
             @NotBlank @Pattern(regexp = "android|ios") String platform,
             @NotNull Set<@NotNull UUID> requiredConsentDocumentIds
@@ -179,7 +148,6 @@ class AuthController {
 
     record SsoLoginResponse(
             boolean registered,
-            String name,
             String gender,
             Integer birthYear,
             String accessToken,
@@ -190,7 +158,6 @@ class AuthController {
     }
 
     record SsoProfileResponse(
-            String name,
             String gender,
             Integer birthYear,
             String accessToken,

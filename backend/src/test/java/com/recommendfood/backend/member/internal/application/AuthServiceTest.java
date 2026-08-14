@@ -64,13 +64,12 @@ class AuthServiceTest {
 
         MemberProfile result = authService.signUp(
                 "google",
-                new SsoAccount("external-1", "new@example.com", "New User"),
-                new MemberProfileCommand("재가입", "F", 2000)
+                new SsoAccount("external-1")
         );
 
         assertThat(result.getSsoExternalId()).isEqualTo("external-1");
-        assertThat(result.getEmail()).isEqualTo("new@example.com");
-        assertThat(result.getName()).isEqualTo("재가입");
+        assertThat(result.getGender()).isNull();
+        assertThat(result.getBirthYear()).isNull();
         verify(memberProfileRepository).save(any(MemberProfile.class));
     }
 
@@ -83,8 +82,7 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.signUp(
                         "google",
-                        new SsoAccount("external-1", "user@example.com", "Google User"),
-                        new MemberProfileCommand("민지", "F", 1995)
+                        new SsoAccount("external-1")
                 ))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("이미 가입된 회원입니다.");
@@ -102,8 +100,7 @@ class AuthServiceTest {
 
         MemberProfile result = authService.signUp(
                 "google",
-                new SsoAccount("external-1", "user@example.com", "Google User"),
-                new MemberProfileCommand("민지", "F", 1995)
+                new SsoAccount("external-1")
         );
 
         ArgumentCaptor<MemberProfile> profileCaptor = ArgumentCaptor.forClass(MemberProfile.class);
@@ -111,16 +108,14 @@ class AuthServiceTest {
         assertThat(result).isSameAs(profileCaptor.getValue());
         assertThat(result.getSsoProvider()).isEqualTo("google");
         assertThat(result.getSsoExternalId()).isEqualTo("external-1");
-        assertThat(result.getEmail()).isEqualTo("user@example.com");
-        assertThat(result.getName()).isEqualTo("민지");
+        assertThat(result.getGender()).isNull();
+        assertThat(result.getBirthYear()).isNull();
     }
 
     private MemberProfile memberProfile(String name, String gender, Integer birthYear) {
         return MemberProfile.create(
                 "google",
                 "external-1",
-                "user@example.com",
-                name,
                 gender,
                 birthYear
         );

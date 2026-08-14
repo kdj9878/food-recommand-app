@@ -69,18 +69,6 @@ public class MemberProfile {
     private String ssoExternalId;
 
     /**
-     * 이메일
-     */
-    @Column(length = 150)
-    private String email;
-
-    /**
-     * 회원 이름
-     */
-    @Column(length = 10)
-    private String name;
-
-    /**
      * 성별
      */
     @Column(length = 1)
@@ -138,23 +126,17 @@ public class MemberProfile {
      *
      * @param ssoProvider SSO 제공자
      * @param ssoExternalId SSO 제공자의 외부 계정 식별자
-     * @param email 회원 이메일
-     * @param name 앱 표시 이름
      * @param gender 성별
      * @param birthYear 출생연도
      */
     private MemberProfile(
             String ssoProvider,
             String ssoExternalId,
-            String email,
-            String name,
             String gender,
             Integer birthYear
     ) {
         this.ssoProvider = ssoProvider;
         this.ssoExternalId = ssoExternalId;
-        this.email = email;
-        this.name = name;
         this.gender = gender;
         this.birthYear = birthYear;
         this.status = MemberStatus.ACTIVE;
@@ -163,13 +145,11 @@ public class MemberProfile {
     /**
      * 새 회원 프로필을 생성하는 정적 팩토리 메서드.
      * <p>
-     * 주어진 SSO 제공자, 외부 계정 ID, 이메일, 회원 이름, 성별, 출생연도를 기반으로
+     * 주어진 SSO 제공자, 외부 계정 ID, 성별, 출생연도를 기반으로
      * 회원 프로필 객체를 생성한다.
      *
      * @param ssoProvider SSO 제공자의 이름 (예: Google, Facebook 등)
      * @param ssoExternalId SSO 제공자에서 제공한 외부 계정 ID
-     * @param email 회원의 이메일 주소
-     * @param name 앱 화면에 표시할 회원 이름
      * @param gender 회원의 성별
      * @param birthYear 회원의 출생연도
      * @return {@code MemberProfile} 생성된 회원 프로필 객체
@@ -177,25 +157,21 @@ public class MemberProfile {
     public static MemberProfile create(
             String ssoProvider,
             String ssoExternalId,
-            String email,
-            String name,
             String gender,
             Integer birthYear
     ) {
-        return new MemberProfile(ssoProvider, ssoExternalId, email, name, gender, birthYear);
+        return new MemberProfile(ssoProvider, ssoExternalId, gender, birthYear);
     }
 
     /**
      * 회원 프로필 정보를 업데이트하는 메서드.
      * <p>
-     * 회원의 이름, 성별, 출생연도를 변경한다.
+     * 회원의 성별과 출생연도를 변경한다.
      *
-     * @param name 변경할 회원의 이름
      * @param gender 변경할 회원의 성별
      * @param birthYear 변경할 회원의 출생연도
      */
-    public void updateProfile(String name, String gender, Integer birthYear) {
-        this.name = name;
+    public void updateProfile(String gender, Integer birthYear) {
         this.gender = gender;
         this.birthYear = birthYear;
     }
@@ -245,8 +221,6 @@ public class MemberProfile {
         status = MemberStatus.WITHDRAWN;
         ssoProvider = null;
         ssoExternalId = null;
-        email = null;
-        name = null;
         clearGoogleProfileData();
         recommendationCuisineTypeCodes.clear();
         recommendationCategoryCodes.clear();

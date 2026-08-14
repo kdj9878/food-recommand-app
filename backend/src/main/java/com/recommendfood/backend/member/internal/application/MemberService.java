@@ -55,17 +55,17 @@ public class MemberService {
     /**
      * 주어진 회원 ID를 기반으로 회원 프로필을 업데이트하는 메서드.
      * <p>
-     * 회원의 이름, 성별, 출생 연도를 새로운 값으로 변경하고 업데이트된 회원 프로필 객체를 반환한다.
+     * 회원의 성별과 출생연도를 새로운 값으로 변경하고 업데이트된 회원 프로필 객체를 반환한다.
      *
      * @param memberId 업데이트할 회원의 고유 ID
-     * @param profile 업데이트할 회원의 이름, 성별, 출생 연도를 포함한 프로필 정보 객체
+     * @param profile 업데이트할 회원의 성별과 출생연도를 포함한 프로필 정보 객체
      * @return {@code MemberProfile} 업데이트된 회원 프로필 객체
      * @throws IllegalArgumentException 해당 회원 ID에 해당하는 회원 정보를 찾을 수 없는 경우
      */
     @Transactional
     public MemberProfile updateProfile(UUID memberId, MemberProfileCommand profile) {
         MemberProfile member = findMember(memberId);
-        member.updateProfile(profile.name(), profile.gender(), profile.birthYear());
+        member.updateProfile(profile.gender(), profile.birthYear());
         log.info("회원 프로필을 수정했습니다. memberId={}", memberId);
         return member;
     }

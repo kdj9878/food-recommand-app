@@ -45,28 +45,30 @@ class MemberControllerTest {
     @DisplayName("프로필 조회는 JWT의 회원 ID를 사용한다")
     @Test
     void profileUsesMemberIdFromJwt() throws Exception {
-        MemberProfile profile = MemberProfile.create("google", "external", "user@example.com", "회원", null, null);
+        MemberProfile profile = MemberProfile.create("google", "external", null, null);
         given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
         given(memberService.getProfile(MEMBER_ID)).willReturn(profile);
 
         mockMvc.perform(get("/api/me/profile").header(HttpHeaders.AUTHORIZATION, AUTHORIZATION))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("회원"));
+                .andExpect(jsonPath("$.name").doesNotExist());
     }
 
     @DisplayName("프로필 수정은 JWT의 회원 ID를 사용한다")
     @Test
     void updateProfileUsesMemberIdFromJwt() throws Exception {
-        MemberProfile profile = MemberProfile.create("google", "external", "user@example.com", "준", "M", 1990);
+        MemberProfile profile = MemberProfile.create("google", "external", "M", 1990);
         given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
         given(memberService.updateProfile(eq(MEMBER_ID), any())).willReturn(profile);
 
         mockMvc.perform(patch("/api/me/profile")
                         .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"준\",\"gender\":\"M\",\"birthYear\":1990}"))
+                        .content("{\"gender\":\"M\",\"birthYear\":1990}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("준"));
+                .andExpect(jsonPath("$.name").doesNotExist())
+                .andExpect(jsonPath("$.gender").value("M"))
+                .andExpect(jsonPath("$.birthYear").value(1990));
 
         verify(memberService).updateProfile(eq(MEMBER_ID), any());
     }

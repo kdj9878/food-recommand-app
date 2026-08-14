@@ -66,11 +66,10 @@ class MemberServiceTest {
 
         MemberProfile result = memberService.updateProfile(
                 MEMBER_ID,
-                new MemberProfileCommand("준", "M", 1990)
+                new MemberProfileCommand("M", 1990)
         );
 
         assertThat(result).isSameAs(member);
-        assertThat(member.getName()).isEqualTo("준");
         assertThat(member.getGender()).isEqualTo("M");
         assertThat(member.getBirthYear()).isEqualTo(1990);
     }
@@ -82,7 +81,7 @@ class MemberServiceTest {
 
         assertThatThrownBy(() -> memberService.updateProfile(
                 MEMBER_ID,
-                new MemberProfileCommand("준", "M", 1990)
+                new MemberProfileCommand("M", 1990)
         ))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("회원 정보를 찾을 수 없습니다.");
@@ -137,8 +136,6 @@ class MemberServiceTest {
         assertThat(member.getBirthYear()).isNull();
         assertThat(member.getSsoProvider()).isNull();
         assertThat(member.getSsoExternalId()).isNull();
-        assertThat(member.getEmail()).isNull();
-        assertThat(member.getName()).isNull();
         assertThat(member.getWithdrawnAt()).isEqualTo(WITHDRAWN_AT);
         verify(memberProfileRepository, never()).delete(any());
         verify(memberConsentRepository).deleteAllByMemberId(member.getId());
@@ -168,8 +165,6 @@ class MemberServiceTest {
         return MemberProfile.create(
                 "google",
                 "external-1",
-                "user@example.com",
-                "민지",
                 "F",
                 1995
         );

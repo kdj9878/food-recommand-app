@@ -9,11 +9,7 @@ Content-Type: application/json
 
 ```json
 {
-  "externalId": null,
-  "email": null,
-  "displayName": null,
   "idToken": "google-id-token",
-  "name": "사용자",
   "deviceId": "device-installation-id",
   "platform": "ios",
   "requiredConsentDocumentIds": [
@@ -43,13 +39,7 @@ Content-Type: application/json
 
 | 필드 | 타입 | 필수 | 제약 |
 | --- | --- | --- | --- |
-| `externalId` | string | 아니요 | 신뢰하지 않는 레거시 입력값 |
-| `email` | string | 아니요 | 신뢰하지 않는 레거시 입력값 |
-| `displayName` | string | 아니요 | 신뢰하지 않는 레거시 입력값 |
 | `idToken` | string | 예 | 공백 불가 |
-| `name` | string | 예 | Google 표시 이름을 최대 10자로 정규화, 없으면 이메일 앞부분 또는 `회원` 사용 |
-| `gender` | string 또는 null | 아니요 | 호환 필드, 앱 회원가입 화면에서는 전송하지 않음 |
-| `birthYear` | integer 또는 null | 아니요 | 호환 필드, 앱 회원가입 화면에서는 전송하지 않음 |
 | `deviceId` | string | 예 | 공백 불가, 최대 100자 |
 | `platform` | string | 예 | `android` 또는 `ios` |
 | `requiredConsentDocumentIds` | UUID[] | 예 | 현재 필수 문서 ID 전체, `null` 원소 불가 |
@@ -60,7 +50,6 @@ Content-Type: application/json
 
 ```json
 {
-  "name": "사용자",
   "gender": null,
   "birthYear": null,
   "accessToken": "access-token",
@@ -70,7 +59,7 @@ Content-Type: application/json
 }
 ```
 
-앱은 별도 회원 정보 입력 화면 없이 Google 표시 이름으로 가입한다. 가입 후 `GOOGLE_PROFILE`
+앱은 별도 회원 정보 입력 없이 검증된 Google `sub`로 가입한다. 가입 후 `GOOGLE_PROFILE`
 선택 동의가 저장되면 Google People API 추가 권한을 요청하고 프로필 수정 API로 동기화한다.
 
 회원 프로필, 필수 문서별 `AGREED` 결정 이력과 Refresh Token은 하나의 트랜잭션에서

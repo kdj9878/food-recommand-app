@@ -76,8 +76,6 @@ class HistoryUsageConsentWithdrawalIntegrationTest {
         MemberProfile member = memberProfileRepository.saveAndFlush(MemberProfile.create(
                 "google",
                 "withdrawal-integration",
-                "withdrawal@example.com",
-                "회원",
                 null,
                 null
         ));

@@ -9,9 +9,6 @@ Content-Type: application/json
 
 ```json
 {
-  "externalId": null,
-  "email": null,
-  "displayName": null,
   "idToken": "google-id-token",
   "deviceId": "device-installation-id",
   "platform": "android"
@@ -20,14 +17,12 @@ Content-Type: application/json
 
 | 필드 | 타입 | 필수 | 제약 |
 | --- | --- | --- | --- |
-| `externalId` | string | 아니요 | 신뢰하지 않는 레거시 입력값 |
-| `email` | string | 아니요 | 신뢰하지 않는 레거시 입력값 |
-| `displayName` | string | 아니요 | 신뢰하지 않는 레거시 입력값 |
 | `idToken` | string | 예 | 공백 불가, SSO 제공자를 통해 검증 |
 | `deviceId` | string | 예 | 공백 불가, 최대 100자 |
 | `platform` | string | 예 | `android` 또는 `ios` |
 
-계정 정보는 레거시 입력값이 아니라 검증된 `idToken`에서 가져온다.
+계정 식별자는 검증된 `idToken`의 `sub` claim만 사용한다. 이메일과 표시 이름은
+요청하거나 서버에 저장하지 않는다.
 
 ## 성공 응답
 
@@ -36,7 +31,6 @@ Content-Type: application/json
 ```json
 {
   "registered": true,
-  "name": "사용자",
   "gender": "F",
   "birthYear": 2000,
   "accessToken": "access-token",
@@ -49,7 +43,7 @@ Content-Type: application/json
 `registered=true`이면 앱은
 [필수 개인정보 동의 대상 조회](get-required-consents.md) 결과가 있을 때만 동의 화면을
 표시한다. 대상이 없으면 기존 회원에게 신규 회원 선택 동의 화면을 표시하지 않는다.
-`registered=false`이면 Google 표시 이름으로 가입을 처리한 뒤 선택 항목 동의 화면으로 이동한다.
+`registered=false`이면 필수 문서 동의를 포함한 가입을 처리한 뒤 선택 항목 동의 화면으로 이동한다.
 
 미등록 계정도 `200 OK`이며 `registered`는 `false`, 프로필과 토큰은 `null`, 만료 시간은 `0`이다.
 

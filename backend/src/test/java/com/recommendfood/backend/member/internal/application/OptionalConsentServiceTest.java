@@ -223,8 +223,6 @@ class OptionalConsentServiceTest {
         MemberProfile member = memberRepository.save(MemberProfile.create(
                 "google",
                 "google-profile",
-                "google-profile@example.com",
-                "회원",
                 "F",
                 1995
         ));
@@ -247,8 +245,6 @@ class OptionalConsentServiceTest {
         return MemberProfile.create(
                 "google",
                 externalId,
-                externalId + "@example.com",
-                "회원",
                 null,
                 null
         );

@@ -30,7 +30,6 @@ import com.recommendfood.backend.member.internal.application.SsoIdentityVerifier
 import com.recommendfood.backend.member.internal.records.AuthTokenPair;
 import com.recommendfood.backend.member.internal.records.AuthSessionResult;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
-import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
 import com.recommendfood.backend.member.internal.records.SsoAccount;
 
 @WebMvcTest(AuthController.class)
@@ -51,7 +50,7 @@ class AuthControllerTest {
     @BeforeEach
     void setUpIdentityVerifier() {
         given(ssoIdentityVerifier.verify(eq("google"), any()))
-                .willReturn(new SsoAccount("verified-subject", "verified@example.com", "Verified User"));
+                .willReturn(new SsoAccount("verified-subject"));
     }
 
     @DisplayName("기존 SSO 회원 로그인은 프로필과 액세스 토큰을 반환한다")
@@ -60,8 +59,6 @@ class AuthControllerTest {
         MemberProfile profile = MemberProfile.create(
                 "google",
                 "external-1",
-                "user@example.com",
-                "민지",
                 "F",
                 1995
         );
@@ -75,9 +72,6 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "externalId": "external-1",
-                                  "email": "user@example.com",
-                                  "displayName": "Google User",
                                   "idToken": "id-token",
                                   "deviceId": "device-1",
                                   "platform": "android"
@@ -85,7 +79,7 @@ class AuthControllerTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.registered").value(true))
-                .andExpect(jsonPath("$.name").value("민지"))
+                .andExpect(jsonPath("$.name").doesNotExist())
                 .andExpect(jsonPath("$.gender").value("F"))
                 .andExpect(jsonPath("$.birthYear").value(1995))
                 .andExpect(jsonPath("$.accessToken").value("access-token"))
@@ -101,8 +95,6 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "externalId": "external-1",
-                                  "email": "user@example.com",
                                   "idToken": "id-token",
                                   "deviceId": "device-1",
                                   "platform": "ios"
@@ -196,18 +188,16 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.message").value("Refresh token이 올바르지 않습니다."));
     }
 
-    @DisplayName("SSO 회원가입은 계정 정보와 프로필 command를 서비스에 전달한다")
+    @DisplayName("SSO 회원가입은 검증된 계정 식별자와 필수 동의를 서비스에 전달한다")
     @Test
     void signUpPassesSsoAccountAndProfileCommand() throws Exception {
         MemberProfile profile = MemberProfile.create(
                 "google",
                 "external-1",
-                "user@example.com",
-                "민지",
-                "F",
-                1995
+                null,
+                null
         );
-        given(authSessionService.signUp(eq("google"), any(), any(), any(), any()))
+        given(authSessionService.signUp(eq("google"), any(), any(), any()))
                 .willReturn(new AuthSessionResult(
                         profile,
                         new AuthTokenPair("access-token", "refresh-token", 1800, 2592000)
@@ -217,13 +207,7 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "externalId": "external-1",
-                                  "email": "user@example.com",
-                                  "displayName": "Google User",
                                   "idToken": "id-token",
-                                  "name": "민지",
-                                  "gender": "F",
-                                  "birthYear": 1995,
                                   "deviceId": "device-1",
                                   "platform": "android",
                                   "requiredConsentDocumentIds": [
@@ -232,28 +216,22 @@ class AuthControllerTest {
                                 }
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("민지"))
-                .andExpect(jsonPath("$.gender").value("F"))
-                .andExpect(jsonPath("$.birthYear").value(1995))
+                .andExpect(jsonPath("$.name").doesNotExist())
+                .andExpect(jsonPath("$.gender").doesNotExist())
+                .andExpect(jsonPath("$.birthYear").doesNotExist())
                 .andExpect(jsonPath("$.accessToken").value("access-token"))
                 .andExpect(jsonPath("$.refreshToken").value("refresh-token"));
 
         ArgumentCaptor<SsoAccount> accountCaptor = ArgumentCaptor.forClass(SsoAccount.class);
-        ArgumentCaptor<MemberProfileCommand> profileCaptor = ArgumentCaptor.forClass(MemberProfileCommand.class);
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Set<UUID>> consentIdsCaptor = ArgumentCaptor.forClass(Set.class);
         verify(authSessionService).signUp(
                 eq("google"),
                 accountCaptor.capture(),
-                profileCaptor.capture(),
                 any(),
                 consentIdsCaptor.capture()
         );
         org.assertj.core.api.Assertions.assertThat(accountCaptor.getValue().externalId()).isEqualTo("verified-subject");
-        org.assertj.core.api.Assertions.assertThat(accountCaptor.getValue().email()).isEqualTo("verified@example.com");
-        org.assertj.core.api.Assertions.assertThat(profileCaptor.getValue().name()).isEqualTo("민지");
-        org.assertj.core.api.Assertions.assertThat(profileCaptor.getValue().gender()).isEqualTo("F");
-        org.assertj.core.api.Assertions.assertThat(profileCaptor.getValue().birthYear()).isEqualTo(1995);
         org.assertj.core.api.Assertions.assertThat(consentIdsCaptor.getValue()).containsExactly(
                 UUID.fromString("11111111-1111-1111-1111-111111111111")
         );

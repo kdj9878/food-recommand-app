@@ -61,8 +61,6 @@ class MemberAccountDeletionIntegrationTest {
         MemberProfile member = memberProfileRepository.saveAndFlush(MemberProfile.create(
                 "google",
                 "account-deletion-integration",
-                "deletion@example.com",
-                "회원",
                 null,
                 null
         ));
@@ -103,8 +101,6 @@ class MemberAccountDeletionIntegrationTest {
         assertThat(tombstone.getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
         assertThat(tombstone.getSsoProvider()).isNull();
         assertThat(tombstone.getSsoExternalId()).isNull();
-        assertThat(tombstone.getEmail()).isNull();
-        assertThat(tombstone.getName()).isNull();
         assertThat(tombstone.getGender()).isNull();
         assertThat(tombstone.getBirthYear()).isNull();
         assertThat(tombstone.getWithdrawnAt()).isEqualTo(AGREED_AT);
@@ -112,8 +108,6 @@ class MemberAccountDeletionIntegrationTest {
         MemberProfile rejoined = memberProfileRepository.saveAndFlush(MemberProfile.create(
                 "google",
                 "account-deletion-integration",
-                "rejoined@example.com",
-                "재가입",
                 null,
                 null
         ));

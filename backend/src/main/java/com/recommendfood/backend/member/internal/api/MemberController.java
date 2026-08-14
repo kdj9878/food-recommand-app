@@ -3,7 +3,6 @@ package com.recommendfood.backend.member.internal.api;
 import java.util.Set;
 import java.util.UUID;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -53,26 +52,25 @@ class MemberController {
     /**
      * 회원 프로필 정보를 조회하는 메서드.
      *
-     * <p>요청 헤더에 포함된 인증 토큰을 통해 회원 ID를 추출한 후, 해당 회원의 프로필 정보를 조회하여 반환합니다.
-     * 반환되는 프로필 정보는 이름, 성별, 출생 연도로 구성됩니다.</p>
+     * <p>요청 헤더의 인증 토큰으로 회원 ID를 추출한 후 선택 수집된 성별과 출생 연도를 반환한다.</p>
      *
      * @param authorization 요청 헤더에 포함된 인증 토큰. 회원 식별자를 추출하는 데 사용됩니다.
-     * @return 조회된 회원의 프로필 정보를 담고 있는 응답 객체. 이름, 성별, 출생 연도를 포함합니다.
+     * @return 선택 수집된 성별과 출생 연도
      */
     @GetMapping("/profile")
     MemberProfileResponse profile(
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization
     ) {
         MemberProfile member = memberService.getProfile(jwtTokenService.extractMemberId(authorization));
-        return new MemberProfileResponse(member.getName(), member.getGender(), member.getBirthYear());
+        return new MemberProfileResponse(member.getGender(), member.getBirthYear());
     }
 
     /**
      * 회원 프로필 정보를 업데이트하는 메서드.
      *
      * @param authorization 인증 토큰 헤더 값. 회원의 식별자를 추출하기 위해 사용됨.
-     * @param request 업데이트할 프로필 정보가 포함된 요청 객체. 이름, 성별, 출생 연도를 포함.
-     * @return 업데이트된 회원 프로필 정보를 반환. 이름, 성별, 출생 연도를 포함.
+     * @param request 업데이트할 성별과 출생 연도
+     * @return 업데이트된 성별과 출생 연도
      */
     @PatchMapping("/profile")
     MemberProfileResponse update(
@@ -81,9 +79,9 @@ class MemberController {
     ) {
         MemberProfile member = memberService.updateProfile(
                 jwtTokenService.extractMemberId(authorization),
-                new MemberProfileCommand(request.name(), request.gender(), request.birthYear())
+                new MemberProfileCommand(request.gender(), request.birthYear())
         );
-        return new MemberProfileResponse(member.getName(), member.getGender(), member.getBirthYear());
+        return new MemberProfileResponse(member.getGender(), member.getBirthYear());
     }
 
     /**
@@ -208,7 +206,6 @@ class MemberController {
     }
 
     record UpdateProfileRequest(
-            @NotBlank @Size(max = 10) String name,
             @Pattern(regexp = "M|F") String gender,
             Integer birthYear
     ) {}

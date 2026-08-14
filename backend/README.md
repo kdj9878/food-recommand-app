@@ -125,7 +125,7 @@ logging:
 - `INFO`: 회원 생성/수정/삭제, 추천 선호도 변경, 좋아요 추가/삭제
 - `DEBUG`: 음식 추천/검색/먹방 조회 결과 수, 중복 좋아요 무시, 유효하지 않은 먹방 정렬값 fallback
 
-민감 정보는 로그에 남기지 않습니다. 특히 `Authorization` 헤더, JWT, idToken, request body 전문, email, SSO external ID, 사용자 이름/생년 정보는 기록 대상에서 제외합니다.
+민감 정보는 로그에 남기지 않습니다. 특히 `Authorization` 헤더, JWT, idToken, request body 전문, SSO external ID와 성별·출생연도는 기록 대상에서 제외합니다. Google 이메일과 표시 이름은 서버로 전송하거나 저장하지 않습니다.
 
 `local` 프로파일은 애플리케이션 DEBUG 로그와 Hibernate SQL·바인딩
 파라미터 로그를 출력합니다. `prod` 프로파일은 SQL과 바인딩 파라미터

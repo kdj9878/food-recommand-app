@@ -43,7 +43,7 @@ class RefreshTokenReuseIntegrationTest {
     @Test
     void reuseDetectionCommitsWholeFamilyRevocationDespiteThrownException() {
         MemberProfile member = memberProfileRepository.saveAndFlush(MemberProfile.create(
-                "google", "external", "user@example.com", "회원", null, null
+                "google", "external", null, null
         ));
         DeviceSessionInfo device = new DeviceSessionInfo("device-1", "android");
         String firstToken = refreshTokenService.issue(member, device).refreshToken();

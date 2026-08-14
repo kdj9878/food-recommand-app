@@ -219,8 +219,6 @@ class HistoryUsageConsentCommandServiceTest {
         return MemberProfile.create(
                 "google",
                 "external-1",
-                "user@example.com",
-                "회원",
                 null,
                 null
         );

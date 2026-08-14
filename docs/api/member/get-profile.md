@@ -11,7 +11,6 @@ Authorization: Bearer {accessToken}
 
 ```json
 {
-  "name": "사용자",
   "gender": "F",
   "birthYear": 2000
 }

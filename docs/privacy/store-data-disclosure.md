@@ -36,7 +36,6 @@ Apple은 계정뿐 아니라 기기나 제3자 파트너가 식별할 수 있는
 
 | Apple 데이터 유형 | 현재 처리 근거 | 목적 후보 | 연결 후보 | 추적 후보 | 필수·선택 및 확인사항 |
 | --- | --- | --- | --- | --- | --- |
-| Contact Info / Name | Google·앱 표시 이름 | App Functionality, Product Personalization | 예 | 아니요 | 계정 생성 시 수집, 표시 이름 수정 가능 |
 | Contact Info / Email Address | Google 이메일 | App Functionality | 예 | 아니요 | 로그인 계정 식별에 사용 |
 | Identifiers / User ID | 회원 UUID, Google 외부 ID | App Functionality | 예 | 아니요 | 계정·세션·동의 증명 |
 | Identifiers / Device ID | 앱 생성 기기 ID, Firebase·광고 SDK 식별자 | App Functionality, Third-Party Advertising, Analytics | 예 후보 | 맞춤형 광고 시 예 후보 | 자체 ID와 SDK ID를 분리 검토 |
@@ -69,7 +68,6 @@ Google Mobile Ads 최신 Android 안내는 IP 주소, 사용자 상호작용, �
 
 | Google Play 데이터 유형 | 현재 처리 근거 | 수집 | 공유 후보 | 목적 후보 | 필수·선택 및 확인사항 |
 | --- | --- | --- | --- | --- | --- |
-| Personal info / Name | Google·앱 표시 이름 | 예 | 서비스 제공자 예외 검토 | App functionality, Personalization | 계정 기능 |
 | Personal info / Email address | Google 이메일 | 예 | 서비스 제공자 예외 검토 | Account management, App functionality | 계정 기능 |
 | Personal info / User IDs | 회원 UUID, Google 외부 ID | 예 | 서비스 제공자 예외 검토 | Account management, App functionality, Security | 계정 기능 |
 | Personal info / Other info | People API 성별·출생연도 | 예 | 아니요 | Personalization | Google 프로필 동의에 따른 선택 수집, 사용자 계정에 연결, 추적에 사용하지 않음 |

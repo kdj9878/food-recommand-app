@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
@@ -17,11 +18,10 @@ import com.recommendfood.backend.common.SsoProperties;
 import com.recommendfood.backend.member.internal.records.SsoAccount;
 
 /**
- * Google SSO ID Token을 검증하고, 검증된 정보를 기반으로 {@link SsoAccount} 객체를 생성하는 클래스.
+ * Google SSO ID Token을 검증하고 영구 계정 식별자를 추출하는 구성 요소.
  * <p>
- * 이 클래스는 Google SSO를 통해 발행된 ID Token을 검증하여, 해당 토큰이 유효한지 확인하고
- * 계정 정보를 추출하는 역할을 한다. ID Token의 유효성을 검사하며, 이메일 검증과 토큰의 필요한
- * 필드값들을 확인한다.
+ * 서명, 발급자, 대상과 만료가 유효한 토큰의 {@code sub}만 인증 식별자로 사용하며 이메일과
+ * 표시 이름은 추출하지 않는다.
  * </p>
  * <p>
  * 인증 실패 또는 유효하지 않은 토큰에 대해서는 {@link ApiAuthenticationException} 예외를 발생시킨다.
@@ -32,11 +32,16 @@ class GoogleSsoIdentityVerifier implements SsoIdentityVerifier {
     private static final String GOOGLE = "google";
     private final GoogleIdTokenVerifier verifier;
 
+    @Autowired
     GoogleSsoIdentityVerifier(SsoProperties properties) throws GeneralSecurityException, IOException {
         verifier = new GoogleIdTokenVerifier.Builder(
                 GoogleNetHttpTransport.newTrustedTransport(), GsonFactory.getDefaultInstance())
                 .setAudience(List.of(properties.googleClientId()))
                 .build();
+    }
+
+    GoogleSsoIdentityVerifier(GoogleIdTokenVerifier verifier) {
+        this.verifier = verifier;
     }
 
     /**
@@ -59,17 +64,17 @@ class GoogleSsoIdentityVerifier implements SsoIdentityVerifier {
         }
         try {
             GoogleIdToken token = verifier.verify(idToken);
-            if (token == null) throw invalidToken();
-            GoogleIdToken.Payload payload = token.getPayload();
-            String subject = payload.getSubject();
-            String email = payload.getEmail();
-            if (isBlank(subject)
-                    || isBlank(email)
-                    || !Boolean.TRUE.equals(payload.getEmailVerified())) {
+            if (token == null) {
+                // 서명·발급자·대상·만료 검증에 실패한 토큰 거부
                 throw invalidToken();
             }
-            Object name = payload.get("name");
-            return new SsoAccount(subject, email, name instanceof String value ? value : null);
+            GoogleIdToken.Payload payload = token.getPayload();
+            String subject = payload.getSubject();
+            if (isBlank(subject)) {
+                // 변경 가능한 이메일 대신 영구 계정 식별자 필수화
+                throw invalidToken();
+            }
+            return new SsoAccount(subject);
         } catch (GeneralSecurityException | IOException | IllegalArgumentException exception) {
             throw invalidToken();
         }
