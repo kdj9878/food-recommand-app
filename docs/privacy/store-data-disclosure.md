@@ -72,7 +72,8 @@ Safety 신고를 당시 빌드와 최신 정책 기준으로 새로 검토한다
 
 - [x] 개인 운영자 개인정보처리자·보호책임자와 문의 이메일 확정
 - [x] 앱 생성 기기 ID 보존기간 확정
-- [ ] Google Sign-In·Firebase·광고의 처리위탁·제3자 제공과 국외 이전 정보 확정
+- [x] Google Sign-In·People API·Firebase·광고의 현재 데이터 흐름 기준 권장 분류 반영
+- [ ] Google 서비스별 국외 처리 국가·연락처·보유기간·법적 근거와 광고 승인된 구매자 범위 확정
 - [ ] iOS ATT 요청 여부와 맞춤형 광고 거부 시 동작 확정
 - [ ] iOS Privacy Manifest와 SDK privacy report 검토
 - [ ] 선택 동의 전·철회 후 네트워크 요청 캡처로 광고·Crashlytics 동작 확인
