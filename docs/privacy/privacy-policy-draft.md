@@ -55,8 +55,8 @@
 | 수탁자 또는 제공받는 자 | 업무·목적 | 처리 가능한 항목 | 보유기간 |
 | --- | --- | --- | --- |
 | Google LLC / Google Sign-In | 회원 인증 | ID Token, 계정 식별자 | `[계약 기준 확정 필요]` |
-| Google LLC / Firebase Crashlytics | iOS 장애 탐지와 진단 | 충돌·기기·앱 정보, 설치 관련 식별자 | Google 안내 기준 90일, `[계약 확인 필요]` |
-| Google LLC / Google Mobile Ads | 광고 제공·측정·부정행위 방지 | IP 주소, 광고 상호작용, 진단 정보, 기기·계정 식별자 등 | `[계약·제품 설정 기준 확정 필요]` |
+| Google Asia Pacific Pte. Ltd. / Firebase Crashlytics | iOS 장애 탐지와 진단 | 충돌·기기·앱 정보, 설치 관련 식별자 | Google 안내 기준 90일, `[계약 확인 필요]` |
+| Google Asia Pacific Pte. Ltd. / Google Mobile Ads | 광고 제공·측정·부정행위 방지 | IP 주소, 광고 상호작용, 진단 정보, 기기·계정 식별자 등 | `[계약·제품 설정 기준 확정 필요]` |
 
 Google Mobile Ads는 선택 동의가 없을 때 비맞춤형 광고 요청을 사용하더라도 IP 주소, 상호작용,
 진단 정보와 일부 식별자를 자동 처리할 수 있다. 따라서 비맞춤형 광고를 개인정보 미수집으로

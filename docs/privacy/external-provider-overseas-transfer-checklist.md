@@ -213,7 +213,7 @@ mock과 fixture도 운영 앱의 데이터 처리 주체나 외부 SDK로 분류
 
 ### 3.2 설정과 계약 상대방 확인
 
-- [ ] Google Cloud, Firebase와 AdMob 콘솔의 계정 국가·사업자 정보 확인
+- [x] Google Cloud, Firebase와 AdMob 콘솔의 계정 국가·사업자 정보 확인
 - [ ] 현재 적용되는 Google APIs, Firebase와 광고 약관 버전 보관
 - [ ] 계약 상대방의 법인명, 주소와 개인정보 문의 연락처 확인
 - [ ] Firebase 하위 처리자 목록과 변경 통지 수신 방법 확인
@@ -222,6 +222,44 @@ mock과 fixture도 운영 앱의 데이터 처리 주체나 외부 SDK로 분류
 계약 상대방 소재지와 실제 데이터 처리 국가는 동일하다고 가정하지 않는다. Firebase는 별도
 데이터 위치 선택 기능이 없는 서비스에서 Google 또는 대리인이 시설을 운영하는 장소에서
 데이터를 처리할 수 있다고 안내한다.
+
+#### 콘솔 계정과 사업자 확인 결과
+
+2026-08-14에 동일한 Google 계정으로 Google Cloud, Firebase와 AdMob 콘솔을 확인한
+결과다. 계정 이메일, 게시자 ID, 고객 ID, 프로젝트 번호와 결제 프로필 식별자는 증적에서
+마스킹하고 이 문서에 기록하지 않는다.
+
+| 서비스 | 콘솔 확인 결과 | 계정 국가·사업자 판단 |
+| --- | --- | --- |
+| Google Cloud 운영 프로젝트 | 연결된 결제 계정 없음 | 결제 주소 기반 국가와 계약 법인을 콘솔에서 특정할 수 없음 |
+| Google Cloud 개발 프로젝트 | 연결된 결제 계정 없음 | 결제 주소 기반 국가와 계약 법인을 콘솔에서 특정할 수 없음 |
+| Firebase 운영 프로젝트 | Spark 무료 요금제, 운영 iOS 앱 연결 | 별도 Firebase 결제 국가 없음 |
+| Firebase 개발 프로젝트 | Spark 무료 요금제, 개발 iOS 앱 연결 | 별도 Firebase 결제 국가 없음 |
+| AdMob | 지급 계정 `애드센스(대한민국)`, USD, `Asia/Seoul` | 지급 프로필 국가는 대한민국 |
+
+Google Cloud와 Firebase의 개발·운영 프로젝트에는 결제 계정이 연결되어 있지 않다. 따라서
+AdMob 지급 프로필의 대한민국 국가 설정을 Cloud 또는 Firebase 프로젝트의 결제 국가로 간주하지
+않는다. 향후 Blaze 요금제 전환이나 Cloud 결제 계정 연결 시 결제 프로필 국가와 계약 법인을
+다시 확인한다.
+
+Google의 현재 계약 법인 안내는 Google Cloud Platform과 Firebase Paid Services의 계약
+법인을 고객의 결제 주소에 따라 결정한다. 대한민국 결제 주소에는 `Google Cloud Korea LLC`가
+표시되지만, 현재 프로젝트에는 결제 주소가 없으므로 이 법인을 현재 Cloud·Firebase 계약
+상대방으로 확정하지 않는다.
+
+Firebase Crashlytics 전용 약관은 개인의 거주지 또는 사업자의 주된 사업장 소재지가 APAC이면
+`Google Asia Pacific Pte. Ltd.`를 계약 상대방으로 규정한다. 운영자의 실제 거주지 또는 주된
+사업장이 대한민국인 현재 운영 조건에서는 이 법인이 적용된다.
+
+AdMob 계정은 대한민국 지급 프로필이며 Google 공식 AdMob 안내에서 대한민국을
+`Google Asia Pacific Pte. Ltd.` 계약 대상 국가로 분류한다. 따라서 현재 AdMob 계약
+상대방은 이 법인으로 기록한다. 이는 Google이 실제 광고 데이터를 처리하는 국가나 승인된
+구매자의 소재지를 뜻하지 않는다.
+
+새 AdMob 계정에는 iOS 앱과 배너·전면 광고 단위가 각각 등록되어 있으며 앱 ID와 광고 단위
+ID가 현재 소스 설정과 일치한다. 계정 인증은 진행 중이고 앱은 스토어 미연결로 검토가 필요해
+광고 게재가 제한된 상태다. 계정 인증과 App Store 연결·앱 승인이 완료되기 전에는 운영 광고
+게재가 준비됐다고 판단하지 않는다.
 
 ### 3.3 실제 네트워크 전송 확인
 
@@ -329,3 +367,5 @@ Android 광고 ID와 Google Play Data Safety 점검은 현재 출시 범위에�
 - [Firebase Crashlytics 선택 수집 설정](https://firebase.google.com/docs/crashlytics/flutter/customize-crash-reports)
 - [Google Mobile Ads iOS 데이터 공개 안내](https://developers.google.com/admob/ios/privacy/data-disclosure)
 - [Google 광고 개인정보 역할 안내](https://support.google.com/admob/answer/7666366)
+- [Google Cloud 계약 법인 안내](https://cloud.google.com/terms/google-entity)
+- [AdMob Google Asia Pacific 계약 법인 안내](https://support.google.com/admob/answer/4385995)
