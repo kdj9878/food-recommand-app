@@ -71,7 +71,6 @@ void main() {
   });
 
   testWidgets('프로필 튜토리얼에서는 설정 메뉴만 선택 가능', (tester) async {
-    var likedFoodsTapCount = 0;
     var settingsTapCount = 0;
     var crashlyticsTapCount = 0;
 
@@ -79,7 +78,6 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: ProfileMenuScreen(
-            onLikedFoodsPressed: () => likedFoodsTapCount += 1,
             onSettingsPressed: () => settingsTapCount += 1,
             onCrashlyticsTestPressed: () => crashlyticsTapCount += 1,
             onLogoutPressed: () {},
@@ -90,11 +88,9 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.text('좋아요 한 음식'), warnIfMissed: false);
     await tester.tap(find.text('Crashlytics 테스트'), warnIfMissed: false);
     await tester.pump();
 
-    expect(likedFoodsTapCount, 0);
     expect(crashlyticsTapCount, 0);
 
     await tester.tap(find.text('설정'));
@@ -110,7 +106,6 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ProfileMenuScreen(
-          onLikedFoodsPressed: () {},
           onSettingsPressed: () => settingsTapCount += 1,
           onLogoutPressed: () {},
           showSettingsTutorial: true,

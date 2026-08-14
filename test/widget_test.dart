@@ -379,7 +379,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('회원 이름'), findsNothing);
-    expect(find.text('좋아요 한 음식'), findsOneWidget);
+    expect(find.text('좋아요 한 음식'), findsNothing);
     expect(find.text('설정'), findsOneWidget);
     expect(find.text('Crashlytics 테스트'), findsOneWidget);
     expect(find.text('로그아웃'), findsOneWidget);
@@ -467,9 +467,7 @@ void main() {
       const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
     );
 
-    await tester.tap(find.byTooltip('프로필 메뉴'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('좋아요 한 음식'));
+    await tester.tap(find.byTooltip('좋아요 한 음식'));
     await tester.pumpAndSettle();
 
     expect(find.text('전체 삭제'), findsOneWidget);
@@ -525,9 +523,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byTooltip('프로필 메뉴'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('좋아요 한 음식'));
+    await tester.tap(find.byTooltip('좋아요 한 음식'));
     await tester.pumpAndSettle();
 
     expect(

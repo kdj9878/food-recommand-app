@@ -369,7 +369,6 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       Navigator.of(context).push<void>(
         createSlidePageRoute<void>(
           ProfileMenuScreen(
-            onLikedFoodsPressed: _openLikedFoodsScreen,
             onSettingsPressed: _openSettingsScreen,
             showSettingsTutorial: showSettingsTutorial,
             onCrashlyticsTestPressed:
@@ -421,9 +420,8 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     }
   }
 
-  /// 프로필 메뉴를 닫고 좋아요 한 음식 화면으로 이동.
+  /// 좋아요 한 음식 화면으로 이동.
   Future<void> _openLikedFoodsScreen() async {
-    Navigator.of(context).pop();
     final profile = await Navigator.of(context).push<UserProfile?>(
       createSlidePageRoute<UserProfile?>(
         LikedFoodsScreen(
@@ -631,6 +629,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
                 children: [
                   RecommendationHeader(
                     userProfile: _userProfile,
+                    onLikedFoodsPressed: _openLikedFoodsScreen,
                     onSearchPressed: _handleSearchPressed,
                     onLoginPressed: _handleLoginPressed,
                     onProfilePressed: _openProfileMenu,

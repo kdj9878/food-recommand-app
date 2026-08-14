@@ -10,6 +10,7 @@ class RecommendationHeader extends StatelessWidget {
   /// 사용자 상태와 상단 버튼 동작을 받는 추천 화면 헤더를 생성
   const RecommendationHeader({
     required this.userProfile,
+    required this.onLikedFoodsPressed,
     required this.onSearchPressed,
     required this.onLoginPressed,
     required this.onProfilePressed,
@@ -20,6 +21,9 @@ class RecommendationHeader extends StatelessWidget {
 
   /// 상단 인증 영역에 표시할 사용자 상태.
   final UserProfile userProfile;
+
+  /// 좋아요 한 음식 버튼을 눌렀을 때 실행할 동작.
+  final VoidCallback onLikedFoodsPressed;
 
   /// 검색 버튼을 눌렀을 때 실행할 동작.
   final VoidCallback onSearchPressed;
@@ -41,6 +45,18 @@ class RecommendationHeader extends StatelessWidget {
     return Row(
       children: [
         const Expanded(child: _HeaderTitle()),
+        if (userProfile.isLoggedIn) ...[
+          SizedBox(
+            width: 48,
+            height: 48,
+            child: IconButton(
+              tooltip: '좋아요 한 음식',
+              onPressed: onLikedFoodsPressed,
+              icon: const Icon(Icons.favorite_rounded),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
         CoachSpotlightTarget(
           onRectChanged: onSearchRectChanged ?? (_) {},
           child: SizedBox(

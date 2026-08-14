@@ -7,16 +7,12 @@ import '../widgets/feature_coach_overlay.dart';
 class ProfileMenuScreen extends StatefulWidget {
   /// 메뉴별 동작을 받는 프로필 화면을 생성
   const ProfileMenuScreen({
-    required this.onLikedFoodsPressed,
     required this.onSettingsPressed,
     required this.onLogoutPressed,
     this.onCrashlyticsTestPressed,
     this.showSettingsTutorial = false,
     super.key,
   });
-
-  /// 좋아요 한 음식 메뉴를 눌렀을 때 실행할 동작.
-  final VoidCallback onLikedFoodsPressed;
 
   /// 설정 메뉴를 눌렀을 때 실행할 동작.
   final VoidCallback onSettingsPressed;
@@ -79,11 +75,6 @@ class _ProfileMenuScreenState extends State<ProfileMenuScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _ProfileMenuItem(
-                  label: '좋아요 한 음식',
-                  icon: Icons.favorite_rounded,
-                  onPressed: widget.onLikedFoodsPressed,
-                ),
                 CoachSpotlightTarget(
                   onRectChanged: (rect) {
                     if (mounted && _settingsRect != rect) {
