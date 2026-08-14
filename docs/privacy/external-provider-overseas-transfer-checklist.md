@@ -32,7 +32,7 @@ Google Sign-In, Google People API, Firebase Crashlytics와 Google Mobile Ads가 
 
 - [x] 출시 플랫폼과 최소 지원 버전 확정
 - [x] 의존성 잠금 파일 기준 Google 관련 SDK 이름과 버전 기록
-- [ ] Firebase에서 실제 초기화되는 제품 목록 확인
+- [x] Firebase에서 실제 초기화되는 제품 목록 확인
 - [ ] AdMob 미디에이션, 입찰 광고 소스와 제3자 광고 SDK 사용 여부 확인
 - [ ] 개발·테스트 전용 SDK와 운영 빌드 포함 SDK 구분
 
@@ -103,6 +103,35 @@ Google People API 전용 Flutter 또는 CocoaPods SDK는 포함하지 않는다.
 - CocoaPods 도구 버전: 1.16.2
 
 의존성을 갱신하거나 `pod install` 결과가 변경되면 이 표의 확인일과 버전을 함께 갱신한다.
+
+#### Firebase 초기화 제품
+
+2026-08-14의 iOS 앱 시작 코드, 등록 플러그인과 잠금 파일을 함께 확인한 결과다.
+
+| 구분 | 제품·구성 요소 | 초기화 및 사용 상태 | 코드 근거 |
+| --- | --- | --- | --- |
+| 명시적 초기화 | Firebase Core | iOS 앱 시작마다 개발·운영 환경에 맞는 Firebase 앱 초기화 | `configureGlobalErrorHandling()`의 `Firebase.initializeApp()` |
+| 명시적 초기화 | Firebase Crashlytics | Firebase 초기화 직후 인스턴스 연결, 오류·진단 동의 상태에 따라 수집 전환 | `FirebaseCrashlytics.instance`, `setCrashlyticsCollectionEnabled()` |
+| Crashlytics 내부 구성 | Firebase Installations | Crashlytics 전이 의존성으로 설치 식별 지원 | `FirebaseInstallations` 12.15.0 |
+| Crashlytics 내부 구성 | Firebase Sessions | Crashlytics 전이 의존성으로 세션 식별 지원 | `FirebaseSessions` 12.15.0 |
+| 연결 전용 구성 | Firebase Remote Config Interop | Crashlytics 전이 라이브러리만 포함, Remote Config 제품 API 초기화·호출 없음 | `FirebaseRemoteConfigInterop` 12.15.0 |
+
+Firebase Analytics, Authentication, App Check, Cloud Messaging, Firestore, Performance
+Monitoring, Realtime Database, Remote Config와 Storage용 Flutter 패키지 또는 제품 API 호출은
+현재 iOS 앱에서 확인되지 않았다. `AppCheckCore`는 Google Sign-In iOS SDK의 전이 의존성이며
+Firebase App Check 제품을 활성화한 근거가 아니다.
+
+Crashlytics는 SDK 기본값에 의존하지 않고 네이티브 시작 시점부터 선택 동의 방식으로
+동작하도록 `ios/Runner/Info.plist`의 `FirebaseCrashlyticsCollectionEnabled`를 `false`로
+설정한다. 앱은 서버에서 복원한 오류·진단 동의가 확인된 경우에만 런타임 수집을 활성화한다.
+Google 공식 안내에 따르면 런타임 수집 설정은 다음 실행에도 유지되므로 철회·로그아웃·탈퇴
+시 비활성화하는 현재 동작도 함께 유지한다.
+
+확인 범위와 한계:
+
+- 소스·잠금 파일 기준 목록이며 Firebase Console에서 연결된 제품 목록은 별도 확인 대상
+- Crashlytics의 실제 최초 실행·동의·철회 네트워크 전송은 3.3절 캡처 절차에서 검증
+- Firebase 또는 FlutterFire 의존성 변경 시 초기화 목록과 내부 구성 요소 재확인
 
 ### 3.2 설정과 계약 상대방 확인
 
@@ -219,5 +248,6 @@ Android 광고 ID와 Google Play Data Safety 점검은 현재 출시 범위에�
 - [Firebase 개인정보 및 보안 안내](https://firebase.google.com/support/privacy/)
 - [Firebase 서비스 이용약관](https://firebase.google.com/terms/)
 - [Firebase Crashlytics 이용약관](https://firebase.google.com/terms/crashlytics)
+- [Firebase Crashlytics 선택 수집 설정](https://firebase.google.com/docs/crashlytics/flutter/customize-crash-reports)
 - [Google Mobile Ads iOS 데이터 공개 안내](https://developers.google.com/admob/ios/privacy/data-disclosure)
 - [Google 광고 개인정보 역할 안내](https://support.google.com/admob/answer/7666366)
