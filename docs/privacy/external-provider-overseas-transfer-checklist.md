@@ -425,12 +425,45 @@ Firebase Crashlytics 지원 답변을 우선 확인하고, 구체 국가를 제�
 
 #### Google Sign-In
 
-- [ ] Google SDK가 기기에서 직접 수집하는 항목 확인
+- [x] Google SDK가 기기에서 직접 수집하는 항목 확인
 - [ ] ID Token이 앱과 국내 Backend 외의 대상에게 재전송되는지 확인
 - [x] Backend가 검증된 `sub` 외의 Google 계정 정보를 저장하지 않는지 코드 기준 확인
 - [x] Google의 직접 처리와 메추리의 개인정보 수집 흐름을 문서에서 구분
 - [x] Google Cloud 기본 지원에서 Google Sign-In 케이스를 접수할 수 없음을 확인
 - [ ] OAuth 검증·정책 지원의 비공개 문의 경로 확보 및 문의 제출
+
+2026년 8월 14일 운영 잠금 파일과 설치된 SDK의 개인정보 매니페스트를 대조했다. iOS 운영
+빌드에는 `google_sign_in` 7.2.0, `google_sign_in_ios` 6.3.0과 네이티브
+`GoogleSignIn` 9.1.0이 포함된다. `GoogleSignIn` 9.1.0의 `PrivacyInfo.xcprivacy`는 다음
+항목을 SDK가 기기 밖으로 전송할 수 있는 수집 데이터로 선언한다.
+
+| Apple 개인정보 유형 | 연결 여부 | 목적 | 추적 여부 |
+| --- | --- | --- | --- |
+| 이름 | 사용자 연결 | 앱 기능 | 아니요 |
+| 이메일 주소 | 사용자 연결 | 앱 기능 | 아니요 |
+| 전화번호 | 사용자 연결 | 앱 기능 | 아니요 |
+| 기타 데이터 유형 | 사용자 연결 | 앱 기능, 분석 | 아니요 |
+| 대략적 위치 | 사용자 연결 | 앱 기능 | 아니요 |
+| 사용자 ID | 사용자 연결 | 앱 기능, 분석 | 아니요 |
+| 기기 ID | 사용자 연결 | 분석 | 아니요 |
+| 기타 사용 데이터 | 사용자 연결 | 분석 | 아니요 |
+
+SDK는 UserDefaults 접근 사유 `CA92.1`도 선언하며 추적 도메인은 선언하지 않는다. 이 표는
+Google이 SDK 전체 사용 시나리오를 대상으로 작성한 매니페스트의 최대 범위이며 모든 항목이
+메추리의 로그인 한 번마다 반드시 전송된다는 의미는 아니다.
+
+메추리의 기본 로그인 호출은 추가 scope 없이 실행된다. Flutter 플러그인은 Google 계정 ID,
+이메일, 표시 이름, 프로필 사진 URL과 ID Token을 앱에 반환할 수 있다. 현재 앱은 이 중 계정 ID,
+이메일, 표시 이름과 ID Token을 메모리의 인증 결과로 구성하지만 Backend 요청에는 ID Token만
+전달하고, Backend는 검증된 `sub`만 회원 식별자로 저장한다. 전화번호와 위치 권한을 요청하는
+앱 코드는 없으며 Google Sign-In 결과의 전화번호·대략적 위치·기기 ID·사용 데이터도 앱이
+직접 읽거나 저장하지 않는다. 따라서 전화번호 이하 항목은 SDK 매니페스트상 Google 직접 처리
+가능 범위로 유지하되 메추리 수집 항목으로 단정하지 않는다.
+
+확인 근거는 잠금 파일, 설치된 `GoogleSignIn` 개인정보 매니페스트,
+[Google OAuth scope 목록](https://developers.google.com/identity/protocols/oauth2/scopes)과
+[Google OpenID Connect ID Token 명세](https://developers.google.com/identity/openid-connect/reference)다.
+SDK 버전 변경 시 매니페스트의 수집 유형·목적·추적 선언을 다시 비교한다.
 
 #### Google People API
 
