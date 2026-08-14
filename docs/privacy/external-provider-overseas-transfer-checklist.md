@@ -35,7 +35,7 @@ Google Sign-In, Google People API, Firebase Crashlytics와 Google Mobile Ads가 
 - [x] Firebase에서 실제 초기화되는 제품 목록 확인
 - [x] 출시 빌드의 AdMob 미디에이션 어댑터와 제3자 광고 SDK 포함 여부 확인
 - [x] AdMob 콘솔의 미디에이션 그룹과 입찰·폭포식 광고 소스 확인
-- [ ] 개발·테스트 전용 SDK와 운영 빌드 포함 SDK 구분
+- [x] 개발·테스트 전용 SDK와 운영 빌드 포함 SDK 구분
 
 산출물은 플랫폼별 SDK 목록, 버전과 활성화 조건이다.
 
@@ -168,6 +168,48 @@ AdMob 네트워크 안에서 관리하는 구매자 목록이며, 메추리가 �
 어댑터·SDK, 처리 데이터, 개인정보 역할, 처리 국가와 스토어 신고 항목을 출시 전에 다시
 확인한다. 증적에는 확인일, 앱과 광고 단위를 식별할 수 있는 마스킹된 정보 및 콘솔 화면을
 보관하고 광고 단위 ID나 계정 식별자는 문서에 원문으로 기록하지 않는다.
+
+#### 개발·테스트와 운영 빌드 구분
+
+2026-08-14의 `pubspec.yaml`, `pubspec.lock`, `ios/Podfile.lock`, Xcode 빌드 구성과 앱
+초기화 코드를 기준으로 확인한 결과다.
+
+`google_sign_in`, `google_mobile_ads`, `firebase_core`와 `firebase_crashlytics`는 모두
+런타임 의존성이므로 Debug, Profile, `crashlyticsTest`와 Release iOS 빌드에 동일한 SDK와
+버전이 포함된다. 개발·테스트 빌드에만 추가되는 Google 또는 제3자 런타임 SDK는 없다.
+
+| 구분 | Debug | Profile | `crashlyticsTest` | Release |
+| --- | --- | --- | --- | --- |
+| 용도 | 로컬 개발·기능 확인 | 운영 환경 성능 확인 | Crashlytics 강제 충돌 확인 | App Store 제출 후보 |
+| 번들 ID | 개발용 | 운영용 | 개발용 | 운영용 |
+| Firebase 프로젝트 | 개발 | 운영 | 개발 | 운영 |
+| Firebase·Crashlytics SDK | 포함 | 포함 | 포함 | 포함 |
+| Google Sign-In SDK | 포함 | 포함 | 포함 | 포함 |
+| Google Mobile Ads·UMP SDK | 포함 | 포함 | 포함 | 포함 |
+| AdMob 광고 단위 | Google 테스트 단위 | Google 테스트 단위 | Google 테스트 단위 | 메추리 운영 단위 |
+| Crashlytics 테스트 메뉴 | 표시 | 미표시 | 표시 | 미표시 |
+| API URL | 로컬 HTTP 허용 | 로컬 HTTP 허용 | 로컬 HTTP 허용 | HTTPS 필수 |
+
+Firebase 환경은 `BuildFeatures.usesDevelopmentFirebase`와 `firebase.json`의 iOS 빌드 구성으로
+구분한다. Debug 또는 `ENABLE_CRASHLYTICS_TEST=true` 빌드는 개발 Firebase 옵션을 사용하고,
+일반 Profile과 Release는 운영 Firebase 옵션을 사용한다. `crashlyticsTest` 구성은 Profile
+모드이지만 개발 Firebase 프로젝트와 강제 충돌 메뉴를 사용하므로 출시 빌드로 배포하지 않는다.
+
+광고 SDK 자체는 모든 구성에 포함되고 `AdUnitIds`가 `kReleaseMode`에 따라 광고 단위만
+전환한다. Debug, Profile과 `crashlyticsTest`는 Google 테스트 광고 단위를 사용하며 Release만
+메추리 운영 광고 단위를 사용한다. 현재 `Info-Debug.plist`와 운영 `Info.plist`는 동일한 운영
+AdMob 앱 ID를 사용하므로 개발 빌드의 광고 요청을 완전히 별도 AdMob 앱으로 격리한 구성은
+아니다. 테스트 광고 단위를 사용하는 사실과 별개로, 향후 개발용 AdMob 앱 ID를 분리하면 이
+항목과 콘솔 증적을 갱신한다.
+
+`flutter_test`, `flutter_lints`와 테스트에서만 직접 사용하는
+`flutter_secure_storage_platform_interface`는 `dev_dependencies`다. 앱 런타임 코드에서
+가져오지 않으며 App Store 제출용 Release 앱의 기능 SDK 목록에서 제외한다. `test/`의 fake,
+mock과 fixture도 운영 앱의 데이터 처리 주체나 외부 SDK로 분류하지 않는다.
+
+출시 전에는 Release 아카이브의 번들 ID, Firebase 프로젝트, 광고 단위와 API URL을 다시
+대조한다. 특히 `crashlyticsTest` 아카이브와 일반 Profile 빌드를 App Store 제출 후보로
+사용하지 않는다.
 
 ### 3.2 설정과 계약 상대방 확인
 
