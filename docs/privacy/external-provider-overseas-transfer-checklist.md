@@ -340,12 +340,97 @@ Google 문의에는 데이터센터 소재지가 아니라 해당 제품에서 �
 처리되거나 지원 인력이 원격 접근할 수 있는 국가를 요청한다. 개인정보보호위원회 문의 결과는
 구두 안내만 기록하지 않고 가능한 경우 문서 또는 접수번호가 남는 방식으로 보관한다.
 
+#### Google 문의안
+
+Firebase Crashlytics는 [Firebase 개인정보 문의](https://firebase.google.com/support/privacy/dpo)에서
+안내하는 [Firebase 지원](https://firebase.google.com/support/troubleshooter/contact)을 사용하고
+제출할 때 운영 Firebase App ID를 포함한다. Google Sign-In과 People API는 운영 프로젝트로
+로그인한 [Google Cloud 지원](https://console.cloud.google.com/support), Google Mobile Ads는
+[AdMob 고객지원](https://support.google.com/admob/gethelp)을 사용한다.
+무료 요금제 또는 계정 상태로 지원 요청을 제출할 수 없다면 화면과 일자를 기록하고
+개인정보보호위원회 문의에 해당 제약을 함께 제시한다.
+
+다음 영문 문의안을 서비스별로 나누어 제출한다. 대괄호 값은 제출 화면에서만 채우고 저장소에
+실제 프로젝트 ID, App ID, 광고 단위 ID 또는 OAuth Client ID를 기록하지 않는다.
+
+```text
+Subject: Request for product-specific processing country information for Korean privacy disclosure
+
+I operate an iOS application for users in South Korea and use [Google Sign-In / Google People API /
+Firebase Crashlytics / Google Mobile Ads]. Korean privacy law requires the country names where
+personal data is transferred or processed.
+
+For end-user data originating from South Korea, please provide:
+1. every country where this product may store or otherwise process the data;
+2. every country from which Google personnel or subprocessors may remotely access the data;
+3. whether the list differs between customer data and service data;
+4. an official URL or notification channel that records future changes; and
+5. confirmation of whether the published phrase "any country in which Google or its
+   subprocessors maintain facilities" is the most specific information Google provides.
+
+Please do not provide a general list of all Google data centers unless every listed country can
+actually process this product's data. The response will be retained as compliance evidence and
+used to prepare a Korean privacy notice.
+
+Project or app identifier: [enter only in the support form]
+Publisher country: South Korea
+Platform: iOS
+```
+
+한 문의에 여러 제품을 묶으면 담당 부서와 계약 조건이 달라 답변이 모호해질 수 있으므로 제품별
+티켓을 생성한다. 답변에서 `global infrastructure` 또는 데이터센터 링크만 제공하면 구체 국가
+목록을 제공할 수 없는지와 그 사유를 한 차례 재질문한다.
+
+#### 개인정보보호위원회 법령해석 문의안
+
+Google이 구체 국가를 제공하지 않거나 공식 지원 경로를 제공하지 않는 경우 다음 내용을
+[개인정보보호위원회 국외 이전 안내](https://www.pipc.go.kr/np/default/page.do?mCode=D060040000)에
+기재된 법령해석지원센터를 통해 문의한다. 현재 공식 안내의 연락처는 `02-2100-3043`이며 제출
+전 최신 연락처를 다시 확인한다.
+
+```text
+국내에서 운영하는 iOS 앱이 Google Sign-In, Google People API, Firebase Crashlytics 및
+Google Mobile Ads를 사용합니다. Google 공식 약관은 개인정보가 Google 또는 하위처리자가
+시설을 유지하는 모든 국가에서 처리될 수 있다고만 밝히며, 제품별 실제 국가명은 제공하지
+않습니다.
+
+개인정보 보호법 제28조의8제2항제2호 및 개인정보 보호법 시행령 제31조제1항제4호의 국가
+고지와 관련하여 다음 방식이 국가명 고지 요건을 충족하는지 법령해석을 요청합니다.
+
+1. 개인정보 처리방침에 "Google 또는 하위처리자가 시설을 운영하는 전 세계 국가"로 기재
+2. Google의 최신 데이터센터 위치와 하위처리자 목록 링크를 함께 제공
+3. Google이 제품별 국가를 공개하지 않는다는 조사 결과와 문의 답변을 함께 보관
+
+위 방식이 부족하다면 개인정보처리자가 취해야 할 구체적인 고지 방법, 서비스 비활성화 필요성,
+해외 사업자의 직접 수집과 국내 개인정보처리자의 국외 이전을 구분하는 기준도 안내해 주시기
+바랍니다.
+```
+
+#### 문의 증적 기록
+
+| 서비스·기관 | 문의 경로 | 제출일 | 접수번호 | 답변일 | 국가 관련 결론 | 후속 조치 | 상태 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Google Sign-In | Google Cloud·OAuth 지원 | 제출 불가 확인 2026-08-14 | - | - | Cloud 기본 지원의 케이스 제품에 Google Sign-In 없음 | OAuth 검증·정책 지원의 비공개 문의 경로 추가 확인 | 공식 접수 경로 필요 |
+| Google People API | Google Cloud·API 지원 | 제출 불가 확인 2026-08-14 | - | - | Cloud 기본 지원의 케이스 제품에 People API 없음 | OAuth 검증·정책 지원의 비공개 문의 경로 추가 확인 | 공식 접수 경로 필요 |
+| Firebase Crashlytics | Firebase 지원 | 2026-08-14 | 접수 화면에 번호 미표시 | 답변 대기 | 운영 프로젝트와 App ID를 포함해 저장·처리·원격 접근 국가 문의 | 회신 수신 후 국가·근거 URL 기록 | 제출 완료 |
+| Google Mobile Ads | AdMob 고객지원 | 비공개 문의 불가 확인 2026-08-14 | - | - | 현재 계정의 문의 옵션은 공개 커뮤니티만 제공 | 계정 승인 후 비공개 이메일 문의 제공 여부 재확인 | 공개 게시 보류 |
+| 개인정보보호위원회 | 국민신문고·법령해석지원센터 | 미제출 | - | - | Firebase 답변을 먼저 확인하기로 결정 | Firebase가 구체 국가를 제공하지 않을 때 문의 필요성 재검토 | 현재 단계 보류 |
+
+문의 제출과 답변 수신 시 이 표에는 공개 가능한 접수번호와 결론만 기록한다. 티켓 원문, 프로젝트
+식별자, 계정 정보와 담당자 개인정보는 접근 통제된 별도 보관 위치에 저장한다.
+
+2026년 8월 14일 국민신문고 민원 신청 화면까지 확인했으나 실명인증과 제출은 진행하지 않았다.
+Firebase Crashlytics 지원 답변을 우선 확인하고, 구체 국가를 제공하지 않거나 포괄 표현만
+반복하는 경우에만 개인정보보호위원회 문의를 다시 검토한다.
+
 #### Google Sign-In
 
 - [ ] Google SDK가 기기에서 직접 수집하는 항목 확인
 - [ ] ID Token이 앱과 국내 Backend 외의 대상에게 재전송되는지 확인
 - [x] Backend가 검증된 `sub` 외의 Google 계정 정보를 저장하지 않는지 코드 기준 확인
 - [x] Google의 직접 처리와 메추리의 개인정보 수집 흐름을 문서에서 구분
+- [x] Google Cloud 기본 지원에서 Google Sign-In 케이스를 접수할 수 없음을 확인
+- [ ] OAuth 검증·정책 지원의 비공개 문의 경로 확보 및 문의 제출
 
 #### Google People API
 
@@ -353,6 +438,8 @@ Google 문의에는 데이터센터 소재지가 아니라 해당 제품에서 �
 - [ ] 성별·출생연도 외 응답 필드의 저장·로그 기록 여부 확인
 - [ ] OAuth 요청 과정에서 Google이 처리하는 토큰·계정 식별 정보 확인
 - [x] 조회 결과가 국내 서버 외의 사업자에게 다시 전달되지 않는지 코드 기준 확인
+- [x] Google Cloud 기본 지원에서 People API 케이스를 접수할 수 없음을 확인
+- [ ] OAuth 검증·정책 지원의 비공개 문의 경로 확보 및 문의 제출
 
 #### Firebase Crashlytics
 
@@ -362,7 +449,8 @@ Google 문의에는 데이터센터 소재지가 아니라 해당 제품에서 �
 - [ ] 철회·로그아웃·탈퇴 후 신규 전송 중단 확인
 - [ ] Google 안내 기준 90일 보존 후 삭제 절차와 예외 확인
 - [x] 공식 약관에서 Google 또는 하위처리자 시설이 있는 전 세계 국가를 공개 범위로 확인
-- [ ] 전문가 검토에서 더 구체적인 국가가 필요하다고 판단할 경우 Google 지원 채널의 서면 답변 확보
+- [x] Firebase 지원에 구체 처리 국가 문의안 제출
+- [ ] Firebase 답변 수신 후 구체 국가 또는 제공 불가 결론 기록
 
 #### Google Mobile Ads
 
@@ -372,6 +460,8 @@ Google 문의에는 데이터센터 소재지가 아니라 해당 제품에서 �
 - [ ] 맞춤형 광고 동의 철회 후 준비 광고 폐기와 신규 요청 설정 확인
 - [ ] 현재 직접 수집·처리 또는 제3자 제공 권장 분류에 대한 Google 계약 자료와 전문가 검토
 - [ ] 미디에이션 사업자별 동일 항목 별도 확인
+- [x] 현재 AdMob 고객지원이 공개 커뮤니티만 제공함을 확인
+- [ ] AdMob 계정 승인 후 비공개 문의 경로 재확인 및 문의 제출
 
 Android 광고 ID와 Google Play Data Safety 점검은 현재 출시 범위에서 제외한다. Android
 출시를 결정하면 SDK, 매니페스트와 스토어 신고 항목을 처음부터 다시 확인한다.
