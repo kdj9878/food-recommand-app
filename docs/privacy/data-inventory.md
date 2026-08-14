@@ -54,6 +54,7 @@ metric tag, Crashlytics custom key 또는 고객지원 티켓에 복사하지 �
 | 데이터 | 처리 위치 | 목적 | 처리 기준 |
 | --- | --- | --- | --- |
 | Google ID Token | Flutter, Backend | SSO 계정 검증 | 검증 요청에만 사용하고 DB·로그에 원문 저장 금지 |
+| People API OAuth Access Token과 생년월일 응답 | Flutter | Google 프로필 조회와 출생연도 추출 | Access Token은 People API 요청 헤더에서만 사용, 생일 월·일과 응답 metadata는 메모리에서 변환 후 폐기하고 DB·로그 저장 금지 |
 | Access Token 원문 | Flutter, Backend | API 인증 | 앱 메모리와 요청 헤더에서만 사용, 서버 로그 저장 금지 |
 | Refresh Token 원문 | Flutter, Backend | 세션 갱신 | 앱 보안 저장소에 저장, 서버에는 SHA-256 해시만 저장 |
 | 광고 식별자(IDFA)와 ATT 상태 | iOS 네이티브, Flutter debug | 광고 설정 확인 | 맞춤형 광고 선택 동의가 확인된 경우에만 debug 조회 |
@@ -63,7 +64,7 @@ metric tag, Crashlytics custom key 또는 고객지원 티켓에 복사하지 �
 | 사업자·서비스 | 전달 또는 수집 가능한 데이터 | 목적 | 현재 통제 | 출시 전 확인 |
 | --- | --- | --- | --- | --- |
 | Google Sign-In | ID Token, Google 계정 식별자 | 로그인과 계정 생성 | 외부 인증 서비스·Google 독립 처리로 분류, 서버에서 ID Token을 검증해 `sub`만 사용, 이메일·표시 이름 미전송·미저장 | 이전 국가, Google 측 보유기간과 법적 근거 |
-| Google People API | 선택 동의 회원의 Google 성별과 생일 중 연도, OAuth 요청 관련 정보 | 추천용 선택 프로필 동기화 | 사용자 승인 수집으로 분류, birthday·gender 증분 권한, 미공개·사용자 정의 값 미저장, 국내 서버 저장값 재제공·국외 재이전 없음, 철회 시 서버 값 삭제 | OAuth 처리 국가·보유기간, 민감 범위 검증과 법적 분류 최종 검토 |
+| Google People API | 선택 동의 회원의 Google 성별과 생년월일 응답, OAuth 요청 관련 정보 | 추천용 선택 프로필 동기화 | 사용자 승인 수집으로 분류, birthday·gender 증분 권한, 월·일은 앱 메모리에서 일시 처리 후 폐기하고 출생연도만 저장, 미공개·사용자 정의 값 미저장, 국내 서버 저장값 재제공·국외 재이전 없음, 철회 시 서버 값 삭제 | OAuth 처리 국가·보유기간, 브랜드 검증 상태와 법적 분류 최종 검토 |
 | Firebase Crashlytics | 충돌 스택, 앱·OS·기기·실행 정보, Firebase 설치·세션 관련 식별자 | 장애 탐지와 진단 | 처리위탁으로 분류, 기본 비활성화, 오류·진단 선택 동의 시 활성화, 철회·로그아웃·탈퇴 시 비활성화 | 법적 근거와 선택 동의 적정성, 처리 국가·하위처리자·보유기간 |
 | Google Mobile Ads | 광고 요청 정보, 기기·광고 식별 관련 정보, 광고 상호작용 | 배너·전면 광고 | Google의 직접 수집·처리 또는 제3자 제공 성격으로 분류, 미동의 시 비맞춤형 요청, 맞춤형 광고 동의 시 일반 요청, 변경 시 준비 광고 폐기 | 개인정보처리자 역할, 승인된 구매자 전달 범위, ATT 연계, 처리 국가·보유기간 |
 | YouTube Data API | 음식 기반 검색어, API 키, 동영상 ID | 먹방 콘텐츠 수집 | Batch 서버에서 호출, 회원 데이터 미전송 | 개인정보 처리 범위 밖인지 변경 시 재검토 |

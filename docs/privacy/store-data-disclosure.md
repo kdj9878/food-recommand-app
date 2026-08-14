@@ -23,7 +23,7 @@ Google Play Data Safety 신고와 Android SDK 동작 검토 범위에서 제외�
 | 항목 | iOS 구현 | 신고 영향 |
 | --- | --- | --- |
 | Google 로그인 | 포함 | 계정 식별자 신고 검토 |
-| Google People API | 선택 동의 시 포함 | 성별·출생연도를 선택 수집하고 계정에 연결, 제3자 공유·추적 없음 |
+| Google People API | 선택 동의 시 포함 | 성별·생년월일 응답을 선택 수집하고 월·일은 앱 메모리에서 폐기, 출생연도만 계정에 연결하여 저장, 제3자 공유·추적 없음 |
 | Google Mobile Ads | 포함 | 비맞춤형 광고도 SDK 자동 수집·공유 항목 신고 필요 |
 | 맞춤형 광고 선택 동의 | 포함 | 선택 수집 여부와 광고 목적 구분 |
 | 광고 식별자 제어 | ATT 상태 조회만 구현, 권한 요청 없음 | 추적·IDFA 신고를 제출 전 확정 |
@@ -44,7 +44,7 @@ Apple은 계정뿐 아니라 기기나 제3자 파트너가 식별할 수 있는
 | Usage Data / Advertising Data | 노출된 광고와 상호작용 | Third-Party Advertising | SDK 확인 | 맞춤형 광고 시 예 후보 | 비맞춤형 광고에서도 SDK 처리 확인 |
 | Diagnostics / Crash Data | iOS Crashlytics 충돌 정보 | App Functionality | 기기 연결 후보 | 아니요 | 오류·진단 동의 시에만 수집 |
 | Diagnostics / Performance Data | 광고 SDK 진단, Crashlytics 실행 정보 | App Functionality, Analytics, Third-Party Advertising | 기기 연결 후보 | SDK 확인 | SDK 최신 공개 문서 대조 |
-| Other Data / Other Data Types | People API 성별·출생연도 | Product Personalization | 예 | 아니요 | Google 프로필 동의에 따른 선택 수집, 제3자 공유 없음, Apple 유형 정의 최종 검토 |
+| Other Data / Other Data Types | People API 성별·생년월일 응답 중 저장한 출생연도 | Product Personalization | 예 | 아니요 | Google 프로필 동의에 따른 선택 수집, 월·일은 앱 메모리에서 폐기, 제3자 공유 없음, Apple 유형 정의 최종 검토 |
 
 현재 코드에서 위치, 연락처, 사진·영상, 오디오, 건강·운동, 금융·결제, 구매 이력의 수집 근거는
 확인되지 않았다. 해당 권한·SDK·기능을 추가하면 `Not Collected` 판단을 즉시 재검토한다.

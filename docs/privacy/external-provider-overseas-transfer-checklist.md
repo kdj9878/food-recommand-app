@@ -578,13 +578,48 @@ Backend의 로컬 공개키 검증 결론을 변경하지 않는다.
 
 #### Google People API
 
-- [ ] **출시 전 필수** — 요청 OAuth scope가 성별과 생일 조회에 필요한 최소 범위인지 확인
-- [ ] **출시 전 필수** — 성별·출생연도 외 응답 필드의 저장·로그 기록 여부 확인
-- [ ] **출시 전 필수** — OAuth 요청 과정에서 Google이 처리하는 토큰·계정 식별 정보 확인
+- [x] **출시 전 필수** — 요청 OAuth scope가 성별과 생일 조회에 필요한 최소 범위인지 확인
+- [x] **출시 전 필수** — 성별·출생연도 외 응답 필드의 저장·로그 기록 여부 확인
+- [x] **출시 전 필수** — OAuth 요청 과정에서 Google이 처리하는 토큰·계정 식별 정보 확인
 - [x] **출시 전 필수** — 조회 결과가 국내 서버 외의 사업자에게 다시 전달되지 않는지 코드 기준 확인
-- [ ] **출시 전 필수** — 운영 출시 전 성별·생일 scope에 대한 OAuth 앱 검증 완료
+- [x] **출시 전 필수** — 성별·생일 scope의 민감·제한 범위 분류와 별도 심사 필요 여부 확인
+- [ ] **출시 전 필수** — 운영 OAuth 브랜드 검증 완료 및 게시 상태 확인
 - [x] **필수 아님** — Google Cloud 기본 지원에서 People API 케이스를 접수할 수 없음을 확인
 - [ ] **필수 아님** — OAuth 검증·정책 지원의 비공개 문의 경로 확보 및 문의 제출
+
+2026년 8월 14일 코드, 테스트와 운영 Google Cloud 프로젝트의 기존 확인 기록을 기준으로
+다음과 같이 확정했다.
+
+| 확인 항목 | 결론 | 근거 |
+| --- | --- | --- |
+| 요청 scope | `user.gender.read`, `user.birthday.read`만 요청 | 성별과 생일을 각각 읽는 전용 읽기 scope이며 연락처·이메일·주소 등의 넓은 scope 미사용 |
+| API 필드 제한 | `personFields=birthdays,genders` | People API가 요구하는 FieldMask를 두 필드로 제한 |
+| 데이터 소스 제한 | `sources=READ_SOURCE_TYPE_PROFILE` | 연락처 소스를 제외하고 현재 Google 계정 프로필만 조회 |
+| 국내 저장값 | `M`·`F` 성별 코드와 양수 출생연도 | 미설정·사용자 정의 성별, 연도 없는 생일과 그 밖의 응답 필드 미저장 |
+| 로그 | 응답 본문·OAuth Access Token 원문 미기록 | `HttpClient` 요청과 변환 과정에 본문·헤더 로깅 없음 |
+
+`user.birthday.read`는 Google 설명상 정확한 생년월일을 볼 수 있는 권한이다. People API는
+생일의 연도만 선택하는 하위 FieldMask를 제공하지 않으므로 응답에 월·일이 포함될 수 있다.
+앱은 전체 응답을 메모리에서 일시적으로 디코딩하지만 `GoogleProfileData` 변환 시 양수 연도만
+남기며 월·일, metadata와 그 밖의 필드는 모델·Backend 요청·로그에 포함하지 않는다. 따라서
+저장 범위는 출생연도지만 일시 처리 범위에는 Google이 반환한 생년월일이 포함된다.
+
+OAuth 승인 시 Google은 OAuth 클라이언트 ID, 요청 scope, 선택한 Google 계정·사용자 식별 정보,
+승인 결과와 요청 과정의 기기·네트워크 정보를 처리할 수 있다. 승인 후 SDK가 발급한 OAuth
+Access Token은 앱 메모리에서 People API의 `Authorization: Bearer` 헤더에만 사용한다. 앱은
+Access Token을 메추리 Backend, 데이터베이스, 보안 저장소나 로그에 전달하지 않는다. People API는
+Access Token, `people/me`, FieldMask와 소스 조건을 받아 Google 계정의 성별·생일을 반환한다.
+
+운영 콘솔의 기존 확인에서는 두 scope가 민감하거나 제한된 범위로 분류되지 않아 민감 scope
+데이터 액세스 심사와 보안평가는 필요하지 않은 것으로 확인됐다. 이는 OAuth 앱 자체의 브랜드
+검증을 면제하지 않는다. 2026년 8월 14일 재확인 시 Google 계정 패스키 본인 확인이 필요해
+운영 프로젝트의 현재 브랜드 검증·게시 상태를 확인하지 못했다. 공개 출시 전 Google Auth
+Platform의 Branding 상태가 검증·게시됐는지 확인하며, 완료 전에는 People API 선택 기능을
+운영 빌드에서 활성화하지 않는다.
+
+확인 근거는 [People API people.get](https://developers.google.com/people/api/rest/v1/people/get),
+[Google OAuth scope 목록](https://developers.google.com/identity/protocols/oauth2/scopes)과
+[민감 scope 검증 안내](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification)다.
 
 #### Firebase Crashlytics
 
