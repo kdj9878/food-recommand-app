@@ -12,9 +12,9 @@ class AdUnitIds {
   static const _testIosBanner = 'ca-app-pub-3940256099942544/2934735716';
   static const _testIosInterstitial = 'ca-app-pub-3940256099942544/4411468910';
 
-  static const _productionIosBanner = 'ca-app-pub-5596812659800871/3117265267';
+  static const _productionIosBanner = 'ca-app-pub-4003236781399316/8655102758';
   static const _productionIosInterstitial =
-      'ca-app-pub-5596812659800871/9108757302';
+      'ca-app-pub-4003236781399316/5967611699';
 
   /// 음식 상세 화면에 표시할 현재 플랫폼의 배너 광고 단위 ID
   static String get detailBanner {
