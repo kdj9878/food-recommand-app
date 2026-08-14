@@ -122,8 +122,10 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
                   likedFoodCount: _likedFoods.length,
                   onPressed: _openRoulette,
                   onEmptyPressed:
-                      !_isLoading && _loadError == null && _likedFoods.isEmpty
-                      ? _showEmptyRouletteGuide
+                      !_isLoading &&
+                          _loadError == null &&
+                          _likedFoods.length < 2
+                      ? _showInsufficientRouletteGuide
                       : null,
                 ),
               ),
@@ -198,14 +200,14 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
     );
   }
 
-  /// 룰렛 후보가 없을 때 좋아요 추가 안내를 표시.
-  Future<void> _showEmptyRouletteGuide() {
+  /// 룰렛 후보가 부족할 때 좋아요 추가 안내를 표시.
+  Future<void> _showInsufficientRouletteGuide() {
     return showDialog<void>(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('좋아요 한 음식을 추가해 주세요'),
-          content: const Text('룰렛을 돌리려면 음식 상세 화면에서 좋아요를 먼저 추가해 주세요.'),
+          title: const Text('좋아요 한 음식을 더 추가해 주세요'),
+          content: const Text('룰렛을 돌리려면 좋아요 한 음식이 2개 이상 필요해요.'),
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -556,13 +558,25 @@ class _EmptyLikedFoods extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Center(
-      child: Text(
-        '좋아요 한 음식이 없습니다.',
-        style: TextStyle(
-          color: AppColors.muted,
-          fontSize: 16,
-          fontWeight: FontWeight.w800,
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.favorite_border_rounded, color: AppColors.muted, size: 42),
+          SizedBox(height: 12),
+          Text(
+            '좋아요 한 음식이 없습니다.',
+            style: TextStyle(
+              color: AppColors.muted,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          SizedBox(height: 6),
+          Text(
+            '음식 상세 화면에서 하트를 눌러 추가해 보세요.',
+            style: TextStyle(color: AppColors.muted, fontSize: 13),
+          ),
+        ],
       ),
     );
   }

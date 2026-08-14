@@ -142,6 +142,7 @@ class _FakeOnboardingProgressStore implements OnboardingProgressStore {
   bool gestureHintCompleted = false;
   bool likeTutorialCompleted = false;
   bool rouletteTutorialCompleted = false;
+  bool likedFoodsButtonTutorialPending = false;
 
   @override
   Future<void> completeGestureHint() async {
@@ -151,6 +152,12 @@ class _FakeOnboardingProgressStore implements OnboardingProgressStore {
   @override
   Future<void> completeLikeTutorial() async {
     likeTutorialCompleted = true;
+  }
+
+  @override
+  /// 좋아요 음식 버튼 안내 예약을 해제.
+  Future<void> completeLikedFoodsButtonTutorial() async {
+    likedFoodsButtonTutorialPending = false;
   }
 
   @override
@@ -169,6 +176,12 @@ class _FakeOnboardingProgressStore implements OnboardingProgressStore {
   }
 
   @override
+  /// 좋아요 음식 버튼 안내를 예약.
+  Future<void> scheduleLikedFoodsButtonTutorial() async {
+    likedFoodsButtonTutorialPending = true;
+  }
+
+  @override
   Future<bool> shouldShowGestureHint() async => !gestureHintCompleted;
 
   @override
@@ -176,6 +189,11 @@ class _FakeOnboardingProgressStore implements OnboardingProgressStore {
 
   @override
   Future<bool> shouldShowOnboarding() async => !onboardingCompleted;
+
+  @override
+  /// 좋아요 음식 버튼 안내 예약 여부를 반환.
+  Future<bool> shouldShowLikedFoodsButtonTutorial() async =>
+      likedFoodsButtonTutorialPending;
 
   @override
   Future<bool> shouldShowRouletteTutorial() async => !rouletteTutorialCompleted;

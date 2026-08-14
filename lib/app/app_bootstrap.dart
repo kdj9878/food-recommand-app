@@ -208,6 +208,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
       onboardingProgressStore.shouldShowGestureHint(),
       onboardingProgressStore.shouldShowLikeTutorial(),
       onboardingProgressStore.shouldShowRouletteTutorial(),
+      onboardingProgressStore.shouldShowLikedFoodsButtonTutorial(),
     ]);
 
     await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
@@ -221,6 +222,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
       showGestureHint: onboardingResults[1],
       showLikeTutorial: onboardingResults[2],
       showRouletteTutorial: onboardingResults[3],
+      showLikedFoodsButtonTutorial: onboardingResults[4],
     );
   }
 

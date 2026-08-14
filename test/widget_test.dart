@@ -117,7 +117,11 @@ void main() {
 
   testWidgets('등록되지 않은 Google 계정이면 별도 이름 입력 없이 가입', (tester) async {
     await tester.pumpWidget(
-      RecommendFoodApp(foodRepository: _RecommendationOptionsFoodRepository()),
+      RecommendFoodApp(
+        foodRepository: _RecommendationOptionsFoodRepository(
+          likedFoods: const [],
+        ),
+      ),
     );
 
     await tester.tap(find.text('로그인'));
@@ -181,11 +185,43 @@ void main() {
     expect(find.text('프로필 아이콘을 눌러주세요'), findsNothing);
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
 
+    expect(find.text('좋아요 한 음식은 여기에서 모아볼 수 있어요'), findsOneWidget);
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('featureCoachSpotlight'))),
+      tester.getCenter(find.byTooltip('좋아요 한 음식')),
+    );
+    await tester.tap(find.byTooltip('좋아요 한 음식'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('좋아요 한 음식'), findsOneWidget);
+    expect(find.text('좋아요 한 음식이 없습니다.'), findsOneWidget);
+    expect(find.text('음식 상세 화면에서 하트를 눌러 추가해 보세요.'), findsOneWidget);
+    expect(find.text('좋아요 음식으로 룰렛을 돌려보세요'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
     await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();
 
     expect(find.text('프로필'), findsOneWidget);
     expect(find.text('설정 버튼을 눌러주세요'), findsNothing);
+  });
+
+  testWidgets('좋아요 음식 버튼 안내를 건너뛰면 화면 이동 없이 완료', (tester) async {
+    await tester.pumpWidget(
+      const RecommendFoodApp(
+        userProfile: UserProfile.signedIn(name: '회원 이름'),
+        showLikedFoodsButtonTutorial: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('좋아요 한 음식은 여기에서 모아볼 수 있어요'), findsOneWidget);
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('좋아요 한 음식은 여기에서 모아볼 수 있어요'), findsNothing);
+    expect(find.byKey(const ValueKey('likedFoodList')), findsNothing);
   });
 
   testWidgets('등록된 Google 계정이면 추천 화면을 표시', (tester) async {
@@ -612,8 +648,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text('좋아요 한 음식을 추가해 주세요'), findsOneWidget);
-    expect(find.text('룰렛을 돌리려면 음식 상세 화면에서 좋아요를 먼저 추가해 주세요.'), findsOneWidget);
+    expect(find.text('좋아요 한 음식을 더 추가해 주세요'), findsOneWidget);
+    expect(find.text('룰렛을 돌리려면 좋아요 한 음식이 2개 이상 필요해요.'), findsOneWidget);
   });
 
   testWidgets('왼쪽 스와이프는 다음 음식, 오른쪽 스와이프는 이전 음식으로 이동', (tester) async {
@@ -765,6 +801,12 @@ class _CountingFoodRepository implements FoodRepository {
 }
 
 class _RecommendationOptionsFoodRepository implements FoodRepository {
+  /// 추천 옵션 테스트 저장소를 생성.
+  _RecommendationOptionsFoodRepository({List<FoodItem>? likedFoods})
+    : _likedFoods = likedFoods ?? mockFoods.take(5).toList();
+
+  final List<FoodItem> _likedFoods;
+
   @override
   Future<List<FoodItem>> getRecommendedFoods({
     RecommendationFilter filter = const RecommendationFilter(),
@@ -842,7 +884,7 @@ class _RecommendationOptionsFoodRepository implements FoodRepository {
   }
 
   @override
-  Future<List<FoodItem>> getLikedFoods() async => mockFoods.take(5).toList();
+  Future<List<FoodItem>> getLikedFoods() async => _likedFoods;
 
   @override
   Future<void> addLikedFood(FoodItem food) async {}

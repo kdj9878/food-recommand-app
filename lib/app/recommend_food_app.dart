@@ -23,6 +23,7 @@ class RecommendFoodApp extends StatefulWidget {
     this.showGestureHint = false,
     this.showLikeTutorial = false,
     this.showRouletteTutorial = false,
+    this.showLikedFoodsButtonTutorial = false,
     super.key,
   });
 
@@ -50,6 +51,9 @@ class RecommendFoodApp extends StatefulWidget {
   /// 룰렛 기능 안내 표시 여부
   final bool showRouletteTutorial;
 
+  /// 좋아요 음식 버튼 안내 표시 여부
+  final bool showLikedFoodsButtonTutorial;
+
   @override
   State<RecommendFoodApp> createState() => _RecommendFoodAppState();
 }
@@ -59,6 +63,7 @@ class _RecommendFoodAppState extends State<RecommendFoodApp> {
   late bool _showGestureHint;
   late bool _showLikeTutorial;
   late bool _showRouletteTutorial;
+  late bool _showLikedFoodsButtonTutorial;
   bool _showPostSignupTutorial = false;
 
   @override
@@ -68,6 +73,7 @@ class _RecommendFoodAppState extends State<RecommendFoodApp> {
     _showGestureHint = widget.showGestureHint;
     _showLikeTutorial = widget.showLikeTutorial;
     _showRouletteTutorial = widget.showRouletteTutorial;
+    _showLikedFoodsButtonTutorial = widget.showLikedFoodsButtonTutorial;
   }
 
   void _completeLikeTutorial() {
@@ -106,13 +112,30 @@ class _RecommendFoodAppState extends State<RecommendFoodApp> {
   }
 
   Future<void> _completePostSignupTutorial() async {
-    await widget.onboardingProgressStore?.scheduleRouletteTutorial();
+    await widget.onboardingProgressStore?.scheduleLikedFoodsButtonTutorial();
     if (!mounted) {
       return;
     }
     setState(() {
-      _showRouletteTutorial = true;
+      _showLikedFoodsButtonTutorial = true;
       _showPostSignupTutorial = false;
+    });
+  }
+
+  /// 좋아요 음식 버튼 안내를 끝내고 후속 룰렛 안내를 예약.
+  Future<void> _completeLikedFoodsButtonTutorial() async {
+    if (!_showLikedFoodsButtonTutorial) {
+      return;
+    }
+    final progressStore = widget.onboardingProgressStore;
+    await progressStore?.completeLikedFoodsButtonTutorial();
+    await progressStore?.scheduleRouletteTutorial();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _showLikedFoodsButtonTutorial = false;
+      _showRouletteTutorial = true;
     });
   }
 
@@ -174,6 +197,8 @@ class _RecommendFoodAppState extends State<RecommendFoodApp> {
         onLikeTutorialCompleted: _completeLikeTutorial,
         showRouletteTutorial: _showRouletteTutorial,
         onRouletteTutorialCompleted: _completeRouletteTutorial,
+        showLikedFoodsButtonTutorial: _showLikedFoodsButtonTutorial,
+        onLikedFoodsButtonTutorialCompleted: _completeLikedFoodsButtonTutorial,
         showPostSignupTutorial: _showPostSignupTutorial,
         onRegistrationCompleted: _startPostSignupTutorial,
         onPostSignupTutorialCompleted: _completePostSignupTutorial,

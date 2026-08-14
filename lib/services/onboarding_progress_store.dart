@@ -20,6 +20,15 @@ abstract interface class OnboardingProgressStore {
   /// 좋아요 기능 안내를 완료 처리
   Future<void> completeLikeTutorial();
 
+  /// 좋아요 음식 버튼 안내가 예약됐는지 반환
+  Future<bool> shouldShowLikedFoodsButtonTutorial();
+
+  /// 추천 설정 완료 후 좋아요 음식 버튼 안내를 예약
+  Future<void> scheduleLikedFoodsButtonTutorial();
+
+  /// 좋아요 음식 버튼 안내를 완료 처리
+  Future<void> completeLikedFoodsButtonTutorial();
+
   /// 룰렛 기능 안내가 예약됐는지 반환
   Future<bool> shouldShowRouletteTutorial();
 
@@ -44,6 +53,8 @@ class SharedPreferencesOnboardingProgressStore
   static const _gestureHintCompletedKey =
       'completed_recommendation_gesture_hint';
   static const _likeTutorialCompletedKey = 'completed_like_tutorial';
+  static const _likedFoodsButtonTutorialPendingKey =
+      'pending_liked_foods_button_tutorial';
   static const _rouletteTutorialPendingKey = 'pending_signup_roulette_tutorial';
 
   final SharedPreferencesAsync _preferences;
@@ -77,6 +88,22 @@ class SharedPreferencesOnboardingProgressStore
   @override
   Future<void> completeLikeTutorial() {
     return _preferences.setBool(_likeTutorialCompletedKey, true);
+  }
+
+  @override
+  Future<bool> shouldShowLikedFoodsButtonTutorial() async {
+    return await _preferences.getBool(_likedFoodsButtonTutorialPendingKey) ??
+        false;
+  }
+
+  @override
+  Future<void> scheduleLikedFoodsButtonTutorial() {
+    return _preferences.setBool(_likedFoodsButtonTutorialPendingKey, true);
+  }
+
+  @override
+  Future<void> completeLikedFoodsButtonTutorial() {
+    return _preferences.setBool(_likedFoodsButtonTutorialPendingKey, false);
   }
 
   @override

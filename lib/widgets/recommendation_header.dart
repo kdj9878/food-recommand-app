@@ -15,6 +15,7 @@ class RecommendationHeader extends StatelessWidget {
     required this.onLoginPressed,
     required this.onProfilePressed,
     this.onSearchRectChanged,
+    this.onLikedFoodsRectChanged,
     this.onProfileRectChanged,
     super.key,
   });
@@ -37,6 +38,9 @@ class RecommendationHeader extends StatelessWidget {
   /// 검색 버튼의 화면 좌표가 변경될 때 실행할 콜백
   final ValueChanged<Rect>? onSearchRectChanged;
 
+  /// 좋아요 음식 버튼의 화면 좌표가 변경될 때 실행할 콜백
+  final ValueChanged<Rect>? onLikedFoodsRectChanged;
+
   /// 프로필 버튼의 화면 좌표가 변경될 때 실행할 콜백
   final ValueChanged<Rect>? onProfileRectChanged;
 
@@ -46,13 +50,16 @@ class RecommendationHeader extends StatelessWidget {
       children: [
         const Expanded(child: _HeaderTitle()),
         if (userProfile.isLoggedIn) ...[
-          SizedBox(
-            width: 48,
-            height: 48,
-            child: IconButton(
-              tooltip: '좋아요 한 음식',
-              onPressed: onLikedFoodsPressed,
-              icon: const Icon(Icons.favorite_rounded),
+          CoachSpotlightTarget(
+            onRectChanged: onLikedFoodsRectChanged ?? (_) {},
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: IconButton(
+                tooltip: '좋아요 한 음식',
+                onPressed: onLikedFoodsPressed,
+                icon: const Icon(Icons.favorite_rounded),
+              ),
             ),
           ),
           const SizedBox(width: 8),
