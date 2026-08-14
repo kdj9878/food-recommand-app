@@ -38,7 +38,17 @@ Future<void> configureGlobalErrorHandling() async {
   );
   final crashlytics = FirebaseCrashlytics.instance;
   await PersonalDataProcessingConsentService.instance
-      .setCrashDiagnosticsHandler(crashlytics.setCrashlyticsCollectionEnabled);
+      .setCrashDiagnosticsHandler((enabled) async {
+        if (enabled) {
+          // 미동의 기간에 기기에 보관된 보고서의 사후 전송 방지
+          await crashlytics.deleteUnsentReports();
+          await crashlytics.setCrashlyticsCollectionEnabled(true);
+          return;
+        }
+        await crashlytics.setCrashlyticsCollectionEnabled(false);
+        // 철회 전에 생성됐지만 아직 전송되지 않은 보고서 폐기
+        await crashlytics.deleteUnsentReports();
+      });
   await crashlytics.setCustomKey('environment', environment);
 
   FlutterError.onError = (details) {

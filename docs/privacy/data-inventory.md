@@ -65,7 +65,7 @@ metric tag, Crashlytics custom key 또는 고객지원 티켓에 복사하지 �
 | --- | --- | --- | --- | --- |
 | Google Sign-In | ID Token, Google 계정 식별자 | 로그인과 계정 생성 | 외부 인증 서비스·Google 독립 처리로 분류, 서버에서 ID Token을 검증해 `sub`만 사용, 이메일·표시 이름 미전송·미저장 | 이전 국가, Google 측 보유기간과 법적 근거 |
 | Google People API | 선택 동의 회원의 Google 성별과 생년월일 응답, OAuth 요청 관련 정보 | 추천용 선택 프로필 동기화 | 사용자 승인 수집으로 분류, birthday·gender 증분 권한, 월·일은 앱 메모리에서 일시 처리 후 폐기하고 출생연도만 저장, 미공개·사용자 정의 값 미저장, 국내 서버 저장값 재제공·국외 재이전 없음, 철회 시 서버 값 삭제 | OAuth 처리 국가·보유기간, 브랜드 검증 상태와 법적 분류 최종 검토 |
-| Firebase Crashlytics | 충돌 스택, 앱·OS·기기·실행 정보, Firebase 설치·세션 관련 식별자 | 장애 탐지와 진단 | 처리위탁으로 분류, 기본 비활성화, 오류·진단 선택 동의 시 활성화, 철회·로그아웃·탈퇴 시 비활성화 | 법적 근거와 선택 동의 적정성, 처리 국가·하위처리자·보유기간 |
+| Firebase Crashlytics | 충돌 시각·스택·예외 메시지, 앱 bundle ID·버전, OS·기기·실행 정보, Crashlytics Installation UUID·Firebase Installation ID·세션 ID | 장애 탐지와 진단 | 처리위탁으로 분류, 기본 비활성화, 오류·진단 선택 동의 시 활성화, 활성화 직전과 철회·로그아웃·탈퇴 시 미전송 보고서 삭제, 명시적 기록 차단 | 법적 근거와 선택 동의 적정성, 처리 국가, 운영 빌드의 철회 직후 네트워크 전송 중단 |
 | Google Mobile Ads | 광고 요청 정보, 기기·광고 식별 관련 정보, 광고 상호작용 | 배너·전면 광고 | Google의 직접 수집·처리 또는 제3자 제공 성격으로 분류, 미동의 시 비맞춤형 요청, 맞춤형 광고 동의 시 일반 요청, 변경 시 준비 광고 폐기 | 개인정보처리자 역할, 승인된 구매자 전달 범위, ATT 연계, 처리 국가·보유기간 |
 | YouTube Data API | 음식 기반 검색어, API 키, 동영상 ID | 먹방 콘텐츠 수집 | Batch 서버에서 호출, 회원 데이터 미전송 | 개인정보 처리 범위 밖인지 변경 시 재검토 |
 
@@ -78,7 +78,7 @@ Apple App Privacy, Google Play Data Safety 및 각 제공자 콘솔 설정과 �
 | --- | --- | --- |
 | Backend·Batch 파일 로그 | 요청 ID, 처리 결과, 삭제 건수 등 | 파일당 10MB, 최대 30일, 총 1GB 순환 |
 | Spring 운영 지표 | 상태·처리 유형·건수·지연 | 회원 ID, 검색어, 동의 정책 버전을 tag에 사용하지 않음 |
-| Crashlytics | 오류·진단 선택 동의 상태의 fatal·non-fatal 오류와 환경 구분 | Firebase 보존기간 및 삭제 통제 결정 필요 |
+| Crashlytics | 오류·진단 선택 동의 상태의 fatal·non-fatal 오류와 환경 구분 | Google 안내 기준 90일 후 live·backup 제거 절차 시작, 회원별 즉시 서버 삭제와 단축 설정 미제공 |
 
 운영 로그에 다음 값을 남기지 않는다.
 

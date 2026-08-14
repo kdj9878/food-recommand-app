@@ -33,7 +33,11 @@ void main() {
   test('철회와 초기화가 개인화 처리를 즉시 비활성화한다', () async {
     final service = PersonalDataProcessingConsentService();
     var advertisingChanges = 0;
+    final crashDiagnosticsStates = <bool>[];
     service.addListener(() => advertisingChanges += 1);
+    await service.setCrashDiagnosticsHandler((enabled) async {
+      crashDiagnosticsStates.add(enabled);
+    });
     await service.applyDecision(ConsentType.personalizedAds, true);
     await service.applyDecision(ConsentType.crashDiagnostics, true);
 
@@ -43,6 +47,7 @@ void main() {
     expect(service.crashDiagnosticsAllowed, isFalse);
     expect(service.createAdRequest().nonPersonalizedAds, isTrue);
     expect(advertisingChanges, 2);
+    expect(crashDiagnosticsStates, [false, true, false]);
   });
 }
 

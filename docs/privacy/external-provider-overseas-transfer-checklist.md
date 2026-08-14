@@ -623,14 +623,45 @@ Platform의 Branding 상태가 검증·게시됐는지 확인하며, 완료 전�
 
 #### Firebase Crashlytics
 
-- [ ] **출시 전 필수** — Crashlytics Installation UUID, Firebase Installation ID와 세션 ID 처리 확인
-- [ ] **출시 전 필수** — 충돌 스택, 예외 메시지, 앱·OS·기기 정보 처리 확인
-- [ ] **출시 전 필수** — 선택 동의 전에 수집이 비활성화되는지 확인
-- [ ] **출시 전 필수** — 철회·로그아웃·탈퇴 후 신규 전송 중단 확인
-- [ ] **출시 전 필수** — Google 안내 기준 90일 보존 후 삭제 절차와 예외 확인
+- [x] **출시 전 필수** — Crashlytics Installation UUID, Firebase Installation ID와 세션 ID 처리 확인
+- [x] **출시 전 필수** — 충돌 스택, 예외 메시지, 앱·OS·기기 정보 처리 확인
+- [x] **출시 전 필수** — 선택 동의 전에 수집이 비활성화되는지 코드·네이티브 설정 확인
+- [x] **출시 전 필수** — 철회·로그아웃·탈퇴 시 명시적 오류 기록 차단과 미전송 보고서 삭제 확인
+- [ ] **출시 전 필수** — 운영 후보 빌드에서 동의 전·철회 후 신규 네트워크 전송 중단 확인
+- [x] **출시 전 필수** — Google 안내 기준 90일 보존 후 삭제 절차와 예외 확인
 - [x] **출시 전 필수** — 공식 약관에서 Google 또는 하위처리자 시설이 있는 전 세계 국가를 공개 범위로 확인
 - [x] **필수 아님** — Firebase 지원에 구체 처리 국가 문의안 제출
 - [ ] **필수 아님** — Firebase 답변 수신 후 구체 국가 또는 제공 불가 결론 기록
+
+2026년 8월 14일 iOS 출시 코드, SDK 잠금 파일과 Firebase 공식 개인정보·수집 제어 문서를
+기준으로 다음과 같이 확정했다.
+
+| 확인 항목 | 처리 범위·통제 | 근거 |
+| --- | --- | --- |
+| 설치·세션 식별자 | Crashlytics Installation UUID, Firebase Installation ID와 무작위 Firebase 세션 ID 처리 | Firebase 공식 Crashlytics 수집 항목, `FirebaseInstallations`·`FirebaseSessions` 전이 의존성 |
+| 충돌 자료 | 충돌 시각, stack trace·실행 중 thread frame, 예외 메시지, 앱 bundle ID·버전 | Firebase 공식 수집 예시와 전역 fatal·명시적 non-fatal 기록 코드 |
+| 기기·실행 환경 | OS 이름·버전, 탈옥 여부, 기기 모델, CPU 구조, RAM·디스크 공간 | Firebase 공식 수집 예시 |
+| 앱 추가값 | `environment=dev` 또는 `prod` custom key만 설정 | 회원 ID·이메일·검색어·인증 토큰 custom key 미설정 |
+| 최초 기본값 | iOS `Info.plist`에서 자동 수집 `false` | `FirebaseCrashlyticsCollectionEnabled=false` |
+| 런타임 기록 | 서버의 오류·진단 선택 동의가 참일 때만 fatal·non-fatal 기록 | 전역 오류 처리기와 `recordNonFatalError()`의 동의 상태 검사 |
+| 철회·세션 종료 | 수집 override를 `false`로 변경하고 미전송 보고서 삭제 | 선택 동의 서비스의 철회·로그아웃·탈퇴 초기화와 Crashlytics handler |
+
+Crashlytics 런타임 override는 다음 앱 실행에도 유지되며, 공식 문서상 `false` 변경은 다음 실행부터
+적용된다. 또한 수집 비활성화 중 발생한 충돌 정보도 기기에 보관됐다가 나중에 활성화하면 전송될
+수 있다. 이를 줄이기 위해 앱은 활성화 직전 미전송 보고서를 삭제해 미동의 기간 자료의 사후 전송을
+막고, 비활성화할 때도 기존 미전송 보고서를 삭제한다. Dart fatal·non-fatal 기록은 현재 메모리의
+동의 상태를 먼저 검사하므로 철회 직후부터 호출하지 않는다. 네이티브 SDK의 같은 실행 내 전송
+중단 여부는 코드만으로 단정하지 않고 운영 후보 빌드 네트워크 캡처를 별도 출시 필수 항목으로
+유지한다.
+
+Firebase는 crash stack trace, 추출된 minidump 데이터와 관련 식별자를 90일간 보관한 뒤 live 및
+backup 시스템에서 제거 절차를 시작한다고 안내한다. NDK minidump 원본은 세션 처리 중에만
+일시 보관하고 이후 폐기한다. 현재 iOS Flutter 앱은 NDK minidump 대상이 아니지만 공식 예외 범위를
+보존 기준에 함께 기록한다. 90일은 삭제 완료 시점이 아니라 제거 절차 시작 전 기간이며 앱에서
+서버 보존기간을 더 짧게 설정하거나 회원별 기존 보고서를 즉시 삭제하는 API는 확인되지 않았다.
+
+확인 근거는 [Firebase 개인정보 및 보안 안내](https://firebase.google.com/support/privacy/)와
+[Flutter Crashlytics 선택 수집 설정](https://firebase.google.com/docs/crashlytics/flutter/customize-crash-reports)이다.
 
 #### Google Mobile Ads
 
