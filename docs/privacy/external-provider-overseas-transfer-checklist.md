@@ -507,7 +507,7 @@ Firebase Crashlytics 지원 답변을 우선 확인하고, 구체 국가를 제�
 #### Google Sign-In
 
 - [x] **출시 전 필수** — Google SDK가 기기에서 직접 수집하는 항목 확인
-- [ ] **출시 전 필수** — ID Token이 앱과 국내 Backend 외의 대상에게 재전송되는지 확인
+- [x] **출시 전 필수** — ID Token이 앱과 국내 Backend 외의 대상에게 재전송되는지 확인
 - [x] **출시 전 필수** — Backend가 검증된 `sub` 외의 Google 계정 정보를 저장하지 않는지 코드 기준 확인
 - [x] **출시 전 필수** — Google의 직접 처리와 메추리의 개인정보 수집 흐름을 문서에서 구분
 - [x] **필수 아님** — Google Cloud 기본 지원에서 Google Sign-In 케이스를 접수할 수 없음을 확인
@@ -545,6 +545,36 @@ Google이 SDK 전체 사용 시나리오를 대상으로 작성한 매니페스�
 [Google OAuth scope 목록](https://developers.google.com/identity/protocols/oauth2/scopes)과
 [Google OpenID Connect ID Token 명세](https://developers.google.com/identity/openid-connect/reference)다.
 SDK 버전 변경 시 매니페스트의 수집 유형·목적·추적 선언을 다시 비교한다.
+
+#### ID Token 전달 경로
+
+2026년 8월 14일 앱과 Backend의 로그인·가입 경로 및 `google-api-client` 2.8.1의 검증 방식을
+코드 기준으로 확인했다.
+
+1. Google Sign-In SDK가 Google에서 ID Token을 발급받아 앱에 반환
+2. 앱이 ID Token, 앱 생성 기기 ID와 플랫폼만 메추리 Backend의
+   `/api/auth/sso/google/login` 또는 `/api/auth/sso/google/signup` 요청 본문으로 전송
+3. Backend가 `GoogleIdTokenVerifier.verify(String)`로 토큰을 파싱하고 Google 공개키를
+   내려받아 서명, 발급자, 대상, 발급·만료 시각을 로컬에서 검증
+4. 검증된 payload에서 변경되지 않는 `sub`만 추출해 회원 식별자로 사용
+
+`GoogleIdTokenVerifier`의 외부 HTTP 요청은 캐시가 없거나 만료에 가까울 때 Google 공개 인증서
+엔드포인트에서 공개키를 내려받는 요청이다. ID Token 원문을 `tokeninfo`나 다른 Google 검증
+엔드포인트에 업로드하지 않는다. Backend 코드에도 ID Token을 외부 API로 다시 보내거나 데이터베이스,
+캐시 또는 파일에 저장하는 경로가 없다.
+
+앱의 `IoApiClient`는 요청 본문을 별도 로깅하지 않고, Backend의 `ApiAccessLogFilter`도 HTTP
+메서드, URI, 상태, 처리 시간, 클라이언트 IP와 User-Agent만 기록한다. 인증 실패 로그와 예외
+메시지에도 토큰 원문을 포함하지 않는다. 따라서 현재 애플리케이션 코드 기준 ID Token의 수신자는
+Google Sign-In SDK와 메추리 Backend로 제한되며 그 밖의 사업자에 대한 재전송은 없다.
+
+이 결론은 저장소의 애플리케이션 코드 범위다. 출시 전 네트워크 캡처에서는 Release 빌드의
+`API_BASE_URL`이 운영 Backend의 HTTPS 주소인지, 리버스 프록시·WAF·APM이 요청 본문을 저장하지
+않는지 별도로 확인한다. 해당 운영 인프라 확인은 제3.3절 네트워크 전송 점검에 포함하며, 현재
+Backend의 로컬 공개키 검증 결론을 변경하지 않는다.
+
+확인 근거는 [Google 서버 측 ID Token 검증 안내](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)와
+[GoogleIdTokenVerifier 문서](https://docs.cloud.google.com/java/docs/reference/google-api-client/latest/com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier)다.
 
 #### Google People API
 
