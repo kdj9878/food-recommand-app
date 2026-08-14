@@ -10,6 +10,7 @@
 | [Google 프로필 정보 활용 정책](google-profile-consent-policy.md) | 성별·출생연도 추가 권한, People API 조회와 철회 삭제 기준 |
 | [개인정보 처리방침 게시 초안](privacy-policy-draft.md) | 대외 게시문 구조, 현재 처리 내역과 게시 전 확정 항목 |
 | [스토어 데이터 신고 점검표](store-data-disclosure.md) | App Store App Privacy와 Google Play Data Safety 신고 후보 및 검증 절차 |
+| [외부 사업자 개인정보 처리 및 국외 이전 확정 체크리스트](external-provider-overseas-transfer-checklist.md) | Google 연동 서비스의 데이터 흐름, 법적 분류와 국외 이전 세부사항 확정 절차 |
 
 API 요청·응답 형식은 [`../api/`](../api/README.md), 앱 화면 동작은
 [`../app/`](../app/README.md), 데이터 보존 기간은

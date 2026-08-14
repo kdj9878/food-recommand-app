@@ -225,7 +225,7 @@ Apple App Privacy와 Google Play Data Safety 신고는 실제 SDK 설정과 일�
 - [ ] 계정·서비스 제공 데이터별 정확한 법적 처리 근거
 - [x] 탈퇴 회원 프로필 tombstone의 90일 보존과 물리 삭제 방식
 - [x] 폐기·만료 Refresh Token 감사 레코드의 90일 보존과 물리 삭제 방식
-- [ ] Google Sign-In, Firebase, Google Mobile Ads의 위탁·제3자 제공 구분
+- [ ] [외부 사업자 확정 체크리스트](external-provider-overseas-transfer-checklist.md)에 따른 Google Sign-In, Firebase, Google Mobile Ads의 위탁·제3자 제공 구분
 - [ ] 외부 사업자별 국외 이전 국가, 시점, 방법과 보유기간
 - [ ] Crashlytics 처리 근거와 동의 필요 여부
 - [ ] 맞춤형 광고 제공 여부와 비맞춤형 광고 대체 동작

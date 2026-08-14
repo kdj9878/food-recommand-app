@@ -96,7 +96,7 @@ Apple App Privacy, Google Play Data Safety 및 각 제공자 콘솔 설정과 �
 
 | 우선순위 | 공백 | 필요한 결정 또는 구현 |
 | --- | --- | --- |
-| P1 | 외부 사업자의 국외 이전 세부사항 미확정 | 국가, 이전 시점·방법, 항목, 목적과 보유기간 확정 |
+| P1 | 외부 사업자의 국외 이전 세부사항 미확정 | [확정 체크리스트](external-provider-overseas-transfer-checklist.md)에 따라 국가, 이전 시점·방법, 항목, 목적과 보유기간 확정 |
 
 ## 8. 변경 체크리스트
 
