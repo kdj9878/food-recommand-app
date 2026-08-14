@@ -93,15 +93,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('로그인'), findsNothing);
-    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
-    expect(find.text('프로필 아이콘을 눌러주세요'), findsOneWidget);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+    expect(find.text('메뉴 아이콘을 눌러주세요'), findsOneWidget);
   });
 
   testWidgets('로그아웃 상태이면 로그인 버튼을 표시', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
 
     expect(find.text('로그인'), findsOneWidget);
-    expect(find.byIcon(Icons.person_rounded), findsNothing);
+    expect(find.byIcon(Icons.menu_rounded), findsNothing);
   });
 
   testWidgets('로그인 버튼을 누르면 즉시 로그인하지 않고 Google 로그인 모달을 표시', (tester) async {
@@ -112,7 +112,7 @@ void main() {
 
     expect(find.text('로그인이 필요합니다'), findsOneWidget);
     expect(find.text('Google로 로그인'), findsOneWidget);
-    expect(find.byIcon(Icons.person_rounded), findsNothing);
+    expect(find.byIcon(Icons.menu_rounded), findsNothing);
   });
 
   testWidgets('등록되지 않은 Google 계정이면 별도 이름 입력 없이 가입', (tester) async {
@@ -141,8 +141,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('회원가입'), findsNothing);
-    expect(find.text('프로필 아이콘을 눌러주세요'), findsOneWidget);
-    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+    expect(find.text('메뉴 아이콘을 눌러주세요'), findsOneWidget);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
     final profileSpotlight = tester.getRect(
       find.byKey(const ValueKey('featureCoachSpotlight')),
     );
@@ -153,7 +153,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('설정 버튼을 눌러주세요'), findsOneWidget);
-    expect(find.text('프로필 아이콘을 눌러주세요'), findsNothing);
+    expect(find.text('메뉴 아이콘을 눌러주세요'), findsNothing);
     await tester.tap(find.text('설정'));
     await tester.pumpAndSettle();
 
@@ -182,8 +182,8 @@ void main() {
     expect(find.text('검색 이력 활용 여부를 선택해 주세요'), findsNothing);
     expect(find.text('추천 음식 리스트 설정'), findsNothing);
     expect(find.text('설정 버튼을 눌러주세요'), findsNothing);
-    expect(find.text('프로필 아이콘을 눌러주세요'), findsNothing);
-    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+    expect(find.text('메뉴 아이콘을 눌러주세요'), findsNothing);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
 
     expect(find.text('좋아요 한 음식은 여기에서 모아볼 수 있어요'), findsOneWidget);
     expect(
@@ -236,7 +236,7 @@ void main() {
     expect(find.text('회원가입'), findsNothing);
     expect(find.text('김치찌개'), findsOneWidget);
     expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsNothing);
-    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
     expect(authRepository.agreedDocumentIds, {'mock-service-terms-v1'});
   });
 
@@ -254,7 +254,7 @@ void main() {
 
     expect(find.text('서비스 이용 동의'), findsNothing);
     expect(find.text('회원가입'), findsNothing);
-    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
   });
 
   testWidgets('필수 동의 저장에 실패하면 인증 세션을 해제한다', (tester) async {
@@ -389,7 +389,7 @@ void main() {
     expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsOneWidget);
   });
 
-  testWidgets('로그인 상태이면 기본 프로필 아이콘을 표시', (tester) async {
+  testWidgets('로그인 상태이면 메뉴 아이콘을 표시', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -403,10 +403,10 @@ void main() {
     );
 
     expect(find.text('로그인'), findsNothing);
-    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
   });
 
-  testWidgets('프로필 아이콘을 누르면 프로필 메뉴를 표시', (tester) async {
+  testWidgets('메뉴 아이콘을 누르면 프로필 메뉴를 표시', (tester) async {
     await tester.pumpWidget(
       const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
     );
@@ -495,7 +495,7 @@ void main() {
 
     expect(findAppLogo(), findsOneWidget);
     expect(find.text('로그인'), findsOneWidget);
-    expect(find.byIcon(Icons.person_rounded), findsNothing);
+    expect(find.byIcon(Icons.menu_rounded), findsNothing);
   });
 
   testWidgets('좋아요 음식 화면을 열고 좋아요 음식을 삭제', (tester) async {

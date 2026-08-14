@@ -647,7 +647,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
         spotlightPadding: 4,
         spotlightBuilder: (size) =>
             _profileButtonRect ?? Rect.fromLTWH(size.width - 73, 24, 48, 48),
-        message: '프로필 아이콘을 눌러주세요',
+        message: '메뉴 아이콘을 눌러주세요',
         instruction: '추천 음식 리스트를 설정하러 갈게요.',
         onSkip: _openProfileMenu,
         child: FeatureCoachOverlay(
