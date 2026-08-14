@@ -42,7 +42,11 @@ Google 계정에서 앱 권한을 별도로 철회한 경우 다음 동기화 �
 
 - [x] Google Cloud Console에서 People API 활성화
 - [x] OAuth 동의 화면에 birthday·gender 범위와 목적 등록
-- [ ] 민감한 범위 검증 또는 앱 심사 필요 여부 확인
+- [x] 민감한 범위 검증 또는 앱 심사 필요 여부 확인
+  - Google Cloud Console에서 `user.birthday.read`, `user.gender.read`가 민감하지 않은 범위로 분류됨
+  - 앱에서 사용하지 않는 `youtube.force-ssl` 민감 범위 제거 완료
+  - 현재 OAuth 동의 화면에 민감한 범위와 제한된 범위가 없어 별도 범위 검증과 보안평가 불필요
+  - App Store·Google Play의 개인정보 신고와 로그인 정책 심사는 별도 출시 점검으로 유지
 - [x] 성별 미설정·사용자 정의 값과 생일 연도 미공개 People API fixture 응답 변환 테스트
 - [x] 동의 철회 후 DB의 `gender`, `birth_year`가 `NULL`인지 확인
 - [x] 개인정보 처리방침과 스토어 신고에 Google People API 처리 반영
