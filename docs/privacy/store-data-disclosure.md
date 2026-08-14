@@ -52,6 +52,7 @@ Apple은 계정뿐 아니라 기기나 제3자 파트너가 식별할 수 있는
 ### 추적 신고 차단 항목
 
 - iOS ATT 권한 요청 미구현
+- 출시 빌드에는 제3자 광고 SDK·미디에이션 어댑터가 없으나 AdMob 콘솔의 미디에이션 그룹과 광고 소스 미확인
 - Google Mobile Ads가 실제 사용하는 IDFA와 제한된 광고 모드 설정 미확정
 - 맞춤형 광고 동의 시 Google이 앱 데이터를 제3자 데이터와 결합하는 범위 미확정
 - App Store Connect의 `Data Used to Track You`와 개인정보 보호 매니페스트 검증 미완료
@@ -83,6 +84,7 @@ Safety 신고를 당시 빌드와 최신 정책 기준으로 새로 검토한다
 - [Apple App Privacy Details](https://developer.apple.com/app-store/app-privacy-details/)
 - [App Store Connect 앱 개인정보 관리](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy)
 - [Google Mobile Ads iOS 데이터 공개](https://developers.google.com/admob/ios/privacy/data-disclosure)
+- [Google Mobile Ads iOS 미디에이션](https://developers.google.com/admob/ios/mediation)
 - [Firebase Privacy and Security](https://firebase.google.com/support/privacy/)
 
 공식 문서가 바뀌거나 SDK가 업데이트되면 이 문서의 분류보다 최신 제공자 안내와 실제 빌드
