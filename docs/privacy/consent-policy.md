@@ -227,7 +227,8 @@ Apple App Privacy와 Google Play Data Safety 신고는 실제 SDK 설정과 일�
 - [x] 폐기·만료 Refresh Token 감사 레코드의 90일 보존과 물리 삭제 방식
 - [x] Google Sign-In·People API·Firebase·Google Mobile Ads의 현재 데이터 흐름 기준 권장 분류
 - [x] Google 공식 자료에서 서비스별 고정 국가를 제공하지 않고 전 세계 Google·하위처리자 시설에서 처리할 수 있음을 확인
-- [ ] [외부 사업자 확정 체크리스트](external-provider-overseas-transfer-checklist.md)에 따른 공개 국가 범위의 고지 적정성, 연락처, 시점·방법, 보유기간과 법적 근거
+- [x] `전 세계` 표현만으로는 개인정보 보호법상 국가명 고지 요건을 충족한다고 확정할 수 없음을 확인
+- [ ] [외부 사업자 확정 체크리스트](external-provider-overseas-transfer-checklist.md)에 따른 구체 국가 또는 개인정보보호위원회 법령해석, 연락처, 시점·방법, 보유기간과 법적 근거 확보
 - [ ] Crashlytics 처리 근거와 동의 필요 여부
 - [ ] 맞춤형 광고 제공 여부와 비맞춤형 광고 대체 동작
 - [ ] 만 14세 미만 사용자 지원 여부
