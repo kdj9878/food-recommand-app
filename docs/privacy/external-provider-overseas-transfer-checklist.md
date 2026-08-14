@@ -222,10 +222,10 @@ mock과 fixture도 운영 앱의 데이터 처리 주체나 외부 SDK로 분류
 ### 3.2 설정과 계약 상대방 확인
 
 - [x] **출시 전 필수** — Google Cloud, Firebase와 AdMob 콘솔의 계정 국가·사업자 정보 확인
-- [ ] **출시 전 필수** — 현재 적용되는 Google APIs, Firebase와 광고 약관 버전 보관
-- [ ] **출시 전 필수** — 계약 상대방의 법인명, 주소와 개인정보 문의 연락처 확인
-- [ ] **출시 전 필수** — Firebase 하위 처리자 목록과 변경 통지 수신 방법 확인
-- [ ] **출시 전 필수** — 데이터 리전 선택 가능 여부와 실제 선택값 확인
+- [x] **출시 전 필수** — 현재 적용되는 Google APIs, Firebase와 광고 약관 버전 보관
+- [x] **출시 전 필수** — 계약 상대방의 법인명, 주소와 개인정보 문의 연락처 확인
+- [x] **출시 전 필수** — Firebase 하위 처리자 목록과 변경 통지 수신 방법 확인
+- [x] **출시 전 필수** — 데이터 리전 선택 가능 여부와 실제 선택값 확인
 
 계약 상대방 소재지와 실제 데이터 처리 국가는 동일하다고 가정하지 않는다. Firebase는 별도
 데이터 위치 선택 기능이 없는 서비스에서 Google 또는 대리인이 시설을 운영하는 장소에서
@@ -269,6 +269,79 @@ ID가 현재 소스 설정과 일치한다. 계정 인증은 진행 중이고 �
 광고 게재가 제한된 상태다. 계정 인증과 App Store 연결·앱 승인이 완료되기 전에는 운영 광고
 게재가 준비됐다고 판단하지 않는다.
 
+#### 적용 약관과 정책 버전
+
+2026년 8월 14일에 현재 적용되는 공개 문서의 버전과 확인 URL을 다음과 같이 기록했다. Google이
+별도 버전 번호를 부여하지 않은 문서는 공식 페이지의 최종 수정일 또는 확인일을 버전 기준으로
+사용한다. 계정에서 별도로 수락한 약관이 표시되면 해당 수락일과 문서 링크를 이 표에 추가한다.
+
+| 적용 서비스 | 문서 | 기록한 버전 |
+| --- | --- | --- |
+| Google Sign-In·People API | [Google APIs 이용약관](https://developers.google.com/terms) | 최종 수정 2021-11-09 |
+| Google Sign-In·People API | [Google API 서비스 사용자 데이터 정책](https://developers.google.com/terms/api-services-user-data-policy) | 최종 수정 2024-02-15 |
+| Google Sign-In·People API | [OAuth 2.0 정책](https://developers.google.com/identity/protocols/oauth2/policies) | 최종 수정 2025-12-15 |
+| Google 서비스의 직접 처리 | [Google 개인정보처리방침](https://policies.google.com/privacy?hl=ko&gl=kr) | 발효 2026-05-26 |
+| Firebase 전체 약관 연결 | [Firebase 서비스 이용약관](https://firebase.google.com/terms/) | 최종 수정 2026-05-01 |
+| Firebase Crashlytics | [Crashlytics·App Distribution 이용약관](https://firebase.google.com/terms/crashlytics) | 최종 수정 2023-06-01 |
+| Firebase Crashlytics | [Firebase 데이터 처리 및 보안 약관](https://firebase.google.com/terms/data-processing-terms/) | 최종 수정 2024-08-21 |
+| Firebase Crashlytics | [Firebase 하위처리자 목록](https://firebase.google.com/terms/subprocessors) | 최종 수정 2021-09-23 |
+| Google Mobile Ads | [대한민국 AdSense 온라인 서비스 약관 선택 페이지](https://adsense.google.com/adsense/terms?hl=ko_KR) | 공개 버전 날짜 미표시, 2026-08-14 확인 |
+| Google Mobile Ads | [AdMob 프로그램 정책 변경 기록](https://support.google.com/admob/answer/9391084) | 날짜별 변경 기록, 2026-08-14 확인 |
+
+AdMob에는 AdSense 온라인 서비스 약관과 AdMob·AdSense 프로그램 정책이 함께 적용된다. 공개
+약관 선택 페이지는 개정일을 표시하지 않으므로 확인일만으로 수락 이력을 대체하지 않는다.
+AdMob 콘솔에서 새 약관 동의를 요구하면 수락 전에 문서와 표시 일자를 별도 증적으로 보관한다.
+
+#### 계약 상대방과 개인정보 문의처
+
+| 서비스 | 현재 계약 상대방 | 공식 주소 | 개인정보 문의처 |
+| --- | --- | --- | --- |
+| Google Sign-In·People API | Google LLC | 1600 Amphitheatre Parkway, Mountain View, California 94043, United States | [Google 개인정보 문의](https://support.google.com/policies/troubleshooter/7575787) |
+| Firebase Crashlytics | Google Asia Pacific Pte. Ltd. | 8 Marina View, Asia Square 1, #30-01, Singapore 018960 | [Firebase 데이터 보호 문의](https://firebase.google.com/support/privacy/dpo) |
+| Google Mobile Ads | Google Asia Pacific Pte. Ltd. | Mapletree Business City II, 70 Pasir Panjang Road, #03-71, Singapore 117371 | [AdMob 고객지원](https://support.google.com/admob/gethelp), [Google 개인정보 문의](https://support.google.com/policies/troubleshooter/7575787) |
+
+Google APIs 이용약관은 추가 약관에 다른 법인이 명시되지 않는 한 Google LLC를 `Google`로
+정의한다. Crashlytics 약관은 APAC 거주 개인의 계약 상대방과 주소를 직접 명시하며, AdMob은
+대한민국 지급 프로필에 적용되는 Google Asia Pacific 법인과 공식 주소를 안내한다. 같은 법인의
+주소가 제품 약관과 세금 안내에서 다르므로 각 제품의 공식 문서에 표시된 주소를 그대로 기록한다.
+위 문의처는 제품별 공개 개인정보 이메일이 아니라 Google이 제공하는 웹 문의 경로다.
+
+#### Firebase 하위처리자와 변경 통지
+
+2026년 8월 14일 기준 Firebase 하위처리자 목록에는 고객·기술 지원을 제공하는 미국 소재
+Accenture, LLP와 EPAM Systems, Inc., Firebase Hosting을 지원하는 미국 소재 Fastly, Inc.,
+Crashlytics·App Distribution의 인프라·서비스 지원을 담당하는 Google 계열사 Firebase, Inc.가
+기재되어 있다. Google Cloud의 `Google Group Subprocessors`도 Firebase 서비스의 제한된
+활동에 사용될 수 있다. Fastly는 현재 사용하는 Crashlytics가 아니라 Firebase Hosting에 대한
+항목이지만 공개 목록의 전체 변경 여부를 추적하기 위해 함께 기록한다.
+
+Firebase 데이터 처리 및 보안 약관 제11조에 따라 Google은 새 하위처리자가 고객 데이터를
+처리하기 최소 30일 전에 이름, 소재지와 활동을 통지한다. 고객은 통지 후 90일 이내에 계약을
+종료하는 방법으로 이의를 제기할 수 있다. 제11조는 전달 채널을 별도로 명시하지 않지만 약관은
+관리 콘솔에서 Google 알림을 받을 `Notification Email Address`를 최신 상태로 유지하도록
+규정한다. 이메일 통지만 전제로 하지 않고 공개 목록도 함께 점검하는 운영 절차는 다음과 같다.
+
+1. Firebase·Google Cloud 프로젝트 소유자와 알림 이메일을 실제 수신 가능한 운영자 주소로 유지
+2. [Firebase 하위처리자 목록](https://firebase.google.com/terms/subprocessors)과
+   [Google Cloud 하위처리자 목록](https://cloud.google.com/terms/subprocessors)을 출시 전 및 분기 1회 확인
+3. 변경 통지 수신 시 30일 안에 처리 목적·국가·공개 문서 영향을 검토하고 이 문서에 확인일 기록
+4. 수용할 수 없는 변경이면 해당 Firebase 기능 비활성화 또는 약관상 계약 종료 검토
+
+#### 데이터 리전 설정
+
+| 서비스 | 고객의 리전 선택 | 현재 설정 | 판단 근거 |
+| --- | --- | --- | --- |
+| Google Sign-In | 제공되지 않음 | 선택값 없음 | OAuth 클라이언트·동의 화면에 데이터 저장 리전 설정 없음 |
+| Google People API | 제공되지 않음 | 선택값 없음 | People API 활성화·OAuth scope 설정에 데이터 저장 리전 설정 없음 |
+| Firebase Crashlytics | 제공되지 않음 | 선택값 없음 | Firebase 위치 문서에 Crashlytics 리전 선택 항목 없음, 프로젝트·앱 공통 리전 설정도 없음 |
+| Google Mobile Ads | 제공되지 않음 | 계정 국가는 대한민국이나 데이터 리전 선택값 없음 | 지급 프로필 국가·시간대는 데이터 처리 리전 설정이 아님 |
+
+Firebase 문서에 따르면 프로젝트 또는 앱 전체에 적용되는 전역 위치 설정은 없고, 위치를
+지원하는 제품·리소스만 개별적으로 선택한다. Crashlytics의 BigQuery 내보내기 위치를 선택하더라도
+내보낸 데이터셋에만 적용되며 Crashlytics 대시보드용 원본 데이터의 위치에는 영향을 주지 않는다.
+따라서 현재 네 서비스에는 운영자가 선택한 데이터 리전이 없으며 대한민국 계정 설정을 국내
+처리 보장으로 해석하지 않는다.
+
 ### 3.3 실제 네트워크 전송 확인
 
 동일한 운영 후보 빌드에서 다음 상태를 각각 캡처한다.
@@ -294,7 +367,7 @@ ID가 현재 소스 설정과 일치한다. 계정 인증은 진행 중이고 �
 | --- | --- | --- | --- |
 | Google Sign-In | 외부 인증 서비스 이용, Google의 독립 처리 | 사용자가 Google과 직접 인증하고 앱은 ID Token 검증 후 `sub`만 저장 | 구체 국가 또는 포괄 표현 법령해석, Google 측 보유기간, 이전 법적 근거 |
 | Google People API | 사용자 승인에 따른 Google 보유 정보 수집 | 선택 동의와 증분 권한 후 성별·출생연도를 받아 국내 서버에 저장 | 구체 국가 또는 포괄 표현 법령해석, OAuth 처리 기간, 국내법상 국외 이전 분류 |
-| Firebase Crashlytics | 개인정보 처리위탁 | Google이 운영자의 설정과 지시에 따라 오류·진단 정보를 처리 | 구체 국가 또는 포괄 표현 법령해석, 하위처리자, 보유 예외, 이전 법적 근거 |
+| Firebase Crashlytics | 개인정보 처리위탁 | Google이 운영자의 설정과 지시에 따라 오류·진단 정보를 처리 | 구체 국가 또는 포괄 표현 법령해석, 하위처리자 변경 영향, 보유 예외, 이전 법적 근거 |
 | Google Mobile Ads | Google의 직접 수집·처리 또는 제3자 제공 성격 | SDK가 광고 제공·측정·부정행위 방지를 위해 정보를 Google에 직접 전송 | Google의 개인정보처리자 역할, 승인된 구매자 범위, 구체 국가 또는 포괄 표현 법령해석·처리 기간·이전 법적 근거 |
 
 #### 처리 국가 조사 결론
@@ -535,11 +608,8 @@ Android 광고 ID와 Google Play Data Safety 점검은 현재 출시 범위에�
 | P1 | 서비스별 구체 국가 또는 포괄 표현 허용 근거 | Google에 실제 저장·처리·원격 접근 국가를 문의하고 개인정보보호위원회에 포괄 표현 적정성 문의 | 국가 목록 또는 포괄 표현을 허용하는 서면 답변·접수번호 확보 |
 | P1 | 국외 이전 법적 근거와 별도 동의 필요 여부 | 개인정보 보호법 제28조의8 기준 전문가 검토 | 서비스별 근거와 거부 방법·영향을 검토 기록에 명시 |
 | P1 | Google Mobile Ads의 개인정보처리자 역할과 승인된 구매자 전달 범위 | 광고 데이터 보호 약관·AdMob 콘솔·지원 문의 | 처리위탁·제3자 제공·직접 수집 중 최종 분류와 수신자 범위 확정 |
-| P1 | 이전받는 법인의 주소·개인정보 연락처 | 적용 약관·Google 공식 문의처 | 개인정보 처리방침에 기재할 법인명·주소·연락처 확보 |
 | P1 | 제품별 Google 측 보유·삭제 기간과 예외 | 제품 보존 정책·콘솔 설정·지원 문의 | Sign-In·People API·Crashlytics·Ads별 최대 기간 또는 결정 기준 기록 |
-| P2 | Firebase 하위처리자와 변경 통지 방법 | Firebase 데이터 처리 약관·하위처리자 목록 | 목록 URL, 확인일과 변경 통지 수신 절차 기록 |
 | P2 | 동의 상태별 실제 전송 항목 | 운영 후보 iOS 빌드 네트워크 캡처 | 최초 실행·동의 전후·철회·로그아웃·탈퇴 상태별 마스킹 증적 확보 |
-| P2 | 적용 약관 버전과 SDK 데이터 공개 내용 | 적용 약관·잠금 파일·Privacy Manifest 대조 | 서비스별 약관 확인일·SDK 버전·검토 결과 기록 |
 
 ### 3.6 대외 문서와 콘솔 신고 반영
 
