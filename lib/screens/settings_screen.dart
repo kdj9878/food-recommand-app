@@ -10,7 +10,6 @@ import '../repositories/food_repository.dart';
 import '../widgets/section_card.dart';
 import '../widgets/feature_coach_overlay.dart';
 import '../services/personal_data_processing_consent_service.dart';
-import 'profile_edit_screen.dart';
 import 'privacy_consent_settings_screen.dart';
 import 'recommendation_list_settings_screen.dart';
 
@@ -90,19 +89,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
           children: [
-            SectionCard(
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.person_rounded),
-                title: const Text(
-                  '프로필 변경',
-                  style: TextStyle(fontWeight: FontWeight.w900),
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: _openProfileEditScreen,
-              ),
-            ),
-            const SizedBox(height: 14),
             CoachSpotlightTarget(
               onRectChanged: (rect) {
                 if (mounted && _recommendationSettingsRect != rect) {
@@ -161,22 +147,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
-  }
-
-  Future<void> _openProfileEditScreen() async {
-    final profile = await Navigator.of(context).push<UserProfile>(
-      createSlidePageRoute<UserProfile>(
-        ProfileEditScreen(
-          userProfile: _userProfile,
-          authRepository: widget.authRepository,
-        ),
-      ),
-    );
-    if (!mounted || profile == null) {
-      return;
-    }
-    _userProfile = profile;
-    Navigator.of(context).pop<SettingsResult>(SettingsProfileUpdated(profile));
   }
 
   Future<void> _openPrivacyConsentSettingsScreen() async {

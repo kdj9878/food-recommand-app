@@ -109,37 +109,24 @@ class MockAuthRepository
 
   @override
   Future<AuthSession> signInWithProvider(AuthProvider provider) async {
-    final account = SsoAccount(
-      provider: provider,
-      externalId: 'mock-google-user',
-      email: 'member@example.com',
-      displayName: '회원 이름',
-      idToken: 'mock-id-token',
-    );
+    final account = SsoAccount(provider: provider, idToken: 'mock-id-token');
 
     return AuthSession(
       account: account,
       isRegistered: isRegistered,
       accessToken: isRegistered ? 'mock-access-token' : null,
-      userProfile: isRegistered
-          ? const UserProfile.signedIn(name: '회원 이름')
-          : null,
+      userProfile: isRegistered ? const UserProfile.signedIn() : null,
     );
   }
 
   @override
   Future<UserProfile> signUp(SignUpProfile profile) async {
-    return UserProfile.signedIn(
-      name: profile.name,
-      gender: profile.gender,
-      birthYear: profile.birthYear,
-    );
+    return UserProfile.signedIn(gender: null, birthYear: null);
   }
 
   @override
   Future<UserProfile> updateProfile(UpdateUserProfile profile) async {
     return UserProfile.signedIn(
-      name: profile.name,
       gender: profile.gender,
       birthYear: profile.birthYear,
     );
@@ -151,7 +138,6 @@ class MockAuthRepository
     required bool agreed,
   }) async {
     return UserProfile.signedIn(
-      name: currentProfile.name,
       gender: agreed ? 'M' : null,
       birthYear: agreed ? 2000 : null,
     );

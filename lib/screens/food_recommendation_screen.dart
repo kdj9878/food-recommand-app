@@ -369,7 +369,6 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       Navigator.of(context).push<void>(
         createSlidePageRoute<void>(
           ProfileMenuScreen(
-            userProfile: _userProfile,
             onLikedFoodsPressed: _openLikedFoodsScreen,
             onSettingsPressed: _openSettingsScreen,
             showSettingsTutorial: showSettingsTutorial,

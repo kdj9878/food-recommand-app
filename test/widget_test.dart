@@ -378,7 +378,7 @@ void main() {
     await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();
 
-    expect(find.text('회원 이름'), findsOneWidget);
+    expect(find.text('회원 이름'), findsNothing);
     expect(find.text('좋아요 한 음식'), findsOneWidget);
     expect(find.text('설정'), findsOneWidget);
     expect(find.text('Crashlytics 테스트'), findsOneWidget);
@@ -416,7 +416,7 @@ void main() {
     await tester.tap(find.text('설정'));
     await tester.pumpAndSettle();
 
-    expect(find.text('프로필 변경'), findsOneWidget);
+    expect(find.text('프로필 변경'), findsNothing);
     expect(find.text('추천 음식 리스트 설정'), findsOneWidget);
     expect(find.text('사용 방법 다시 보기'), findsNothing);
     expect(find.text('회원 탈퇴'), findsOneWidget);
@@ -435,7 +435,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '저장'));
     await tester.pumpAndSettle();
 
-    expect(find.text('프로필 변경'), findsOneWidget);
+    expect(find.text('프로필 변경'), findsNothing);
     expect(find.text('추천받을 음식의 요리 유형'), findsNothing);
   });
 
@@ -618,66 +618,6 @@ void main() {
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(find.text('좋아요 한 음식을 추가해 주세요'), findsOneWidget);
     expect(find.text('룰렛을 돌리려면 음식 상세 화면에서 좋아요를 먼저 추가해 주세요.'), findsOneWidget);
-  });
-
-  testWidgets('설정에서 프로필 수정 화면을 표시', (tester) async {
-    await tester.pumpWidget(
-      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '테스트회원')),
-    );
-
-    await tester.tap(find.byTooltip('프로필 메뉴'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('설정'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('프로필 변경'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('프로필 이미지'), findsNothing);
-    expect(find.text('이미지 변경'), findsNothing);
-    expect(find.text('기본 이미지로 변경'), findsNothing);
-    expect(find.widgetWithText(TextFormField, '테스트회원'), findsOneWidget);
-    expect(find.text('회원 성별'), findsNothing);
-    expect(find.text('출생 연도'), findsNothing);
-  });
-
-  testWidgets('프로필 변경을 저장하고 로그인 사용자 이름을 갱신', (tester) async {
-    await tester.pumpWidget(
-      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
-    );
-
-    await tester.tap(find.byTooltip('프로필 메뉴'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('설정'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('프로필 변경'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), '새회원이름');
-    await tester.tap(find.text('저장'));
-    await tester.pumpAndSettle();
-
-    expect(findAppLogo(), findsOneWidget);
-
-    await tester.tap(find.byTooltip('프로필 메뉴'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('새회원이름'), findsOneWidget);
-    expect(find.text('회원 이름'), findsNothing);
-  });
-
-  testWidgets('프로필 변경 화면에서 성별과 출생 연도를 직접 입력하지 않음', (tester) async {
-    await tester.pumpWidget(
-      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
-    );
-
-    await tester.tap(find.byTooltip('프로필 메뉴'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('설정'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('프로필 변경'));
-    await tester.pumpAndSettle();
-    expect(find.text('회원 성별'), findsNothing);
-    expect(find.text('출생 연도'), findsNothing);
-    expect(find.byType(TextFormField), findsOneWidget);
   });
 
   testWidgets('왼쪽 스와이프는 다음 음식, 오른쪽 스와이프는 이전 음식으로 이동', (tester) async {
@@ -969,18 +909,13 @@ class _CapturingAuthRepository implements AuthRepository {
   @override
   Future<UserProfile> signUp(SignUpProfile profile) async {
     lastProfile = profile;
-    return UserProfile.signedIn(
-      name: profile.name,
-      gender: profile.gender,
-      birthYear: profile.birthYear,
-    );
+    return const UserProfile.signedIn();
   }
 
   @override
   Future<UserProfile> updateProfile(UpdateUserProfile profile) async {
     lastUpdatedProfile = profile;
     return UserProfile.signedIn(
-      name: profile.name,
       gender: profile.gender,
       birthYear: profile.birthYear,
     );

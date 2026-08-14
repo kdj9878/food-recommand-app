@@ -33,7 +33,7 @@ abstract interface class AuthRepository implements PrivacyConsentRepository {
   /// [profile]의 신규 SSO 계정을 등록하고 생성된 회원 프로필을 반환.
   Future<UserProfile> signUp(SignUpProfile profile);
 
-  /// 현재 회원 프로필을 [profile]로 변경하고 서버에 반영된 프로필을 반환.
+  /// 현재 회원의 선택 Google 프로필 값을 [profile]로 변경하고 결과를 반환.
   Future<UserProfile> updateProfile(UpdateUserProfile profile);
 
   /// Google 프로필 선택 동의 상태에 따라 성별·출생연도를 동기화하거나 삭제.

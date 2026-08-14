@@ -22,7 +22,7 @@ class UserProfile {
   /// 로그인 여부.
   final bool isLoggedIn;
 
-  /// 프로필 메뉴에 표시할 회원 이름.
+  /// 앱 메모리에서만 사용하는 프로필 메뉴 표시 이름
   final String name;
 
   /// 선택 입력 성별.

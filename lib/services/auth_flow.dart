@@ -4,7 +4,6 @@ import '../models/auth_provider.dart';
 import '../models/consent_type.dart';
 import '../models/privacy_consent_selection.dart';
 import '../models/sign_up_profile.dart';
-import '../models/sso_account.dart';
 import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
@@ -40,8 +39,7 @@ class AuthFlow {
       }
 
       if (session.isRegistered) {
-        final profile =
-            session.userProfile ?? const UserProfile.signedIn(name: '회원');
+        final profile = session.userProfile ?? const UserProfile.signedIn();
         return await _continueRegisteredLogin(context, profile);
       }
 
@@ -63,7 +61,6 @@ class AuthFlow {
       final profile = await authRepository.signUp(
         SignUpProfile(
           account: session.account,
-          name: _memberName(session.account),
           requiredConsentDocumentIds: requiredDocumentIds,
         ),
       );
@@ -108,18 +105,6 @@ class AuthFlow {
       }
       return null;
     }
-  }
-
-  /// SSO 표시 이름을 앱 이름 제한에 맞춘 가입 이름.
-  String _memberName(SsoAccount account) {
-    final displayName = account.displayName?.trim();
-    final emailName = account.email.split('@').first.trim();
-    final candidate = displayName != null && displayName.isNotEmpty
-        ? displayName
-        : emailName.isNotEmpty
-        ? emailName
-        : '회원';
-    return candidate.length <= 10 ? candidate : candidate.substring(0, 10);
   }
 
   Future<UserProfile?> _continueRegisteredLogin(

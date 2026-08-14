@@ -49,8 +49,8 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
         provider: provider,
         externalId: account.id,
         email: account.email,
-        displayName: account.displayName,
         idToken: account.authentication.idToken,
+        displayName: account.displayName,
       );
     } on GoogleSignInException catch (error) {
       if (error.code == GoogleSignInExceptionCode.canceled) {

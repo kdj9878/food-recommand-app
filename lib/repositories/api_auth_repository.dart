@@ -135,17 +135,8 @@ class ApiAuthRepository
   Future<UserProfile> signUp(SignUpProfile profile) async {
     final body = <String, Object?>{
       ..._accountJson(profile.account),
-      'name': profile.name,
       'requiredConsentDocumentIds': profile.requiredConsentDocumentIds,
     };
-    final gender = profile.gender;
-    if (gender != null) {
-      body['gender'] = gender;
-    }
-    final birthYear = profile.birthYear;
-    if (birthYear != null) {
-      body['birthYear'] = birthYear;
-    }
     final response = await _postJson(
       '/api/auth/sso/${profile.account.provider.id}/signup',
       body,
@@ -172,12 +163,11 @@ class ApiAuthRepository
   }) async {
     if (!agreed) {
       // 서버 동의 철회 트랜잭션에서 두 값이 삭제된 결과를 로컬에 즉시 반영
-      return UserProfile.signedIn(name: currentProfile.name);
+      return const UserProfile.signedIn();
     }
     final googleProfile = await _authenticator.requestGoogleProfileData();
     return updateProfile(
       UpdateUserProfile(
-        name: currentProfile.name,
         gender: googleProfile.gender,
         birthYear: googleProfile.birthYear,
       ),
@@ -394,9 +384,6 @@ class ApiAuthRepository
 
   Map<String, Object?> _accountJson(SsoAccount account) {
     return {
-      'externalId': account.externalId,
-      'email': account.email,
-      'displayName': account.displayName,
       'idToken': account.idToken,
       'deviceId': _deviceId,
       'platform': platform,
@@ -404,11 +391,7 @@ class ApiAuthRepository
   }
 
   Map<String, Object?> _profileJson(UpdateUserProfile profile) {
-    return {
-      'name': profile.name,
-      'gender': profile.gender,
-      'birthYear': profile.birthYear,
-    };
+    return {'gender': profile.gender, 'birthYear': profile.birthYear};
   }
 
   Future<Map<String, Object?>> _postJson(
@@ -583,16 +566,10 @@ class ApiAuthRepository
   }
 
   UserProfile _userProfileFromJson(Map<String, Object?> json) {
-    final name = json['name'];
-    if (name is! String || name.trim().isEmpty) {
-      throw const AuthException('회원 프로필 응답 형식이 올바르지 않습니다.');
-    }
-
     final gender = json['gender'];
     final birthYear = json['birthYear'];
 
     return UserProfile.signedIn(
-      name: name,
       gender: gender is String && gender.isNotEmpty ? gender : null,
       birthYear: birthYear is int ? birthYear : null,
     );

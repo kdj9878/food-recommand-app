@@ -5,8 +5,8 @@ class SsoAccount {
   /// SSO 계정 정보를 생성
   const SsoAccount({
     required this.provider,
-    required this.externalId,
-    required this.email,
+    this.externalId,
+    this.email,
     required this.idToken,
     this.displayName,
   });
@@ -14,15 +14,15 @@ class SsoAccount {
   /// 인증 제공자.
   final AuthProvider provider;
 
-  /// 인증 제공자 내부 계정 ID.
-  final String externalId;
+  /// 로그인 흐름 중에만 유지하는 인증 제공자 계정 ID
+  final String? externalId;
 
-  /// 계정 이메일.
-  final String email;
+  /// 로그인 흐름 중에만 유지하는 계정 이메일
+  final String? email;
 
   /// 서버 검증에 사용할 Google ID token.
   final String? idToken;
 
-  /// 인증 제공자가 반환한 표시 이름.
+  /// 로그인 흐름 중에만 유지하는 인증 제공자 표시 이름
   final String? displayName;
 }

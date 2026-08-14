@@ -28,7 +28,8 @@ void main() {
       request.response.headers.contentType = ContentType.json;
       request.response.write(
         jsonEncode({
-          'name': '민지',
+          'gender': null,
+          'birthYear': null,
           'accessToken': 'access-token',
           'refreshToken': 'refresh-token',
         }),
@@ -45,7 +46,6 @@ void main() {
           email: 'user@example.com',
           idToken: 'id-token',
         ),
-        name: '민지',
         requiredConsentDocumentIds: const [
           '11111111-1111-1111-1111-111111111111',
         ],
@@ -55,6 +55,10 @@ void main() {
     expect(requestBody?['requiredConsentDocumentIds'], [
       '11111111-1111-1111-1111-111111111111',
     ]);
+    expect(requestBody, isNot(contains('externalId')));
+    expect(requestBody, isNot(contains('email')));
+    expect(requestBody, isNot(contains('displayName')));
+    expect(requestBody, isNot(contains('name')));
   });
 
   test('Refresh Token이 없으면 게스트 상태로 복원한다', () async {
@@ -109,7 +113,7 @@ void main() {
     expect(await store.readRefreshToken(), 'new-refresh-token');
     expect(profileAuthorization, 'Bearer new-access-token');
     expect(profile?.isLoggedIn, isTrue);
-    expect(profile?.name, '민지');
+    expect(profile?.name, '회원');
     expect(profile?.gender, 'F');
     expect(profile?.birthYear, 1995);
   });
@@ -390,19 +394,17 @@ void main() {
           jsonDecode(await utf8.decoder.bind(request).join())
               as Map<String, Object?>;
       request.response.headers.contentType = ContentType.json;
-      request.response.write(
-        jsonEncode({'name': '민지', 'gender': 'F', 'birthYear': 1995}),
-      );
+      request.response.write(jsonEncode({'gender': 'F', 'birthYear': 1995}));
       await request.response.close();
     });
     final repository = _repository(store, 'http://127.0.0.1:${server.port}');
 
     final profile = await repository.applyGoogleProfileConsent(
-      currentProfile: const UserProfile.signedIn(name: '민지'),
+      currentProfile: const UserProfile.signedIn(),
       agreed: true,
     );
 
-    expect(requestBody, {'name': '민지', 'gender': 'F', 'birthYear': 1995});
+    expect(requestBody, {'gender': 'F', 'birthYear': 1995});
     expect(profile.gender, 'F');
     expect(profile.birthYear, 1995);
   });
