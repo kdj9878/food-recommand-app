@@ -399,6 +399,92 @@ sudo ss -lntp | grep -E ':(3306|6379)\b'
 상태이므로 컨테이너를 중지하고 포트 바인딩을 수정한다. EC2 보안 그룹에도
 3306과 6379 인바운드 규칙을 추가하지 않는다.
 
+### 7.1 MySQL 설정 검증
+
+애플리케이션 DB 사용자로 접속해 MySQL 버전, 서버 문자셋과 collation을
+확인한다. 비밀번호는 컨테이너 내부 환경변수에서 읽는다.
+
+```bash
+cd /opt/recommend-food/infra
+sudo docker compose exec mysql sh -c \
+  'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" \
+  -e "SELECT VERSION(), @@character_set_server, @@collation_server;"'
+```
+
+검증한 값은 다음과 같다.
+
+```text
+MySQL: 8.4.11
+character_set_server: utf8mb4
+collation_server: utf8mb4_unicode_ci
+```
+
+MySQL CLI가 비밀번호 명령행 사용 경고를 출력할 수 있지만 실제 비밀번호 값은
+화면에 출력하지 않는다.
+
+### 7.2 Redis 인증과 AOF 영속성 검증
+
+Redis 인증과 응답을 확인한다.
+
+```bash
+sudo docker compose exec redis sh -c \
+  'redis-cli -a "$REDIS_PASSWORD" ping'
+```
+
+정상 결과는 `PONG`이다. 테스트 키를 저장한 뒤 Redis 컨테이너를 재시작한다.
+
+```bash
+sudo docker compose exec redis sh -c \
+  'redis-cli -a "$REDIS_PASSWORD" SET infra:persistence:test ok'
+sudo docker compose restart redis
+```
+
+재시작 후 값이 유지되는지 확인하고 테스트 키를 삭제한다.
+
+```bash
+sudo docker compose exec redis sh -c \
+  'redis-cli -a "$REDIS_PASSWORD" GET infra:persistence:test'
+sudo docker compose exec redis sh -c \
+  'redis-cli -a "$REDIS_PASSWORD" DEL infra:persistence:test'
+```
+
+`GET` 결과가 `ok`, `DEL` 결과가 `1`이면 AOF 영속성 검증에 성공한 것이다.
+
+### 7.3 EC2 재부팅 후 자동 복구 검증
+
+호스트를 재부팅해 Docker, MySQL, Redis, Swap과 SSM Agent가 자동으로 복구되는지
+확인한다.
+
+```bash
+sudo reboot
+```
+
+Session Manager가 다시 온라인이 된 후 재접속해 다음 명령을 실행한다.
+
+```bash
+cd /opt/recommend-food/infra
+free -h
+swapon --show
+sudo systemctl is-active docker
+sudo systemctl is-active amazon-ssm-agent
+sudo docker compose ps
+sudo ss -lntp | grep -E ':(3306|6379)\b'
+```
+
+실제 검증 결과는 다음과 같다.
+
+- `/swapfile` 2 GiB 자동 활성화
+- Docker 서비스 `active`
+- SSM Agent `active`
+- MySQL 컨테이너 `healthy`
+- Redis 컨테이너 `healthy`
+- MySQL `127.0.0.1:3306` 수신
+- Redis `127.0.0.1:6379` 수신
+
+`ss` 출력의 원격 주소 열에 표시되는 `0.0.0.0:*`는 모든 원격 주소에서 수신한다는
+뜻이 아니다. 로컬 주소 열이 `127.0.0.1`이면 해당 서비스는 loopback에만
+바인딩된 상태다.
+
 ## 8. 최종 확인
 
 ```bash
