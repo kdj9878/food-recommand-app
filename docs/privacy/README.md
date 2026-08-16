@@ -8,6 +8,7 @@
 | [개인정보 데이터 인벤토리](data-inventory.md) | 앱·서버·외부 SDK가 처리하는 데이터와 보존·삭제 현황 |
 | [이력 활용 동의와 추천 운영 정책](history-usage-consent-policy.md) | 동의 항목, 정책 버전, 추천 분기, 이벤트 수집, 철회 삭제와 운영 점검 기준 |
 | [Google 프로필 정보 활용 정책](google-profile-consent-policy.md) | 성별·출생연도 추가 권한, People API 조회와 철회 삭제 기준 |
+| [서비스 이용약관 초안](service-terms-draft.md) | 가입, 서비스 이용, 만 14세 미만 가입 미지원과 회원 탈퇴 안내 기준 |
 | [개인정보 처리방침 게시 초안](privacy-policy-draft.md) | 대외 게시문 구조, 현재 처리 내역과 게시 전 확정 항목 |
 | [스토어 데이터 신고 점검표](store-data-disclosure.md) | App Store App Privacy와 Google Play Data Safety 신고 후보 및 검증 절차 |
 | [외부 사업자 개인정보 처리 및 국외 이전 확정 체크리스트](external-provider-overseas-transfer-checklist.md) | Google 연동 서비스의 데이터 흐름, 법적 분류와 국외 이전 세부사항 확정 절차 |
