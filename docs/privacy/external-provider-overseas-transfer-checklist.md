@@ -359,16 +359,16 @@ Firebase 문서에 따르면 프로젝트 또는 앱 전체에 적용되는 전�
 
 ### 3.4 서비스별 데이터 흐름 분류
 
-2026년 8월 14일 출시 후보 구현과 확인된 약관을 기준으로 다음 권장 분류를 적용한다. 이는
-문서 작성을 위한 현재 결론이며 국외 이전의 법적 근거와 Google Mobile Ads의 개인정보처리자
-역할은 전문가 검토 후 최종 확정한다.
+2026년 8월 16일 출시 후보 구현과 확인된 약관을 기준으로 다음 권장 분류를 적용한다. 이는
+문서 작성을 위한 현재 결론이며 국외 이전의 법적 근거와 Google Mobile Ads의 국내법상 제공·
+직접 수집 분류는 전문가 검토 후 최종 확정한다.
 
 | 서비스 | 현재 권장 분류 | 판단 근거 | 남은 확정 사항 |
 | --- | --- | --- | --- |
 | Google Sign-In | 외부 인증 서비스 이용, Google의 독립 처리 | 사용자가 Google과 직접 인증하고 앱은 ID Token 검증 후 `sub`만 저장 | 구체 국가 또는 포괄 표현 법령해석, Google 측 보유기간, 이전 법적 근거 |
 | Google People API | 사용자 승인에 따른 Google 보유 정보 수집 | 선택 동의와 증분 권한 후 성별·출생연도를 받아 국내 서버에 저장 | 구체 국가 또는 포괄 표현 법령해석, OAuth 처리 기간, 국내법상 국외 이전 분류 |
 | Firebase Crashlytics | 개인정보 처리위탁 | Google이 운영자의 설정과 지시에 따라 오류·진단 정보를 처리 | 구체 국가 또는 포괄 표현 법령해석, 하위처리자 변경 영향, 보유 예외, 이전 법적 근거 |
-| Google Mobile Ads | Google의 직접 수집·처리 또는 제3자 제공 성격 | SDK가 광고 제공·측정·부정행위 방지를 위해 정보를 Google에 직접 전송 | Google의 개인정보처리자 역할, 승인된 구매자 범위, 구체 국가 또는 포괄 표현 법령해석·처리 기간·이전 법적 근거 |
+| Google Mobile Ads | 운영자와 Google의 독립 개인정보처리자 구조 | AdMob은 Google Controller Services에 포함되고 양측이 각각 처리 목적·방법을 결정 | 국내법상 제3자 제공·국외 직접 수집 분류, 승인된 구매자 범위, 구체 국가 또는 포괄 표현 법령해석·처리 기간·이전 법적 근거 |
 
 #### 처리 국가 조사 결론
 
@@ -665,14 +665,63 @@ backup 시스템에서 제거 절차를 시작한다고 안내한다. NDK minidu
 
 #### Google Mobile Ads
 
-- [ ] **출시 전 필수** — IP 주소, 사용자 상호작용, 진단 정보와 기기·계정 식별자 처리 확인
-- [ ] **출시 전 필수** — iOS IDFA 사용 조건 확인
-- [ ] **출시 전 필수** — 비맞춤형·제한 광고에서도 계속 전송되는 항목 확인
-- [ ] **출시 전 필수** — 맞춤형 광고 동의 철회 후 준비 광고 폐기와 신규 요청 설정 확인
-- [ ] **출시 전 필수** — 현재 직접 수집·처리 또는 제3자 제공 권장 분류에 대한 Google 계약 자료와 전문가 검토
+- [x] **출시 전 필수** — IP 주소, 사용자 상호작용, 진단 정보와 기기·계정 식별자 처리 확인
+- [x] **출시 전 필수** — iOS IDFA 사용 조건 확인
+- [x] **출시 전 필수** — 비맞춤형·제한 광고에서도 계속 전송되는 항목 확인
+- [x] **출시 전 필수** — 맞춤형 광고 동의 철회 후 준비 광고 폐기와 신규 요청 설정 확인
+- [x] **출시 전 필수** — AdMob 기본 광고 기능에 적용되는 Google의 독립 개인정보처리자 계약 자료 확인
+- [ ] **출시 전 필수** — 국내법상 직접 수집·제3자 제공·국외 이전 분류와 동의 적정성 전문가 검토
 - [ ] **필수 아님** — 미디에이션 사업자별 동일 항목 별도 확인(현재 미디에이션 미사용, 도입 시 필수로 전환)
 - [x] **필수 아님** — 현재 AdMob 고객지원이 공개 커뮤니티만 제공함을 확인
 - [ ] **필수 아님** — AdMob 계정 승인 후 비공개 문의 경로 재확인 및 문의 제출
+
+2026년 8월 16일 iOS 출시 코드, Google Mobile Ads SDK 13.3.0과 Google 공식 공개 자료를
+기준으로 다음과 같이 확정했다.
+
+| 확인 항목 | 처리 범위·현재 통제 | 근거 |
+| --- | --- | --- |
+| 자동 처리 데이터 | IP 주소와 이를 이용한 대략적 위치, 앱 실행·탭·광고·동영상 조회 등 상호작용, crash log·실행 시간·hang rate·에너지 사용량 등 진단·성능 정보 | Google Mobile Ads iOS 데이터 공개 |
+| 식별자·광고 데이터 | IDFA 또는 앱·개발자 범위 기기 식별자, Publisher first-party ID, 노출 광고 정보 | Google Mobile Ads iOS 데이터 공개와 iOS 개인정보 전략 |
+| 앱 전달 계정 정보 | Ad request에 회원 UUID, Google 계정 ID, 이메일, 성별·출생연도 또는 검색어를 추가하지 않음 | `AdRequest` 생성 코드와 광고 widget·service |
+| 광고 요청 모드 | 맞춤형 광고 선택 동의가 없으면 모든 배너·전면 광고 요청에 `nonPersonalizedAds: true` 지정 | `PersonalDataProcessingConsentService.createAdRequest()` |
+| 철회 시 준비 광고 | 배너·전면 광고 listener가 동의 변경을 구독해 요청 revision을 증가시키고 준비·로딩 중 광고를 폐기한 뒤 새 설정으로 재요청 | `AdBannerView`, `InterstitialAdService` |
+| IDFA | 운영 앱은 ATT 권한을 요청하지 않고 `NSUserTrackingUsageDescription`도 선언하지 않으므로 IDFA 사용 조건 미충족 | `Info.plist`, `AppDelegate`, Google iOS 개인정보 전략 |
+| 앱의 IDFA 직접 조회 | 맞춤형 광고 동의 직후 debug assert 경로에서 ATT 상태와 식별자 확인용으로만 호출, release 빌드에서 호출 제거 | `PersonalDataProcessingConsentService`, `AdvertisingIdentifierService` |
+| 미디에이션 | Google Mobile Ads·UMP 외 제3자 광고 SDK와 adapter 없음 | iOS `Podfile.lock`, 광고 소스 콘솔 점검 결과 |
+
+현재 구현의 `nonPersonalizedAds: true`는 비맞춤형 광고 요청이며 제한 광고 요청이 아니다.
+비맞춤형 광고는 과거 행동을 광고 선택에 사용하지 않지만 빈도 제한과 집계 보고를 위해 cookie 또는
+모바일 광고 식별자를 계속 사용할 수 있다. Google이 제3자 RTB bidder에게 비맞춤형 bid request를
+보내는 경우 광고 ID·Google user ID·session ID는 제거하지만 user agent와 축약 IP 주소 등 문맥·
+부정행위 방지 신호는 계속 전달될 수 있다.
+
+제한 광고도 개인정보의 맞춤형 광고 수집·공유·사용과 로컬 식별자가 필요한 기능을 중단할 뿐,
+광고 전송을 위한 IP 주소와 광고 creative 전송·기기 cache를 제거하지 않는다. Programmatic limited
+ads를 사용하면 부정 트래픽 탐지용 local storage를 사용할 수 있다. 현재 앱에는 제한 광고 signal,
+Google 인증 CMP 또는 UMP 동의 화면을 호출하는 코드가 없으므로 비동의 사용자를 제한 광고로
+처리한다고 표현하지 않는다. 현재 출시 대상은 대한민국뿐이며 EEA·영국·스위스로 확장하기 전에는
+Google 인증 CMP와 vendor·purpose 동의를 구현해야 한다.
+
+IDFA는 ATT 승인을 받은 뒤 광고를 로드할 때만 SDK 요청에 사용할 수 있다. 현재 앱은 ATT를
+요청하지 않으므로 맞춤형 광고 선택 동의가 있어도 IDFA 기반 추적을 활성화하지 않는다. 다만
+Google Mobile Ads SDK 10.14.0 이상에서 기본 활성화되는 Publisher first-party ID와 IDFV 등
+앱·개발자 범위 식별자는 처리될 수 있다. 따라서 현재 상태를 `기기 식별자 미수집` 또는
+`추적과 무관한 광고 SDK`로 신고하지 않는다. 향후 IDFA를 사용하려면 ATT 설명 문구·요청 흐름,
+승인 완료 후 광고 로드, 앱 선택 동의와 ATT의 이중 조건 및 App Store 추적 신고를 함께 구현한다.
+
+Google은 AdMob을 Controller Services에 포함하고 기본 광고 기능에서 게시자와 Google이 각각
+개인정보 처리 목적·방법을 결정하는 독립 개인정보처리자라고 설명한다. 이는 Google로의 전송이
+국내 개인정보 보호법상 제3자 제공인지, Google의 국외 직접 수집인지 또는 별도 국외 이전 동의가
+필요한지를 자동으로 확정하지 않는다. Authorized Buyers 등 광고 수요 사업자에게 신호가 전달될
+수 있으므로 실제 수신자 범위와 국내법상 고지·동의 방식은 출시 전 전문가 검토 대상으로 유지한다.
+
+확인 근거는 [Google Mobile Ads iOS 데이터 공개](https://developers.google.com/admob/ios/privacy/data-disclosure),
+[iOS 개인정보 전략](https://developers.google.com/admob/ios/privacy/strategies),
+[광고 제공 모드](https://developers.google.com/admob/ios/privacy/ad-serving-modes),
+[비맞춤형 광고](https://support.google.com/admob/answer/7676680),
+[제한 광고](https://support.google.com/admob/answer/10105530),
+[비맞춤형 RTB 요청](https://support.google.com/admob/answer/10833943)과
+[Google의 개인정보처리자 역할](https://support.google.com/admob/answer/7666366)이다.
 
 Android 광고 ID와 Google Play Data Safety 점검은 현재 출시 범위에서 제외한다. Android
 출시를 결정하면 SDK, 매니페스트와 스토어 신고 항목을 처음부터 다시 확인한다.
@@ -703,7 +752,7 @@ Android 광고 ID와 Google Play Data Safety 점검은 현재 출시 범위에�
 | --- | --- | --- | --- |
 | P1 | 서비스별 구체 국가 또는 포괄 표현 허용 근거 | Google에 실제 저장·처리·원격 접근 국가를 문의하고 개인정보보호위원회에 포괄 표현 적정성 문의 | 국가 목록 또는 포괄 표현을 허용하는 서면 답변·접수번호 확보 |
 | P1 | 국외 이전 법적 근거와 별도 동의 필요 여부 | 개인정보 보호법 제28조의8 기준 전문가 검토 | 서비스별 근거와 거부 방법·영향을 검토 기록에 명시 |
-| P1 | Google Mobile Ads의 개인정보처리자 역할과 승인된 구매자 전달 범위 | 광고 데이터 보호 약관·AdMob 콘솔·지원 문의 | 처리위탁·제3자 제공·직접 수집 중 최종 분류와 수신자 범위 확정 |
+| P1 | Google Mobile Ads의 국내법상 분류와 승인된 구매자 전달 범위 | 독립 개인정보처리자 계약 구조 확인, 국내법상 해석·수신자 범위 미확정 | 전문가 검토로 제3자 제공·국외 직접 수집·국외 이전 동의 방식과 수신자 범위 확정 |
 | P1 | 제품별 Google 측 보유·삭제 기간과 예외 | 제품 보존 정책·콘솔 설정·지원 문의 | Sign-In·People API·Crashlytics·Ads별 최대 기간 또는 결정 기준 기록 |
 | P2 | 동의 상태별 실제 전송 항목 | 운영 후보 iOS 빌드 네트워크 캡처 | 최초 실행·동의 전후·철회·로그아웃·탈퇴 상태별 마스킹 증적 확보 |
 
@@ -725,7 +774,7 @@ Android 광고 ID와 Google Play Data Safety 점검은 현재 출시 범위에�
 | Google Sign-In | 강동준 | 2026-08-14 | SDK 버전은 제2절 참조 | 외부 인증 서비스·Google 독립 처리 권장 | Google 서버가 있는 전 세계 국가, 고정 국가 비공개 | 앱·서버 토큰 원문 미보관, Google 측 기간 `[확정 필요]` | 구체 국가·법령해석 필요 |
 | Google People API | 강동준 | 2026-08-14 | REST API·OAuth 정책, 확인일 기준 | 사용자 승인 수집 권장 | Google 서버가 있는 전 세계 국가, 고정 국가 비공개 | 국내 저장값은 철회·탈퇴 시 삭제, Google 측 기간 `[확정 필요]` | 구체 국가·법령해석 필요 |
 | Firebase Crashlytics | 강동준 | 2026-08-14 | SDK 버전은 제2절 참조 | 개인정보 처리위탁 권장 | Google 또는 하위처리자 시설이 있는 전 세계 국가 | Google 안내 기준 90일 후 삭제 절차 시작, 예외 `[확정 필요]` | 구체 국가·법령해석 필요 |
-| Google Mobile Ads | 강동준 | 2026-08-14 | SDK 버전은 제2절 참조 | 직접 수집·처리 또는 제3자 제공 성격 권장 | 트래픽 발생지와 가까운 데이터센터를 포함한 전 세계 국가 | `[확정 필요]` | 구체 국가·법령해석·전문 검토 필요 |
+| Google Mobile Ads | 강동준 | 2026-08-16 | SDK 버전은 제2절 참조 | 운영자·Google의 독립 개인정보처리자 구조 | 트래픽 발생지와 가까운 데이터센터를 포함한 전 세계 국가 | `[확정 필요]` | 국내법상 제공·직접 수집 분류, 구체 국가·처리 기간·전문 검토 필요 |
 
 조사 자료에는 확인일을 반드시 기록한다. SDK, 약관과 사업자 정책이 변경되면 출시 전 다시
 확인한다.

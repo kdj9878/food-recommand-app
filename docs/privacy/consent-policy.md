@@ -233,7 +233,7 @@ Apple App Privacy와 Google Play Data Safety 신고는 실제 SDK 설정과 일�
 - [x] `전 세계` 표현만으로는 개인정보 보호법상 국가명 고지 요건을 충족한다고 확정할 수 없음을 확인
 - [ ] [외부 사업자 확정 체크리스트](external-provider-overseas-transfer-checklist.md)에 따른 구체 국가 또는 개인정보보호위원회 법령해석, 연락처, 시점·방법, 보유기간과 법적 근거 확보
 - [ ] Crashlytics 처리 근거와 동의 필요 여부
-- [ ] 맞춤형 광고 제공 여부와 비맞춤형 광고 대체 동작
+- [x] 맞춤형 광고 선택 동의 시 일반 광고 요청, 미동의·철회 시 비맞춤형 광고 요청과 준비 광고 폐기
 - [ ] 만 14세 미만 사용자 지원 여부
 - [ ] `meochuri.xyz`의 이용약관·개인정보 처리방침 공개 URL
 - [ ] App Store App Privacy와 Google Play Data Safety 신고 내용

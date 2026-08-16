@@ -26,7 +26,7 @@ Google Play Data Safety 신고와 Android SDK 동작 검토 범위에서 제외�
 | Google People API | 선택 동의 시 포함 | 성별·생년월일 응답을 선택 수집하고 월·일은 앱 메모리에서 폐기, 출생연도만 계정에 연결하여 저장, 제3자 공유·추적 없음 |
 | Google Mobile Ads | 포함 | 비맞춤형 광고도 SDK 자동 수집·공유 항목 신고 필요 |
 | 맞춤형 광고 선택 동의 | 포함 | 선택 수집 여부와 광고 목적 구분 |
-| 광고 식별자 제어 | ATT 상태 조회만 구현, 권한 요청 없음 | 추적·IDFA 신고를 제출 전 확정 |
+| 광고 식별자 제어 | ATT 권한 요청·사용 설명 없음, release 빌드의 앱 직접 조회 없음. SDK의 앱·개발자 범위 식별자는 처리 가능 | IDFA 기반 추적은 현재 미사용, Device ID 수집·연결과 광고 사업자 공유는 신고 후보에 포함 |
 | Firebase Crashlytics | 기본 비활성화, 선택 동의 시 수집, 미전송 보고서 삭제 구현 | 충돌·기기·설치·세션 식별 정보와 실제 수집 목적을 iOS App Privacy에 반영 |
 
 ## 3. App Store App Privacy 후보
@@ -54,13 +54,16 @@ Apple은 계정뿐 아니라 기기나 제3자 파트너가 식별할 수 있는
 
 - iOS ATT 권한 요청 미구현
 - 제3자 광고 SDK·미디에이션 어댑터와 별도 광고 소스는 없으나 AdMob 승인된 구매자의 데이터 처리 범위 확인 필요
-- Google Mobile Ads가 실제 사용하는 IDFA와 제한된 광고 모드 설정 미확정
+- Google Mobile Ads의 IDFA 사용 조건 미충족, Publisher first-party ID·IDFV 등 앱·개발자 범위 식별자는 처리 가능
+- 현재 요청은 비맞춤형 또는 일반 요청이며 제한 광고와 Google 인증 CMP는 미구현
 - 맞춤형 광고 동의 시 Google이 앱 데이터를 제3자 데이터와 결합하는 범위 미확정
 - App Store Connect의 `Data Used to Track You`와 개인정보 보호 매니페스트 검증 미완료
 
-맞춤형 광고를 출시하면 위 항목을 해소한 뒤 Apple 정의에 따라 관련 Device ID, Product
-Interaction 또는 Advertising Data의 추적 여부를 `예`로 신고할 가능성이 높다. ATT 미허용
-상태에서는 맞춤형 광고 요청을 보내지 않는 동작도 함께 검증한다.
+현재 앱은 ATT를 요청하지 않아 IDFA 기반 앱·웹 간 추적 조건을 충족하지 않는다. 그러나 Google
+Mobile Ads가 Publisher first-party ID·IDFV 등 앱·개발자 범위 식별자와 광고 상호작용을 처리하고
+광고 수요 사업자에게 일부 신호를 보낼 수 있으므로 Device ID, Product Interaction과 Advertising
+Data의 수집·연결·공유를 신고 후보에서 제외하지 않는다. 추적 여부는 Apple의 추적 정의와 실제
+SDK privacy report를 대조해 제출 직전에 확정한다.
 
 ## 4. Android 출시 결정 시 재검토 항목
 
@@ -77,7 +80,7 @@ Safety 신고를 당시 빌드와 최신 정책 기준으로 새로 검토한다
 - [x] Google 서비스별 실제 고정 국가는 비공개이며 공개 가능한 범위가 전 세계 Google·하위처리자 시설임을 확인
 - [x] `전 세계` 표현만으로는 국내법상 국가명 고지 요건을 충족한다고 확정할 수 없음을 확인
 - [ ] 구체 국가 또는 개인정보보호위원회 법령해석, 연락처·보유기간·법적 근거와 광고 승인된 구매자 범위 확보
-- [ ] iOS ATT 요청 여부와 맞춤형 광고 거부 시 동작 확정
+- [x] 현재 출시에서는 ATT를 요청하지 않고 IDFA 기반 추적을 사용하지 않으며, 맞춤형 광고 미동의 시 비맞춤형 요청을 사용하는 것으로 확정
 - [ ] iOS Privacy Manifest와 SDK privacy report 검토
 - [ ] 선택 동의 전·철회 후 네트워크 요청 캡처로 광고·Crashlytics 동작 확인
 - [ ] 처리방침 HTTPS URL과 앱 내 접근 경로 확인
