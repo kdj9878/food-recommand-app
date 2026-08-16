@@ -97,7 +97,7 @@ Apple App Privacy, Google Play Data Safety 및 각 제공자 콘솔 설정과 �
 
 | 우선순위 | 공백 | 현재 상태 | 완료 조건 |
 | --- | --- | --- | --- |
-| P1 | 서비스별 구체 국외 처리 국가 외부 확인 필요 | Firebase Crashlytics 문의 제출·답변 대기, Cloud 기본 지원은 OAuth·People API 접수 불가, AdMob은 공개 커뮤니티만 제공, 국민신문고 문의는 현재 단계 보류 | [확정 체크리스트](external-provider-overseas-transfer-checklist.md)에 Google의 구체 국가 답변 기록, 답변으로 해소되지 않을 때 법령해석 또는 기능 비활성화 결정 |
+| P1 | 서비스별 구체 국외 처리 국가 또는 포괄 범위의 고지 적정성 확인 필요 | Firebase 공식 지원에서 Crashlytics는 리전 선택을 지원하지 않는 글로벌 서비스이며 Customer Data와 Firebase Service Data 모두 Google 또는 하위처리자가 시설을 운영하는 모든 국가에서 처리될 수 있고 고정 국가 목록은 제공하지 않는다고 답변. Cloud 기본 지원은 OAuth·People API 접수 불가, AdMob은 공개 커뮤니티만 제공, 국민신문고 문의는 현재 단계 보류 | [확정 체크리스트](external-provider-overseas-transfer-checklist.md)에 기록한 포괄 범위가 국내법상 국가명 고지 요건을 충족하는지 검토하고, 해소되지 않으면 법령해석 또는 기능 비활성화 결정 |
 
 ## 8. 변경 체크리스트
 
