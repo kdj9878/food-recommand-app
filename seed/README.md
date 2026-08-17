@@ -32,6 +32,8 @@ mysql -h localhost -u <사용자> -p <개발_DB> < seed/privacy-consent-document
 
 - 서비스 이용약관과 개인정보 처리 안내: 필수
 - 검색·행동 이력, 맞춤형 광고, 오류·진단 데이터: 선택
+- 개발용 필수 문서: 기존 회원 확인 대상
+- 선택 문서: 기존 회원 확인 대상 아님
 - 같은 유형·버전이 이미 있으면 삽입 생략
 - 고정 UUID는 Hibernate의 MySQL `BINARY(16)` 매핑 기준
 - URL과 해시는 UI 연동 확인용 임시 값이며 운영 환경 적용 금지

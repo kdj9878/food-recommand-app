@@ -32,11 +32,49 @@ class ConsentDocumentTest {
         assertThat(document.getVersion()).isEqualTo("privacy-v2");
         assertThat(document.getTitle()).isEqualTo("검색·행동 이력 활용");
         assertThat(document.isRequired()).isFalse();
+        assertThat(document.getExistingMemberConfirmationVersion()).isNull();
         assertThat(document.getEffectiveAt()).isEqualTo(EFFECTIVE_AT);
         assertThat(document.getContentUrl())
                 .isEqualTo("https://meochuri.xyz/privacy/history-usage/privacy-v2");
         assertThat(document.getContentHash()).isEqualTo("a".repeat(64));
         assertThat(document.getCreatedAt()).isEqualTo(CREATED_AT);
+    }
+
+    @DisplayName("중요하지 않은 필수 문서 개정은 기존 회원 확인 대상에서 제외한다")
+    @Test
+    void createsNoticeOnlyRequiredDocument() {
+        ConsentDocument document = ConsentDocument.create(
+                ConsentType.SERVICE_TERMS,
+                "terms-v2",
+                "서비스 이용약관",
+                true,
+                "terms-v1",
+                EFFECTIVE_AT,
+                "https://meochuri.xyz/terms/terms-v2",
+                CONTENT_HASH,
+                CREATED_AT
+        );
+
+        assertThat(document.isRequired()).isTrue();
+        assertThat(document.getExistingMemberConfirmationVersion()).isEqualTo("terms-v1");
+        assertThat(document.introducesExistingMemberConfirmation()).isFalse();
+    }
+
+    @DisplayName("선택 문서는 기존 회원 필수 확인 대상으로 지정할 수 없다")
+    @Test
+    void rejectsExistingMemberConfirmationForOptionalDocument() {
+        assertThatThrownBy(() -> ConsentDocument.create(
+                ConsentType.HISTORY_USAGE,
+                "history-v2",
+                "검색·행동 이력 활용",
+                false,
+                "history-v2",
+                EFFECTIVE_AT,
+                "https://meochuri.xyz/privacy/history-v2",
+                CONTENT_HASH,
+                CREATED_AT
+        )).isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("선택 문서는 기존 회원 확인 정책 버전을 지정할 수 없습니다.");
     }
 
     @DisplayName("시행 시각부터 동의 문서를 유효한 문서로 판단한다")

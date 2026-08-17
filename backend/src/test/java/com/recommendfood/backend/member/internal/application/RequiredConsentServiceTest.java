@@ -185,6 +185,83 @@ class RequiredConsentServiceTest {
                 .containsExactly(current);
     }
 
+    @DisplayName("중요하지 않은 필수 문서 개정은 기존 회원 확인 대상에서 제외한다")
+    @Test
+    void excludesNoticeOnlyRequiredDocumentForExistingMember() {
+        MemberProfile member = memberProfileRepository.save(member("notice-only"));
+        ConsentDocument previous = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-v1",
+                true
+        ));
+        memberConsentRepository.saveAndFlush(MemberConsent.record(
+                member,
+                previous,
+                MemberConsentDecision.AGREED,
+                NOW
+        ));
+        ConsentDocument current = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-v2",
+                true,
+                "terms-v1"
+        ));
+        given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(current));
+
+        assertThat(requiredConsentService.getPendingRequiredDocuments(member.getId()))
+                .isEmpty();
+    }
+
+    @DisplayName("안내용 개정 전에 중요한 변경을 확인하지 않은 회원은 현재 문서를 확인한다")
+    @Test
+    void keepsMaterialConfirmationPendingAfterNoticeOnlyRevision() {
+        MemberProfile member = memberProfileRepository.save(member("missed-material"));
+        ConsentDocument initial = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-v1",
+                true
+        ));
+        memberConsentRepository.saveAndFlush(MemberConsent.record(
+                member,
+                initial,
+                MemberConsentDecision.AGREED,
+                NOW
+        ));
+        ConsentDocument current = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-v3",
+                true,
+                "terms-v2"
+        ));
+        given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(current));
+
+        assertThat(requiredConsentService.getPendingRequiredDocuments(member.getId()))
+                .containsExactly(current);
+    }
+
+    @DisplayName("신규 회원은 중요하지 않은 개정본도 현재 필수 문서로 확인한다")
+    @Test
+    void requiresNoticeOnlyDocumentForNewMember() {
+        MemberProfile member = memberProfileRepository.save(member("new-notice-only"));
+        ConsentDocument current = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-v2",
+                true,
+                "terms-v1"
+        ));
+        given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(current));
+
+        requiredConsentService.recordRequiredAgreements(member, Set.of(current.getId()));
+        memberConsentRepository.flush();
+
+        assertThat(memberConsentRepository
+                .existsByMemberIdAndDocumentIdAndDecision(
+                        member.getId(),
+                        current.getId(),
+                        MemberConsentDecision.AGREED
+                )).isTrue();
+    }
+
     @DisplayName("현재 필수 문서 동의를 기록하면 더 이상 동의 대상으로 반환하지 않는다")
     @Test
     void recordsPendingRequiredAgreements() {
@@ -301,11 +378,21 @@ class RequiredConsentServiceTest {
     }
 
     private ConsentDocument document(ConsentType type, String version, boolean required) {
+        return document(type, version, required, required ? version : null);
+    }
+
+    private ConsentDocument document(
+            ConsentType type,
+            String version,
+            boolean required,
+            String existingMemberConfirmationVersion
+    ) {
         return ConsentDocument.create(
                 type,
                 version,
                 version,
                 required,
+                existingMemberConfirmationVersion,
                 NOW.minusSeconds(60),
                 "https://meochuri.xyz/privacy/" + version,
                 "a".repeat(64),

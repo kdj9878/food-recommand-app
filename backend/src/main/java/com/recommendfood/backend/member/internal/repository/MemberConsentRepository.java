@@ -34,6 +34,29 @@ public interface MemberConsentRepository extends JpaRepository<MemberConsent, UU
     );
 
     /**
+     * 회원이 동일한 유형과 기존 회원 확인 정책 버전에 동의했는지 확인한다.
+     *
+     * @param memberId 회원 식별자
+     * @param type 문서 유형
+     * @param confirmationVersion 기존 회원 확인 정책 버전
+     * @return 같은 확인 정책에 대한 동의 이력 존재 여부
+     */
+    @Query("""
+            select (count(consent) > 0)
+            from MemberConsent consent
+            join consent.document document
+            where consent.member.id = :memberId
+              and document.type = :type
+              and document.existingMemberConfirmationVersion = :confirmationVersion
+              and consent.decision = com.recommendfood.backend.member.internal.domain.MemberConsentDecision.AGREED
+            """)
+    boolean existsAgreedExistingMemberConfirmation(
+            @Param("memberId") UUID memberId,
+            @Param("type") ConsentType type,
+            @Param("confirmationVersion") String confirmationVersion
+    );
+
+    /**
      * 회원 탈퇴 시 해당 회원의 개인정보 동의 결정 이력을 모두 삭제한다.
      *
      * @param memberId 삭제할 동의 이력의 회원 식별자

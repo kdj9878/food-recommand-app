@@ -131,10 +131,7 @@ public class RequiredConsentService {
         MemberProfile member = memberProfileRepository.findByIdForUpdate(memberId)
                 .filter(MemberProfile::isActive)
                 .orElseThrow(() -> new IllegalArgumentException("회원 정보를 찾을 수 없습니다."));
-        List<ConsentDocument> requiredDocuments = currentRequiredDocuments();
-        List<ConsentDocument> pendingDocuments = requiredDocuments.stream()
-                .filter(document -> !hasAgreed(memberId, document))
-                .toList();
+        List<ConsentDocument> pendingDocuments = pendingRequiredDocuments(memberId);
         Set<UUID> pendingDocumentIds = pendingDocuments.stream()
                 .map(ConsentDocument::getId)
                 .collect(Collectors.toUnmodifiableSet());
@@ -153,12 +150,24 @@ public class RequiredConsentService {
                 .toList());
     }
 
+    /**
+     * 회원이 아직 확인하지 않은 현재 필수 문서를 확인 정책 버전 기준으로 선별한다.
+     *
+     * @param memberId 확인 이력을 조회할 회원 식별자
+     * @return 기존 회원 확인이 남은 현재 필수 문서 목록
+     */
     private List<ConsentDocument> pendingRequiredDocuments(UUID memberId) {
         return currentRequiredDocuments().stream()
-                .filter(document -> !hasAgreed(memberId, document))
+                .filter(document -> !hasConfirmedExistingMemberPolicy(memberId, document))
                 .toList();
     }
 
+    /**
+     * 현재 시행 중인 문서에서 가입 필수 문서를 조회한다.
+     *
+     * @return 현재 필수 문서 목록
+     * @throws IllegalStateException 현재 시행 중인 필수 문서가 없는 경우
+     */
     private List<ConsentDocument> currentRequiredDocuments() {
         List<ConsentDocument> requiredDocuments = consentDocumentQueryService
                 .getCurrentDocuments()
@@ -171,11 +180,21 @@ public class RequiredConsentService {
         return requiredDocuments;
     }
 
-    private boolean hasAgreed(UUID memberId, ConsentDocument document) {
-        return memberConsentRepository.existsByMemberIdAndDocumentIdAndDecision(
+    /**
+     * 회원이 현재 문서와 같은 기존 회원 확인 정책 버전에 동의했는지 확인한다.
+     *
+     * @param memberId 확인 이력을 조회할 회원 식별자
+     * @param document 현재 필수 문서
+     * @return 같은 유형과 확인 정책 버전의 동의 이력이 있으면 {@code true}
+     */
+    private boolean hasConfirmedExistingMemberPolicy(
+            UUID memberId,
+            ConsentDocument document
+    ) {
+        return memberConsentRepository.existsAgreedExistingMemberConfirmation(
                 memberId,
-                document.getId(),
-                MemberConsentDecision.AGREED
+                document.getType(),
+                document.getExistingMemberConfirmationVersion()
         );
     }
 }
