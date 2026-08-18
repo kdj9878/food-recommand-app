@@ -299,6 +299,57 @@ void main() {
     expect(store.resetDeviceIdCount, 1);
   });
 
+  test('회원 탈퇴 실패 시 세션을 유지하고 같은 요청을 재시도할 수 있다', () async {
+    final store = _TestSessionStore()..saveAccessToken('access-token');
+    await store.saveRefreshToken('refresh-token');
+    final tokenRefresher = _TestTokenRefresher();
+    final authenticator = _TestAuthenticator();
+    var requestCount = 0;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      requestCount += 1;
+      request.response.headers.contentType = ContentType.json;
+      if (requestCount == 1) {
+        request.response.statusCode = HttpStatus.internalServerError;
+        request.response.write(jsonEncode({'message': '회원 탈퇴에 실패했습니다.'}));
+      } else {
+        request.response.statusCode = HttpStatus.noContent;
+      }
+      await request.response.close();
+    });
+    final repository = ApiAuthRepository(
+      authenticator: authenticator,
+      deviceId: 'device-1',
+      platform: 'ios',
+      apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
+      sessionStore: store,
+      tokenRefresher: tokenRefresher,
+    );
+
+    await expectLater(
+      repository.deleteAccount(),
+      throwsA(isA<AuthException>()),
+    );
+
+    expect(store.accessToken, 'access-token');
+    expect(await store.readRefreshToken(), 'refresh-token');
+    expect(tokenRefresher.invalidateCalled, isFalse);
+    expect(store.clearSessionCalled, isFalse);
+    expect(authenticator.signOutCalled, isFalse);
+    expect(store.resetDeviceIdCount, 0);
+
+    await repository.deleteAccount();
+
+    expect(requestCount, 2);
+    expect(tokenRefresher.invalidateCalled, isTrue);
+    expect(store.clearSessionCalled, isTrue);
+    expect(store.accessToken, isNull);
+    expect(await store.readRefreshToken(), isNull);
+    expect(authenticator.signOutCalled, isTrue);
+    expect(store.resetDeviceIdCount, 1);
+  });
+
   test('회원 탈퇴 후 다음 로그인에는 새 Device ID를 전달한다', () async {
     final store = _TestSessionStore(resetDeviceIdValue: 'device-2')
       ..saveAccessToken('access-token');
