@@ -26,6 +26,7 @@ import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
 import 'package:recommend_food_app/screens/liked_foods_screen.dart';
 import 'package:recommend_food_app/screens/recommendation_list_settings_screen.dart';
 import 'package:recommend_food_app/screens/settings_screen.dart';
+import 'package:recommend_food_app/services/personal_data_processing_consent_service.dart';
 import 'package:recommend_food_app/widgets/auth_action_button.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
 
@@ -476,6 +477,12 @@ void main() {
   });
 
   testWidgets('설정에서 계정을 삭제하면 로그아웃 상태로 전환', (tester) async {
+    final processingConsent = PersonalDataProcessingConsentService.instance;
+    await processingConsent.reset();
+    await processingConsent.applyDecision(ConsentType.personalizedAds, true);
+    await processingConsent.applyDecision(ConsentType.crashDiagnostics, true);
+    addTearDown(processingConsent.reset);
+
     await tester.pumpWidget(
       const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
     );
@@ -496,6 +503,9 @@ void main() {
     expect(findAppLogo(), findsOneWidget);
     expect(find.text('로그인'), findsOneWidget);
     expect(find.byIcon(Icons.menu_rounded), findsNothing);
+    expect(processingConsent.personalizedAdsAllowed, isFalse);
+    expect(processingConsent.createAdRequest().nonPersonalizedAds, isTrue);
+    expect(processingConsent.crashDiagnosticsAllowed, isFalse);
   });
 
   testWidgets('좋아요 음식 화면을 열고 좋아요 음식을 삭제', (tester) async {

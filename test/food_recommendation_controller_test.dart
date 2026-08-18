@@ -83,6 +83,24 @@ void main() {
     expect(repository.selectionCallCount, 0);
     controller.dispose();
   });
+
+  test('계정 종료 후 게스트 상태에서는 개인화 API와 선택 이벤트를 사용하지 않음', () async {
+    final repository = _PersonalizedFoodRepository();
+    final controller = FoodRecommendationController(
+      foodRepository: repository,
+      authRepository: const MockAuthRepository(),
+    );
+
+    await controller.load(isLoggedIn: false);
+    await controller.recordCurrentRecommendationSelection();
+
+    expect(controller.historyUsageConsented, isFalse);
+    expect(controller.recommendationExposureId, isNull);
+    expect(repository.personalizedCallCount, 0);
+    expect(repository.commonCallCount, 1);
+    expect(repository.selectionCallCount, 0);
+    controller.dispose();
+  });
 }
 
 class _PersonalizedFoodRepository extends TestFoodRepository

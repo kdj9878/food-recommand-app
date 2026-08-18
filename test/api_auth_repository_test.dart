@@ -271,6 +271,7 @@ void main() {
     final tokenRefresher = _TestTokenRefresher(failInvalidate: true);
     final authenticator = _TestAuthenticator(failSignOut: true);
     var accountDeleted = false;
+    var pendingBehaviorEventsCleared = false;
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
     server.listen((request) async {
@@ -287,6 +288,9 @@ void main() {
       apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
       sessionStore: store,
       tokenRefresher: tokenRefresher,
+      clearPendingBehaviorEvents: () async {
+        pendingBehaviorEventsCleared = true;
+      },
     );
 
     await repository.deleteAccount();
@@ -296,6 +300,7 @@ void main() {
     expect(store.clearSessionCalled, isTrue);
     expect(store.accessToken, isNull);
     expect(authenticator.signOutCalled, isTrue);
+    expect(pendingBehaviorEventsCleared, isTrue);
     expect(store.resetDeviceIdCount, 1);
   });
 

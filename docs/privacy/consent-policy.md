@@ -274,8 +274,10 @@ tombstone은 일반 회원과 같은 배치에서 물리 삭제한다.
   90일 보관한 뒤 물리 삭제하도록 약관·처리방침 문구 통일
 - [x] 개인정보 문의 이메일로 접수된 신고의 탈퇴 안내, 장애 지원, 결과 통지와 불필요한 문의
   개인정보 삭제 절차 마련
-- [ ] 계정 종료 후 People API 조회, 개인화 데이터 처리, 맞춤형 광고와 Crashlytics 처리가
-  중단되는지 운영 후보 빌드에서 확인
+- [x] 계정 종료 성공 시 Google SSO 로그아웃, People API 추가 조회 경로 제거, 미전송 행동 이벤트
+  삭제, 게스트 일반 추천 전환, 비맞춤형 광고 요청과 Crashlytics 기록 비활성화를 자동 테스트로 검증
+- [ ] 운영 후보 빌드에서 계정 종료 후 People API, 개인화 API, 맞춤형 광고와 Crashlytics의 신규
+  네트워크 전송이 없는지 캡처로 최종 확인
 - [ ] App Store Connect에서 `Made for Kids`를 선택하지 않고 실제 콘텐츠 기준 연령 등급과
   이용약관의 최소 가입 연령이 모순되지 않는지 확인
 
@@ -285,6 +287,37 @@ tombstone은 일반 회원과 같은 배치에서 물리 삭제한다.
 특정할 수 없다는 최소 저장 구조의 한계를 안내한다.
 
 - [개인정보 보호법 제22조의2](https://law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1020398523)
+
+### 8.2 계정 종료 후 외부 처리 중단 검증
+
+자동 테스트는 다음 앱 경계를 검증한다.
+
+- `ApiAuthRepository.deleteAccount`: Access·Refresh Token 제거, 토큰 갱신 무효화, 미전송 행동
+  이벤트 삭제, Google SSO 로그아웃과 앱 생성 기기 ID 교체
+- `SettingsScreen`: 탈퇴 성공 후 게스트 화면 전환과 선택 동의 상태 초기화
+- `PersonalDataProcessingConsentService.reset`: 새 광고 요청을 비맞춤형으로 강제하고
+  Crashlytics 명시적 기록 허용 상태 비활성화
+- `FoodRecommendationController`: 게스트 상태에서 개인화 추천·노출·선택 이벤트 API를 사용하지
+  않고 일반 추천만 요청
+- Google People API: 추가 권한 동의 처리 중에만 명시적으로 호출하며 탈퇴 후에는 인증 화면과
+  설정 화면에서 호출 가능한 경로 없음. Google SSO 로그아웃으로 기존 인증 세션도 종료
+
+자동 테스트만으로 네이티브 SDK가 이미 시작한 전송이나 같은 실행에서의 수집 override 반영
+시점까지 증명할 수 없다. 출시할 서명·환경 설정을 적용한 iOS 운영 후보 빌드에서 네트워크 프록시와
+Firebase·AdMob 디버그 도구를 사용해 다음 순서로 최종 확인한다.
+
+1. Google 프로필·맞춤형 광고·오류 진단·이력 활용 선택 동의 활성화
+2. People API 조회, 개인화 추천, 맞춤형 광고 요청과 Crashlytics 테스트 보고서 발생 확인
+3. 앱의 `프로필 → 설정 → 회원 탈퇴` 실행과 게스트 전환 확인
+4. 탈퇴 완료 뒤 추천 화면 재진입, 광고 새로고침과 복구 가능한 테스트 오류 발생
+5. `people.googleapis.com`, 인증이 필요한 개인화 API, 맞춤형 광고 신호와 Crashlytics 보고서의
+   신규 전송이 없는지 확인. 광고 요청 자체가 발생하면 비맞춤형 요청인지 함께 확인
+6. 앱을 완전히 종료하고 다시 실행한 뒤 같은 항목을 한 번 더 확인
+
+캡처에는 도메인, 시각, 동작, 요청 유형과 결과만 남기고 ID Token, 광고 식별자, 회원 UUID,
+성별·출생연도와 요청 본문은 마스킹한다. 결과 표는
+[외부 사업자 개인정보 처리 및 국외 이전 확정 체크리스트](external-provider-overseas-transfer-checklist.md)의
+네트워크 전송 확인 항목에 기록한다.
 
 ## 9. 출시 전 결정 항목
 
