@@ -49,6 +49,22 @@ void main() {
     expect(advertisingChanges, 2);
     expect(crashDiagnosticsStates, [false, true, false]);
   });
+
+  test('Crashlytics 적용이 실패하면 로컬 동의 상태를 유지한다', () async {
+    final service = PersonalDataProcessingConsentService();
+    await service.setCrashDiagnosticsHandler((enabled) async {
+      if (enabled) {
+        throw StateError('Crashlytics 적용 실패');
+      }
+    });
+
+    await expectLater(
+      service.applyDecision(ConsentType.crashDiagnostics, true),
+      throwsStateError,
+    );
+
+    expect(service.crashDiagnosticsAllowed, isFalse);
+  });
 }
 
 OptionalConsent _consent(ConsentType type, {required bool agreed}) {

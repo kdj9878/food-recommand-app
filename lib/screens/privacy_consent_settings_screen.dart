@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/app_constants.dart';
@@ -231,10 +232,21 @@ class _PrivacyConsentSettingsScreenState
   }
 
   Future<void> _openDocument(OptionalConsent consent) async {
-    final openDocument = widget.openDocument;
-    final opened = openDocument == null
-        ? await launchUrl(consent.contentUrl)
-        : await openDocument(consent.contentUrl);
+    final bool opened;
+    try {
+      final openDocument = widget.openDocument;
+      opened = openDocument == null
+          ? await launchUrl(consent.contentUrl)
+          : await openDocument(consent.contentUrl);
+    } on PlatformException {
+      // URL 실행 채널 실패를 사용자 안내 가능한 열기 실패로 변환
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('문서 전문을 열 수 없습니다.')));
+      }
+      return;
+    }
     if (!opened && mounted) {
       ScaffoldMessenger.of(
         context,

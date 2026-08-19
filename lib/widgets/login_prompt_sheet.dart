@@ -60,12 +60,19 @@ class LoginPromptSheet extends StatelessWidget {
                   children: [
                     const TextSpan(text: '로그인하면 '),
                     TextSpan(
-                      text: '메추리 이용약관과 개인정보 처리방침',
+                      text: '메추리 이용약관',
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
-                    const TextSpan(text: '에 동의하는 것으로 봅니다.'),
+                    const TextSpan(text: '에 동의하고 '),
+                    TextSpan(
+                      text: '개인정보 처리방침',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    const TextSpan(text: '을 확인한 것으로 봅니다.'),
                   ],
                 ),
               ),

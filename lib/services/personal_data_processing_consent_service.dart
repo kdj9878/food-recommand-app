@@ -96,13 +96,13 @@ class PersonalDataProcessingConsentService extends ChangeNotifier {
     final diagnosticsChanged =
         nextCrashDiagnosticsAllowed != _crashDiagnosticsAllowed;
 
+    if (diagnosticsChanged) {
+      await _crashDiagnosticsHandler?.call(nextCrashDiagnosticsAllowed);
+    }
     _personalizedAdsAllowed = nextPersonalizedAdsAllowed;
     _crashDiagnosticsAllowed = nextCrashDiagnosticsAllowed;
     if (adsChanged) {
       notifyListeners();
-    }
-    if (diagnosticsChanged) {
-      await _crashDiagnosticsHandler?.call(nextCrashDiagnosticsAllowed);
     }
     if (!previousPersonalizedAdsAllowed && nextPersonalizedAdsAllowed) {
       assert(() {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/models/consent_type.dart';
 import 'package:recommend_food_app/models/optional_consent.dart';
@@ -126,6 +127,23 @@ void main() {
     expect(openedUri, Uri.parse('https://example.com/privacy/ads-v1'));
   });
 
+  testWidgets('문서 URL 실행 채널이 실패하면 오류를 안내', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PrivacyConsentSettingsScreen(
+          consentRepository: _OptionalConsentRepository(),
+          openDocument: (_) => throw PlatformException(code: 'unavailable'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('맞춤형 광고 활용 동의 전문 보기'));
+    await tester.pump();
+
+    expect(find.text('문서 전문을 열 수 없습니다.'), findsOneWidget);
+  });
+
   testWidgets('선택 동의 조회 실패 시 일반화된 오류와 재시도를 표시', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -144,6 +162,56 @@ void main() {
     );
     expect(find.textContaining('database'), findsNothing);
     expect(find.text('다시 시도'), findsOneWidget);
+  });
+
+  testWidgets('선택 동의 조회를 재시도하면 서버 상태를 다시 표시', (tester) async {
+    final repository = _OptionalConsentRepository(loadFailuresRemaining: 1);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PrivacyConsentSettingsScreen(consentRepository: repository),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('다시 시도'), findsOneWidget);
+    await tester.tap(find.text('다시 시도'));
+    await tester.pumpAndSettle();
+
+    expect(repository.loadCalls, 2);
+    expect(find.text('맞춤형 광고 활용 동의'), findsOneWidget);
+    expect(find.text('다시 시도'), findsNothing);
+  });
+
+  testWidgets('선택 동의 저장이 실패하면 스위치와 후속 상태를 변경하지 않음', (tester) async {
+    final repository = _OptionalConsentRepository(
+      updateError: const AuthException('save failed'),
+    );
+    var callbackCalls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PrivacyConsentSettingsScreen(
+          consentRepository: repository,
+          onConsentChanged: (_, _) async {
+            callbackCalls += 1;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final switchFinder = find.byKey(
+      const ValueKey('optionalConsentSwitch-ads-v1'),
+    );
+    await tester.tap(switchFinder);
+    await tester.pumpAndSettle();
+
+    expect(repository.agreements, [true]);
+    expect(callbackCalls, 0);
+    expect(tester.widget<Switch>(switchFinder).value, isFalse);
+    expect(
+      find.text('개인정보 동의 설정을 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('동의 후속 처리가 실패하면 서버 결정을 이전 상태로 되돌림', (tester) async {
@@ -177,16 +245,26 @@ class _OptionalConsentRepository extends MockAuthRepository {
   _OptionalConsentRepository({
     List<OptionalConsent>? initialConsents,
     this.loadError,
+    this.loadFailuresRemaining = 0,
+    this.updateError,
   }) : _consents = initialConsents ?? [_adsConsent(agreed: false)];
 
   List<OptionalConsent> _consents;
   final AuthException? loadError;
+  int loadFailuresRemaining;
+  final AuthException? updateError;
+  int loadCalls = 0;
   String? lastDocumentId;
   bool? lastAgreement;
   final List<bool> agreements = [];
 
   @override
   Future<List<OptionalConsent>> getOptionalConsents() async {
+    loadCalls += 1;
+    if (loadFailuresRemaining > 0) {
+      loadFailuresRemaining -= 1;
+      throw const AuthException('temporary load failure');
+    }
     final error = loadError;
     if (error != null) {
       throw error;
@@ -202,6 +280,10 @@ class _OptionalConsentRepository extends MockAuthRepository {
     lastDocumentId = documentId;
     lastAgreement = agreed;
     agreements.add(agreed);
+    final error = updateError;
+    if (error != null) {
+      throw error;
+    }
     final current = _consents.singleWhere(
       (consent) => consent.documentId == documentId,
     );
