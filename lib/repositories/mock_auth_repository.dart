@@ -57,12 +57,6 @@ class MockAuthRepository
       List.unmodifiable(_consentDocuments);
 
   @override
-  Future<List<ConsentDocument>> getPendingRequiredConsents() async => const [];
-
-  @override
-  Future<void> agreeToRequiredConsents(Iterable<String> documentIds) async {}
-
-  @override
   Future<List<OptionalConsent>> getOptionalConsents() async => const [];
 
   @override

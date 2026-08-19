@@ -230,7 +230,7 @@ void main() {
   });
 
   testWidgets('등록된 Google 계정이면 필수 동의 화면 없이 추천 화면을 표시', (tester) async {
-    final authRepository = _PendingRequiredConsentAuthRepository();
+    const authRepository = MockAuthRepository(isRegistered: true);
     await tester.pumpWidget(RecommendFoodApp(authRepository: authRepository));
 
     await tester.tap(find.text('로그인'));
@@ -243,7 +243,6 @@ void main() {
     expect(find.text('김치찌개'), findsOneWidget);
     expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsNothing);
     expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
-    expect(authRepository.pendingRequiredConsentCalls, 0);
   });
 
   testWidgets('기존 동의가 유효한 Google 회원은 동의 화면 없이 로그인', (tester) async {
@@ -940,12 +939,6 @@ class _CapturingAuthRepository implements AuthRepository {
   Future<List<ConsentDocument>> getConsentDocuments() async => const [];
 
   @override
-  Future<List<ConsentDocument>> getPendingRequiredConsents() async => const [];
-
-  @override
-  Future<void> agreeToRequiredConsents(Iterable<String> documentIds) async {}
-
-  @override
   Future<List<OptionalConsent>> getOptionalConsents() async => const [];
 
   @override
@@ -999,20 +992,6 @@ class _CapturingAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {}
-}
-
-class _PendingRequiredConsentAuthRepository extends MockAuthRepository {
-  _PendingRequiredConsentAuthRepository() : super(isRegistered: true);
-
-  int pendingRequiredConsentCalls = 0;
-
-  @override
-  Future<List<ConsentDocument>> getPendingRequiredConsents() async {
-    pendingRequiredConsentCalls += 1;
-    return (await getConsentDocuments())
-        .where((document) => document.required)
-        .toList(growable: false);
-  }
 }
 
 class _NewMemberConsentAuthRepository extends MockAuthRepository {

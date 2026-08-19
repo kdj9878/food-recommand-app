@@ -1,6 +1,5 @@
 import '../models/auth_provider.dart';
 import '../models/auth_session.dart';
-import '../models/consent_document.dart';
 import '../models/member_recommendation_preferences.dart';
 import '../models/sign_up_profile.dart';
 import '../models/update_user_profile.dart';
@@ -9,16 +8,6 @@ import 'privacy_consent_repository.dart';
 
 /// SSO 로그인과 회원가입을 처리하는 저장소.
 abstract interface class AuthRepository implements PrivacyConsentRepository {
-  /// 현재 로그인 회원의 동의가 필요한 필수 문서 조회.
-  ///
-  /// 정확한 현재 버전에 이미 동의한 문서는 제외된 목록 반환.
-  Future<List<ConsentDocument>> getPendingRequiredConsents();
-
-  /// 현재 화면에서 확인한 필수 문서에 일괄 동의.
-  ///
-  /// [documentIds]가 서버의 현재 동의 대상과 정확히 일치할 때 완료.
-  Future<void> agreeToRequiredConsents(Iterable<String> documentIds);
-
   /// 저장된 Refresh Token으로 로그인 상태를 복원.
   ///
   /// 유효한 세션이 없으면 `null`, 복원되면 회원 프로필을 반환. 저장된

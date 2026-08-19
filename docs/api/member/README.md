@@ -17,6 +17,4 @@
 | `PUT` | `/api/me/privacy/history-usage-consent` | [이력 활용 동의 변경](update-history-usage-consent.md) |
 | `GET` | `/api/me/privacy/optional-consents` | [개인정보 선택 동의 조회](get-optional-consents.md) |
 | `PUT` | `/api/me/privacy/optional-consents/{documentId}` | [개인정보 선택 동의 변경](update-optional-consent.md) |
-| `GET` | `/api/me/privacy/required-consents` | [동의가 필요한 필수 개인정보 문서 조회](get-required-consents.md) |
-| `PUT` | `/api/me/privacy/required-consents` | [현재 필수 개인정보 문서 동의](update-required-consents.md) |
 | `DELETE` | `/api/me` | [회원 탈퇴](delete-member.md) |

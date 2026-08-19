@@ -72,46 +72,6 @@ void main() {
     expect(consents.single.decidedAt, isNull);
   });
 
-  test('인증 회원에게 동의가 필요한 현재 필수 문서를 조회한다', () async {
-    final client = _RecordingApiClient(
-      responseBody: jsonEncode([
-        {
-          'id': '33333333-3333-3333-3333-333333333333',
-          'type': 'SERVICE_TERMS',
-          'version': 'terms-v2',
-          'title': '서비스 이용약관',
-          'required': true,
-          'effectiveAt': '2026-08-10T00:00:00Z',
-          'contentUrl': 'https://meochuri.xyz/terms/terms-v2',
-        },
-      ]),
-    );
-    final store = MemoryAuthSessionStore()..saveAccessToken('access-token');
-    final repository = _repository(client, store: store);
-
-    final documents = await repository.getPendingRequiredConsents();
-
-    expect(client.lastRequest?.uri.path, '/api/me/privacy/required-consents');
-    expect(client.lastRequest?.accessToken, 'access-token');
-    expect(documents.single.version, 'terms-v2');
-  });
-
-  test('현재 필수 문서 ID 목록으로 동의를 저장한다', () async {
-    final client = _RecordingApiClient(responseBody: '');
-    final store = MemoryAuthSessionStore()..saveAccessToken('access-token');
-    final repository = _repository(client, store: store);
-
-    await repository.agreeToRequiredConsents([
-      '33333333-3333-3333-3333-333333333333',
-    ]);
-
-    expect(client.lastRequest?.method, ApiHttpMethod.put);
-    expect(client.lastRequest?.uri.path, '/api/me/privacy/required-consents');
-    expect(client.lastRequest?.jsonBody, {
-      'documentIds': ['33333333-3333-3333-3333-333333333333'],
-    });
-  });
-
   test('선택 동의 결정을 문서 ID 경로에 저장한다', () async {
     final client = _RecordingApiClient(
       responseBody: jsonEncode({

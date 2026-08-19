@@ -234,29 +234,6 @@ class ApiAuthRepository
   }
 
   @override
-  Future<List<ConsentDocument>> getPendingRequiredConsents() async {
-    final response = await _sendJsonList(
-      method: ApiHttpMethod.get,
-      path: '/api/me/privacy/required-consents',
-      failureMessage: '동의가 필요한 필수 개인정보 문서를 불러오지 못했습니다.',
-      invalidResponseMessage: '필수 개인정보 동의 응답 형식이 올바르지 않습니다.',
-      authorized: true,
-    );
-    return response.map(_consentDocumentFromJson).toList(growable: false);
-  }
-
-  @override
-  Future<void> agreeToRequiredConsents(Iterable<String> documentIds) async {
-    await _sendJson(
-      method: ApiHttpMethod.put,
-      path: '/api/me/privacy/required-consents',
-      body: {'documentIds': documentIds.toList(growable: false)},
-      failureMessage: '필수 개인정보 동의를 저장하지 못했습니다.',
-      authorized: true,
-    );
-  }
-
-  @override
   Future<List<OptionalConsent>> getOptionalConsents() async {
     final response = await _sendJsonList(
       method: ApiHttpMethod.get,

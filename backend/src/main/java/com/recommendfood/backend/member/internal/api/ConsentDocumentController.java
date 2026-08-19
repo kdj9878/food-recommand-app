@@ -26,7 +26,7 @@ class ConsentDocumentController {
     /**
      * 현재 시행 중인 개인정보 동의 문서를 유형별로 조회한다.
      *
-     * @return 가입·현재 필수 동의 확인 화면에 표시할 문서 목록
+     * @return 신규 회원의 필수·선택 동의 화면에 표시할 문서 목록
      */
     @GetMapping
     List<ConsentDocumentResponse> currentDocuments() {
