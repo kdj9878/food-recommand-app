@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Set;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -108,13 +110,141 @@ class AuthRequiredConsentIntegrationTest {
         )).isEmpty();
     }
 
+    @DisplayName("여러 필수 문서를 모두 제출하면 선택 문서 미동의와 관계없이 가입한다")
+    @Test
+    void signUpStoresAllRequiredConsentsWithoutOptionalConsent() {
+        ConsentDocument terms = consentDocumentRepository.save(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-all",
+                true,
+                NOW.minusSeconds(60)
+        ));
+        ConsentDocument privacy = consentDocumentRepository.save(document(
+                ConsentType.PRIVACY_PROCESSING,
+                "privacy-all",
+                true,
+                NOW.minusSeconds(60)
+        ));
+        consentDocumentRepository.save(document(
+                ConsentType.PERSONALIZED_ADS,
+                "ads-optional",
+                false,
+                NOW.minusSeconds(60)
+        ));
+        given(refreshTokenService.issue(any(), any())).willReturn(tokens());
+
+        var result = authSessionService.signUp(
+                "google",
+                account("all-required"),
+                new DeviceSessionInfo("device", "ios"),
+                Set.of(terms.getId(), privacy.getId())
+        );
+
+        assertThat(memberProfileRepository.findById(result.member().getId())).isPresent();
+        assertThat(memberConsentRepository.findAllByMemberIdOrderByDecidedAtAscIdAsc(
+                result.member().getId()
+        ))
+                .hasSize(2)
+                .extracting(consent -> consent.getDocument().getId())
+                .containsExactlyInAnyOrder(terms.getId(), privacy.getId());
+    }
+
+    @DisplayName("알 수 없는 문서 ID가 포함되면 회원과 동의 이력을 롤백한다")
+    @Test
+    void signUpRollsBackForUnknownRequiredDocumentId() {
+        ConsentDocument required = consentDocumentRepository.save(document("terms-unknown"));
+
+        assertThatThrownBy(() -> authSessionService.signUp(
+                "google",
+                account("unknown-document"),
+                new DeviceSessionInfo("device", "android"),
+                Set.of(required.getId(), UUID.randomUUID())
+        ))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("현재 필수 개인정보 동의 문서가 누락되었거나 유효하지 않습니다.");
+
+        assertNoMemberOrConsent("unknown-document");
+    }
+
+    @DisplayName("화면 조회 후 필수 문서가 개정되면 구버전 ID로의 가입을 롤백한다")
+    @Test
+    void signUpRollsBackWhenRequiredDocumentChangesBeforeSubmission() {
+        ConsentDocument oldDocument = consentDocumentRepository.save(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-old",
+                true,
+                NOW.minusSeconds(120)
+        ));
+        consentDocumentRepository.save(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-current",
+                true,
+                NOW.minusSeconds(60)
+        ));
+
+        assertThatThrownBy(() -> authSessionService.signUp(
+                "google",
+                account("stale-document"),
+                new DeviceSessionInfo("device", "ios"),
+                Set.of(oldDocument.getId())
+        ))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("현재 필수 개인정보 동의 문서가 누락되었거나 유효하지 않습니다.");
+
+        assertNoMemberOrConsent("stale-document");
+    }
+
+    @DisplayName("필수 동의 저장 후 토큰 발급이 실패하면 회원과 동의 이력을 모두 롤백한다")
+    @Test
+    void signUpRollsBackMemberAndConsentWhenTokenIssuanceFails() {
+        ConsentDocument required = consentDocumentRepository.save(document("terms-token-failure"));
+        willThrow(new IllegalStateException("토큰 발급 실패"))
+                .given(refreshTokenService)
+                .issue(any(), any());
+
+        assertThatThrownBy(() -> authSessionService.signUp(
+                "google",
+                account("token-failure"),
+                new DeviceSessionInfo("device", "ios"),
+                Set.of(required.getId())
+        ))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("토큰 발급 실패");
+
+        assertNoMemberOrConsent("token-failure");
+    }
+
+    /** 회원과 동의 이력이 함께 롤백됐는지 확인한다. */
+    private void assertNoMemberOrConsent(String externalId) {
+        assertThat(memberProfileRepository.findBySsoProviderAndSsoExternalId(
+                "google",
+                externalId
+        )).isEmpty();
+        assertThat(memberConsentRepository.count()).isZero();
+    }
+
     private ConsentDocument document(String version) {
-        return ConsentDocument.create(
+        return document(
                 ConsentType.SERVICE_TERMS,
                 version,
-                "서비스 이용약관",
                 true,
-                NOW.minusSeconds(60),
+                NOW.minusSeconds(60)
+        );
+    }
+
+    /** 지정한 유형·필수 여부·시행 시각의 통합 테스트 문서를 생성한다. */
+    private ConsentDocument document(
+            ConsentType type,
+            String version,
+            boolean required,
+            Instant effectiveAt
+    ) {
+        return ConsentDocument.create(
+                type,
+                version,
+                version,
+                required,
+                effectiveAt,
                 "https://meochuri.xyz/terms/" + version,
                 "a".repeat(64),
                 NOW.minusSeconds(120)
