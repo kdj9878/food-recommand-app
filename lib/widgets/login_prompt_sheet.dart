@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/app_constants.dart';
 import '../models/auth_provider.dart';
 import '../models/consent_document.dart';
+import '../models/consent_type.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/privacy_consent_repository.dart';
 
@@ -63,7 +65,7 @@ class LoginPromptSheet extends StatelessWidget {
                         color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
-                    const TextSpan(text: '에 확인한 것으로 봅니다.'),
+                    const TextSpan(text: '에 동의하는 것으로 봅니다.'),
                   ],
                 ),
               ),
@@ -99,6 +101,12 @@ class LoginPromptSheet extends StatelessWidget {
       final documents = (await consentRepository.getConsentDocuments())
           .where((document) => document.required)
           .toList(growable: false);
+      final documentTypes = documents.map((document) => document.type).toSet();
+      if (!documentTypes.contains(ConsentType.serviceTerms) ||
+          !documentTypes.contains(ConsentType.privacyProcessing)) {
+        // 로그인 고지에 명시한 약관과 개인정보 문서의 부분 노출 방지
+        throw const AuthException('현재 필수 동의 문서가 없습니다.');
+      }
       if (!context.mounted) {
         return;
       }
@@ -179,10 +187,21 @@ class LoginPromptSheet extends StatelessWidget {
     BuildContext context,
     ConsentDocument document,
   ) async {
-    final opener = openDocument;
-    final opened = opener == null
-        ? await launchUrl(document.contentUrl)
-        : await opener(document.contentUrl);
+    final bool opened;
+    try {
+      final opener = openDocument;
+      opened = opener == null
+          ? await launchUrl(document.contentUrl)
+          : await opener(document.contentUrl);
+    } on PlatformException {
+      // URL 실행 채널 실패를 사용자 안내 가능한 열기 실패로 변환
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('문서 전문을 열 수 없습니다.')));
+      }
+      return;
+    }
     if (!opened && context.mounted) {
       ScaffoldMessenger.of(
         context,
