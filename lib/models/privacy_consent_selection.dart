@@ -16,7 +16,10 @@ class PrivacyConsentSelection {
 
   /// 가입 요청에 전달할 필수 문서 ID 목록.
   List<String> get requiredDocumentIds => documents
-      .where((document) => document.required)
+      .where(
+        (document) =>
+            document.required && selectedDocumentIds.contains(document.id),
+      )
       .map((document) => document.id)
       .toList(growable: false);
 

@@ -40,52 +40,38 @@ class AuthFlow {
 
       if (session.isRegistered) {
         final profile = session.userProfile ?? const UserProfile.signedIn();
-        return await _continueRegisteredLogin(context, profile);
+        return await _completeRegisteredLogin(profile);
       }
 
       final documents = await authRepository.getConsentDocuments();
-      final requiredDocumentIds = documents
-          .where((document) => document.required)
-          .map((document) => document.id)
-          .toList(growable: false);
-      if (requiredDocumentIds.isEmpty) {
+      if (!documents.any((document) => document.required)) {
         throw const AuthException('현재 필수 개인정보 동의 문서를 불러올 수 없습니다.');
       }
-      final optionalDocuments = documents
-          .where((document) => !document.required)
-          .toList(growable: false);
       if (!context.mounted) {
+        return null;
+      }
+
+      final consentSelection = await Navigator.of(context)
+          .push<PrivacyConsentSelection>(
+            createSlidePageRoute<PrivacyConsentSelection>(
+              PrivacyConsentScreen(
+                consentRepository: authRepository,
+                initialDocuments: documents,
+              ),
+            ),
+          );
+      if (!context.mounted || consentSelection == null) {
+        // 가입하지 않은 SSO 계정의 인증 상태가 다음 시도에 남지 않도록 정리
+        await authRepository.signOut();
         return null;
       }
 
       final profile = await authRepository.signUp(
         SignUpProfile(
           account: session.account,
-          requiredConsentDocumentIds: requiredDocumentIds,
+          requiredConsentDocumentIds: consentSelection.requiredDocumentIds,
         ),
       );
-      if (!context.mounted) {
-        return null;
-      }
-
-      final consentSelection = optionalDocuments.isEmpty
-          ? const PrivacyConsentSelection(
-              documents: [],
-              selectedDocumentIds: {},
-            )
-          : await Navigator.of(context).push<PrivacyConsentSelection>(
-                  createSlidePageRoute<PrivacyConsentSelection>(
-                    PrivacyConsentScreen(
-                      consentRepository: authRepository,
-                      initialDocuments: optionalDocuments,
-                      mode: PrivacyConsentScreenMode.optional,
-                    ),
-                  ),
-                ) ??
-                PrivacyConsentSelection(
-                  documents: optionalDocuments,
-                  selectedDocumentIds: const {},
-                );
       if (!context.mounted) {
         return null;
       }
@@ -107,45 +93,22 @@ class AuthFlow {
     }
   }
 
-  Future<UserProfile?> _continueRegisteredLogin(
-    BuildContext context,
-    UserProfile profile,
-  ) async {
+  /// 기존 회원의 선택 동의 상태만 로컬 SDK 제어에 반영
+  Future<UserProfile> _completeRegisteredLogin(UserProfile profile) async {
     try {
-      final pending = await authRepository.getPendingRequiredConsents();
-      if (!context.mounted) {
-        return null;
-      }
-      if (pending.isNotEmpty) {
-        final selection = await Navigator.of(context)
-            .push<PrivacyConsentSelection>(
-              createSlidePageRoute<PrivacyConsentSelection>(
-                PrivacyConsentScreen(
-                  consentRepository: authRepository,
-                  initialDocuments: pending,
-                ),
-              ),
-            );
-        if (!context.mounted || selection == null) {
-          await authRepository.signOut();
-          return null;
-        }
-        await authRepository.agreeToRequiredConsents(
-          selection.requiredDocumentIds,
-        );
-      }
       final optionalConsents = await authRepository.getOptionalConsents();
       await PersonalDataProcessingConsentService.instance.applyConsents(
         optionalConsents,
       );
       return profile;
     } on AuthException {
-      // 현재 필수 동의 확인 실패 후 생성된 인증 세션을 통한 서비스 우회 방지
+      // SDK 처리 기준을 확인하지 못한 인증 세션의 사용 방지
       await authRepository.signOut();
       rethrow;
     }
   }
 
+  /// 신규 회원의 선택 동의 결정을 서버와 로컬 SDK 상태에 순차 반영
   Future<UserProfile> _saveOptionalConsents(
     BuildContext context,
     PrivacyConsentSelection selection,

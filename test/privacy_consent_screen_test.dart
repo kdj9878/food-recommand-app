@@ -9,6 +9,25 @@ import 'package:recommend_food_app/repositories/privacy_consent_repository.dart'
 import 'package:recommend_food_app/screens/privacy_consent_screen.dart';
 
 void main() {
+  test('필수 문서 ID는 사용자가 실제 선택한 문서만 반환', () {
+    final selection = PrivacyConsentSelection(
+      documents: [
+        ConsentDocument(
+          id: 'terms-v1',
+          type: ConsentType.serviceTerms,
+          version: 'terms-v1',
+          title: '서비스 이용약관',
+          required: true,
+          effectiveAt: DateTime.utc(2026),
+          contentUrl: Uri.parse('https://example.com/terms'),
+        ),
+      ],
+      selectedDocumentIds: const {'history-v1'},
+    );
+
+    expect(selection.requiredDocumentIds, isEmpty);
+  });
+
   testWidgets('필수 문서에 동의해야 SSO 인증 전 단계로 진행', (tester) async {
     PrivacyConsentSelection? result;
 

@@ -40,10 +40,10 @@ Content-Type: application/json
 }
 ```
 
-`registered=true`이면 앱은
-[필수 개인정보 동의 대상 조회](get-required-consents.md) 결과가 있을 때만 동의 화면을
-표시한다. 대상이 없으면 기존 회원에게 신규 회원 선택 동의 화면을 표시하지 않는다.
-`registered=false`이면 필수 문서 동의를 포함한 가입을 처리한 뒤 선택 항목 동의 화면으로 이동한다.
+`registered=true`이면 앱은 별도의 필수 동의 화면 없이 로그인을 완료한다. 로그인 안내에서
+현재 필수 문서의 열람 경로와 로그인 시 해당 문서를 확인한 것으로 본다는 문구를 제공한다.
+`registered=false`이면 현재 문서 동의 화면에서 사용자가 직접 선택한 필수 문서 ID만 포함해
+회원가입을 요청한다.
 
 미등록 계정도 `200 OK`이며 `registered`는 `false`, 프로필과 토큰은 `null`, 만료 시간은 `0`이다.
 
