@@ -5,6 +5,8 @@ spring:
       - optional:file:.env[.properties]
   application:
     name: recommend-food-backend
+  flyway:
+    enabled: false
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}

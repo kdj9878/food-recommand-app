@@ -38,6 +38,12 @@ migrate_working_dir/
 
 # Java/Gradle backend
 **/.env
+deploy/backend.env
+deploy/batch.env
+deploy/.deploy.env
+deploy/.deploy.previous.env
+deploy/nginx/certs/**
+!deploy/nginx/certs/.gitkeep
 **/.gradle/
 **/target/
 **/build/

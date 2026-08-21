@@ -216,6 +216,7 @@ API access log는 요청 시작과 완료 시점에 각각 출력됩니다. 완�
 - API 명세: [docs/api/README.md](docs/api/README.md)
 - 개인정보 및 동의 정책: [docs/privacy/README.md](docs/privacy/README.md)
 - Repository 인덱스 추적성: [docs/database/repository-index-traceability.md](docs/database/repository-index-traceability.md)
+- EC2 서버 배포: [docs/server-deployment-pipeline.md](docs/server-deployment-pipeline.md)
 - 백엔드: [backend/README.md](backend/README.md)
 - 배치: [batch/README.md](batch/README.md)
 

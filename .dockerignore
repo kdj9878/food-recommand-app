@@ -1,0 +1,12 @@
+.git
+.github
+.gradle
+**/.gradle
+**/build
+**/.env
+.dart_tool
+artifacts
+logs
+ios
+android
+test
