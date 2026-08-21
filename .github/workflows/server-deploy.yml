@@ -39,15 +39,8 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: gradle
-      - name: Verify common module
-        working-directory: common-module
-        run: ./gradlew check javadoc --no-daemon
-      - name: Verify backend
-        working-directory: backend
-        run: ./gradlew test javadoc --no-daemon
-      - name: Verify batch
-        working-directory: batch
-        run: ./gradlew test javadoc --no-daemon
+      - name: Verify server modules
+        run: ./scripts/verify-server.sh
 
   build-and-deploy:
     needs: verify

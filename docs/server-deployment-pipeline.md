@@ -46,14 +46,11 @@ backend/src/main/resources/db/migration/
 로컬에서 서버 모듈을 검증한다.
 
 ```bash
-./backend/gradlew -p common-module check javadoc
-
-cd backend
-./gradlew test javadoc
-
-cd ../batch
-./gradlew test javadoc
+./scripts/verify-server.sh
 ```
+
+스크립트는 Common module, Backend, Batch 순서로 테스트와 Javadoc 검증을
+실행하며 하나라도 실패하면 즉시 종료한다.
 
 이 단계에서는 아직 `main`에 push하지 않는다. 워크플로가 활성화되기 전에 AWS와
 EC2 설정을 먼저 완료해야 첫 배포 실패를 피할 수 있다.

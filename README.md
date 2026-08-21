@@ -159,14 +159,10 @@ flutter analyze
 flutter test
 ```
 
-백엔드와 배치까지 함께 확인할 때:
+서버 모듈 전체의 테스트, 커버리지 기준과 Javadoc을 함께 검증할 때:
 
 ```bash
-cd backend
-./gradlew test
-
-cd ../batch
-./gradlew test
+./scripts/verify-server.sh
 ```
 
 ### JaCoCo 커버리지
@@ -195,8 +191,7 @@ cd ../common-module
 현재 커버리지 실패 기준은 `common-module`의 `check` task에만 적용되어 있으며, 라인 커버리지 최소 기준은 `80%`입니다.
 
 ```bash
-cd common-module
-./gradlew check
+./backend/gradlew -p common-module check
 ```
 
 ## 로그
