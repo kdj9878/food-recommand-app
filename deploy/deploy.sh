@@ -38,7 +38,25 @@ if ! docker compose --env-file "$STATE_FILE" pull; then
   exit 1
 fi
 
-if docker compose --env-file "$STATE_FILE" up -d --remove-orphans --wait; then
+# TLS 설정이 최초 동기화된 배포에서도 Nginx가 기동할 수 있도록 임시 인증서를 준비한다.
+if [ ! -s nginx/certs/fullchain.pem ] || [ ! -s nginx/certs/privkey.pem ]; then
+  mkdir -p nginx/certs
+  docker run --rm \
+    -v "$DEPLOY_DIR/nginx/certs:/certs" \
+    nginx:1.28-alpine \
+    openssl req -x509 -nodes -newkey rsa:2048 -days 1 \
+      -keyout /certs/privkey.pem \
+      -out /certs/fullchain.pem \
+      -subj /CN=api.meochuri.xyz
+  chmod 600 nginx/certs/privkey.pem
+  chmod 644 nginx/certs/fullchain.pem
+fi
+
+# Backend 재생성으로 바뀐 Docker IP를 Nginx가 반드시 다시 조회하도록 재시작 및 검증.
+if docker compose --env-file "$STATE_FILE" up -d --remove-orphans --wait \
+  && docker compose --env-file "$STATE_FILE" restart nginx \
+  && docker compose --env-file "$STATE_FILE" exec -T nginx \
+    wget -q --spider http://backend:8080/actuator/health; then
   docker image prune -f --filter 'until=168h'
   exit 0
 fi
@@ -46,6 +64,8 @@ fi
 echo "deployment failed; restoring previous image tag" >&2
 if [ -f "$PREVIOUS_FILE" ]; then
   cp "$PREVIOUS_FILE" "$STATE_FILE"
-  docker compose --env-file "$STATE_FILE" up -d --remove-orphans --wait
+  if docker compose --env-file "$STATE_FILE" up -d --remove-orphans --wait; then
+    docker compose --env-file "$STATE_FILE" restart nginx
+  fi
 fi
 exit 1

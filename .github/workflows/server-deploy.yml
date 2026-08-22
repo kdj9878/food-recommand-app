@@ -84,31 +84,39 @@ jobs:
         run: |
           compose_base64=$(base64 --wrap=0 deploy/compose.yml)
           deploy_base64=$(base64 --wrap=0 deploy/deploy.sh)
+          tls_base64=$(base64 --wrap=0 deploy/tls.sh)
           nginx_base64=$(base64 --wrap=0 deploy/nginx/conf.d/default.conf)
 
           parameters=$(jq -n \
             --arg compose "$compose_base64" \
             --arg deploy "$deploy_base64" \
+            --arg tls "$tls_base64" \
             --arg nginx "$nginx_base64" \
+            --arg tls_email "${{ vars.TLS_EMAIL }}" \
             --arg region "$AWS_REGION" \
             --arg registry "$ECR_REGISTRY" \
             --arg image_tag "$GITHUB_SHA" \
             '{commands: [
               "set -eu",
               "umask 077",
-              "install -d -m 700 /opt/recommend-food/app/nginx/conf.d /opt/recommend-food/app/nginx/certs",
+              "install -d -m 700 /opt/recommend-food/app/nginx/conf.d /opt/recommend-food/app/nginx/certs /opt/recommend-food/app/certbot/conf /opt/recommend-food/app/certbot/www",
               ("printf %s " + ($compose | @sh) + " | base64 -d > /opt/recommend-food/app/compose.yml.tmp"),
               ("printf %s " + ($deploy | @sh) + " | base64 -d > /opt/recommend-food/app/deploy.sh.tmp"),
+              ("printf %s " + ($tls | @sh) + " | base64 -d > /opt/recommend-food/app/tls.sh.tmp"),
               ("printf %s " + ($nginx | @sh) + " | base64 -d > /opt/recommend-food/app/nginx/conf.d/default.conf.tmp"),
               "install -m 600 /opt/recommend-food/app/compose.yml.tmp /opt/recommend-food/app/compose.yml",
               "install -m 700 /opt/recommend-food/app/deploy.sh.tmp /opt/recommend-food/app/deploy.sh",
+              "install -m 700 /opt/recommend-food/app/tls.sh.tmp /opt/recommend-food/app/tls.sh",
               "install -m 600 /opt/recommend-food/app/nginx/conf.d/default.conf.tmp /opt/recommend-food/app/nginx/conf.d/default.conf",
-              "rm -f /opt/recommend-food/app/compose.yml.tmp /opt/recommend-food/app/deploy.sh.tmp /opt/recommend-food/app/nginx/conf.d/default.conf.tmp",
+              "rm -f /opt/recommend-food/app/compose.yml.tmp /opt/recommend-food/app/deploy.sh.tmp /opt/recommend-food/app/tls.sh.tmp /opt/recommend-food/app/nginx/conf.d/default.conf.tmp",
               "test -s /opt/recommend-food/app/backend.env",
               "test -s /opt/recommend-food/app/batch.env",
               "test \"$(stat -c %a /opt/recommend-food/app/backend.env)\" = 600",
               "test \"$(stat -c %a /opt/recommend-food/app/batch.env)\" = 600",
-              ("AWS_REGION=" + ($region | @sh) + " /opt/recommend-food/app/deploy.sh " + ($registry | @sh) + " " + ($image_tag | @sh))
+              ("AWS_REGION=" + ($region | @sh) + " /opt/recommend-food/app/deploy.sh " + ($registry | @sh) + " " + ($image_tag | @sh)),
+              "test -n " + ($tls_email | @sh),
+              ("/opt/recommend-food/app/tls.sh issue " + ($tls_email | @sh)),
+              "/opt/recommend-food/app/tls.sh install-timer"
             ]}')
 
           command_id=$(aws ssm send-command \

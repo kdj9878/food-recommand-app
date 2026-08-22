@@ -42,6 +42,7 @@ Dockerfile.batch
 .dockerignore
 deploy/compose.yml
 deploy/deploy.sh
+deploy/tls.sh
 deploy/nginx/conf.d/default.conf
 deploy/backend.env.example
 deploy/batch.env.example
@@ -250,12 +251,13 @@ GitHub Actions는 배포할 때 다음 공개 파일을 Base64로 인코딩해 S
 ```text
 deploy/compose.yml                 -> /opt/recommend-food/app/compose.yml
 deploy/deploy.sh                   -> /opt/recommend-food/app/deploy.sh
+deploy/tls.sh                      -> /opt/recommend-food/app/tls.sh
 deploy/nginx/conf.d/default.conf   -> /opt/recommend-food/app/nginx/conf.d/default.conf
 ```
 
 EC2에서는 임시 파일로 복원한 뒤 운영 경로에 설치하므로 수동 전달과 private
 GitHub credential이 필요하지 않다. 워크플로는 `compose.yml`과 Nginx 설정에
-`600`, `deploy.sh`에 `700` 권한을 적용한다.
+`600`, `deploy.sh`와 `tls.sh`에 `700` 권한을 적용한다.
 
 환경변수 파일은 자동 전송 대상이 아니다. 첫 배포 전에 직접 생성하고 권한을
 제한해야 한다.
@@ -364,13 +366,14 @@ sudo docker compose up -d
 EC2 보안 그룹에서 애플리케이션 운영에 필요한 인바운드만 허용한다.
 
 ```text
-HTTP  TCP 80  0.0.0.0/0
+HTTP   TCP 80   0.0.0.0/0
+HTTPS  TCP 443  0.0.0.0/0
 ```
 
 MySQL `3306`, Redis `6379`, Batch actuator `8081`은 외부에 열지 않는다. 현재
-Nginx 설정은 첫 기동 확인을 위한 HTTP 구성이다. 도메인과 인증서를 준비한 뒤
-HTTPS를 별도 적용하고 보안 그룹에 `443`을 추가한다. 실제 서비스 로그인이나
-개인정보 요청을 HTTP 상태로 운영하지 않는다.
+Nginx는 `api.meochuri.xyz`의 HTTP 요청 중 ACME challenge를 제외한 요청을 HTTPS로
+리다이렉트한다. `443`은 TLS를 종료한 뒤 Backend의 `8080`으로 전달한다. Backend와
+Batch의 actuator 및 데이터 저장소 포트는 외부에 공개하지 않는다.
 
 MySQL과 Redis가 loopback에서 외부에 노출되지 않고 공유 네트워크에도 연결됐는지
 확인한다.
@@ -483,15 +486,46 @@ Flyway migration이 이미 적용된 뒤 애플리케이션만 rollback하면 �
 호환되는 expand/contract 방식으로 작성한다. 데이터 복원이 필요하면 자동으로
 처리하지 말고 서비스 중지, 영향 범위 확인과 백업 검증 후 별도 복구 절차를 따른다.
 
-## 13. HTTPS 적용 후 변경 사항
+## 13. HTTPS 인증서와 자동 갱신
 
-도메인이 EC2 또는 Load Balancer를 가리키고 인증서가 준비되면 Nginx에 TLS server
-block을 추가하고 `deploy/compose.yml`의 Nginx ports에 `443:443`을 추가한다.
-인증서는 Git에 커밋하지 않고 `/opt/recommend-food/app/nginx/certs`에 권한을 제한해
-배치하거나 AWS Certificate Manager와 ALB를 사용한다.
+가비아 DNS의 `api.meochuri.xyz` A 레코드가 EC2 Elastic IP를 가리키고 보안 그룹의
+`80`, `443`이 열린 상태에서 배포한다. GitHub `production` Environment 변수에
+Let's Encrypt 만료 알림을 받을 이메일을 다음 이름으로 등록한다.
 
-인증서 자동 갱신, HTTP에서 HTTPS redirect, HSTS 적용과 갱신 실패 모니터링까지
-확인한 후 HTTP API 운영을 종료한다.
+```text
+TLS_EMAIL=<운영 이메일>
+```
+
+배포 스크립트는 인증서가 없는 최초 실행에서 하루짜리 임시 인증서를 만들어
+Nginx를 먼저 기동한다. 이후 `tls.sh issue`가 HTTP-01 webroot challenge로
+`api.meochuri.xyz` 인증서를 발급하고 실제 인증서로 교체한 뒤 Nginx를 reload한다.
+인증서와 Certbot 상태는 각각 다음 EC2 경로에만 저장하며 Git에 포함하지 않는다.
+
+```text
+/opt/recommend-food/app/nginx/certs
+/opt/recommend-food/app/certbot/conf
+```
+
+`recommend-food-certbot-renew.timer`는 하루 두 번 갱신 가능 여부를 확인한다. 갱신
+성공 후 인증서를 운영 경로로 복사하고 `nginx -t` 검증 후 Nginx를 reload한다.
+타이머와 갱신 모의 실행을 확인한다.
+
+```bash
+sudo systemctl status recommend-food-certbot-renew.timer
+sudo systemctl list-timers recommend-food-certbot-renew.timer
+cd /opt/recommend-food/app
+sudo ./tls.sh dry-run
+```
+
+배포 후 HTTP 리다이렉트와 HTTPS health endpoint를 외부에서 검증한다.
+
+```bash
+curl -I http://api.meochuri.xyz/actuator/health
+curl --fail https://api.meochuri.xyz/actuator/health
+```
+
+첫 명령은 HTTPS 위치를 포함한 `301`, 두 번째 명령은 `{"status":"UP"}` 응답이어야
+한다. HSTS는 HTTPS 응답에만 포함된다.
 
 ## 14. 운영 점검 항목
 
