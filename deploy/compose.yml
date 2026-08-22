@@ -4,14 +4,15 @@ services:
   backend:
     image: ${ECR_REGISTRY}/recommend-food-backend:${IMAGE_TAG}
     restart: unless-stopped
+    networks:
+      - default
+      - private
     env_file:
       - backend.env
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      DB_URL: jdbc:mysql://host.docker.internal:3306/food-recommend-service?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
-      REDIS_HOST: host.docker.internal
-    extra_hosts:
-      - host.docker.internal:host-gateway
+      DB_URL: jdbc:mysql://mysql:3306/food-recommend-service?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      REDIS_HOST: redis
     expose:
       - "8080"
     healthcheck:
@@ -30,14 +31,15 @@ services:
   batch:
     image: ${ECR_REGISTRY}/recommend-food-batch:${IMAGE_TAG}
     restart: unless-stopped
+    networks:
+      - default
+      - private
     env_file:
       - batch.env
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      DB_URL: jdbc:mysql://host.docker.internal:3306/food-recommend-service?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
-      REDIS_HOST: host.docker.internal
-    extra_hosts:
-      - host.docker.internal:host-gateway
+      DB_URL: jdbc:mysql://mysql:3306/food-recommend-service?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      REDIS_HOST: redis
     ports:
       - "127.0.0.1:8081:8081"
     healthcheck:
@@ -70,3 +72,8 @@ services:
       options:
         max-size: 10m
         max-file: "5"
+
+networks:
+  private:
+    external: true
+    name: recommend-food-private

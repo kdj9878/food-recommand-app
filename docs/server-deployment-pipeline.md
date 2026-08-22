@@ -22,9 +22,10 @@ EC2 안에서는 다음 두 Compose 프로젝트를 독립적으로 운영한다
 - `/opt/recommend-food/infra`: 기존 MySQL과 Redis
 - `/opt/recommend-food/app`: Backend, Batch와 Nginx
 
-애플리케이션 컨테이너는 호스트 loopback에 바인딩된 MySQL `3306`과 Redis
-`6379`에 `host.docker.internal`을 통해 접근한다. 외부 요청은 Nginx의 `80`
-포트만 받는다.
+두 Compose 프로젝트는 외부 Docker 네트워크 `recommend-food-private`를
+공유한다. Backend와 Batch는 이 네트워크에서 `mysql`, `redis` 서비스 이름으로
+데이터 저장소에 직접 접근한다. 호스트의 MySQL `3306`과 Redis `6379`는 운영
+점검을 위해 loopback에만 바인딩하며, 외부 요청은 Nginx의 `80` 포트만 받는다.
 
 ## 1. 저장소 변경 검토 및 main 반영
 
@@ -343,6 +344,16 @@ ORDER BY installed_rank;
 
 ## 8. Nginx와 네트워크 준비
 
+MySQL·Redis Infra Compose를 구성하기 전에 생성한 공유 네트워크가 존재하는지
+확인한다. 아직 없다면 생성하고 Infra Compose를 다시 적용한다.
+
+```bash
+sudo docker network inspect recommend-food-private >/dev/null 2>&1 || \
+  sudo docker network create recommend-food-private
+cd /opt/recommend-food/infra
+sudo docker compose up -d
+```
+
 EC2 보안 그룹에서 애플리케이션 운영에 필요한 인바운드만 허용한다.
 
 ```text
@@ -354,13 +365,21 @@ Nginx 설정은 첫 기동 확인을 위한 HTTP 구성이다. 도메인과 인�
 HTTPS를 별도 적용하고 보안 그룹에 `443`을 추가한다. 실제 서비스 로그인이나
 개인정보 요청을 HTTP 상태로 운영하지 않는다.
 
-MySQL과 Redis가 loopback에서 정상 동작하는지 확인한다.
+MySQL과 Redis가 loopback에서 외부에 노출되지 않고 공유 네트워크에도 연결됐는지
+확인한다.
 
 ```bash
 sudo ss -lntp | grep -E ':(3306|6379)\b'
 cd /opt/recommend-food/infra
 sudo docker compose ps
+sudo docker network inspect recommend-food-private \
+  --format '{{range .Containers}}{{println .Name}}{{end}}'
 ```
+
+저장소의 `deploy/compose.yml`은 Backend와 Batch를 `default`와 `private` 두
+네트워크에 연결한다. `default`는 Nginx와 Backend 사이 통신에 사용하고,
+`private`은 Backend·Batch와 MySQL·Redis 사이 통신에 사용한다. 운영 연결 주소는
+각각 `mysql:3306`, `redis:6379`이며 `host.docker.internal`을 사용하지 않는다.
 
 ## 9. GitHub Environment와 변수 등록
 

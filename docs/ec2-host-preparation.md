@@ -274,6 +274,14 @@ ls -l .env
 
 ## 7. MySQL과 Redis Compose 구성
 
+Infra와 애플리케이션 Compose 프로젝트가 MySQL과 Redis에 직접 접근할 수 있도록
+공유 네트워크를 한 번 생성한다. 이미 존재하면 현재 네트워크를 그대로 사용한다.
+
+```bash
+sudo docker network inspect recommend-food-private >/dev/null 2>&1 || \
+  sudo docker network create recommend-food-private
+```
+
 `/opt/recommend-food/infra/compose.yml`을 다음과 같이 작성한다.
 
 ```yaml
@@ -283,6 +291,8 @@ services:
   mysql:
     image: mysql:8.4
     restart: unless-stopped
+    networks:
+      - private
     ports:
       - "127.0.0.1:3306:3306"
     environment:
@@ -317,6 +327,8 @@ services:
   redis:
     image: redis:7.4
     restart: unless-stopped
+    networks:
+      - private
     ports:
       - "127.0.0.1:6379:6379"
     environment:
@@ -352,6 +364,11 @@ services:
 volumes:
   mysql-data:
   redis-data:
+
+networks:
+  private:
+    external: true
+    name: recommend-food-private
 ```
 
 Compose 파일 권한을 제한한다.
@@ -382,6 +399,17 @@ sudo docker compose ps
 MySQL과 Redis가 모두 `running (healthy)` 상태인지 확인한다. 초기 MySQL 기동은
 데이터 디렉터리 초기화로 인해 시간이 걸릴 수 있다.
 
+공유 네트워크에 두 컨테이너가 연결됐는지 확인한다.
+
+```bash
+sudo docker network inspect recommend-food-private \
+  --format '{{range .Containers}}{{println .Name}}{{end}}'
+```
+
+출력에는 `recommend-food-infra-mysql-1`과 `recommend-food-infra-redis-1`이
+포함되어야 한다. 애플리케이션 배포 후에는 Backend와 Batch 컨테이너도 같은
+네트워크에 표시된다.
+
 호스트의 수신 주소를 확인한다.
 
 ```bash
@@ -397,7 +425,9 @@ sudo ss -lntp | grep -E ':(3306|6379)\b'
 
 `0.0.0.0:3306` 또는 `0.0.0.0:6379`가 표시되면 외부 인터페이스에도 노출된
 상태이므로 컨테이너를 중지하고 포트 바인딩을 수정한다. EC2 보안 그룹에도
-3306과 6379 인바운드 규칙을 추가하지 않는다.
+3306과 6379 인바운드 규칙을 추가하지 않는다. 애플리케이션 컨테이너는 이
+loopback 포트를 통하지 않고 `recommend-food-private` 네트워크에서 `mysql`,
+`redis` 서비스 이름으로 직접 접근한다.
 
 ### 7.1 MySQL 설정 검증
 
