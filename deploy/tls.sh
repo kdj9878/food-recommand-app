@@ -30,6 +30,7 @@ case "${1:-}" in
   issue)
     EMAIL=${2:?usage: $0 issue <email>}
     mkdir -p certbot/conf certbot/www nginx/certs
+    chmod 755 certbot/www
     if [ -s "certbot/conf/renewal/$DOMAIN.conf" ]; then
       run_certbot renew --cert-name "$DOMAIN" --no-random-sleep-on-renew
     else

@@ -506,16 +506,59 @@ Nginx를 먼저 기동한다. 이후 `tls.sh issue`가 HTTP-01 webroot challenge
 /opt/recommend-food/app/certbot/conf
 ```
 
-`recommend-food-certbot-renew.timer`는 하루 두 번 갱신 가능 여부를 확인한다. 갱신
-성공 후 인증서를 운영 경로로 복사하고 `nginx -t` 검증 후 Nginx를 reload한다.
-타이머와 갱신 모의 실행을 확인한다.
+`certbot/conf`과 Nginx 인증서 디렉터리는 운영 계정만 접근하도록 제한한다.
+HTTP-01 challenge webroot인 `certbot/www`는 Nginx worker가 challenge 파일을 읽을 수
+있도록 디렉터리 모드를 `755`로 유지하되 challenge 파일 외 용도로 사용하지 않는다.
+
+### 13.1 자동 갱신 타이머
+
+`tls.sh install-timer`는 EC2에 다음 systemd unit을 생성하고 timer를 즉시
+활성화한다.
+
+```text
+/etc/systemd/system/recommend-food-certbot-renew.service
+/etc/systemd/system/recommend-food-certbot-renew.timer
+```
+
+timer의 `OnCalendar=*-*-* 03,15:17:00`은 EC2 시스템 시간대 기준으로 매일
+03:17과 15:17에 실행을 예약한다. 현재 운영 EC2의 시스템 시간대가 UTC라면 UTC
+기준이며, `RandomizedDelaySec=1800`에 따라 실제 실행은 예약 시각 이후 최대 30분
+범위에서 분산된다. `Persistent=true`이므로 인스턴스가 중지돼 놓친 실행은 다음
+기동 후 보충 실행된다.
+
+service는 `/opt/recommend-food/app/tls.sh renew`를 oneshot으로 실행한다. Certbot은
+갱신 시점에 도달한 인증서만 갱신하며, 스크립트는 인증서를 Nginx 운영 경로로
+복사한 다음 `nginx -t`가 성공한 경우에만 Nginx를 reload한다. 갱신 또는 설정
+검증이 실패하면 실행 중인 Nginx 프로세스는 reload하지 않고 service가 실패 상태를
+반환한다.
+
+최초 발급 후 timer를 설치하고 활성화 상태와 다음 실행 시각을 확인한다.
 
 ```bash
-sudo systemctl status recommend-food-certbot-renew.timer
-sudo systemctl list-timers recommend-food-certbot-renew.timer
+cd /opt/recommend-food/app
+sudo ./tls.sh install-timer
+sudo systemctl is-enabled recommend-food-certbot-renew.timer
+sudo systemctl is-active recommend-food-certbot-renew.timer
+sudo systemctl status recommend-food-certbot-renew.timer --no-pager
+sudo systemctl list-timers recommend-food-certbot-renew.timer --no-pager
+```
+
+정상 상태는 `enabled`, `active`와 status의 `active (waiting)`이며, list-timers에
+다음 실행 시각과 `recommend-food-certbot-renew.service`가 표시되어야 한다.
+
+운영 인증서에 영향을 주지 않는 Certbot staging 갱신과 최근 실행 로그를 확인한다.
+
+```bash
 cd /opt/recommend-food/app
 sudo ./tls.sh dry-run
+sudo journalctl -u recommend-food-certbot-renew.service -n 100 --no-pager
 ```
+
+dry-run 실패 시 `80` 포트의 외부 접근, `api.meochuri.xyz` DNS, ACME challenge
+webroot의 `755` 권한과 Nginx 로그를 순서대로 확인한다. timer 실패는 인증서 만료로
+이어질 수 있으므로 service 실패 알림과 별도의 인증서 만료 모니터링을 운영한다.
+
+### 13.2 HTTPS 동작 검증
 
 배포 후 HTTP 리다이렉트와 HTTPS health endpoint를 외부에서 검증한다.
 
