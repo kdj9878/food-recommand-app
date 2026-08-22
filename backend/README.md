@@ -40,6 +40,8 @@ Hibernate의 `ddl-auto`를 `validate`로 설정합니다. 따라서 애플리케
 운영 DB 스키마를 자동으로 변경하지 않고, 엔티티와 스키마가 일치하지
 않으면 기동에 실패합니다. 운영 스키마 변경은 애플리케이션 실행 전에
 별도 마이그레이션으로 반영해야 합니다.
+로컬 DBeaver에서 운영 DB를 조회해야 한다면
+[`운영 DB 접속 가이드`](../docs/database/production-db-access.md)를 따릅니다.
 검색 이력 스키마의 생성·검증·배포 순서는
 [`docs/database/search-history-migration-deployment.md`](../docs/database/search-history-migration-deployment.md)를 따릅니다.
 
