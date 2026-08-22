@@ -14,6 +14,10 @@ on:
       - Dockerfile.batch
       - .dockerignore
       - .github/workflows/server-deploy.yml
+      - '!backend/**/*.md'
+      - '!batch/**/*.md'
+      - '!common-module/**/*.md'
+      - '!seed/**/*.md'
   workflow_dispatch:
 
 permissions:
