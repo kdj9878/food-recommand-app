@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  AWS_REGION: ${{ vars.AWS_REGION }}
+  AWS_REGION: ap-northeast-2
   BACKEND_REPOSITORY: recommend-food-backend
   BATCH_REPOSITORY: recommend-food-batch
 

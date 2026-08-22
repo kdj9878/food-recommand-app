@@ -60,8 +60,11 @@ EC2 설정을 먼저 완료해야 첫 배포 실패를 피할 수 있다.
 AWS CLI가 로그인된 관리 환경에서 리전을 지정한다.
 
 ```bash
-export AWS_REGION=ap-northeast-1
+export AWS_REGION=ap-northeast-2
 ```
+
+서울 리전 코드는 `ap-northeast-2`이며 GitHub Actions 워크플로에도 같은 값이
+고정되어 있다.
 
 Backend와 Batch 저장소를 생성한다.
 
@@ -356,10 +359,12 @@ GitHub 저장소의 `Settings > Environments`에서 `production` Environment를
 `production` Environment variables에 다음 값을 등록한다.
 
 ```text
-AWS_REGION=<ECR_AND_EC2_REGION>
 AWS_DEPLOY_ROLE_ARN=arn:aws:iam::<AWS_ACCOUNT_ID>:role/RecommendFoodGitHubDeployRole
 EC2_INSTANCE_ID=i-xxxxxxxxxxxxxxxxx
 ```
+
+ECR과 EC2, SSM 및 IAM 정책의 리전 자리에는 모두 서울 리전 코드
+`ap-northeast-2`를 사용한다.
 
 이 파이프라인은 애플리케이션 secret을 GitHub에 저장하지 않는다. DB, Redis,
 JWT, Google과 YouTube secret은 EC2의 권한 제한된 env 파일에만 둔다.
