@@ -1,17 +1,230 @@
-# recommend_food_app
+# Recommend Food App
 
-A new Flutter project.
+음식 추천 Flutter 앱입니다. Spring Boot 백엔드와 Spring Batch 수집 서버를 함께 사용합니다.
 
-## Getting Started
+## 구성
 
-This project is a starting point for a Flutter application.
+| 경로 | 역할 |
+| --- | --- |
+| `lib/` | Flutter 앱 소스 |
+| `assets/images/logo/` | 앱 로고 이미지 |
+| `assets/images/foods/` | 백엔드가 제공하는 음식 이미지 |
+| `assets/images/food-references/` | 이미지 자동화에 사용할 로컬 참고 이미지. Git 제외 |
+| `artifacts/food-image-review/` | 음식별 시각 명세, 후보와 사실성 평가. 전체 Git 제외 |
+| `docs/app/` | Flutter 앱 아키텍처와 주요 흐름 문서 |
+| `docs/api/` | 백엔드 API 엔드포인트별 명세 |
+| `docs/database/` | Repository 쿼리와 데이터베이스 인덱스 추적 문서 |
+| `docs/automation/` | 로컬 Codex 자동화의 데이터 계약과 운영 절차 |
+| `docs/privacy/` | 개인정보 동의와 이력 활용 운영 정책 |
+| `.env.example` | 앱 환경 설정 예시 |
+| `.env` | 로컬 앱 환경 설정. Flutter asset으로 포함되며 Git 추적에서 제외됨 |
+| `backend/` | 음식 추천 API 서버 |
+| `batch/` | YouTube 먹방 영상 수집/정리 배치 |
+| `common-module/` | 백엔드와 배치가 공유하는 JPA 엔티티 |
+| `seed/cuisines/` | 요리 유형별 음식/AI 레시피 통합 시드 JSON |
+| `seed/food-image-regeneration-requests.json` | 기존 음식 이미지 재생성 요청 이력 |
 
-A few resources to get you started if this is your first Flutter project:
+## 주요 기능
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- 음식 추천 목록 조회
+- 요리 유형, 카테고리 조건 기반 추천
+- 음식 이름, 요리 유형, 카테고리, 태그 기반 검색
+- 음식 상세, AI 레시피, 먹방 영상 조회
+- Google SSO 로그인/회원가입
+- 음식 좋아요와 좋아요 음식 룰렛
+- 회원 프로필과 추천 조건 변경, 회원 탈퇴
+- 최초 진입과 주요 기능별 온보딩
+- 음식 상세 배너와 추천 목록 초기화 전면 광고
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## 사전 준비
+
+- Flutter SDK
+- Android Studio 또는 Xcode
+- JDK 21
+- MySQL 8.x
+- 백엔드 실행 환경
+
+로컬 DB는 백엔드/배치가 함께 사용합니다.
+
+```sql
+CREATE DATABASE `food-recommend-service`
+  DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_unicode_ci;
+```
+
+## 앱 환경변수
+
+예시 파일을 복사해 루트 `.env`를 준비합니다. `.env`는 Flutter asset으로
+등록되어 앱 시작 시 읽습니다.
+
+```bash
+cp .env.example .env
+```
+
+```properties
+GOOGLE_CLIENT_ID=...
+GOOGLE_SERVER_CLIENT_ID=...
+API_BASE_URL=http://localhost:8080
+```
+
+`API_BASE_URL`은 `.env`, `--dart-define`, 플랫폼별 개발 기본값 순서로
+결정됩니다. `.env`에 값이 있으면 `--dart-define=API_BASE_URL=...`보다
+우선하므로 VS Code 실행 구성의 주소를 사용하려면 `.env`에서
+`API_BASE_URL`을 비워 둡니다.
+
+실행 환경별 `API_BASE_URL` 예시:
+
+```properties
+# iOS Simulator
+API_BASE_URL=http://localhost:8080
+
+# Android Emulator
+API_BASE_URL=http://10.0.2.2:8080
+
+# 실기기
+API_BASE_URL=http://<Mac-IP>:8080
+```
+
+Debug/Profile 빌드는 로컬 HTTP 주소를 사용할 수 있습니다. Release 빌드는
+유효한 HTTPS 주소만 허용하며 HTTP 주소로 시작하면 설정 오류 화면을 표시합니다.
+
+## 실행
+
+백엔드는 Google ID Token의 audience 검증을 위해 앱의 서버 클라이언트 ID와 같은 값을 사용합니다.
+
+```properties
+GOOGLE_SERVER_CLIENT_ID=...
+```
+
+백엔드를 먼저 실행합니다.
+
+```bash
+cd backend
+./gradlew bootRun
+```
+
+앱을 실행합니다.
+
+```bash
+flutter pub get
+flutter run
+```
+
+VS Code를 사용하는 경우 `.vscode/launch.json`의 실행 구성을 사용할 수 있습니다.
+
+- `Flutter Release - Device`
+- `Flutter Debug - Device`
+- `Flutter Debug - iOS Simulator`
+- `Flutter Crashlytics Test - Device`
+
+Device 실행 구성은 입력한 Mac의 로컬 IP를 `--dart-define`으로 전달합니다.
+앞서 설명한 대로 `.env`의 `API_BASE_URL`이 비어 있어야 이 값이 적용됩니다.
+Release 구성에는 HTTPS 백엔드 주소가 필요합니다.
+
+앱은 세로 모드 사용을 기준으로 작성되어 있습니다.
+
+## 모니터링
+
+Backend와 Batch의 `/actuator/prometheus`는 원본 지표 endpoint이며 Prometheus UI가
+아닙니다. 지표 수집과 조회를 위해서는 애플리케이션과 별도의 Prometheus 서버를
+설치·실행해야 하며, 기본 UI 주소는 `http://localhost:9090`입니다. Grafana를 사용할
+경우 실행 중인 Prometheus 서버를 datasource로 연결합니다.
+
+실행과 연결 절차는
+[Prometheus·Grafana 운영 접속 가이드](docs/mvp/food-search-history/monitoring-access-guide.md)를
+참고합니다.
+
+## iOS Firebase와 Crashlytics
+
+iOS는 빌드 모드에 따라 Firebase 프로젝트를 구분합니다.
+
+| 빌드 | Firebase 환경 |
+| --- | --- |
+| Debug | 개발 |
+| Profile / Release | 운영 |
+| `crashlyticsTest` flavor | 개발 |
+
+`Flutter Crashlytics Test - Device`는 개발 Firebase 프로젝트에서 강제 충돌
+수집을 확인하기 위한 Profile 구성입니다. 일반 앱 기능 확인에는 Debug 구성을
+사용합니다. Android에서는 현재 Crashlytics를 초기화하지 않습니다.
+
+광고는 Debug/Profile에서 Google 테스트 광고 단위를 사용합니다. iOS Release는
+운영 광고 단위를 사용하고 Android는 현재 Release에서도 테스트 광고 단위를
+사용합니다.
+
+## 테스트
+
+```bash
+flutter analyze
+flutter test
+```
+
+서버 모듈 전체의 테스트, 커버리지 기준과 Javadoc을 함께 검증할 때:
+
+```bash
+./scripts/verify-server.sh
+```
+
+## 기여
+
+Pull request 제목, 본문 작성과 병합 규칙은 [기여 가이드](CONTRIBUTING.md)를 참고합니다. 새 Pull request에는 저장소의 기본 템플릿이 자동으로 적용됩니다.
+
+### JaCoCo 커버리지
+
+Java 모듈(`backend`, `batch`, `common-module`)은 JaCoCo로 테스트 커버리지 리포트를 생성합니다. 각 모듈의 `test` task가 끝나면 `jacocoTestReport`가 자동으로 실행되어 HTML/XML 리포트를 만듭니다.
+
+```bash
+cd backend
+./gradlew test jacocoTestReport
+
+cd ../batch
+./gradlew test jacocoTestReport
+
+cd ../common-module
+./gradlew test jacocoTestReport
+```
+
+리포트 위치:
+
+- `backend/build/reports/jacoco/test/html/index.html`
+- `batch/build/reports/jacoco/test/html/index.html`
+- `common-module/build/reports/jacoco/test/html/index.html`
+
+커버리지 산정에서는 애플리케이션 시작 클래스, 설정/프로퍼티, DTO/record/request/response, JPA 엔티티/domain/repository, QueryDSL 생성 클래스 등 단순 구조 또는 프레임워크 연결 성격의 코드를 제외합니다. `batch`는 추가로 scheduler/launcher/runner와 YouTube client adapter를 제외하고 서비스 로직 중심으로 측정합니다.
+
+현재 커버리지 실패 기준은 `common-module`의 `check` task에만 적용되어 있으며, 라인 커버리지 최소 기준은 `80%`입니다.
+
+```bash
+./backend/gradlew -p common-module check
+```
+
+## 로그
+
+백엔드와 배치는 루트 `logs/` 디렉터리 아래에 파일 로그를 남깁니다.
+
+- API 서버: `logs/backend/recommend-food-backend.log`
+- 배치: `logs/batch/recommend-food-batch.log`
+
+API 서버는 요청마다 `X-Request-Id`를 응답 헤더로 반환하고, 같은 값이 로그 MDC의 `requestId`에 기록됩니다. 클라이언트가 `X-Request-Id` 요청 헤더를 전달하면 해당 값을 재사용하고, 없거나 안전하지 않은 값이면 서버가 새 UUID를 생성합니다.
+
+API access log는 요청 시작과 완료 시점에 각각 출력됩니다. 완료 로그에는 HTTP method, URI, status, 처리 시간, client IP, user-agent가 포함됩니다. 인증 토큰, request body, email, SSO external ID 같은 민감한 값은 로그에 남기지 않습니다.
+
+## 관련 문서
+
+- Flutter 앱: [docs/app/README.md](docs/app/README.md)
+- API 명세: [docs/api/README.md](docs/api/README.md)
+- 개인정보 및 동의 정책: [docs/privacy/README.md](docs/privacy/README.md)
+- Repository 인덱스 추적성: [docs/database/repository-index-traceability.md](docs/database/repository-index-traceability.md)
+- AWS CLI와 CloudShell 사용: [docs/aws-cli-setup.md](docs/aws-cli-setup.md)
+- AWS IAM 정책 목록: [docs/aws-iam-policies.md](docs/aws-iam-policies.md)
+- EC2 서버 배포: [docs/server-deployment-pipeline.md](docs/server-deployment-pipeline.md)
+- 백엔드: [backend/README.md](backend/README.md)
+- 배치: [batch/README.md](batch/README.md)
+
+## 개발 메모
+
+- API 응답의 음식 분류 필드는 `cuisineType`을 사용합니다.
+- API 응답에는 음식 영문명 `englishName`을 노출하지 않습니다.
+- 음식 이미지 URL은 백엔드가 제공하는 `/assets/images/foods/` 경로를 사용합니다.
+- Access Token은 메모리, Refresh Token과 인증 기기 ID는 OS 보안 저장소에 보관합니다.
+- `.env`, 로그, 빌드 산출물, `artifacts/`와 로컬 에이전트 메모는 Git에 포함하지 않습니다.

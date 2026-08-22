@@ -1,0 +1,73 @@
+# 화면 이동
+
+## 주요 화면 관계
+
+```text
+AppBootstrap
+  └─ RecommendFoodApp
+      └─ FoodRecommendationScreen
+          ├─ FoodSearchScreen
+          │   └─ FoodDetailScreen
+          ├─ FoodDetailScreen
+          ├─ 로그인 / 자동 회원가입 / 선택 동의
+          └─ ProfileMenuScreen
+              ├─ LikedFoodsScreen
+              │   ├─ FoodDetailScreen
+              │   └─ LikedFoodsRouletteScreen
+              │       └─ FoodDetailScreen
+              └─ SettingsScreen
+                  ├─ ProfileEditScreen
+                  └─ RecommendationListSettingsScreen
+```
+
+## 화면별 입력과 반환
+
+| 화면 | 주요 입력 | 반환 값 |
+| --- | --- | --- |
+| `FoodRecommendationScreen` | Repository, 사용자 프로필, 튜토리얼 플래그 | 루트 화면으로 별도 반환 없음 |
+| `FoodSearchScreen` | Repository, 사용자 프로필 | 상세 화면에서 변경된 `UserProfile?` |
+| `FoodDetailScreen` | 음식, Repository, 사용자 프로필 | 로그인·회원가입 후 갱신된 `UserProfile?` |
+| `ProfileMenuScreen` | 사용자 프로필, 메뉴 콜백 | 콜백으로 상위 화면이 이동 처리 |
+| `LikedFoodsScreen` | Repository, 사용자 프로필 | 룰렛·상세에서 갱신된 프로필 전달 |
+| `LikedFoodsRouletteScreen` | 좋아요 음식 2개 이상 | 상세 화면에서 갱신된 `UserProfile?` |
+| `SettingsScreen` | Repository, 사용자 프로필 | `SettingsResult` |
+| `ProfileEditScreen` | 현재 프로필 | 변경된 `UserProfile` |
+| `RecommendationListSettingsScreen` | Repository | 저장 성공 여부 `bool` |
+
+## 추천 화면에서의 이동
+
+- 추천 카드를 선택하면 선택 이벤트를 기록하고 음식 상세 화면을 연다.
+- 검색 버튼은 음식 검색 화면을 연다.
+- 게스트의 로그인 버튼은 로그인·회원가입 흐름을 실행한다.
+- 회원의 프로필 버튼은 프로필 메뉴를 바텀시트로 표시한다.
+- 프로필 메뉴에서 좋아요 목록 또는 설정 화면으로 이동한다.
+
+상세·검색·좋아요 화면에서 로그인이 완료되면 변경된 프로필을 상위 화면으로 반환해
+루트 사용자 상태를 즉시 갱신한다.
+
+## 설정 결과
+
+`SettingsScreen`은 문자열이나 여러 nullable 값 대신 sealed 결과 타입을 사용한다.
+
+| 결과 | 의미 | 추천 화면 처리 |
+| --- | --- | --- |
+| `SettingsProfileUpdated` | 프로필 변경 완료 | 루트 사용자 프로필 교체 |
+| `SettingsAccountDeleted` | 회원 탈퇴 완료 | 게스트 상태로 전환 |
+
+추천 조건만 저장한 경우에는 사용자 프로필 자체가 바뀌지 않으며 추천 목록을 다시
+조회할 수 있도록 완료 콜백을 사용한다.
+
+## 이동 방식
+
+- 일반적인 상세 진입에는 `MaterialPageRoute`를 사용한다.
+- 메뉴 성격의 화면에는 공통 `createSlidePageRoute` 전환을 사용한다.
+- 로그인 안내와 프로필 메뉴는 현재 맥락을 유지하기 위해 바텀시트를 사용한다.
+- 비동기 화면 반환 후에는 `mounted`를 확인한 뒤 현재 화면 상태를 갱신한다.
+
+## 변경 시 확인사항
+
+1. 로그인 상태가 바뀌면 루트 화면까지 최신 프로필이 전달되는가?
+2. 화면 반환 타입이 nullable인 이유가 명확한가?
+3. 선택 이벤트 전송을 기다리느라 화면 이동이 지연되지 않는가?
+4. 튜토리얼 완료 콜백이 화면 이동 중 중복 호출되지 않는가?
+5. 회원 탈퇴 후 회원 전용 화면이 스택에 남지 않는가?

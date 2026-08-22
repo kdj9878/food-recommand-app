@@ -1,0 +1,40 @@
+package com.recommendfood.backend.searchhistory;
+
+import static com.recommendfood.common.utils.TextUtils.requireText;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/**
+ * 검색 선호도 점수를 계산할 음식 후보의 공개 입력 모델이다.
+ *
+ * @param foodId 음식 식별자
+ * @param cuisineTypeCode 요리 유형 코드
+ * @param categoryCode 카테고리 코드
+ * @param tagCodes 태그 코드 집합
+ */
+public record FoodSearchPreferenceCandidate(
+        long foodId,
+        String cuisineTypeCode,
+        String categoryCode,
+        Set<String> tagCodes
+) {
+
+    /**
+     * 후보 속성을 검증하고 태그 집합을 불변 복사한다.
+     *
+     * @throws IllegalArgumentException 음식 ID가 양수가 아니거나 코드가 공백인 경우
+     * @throws NullPointerException 태그 집합이 {@code null}인 경우
+     */
+    public FoodSearchPreferenceCandidate {
+        if (foodId < 1) {
+            throw new IllegalArgumentException("음식 ID는 1 이상이어야 합니다.");
+        }
+        cuisineTypeCode = requireText(cuisineTypeCode, "요리 유형 코드");
+        categoryCode = requireText(categoryCode, "카테고리 코드");
+        tagCodes = Set.copyOf(new LinkedHashSet<>(tagCodes));
+        if (tagCodes.stream().anyMatch(String::isBlank)) {
+            throw new IllegalArgumentException("태그 코드는 공백일 수 없습니다.");
+        }
+    }
+}

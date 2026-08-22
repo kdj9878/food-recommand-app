@@ -1,0 +1,90 @@
+spring:
+  config:
+    import:
+      - optional:file:backend/.env[.properties]
+      - optional:file:.env[.properties]
+  application:
+    name: recommend-food-backend
+  flyway:
+    enabled: false
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:1s}
+      timeout: ${REDIS_TIMEOUT:1s}
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+server:
+  port: 8080
+
+logging:
+  file:
+    name: ../logs/backend/recommend-food-backend.log
+  pattern:
+    level: "%5p [requestId:%X{requestId:-}]"
+  logback:
+    rollingpolicy:
+      file-name-pattern: ../logs/backend/recommend-food-backend.%d{yyyy-MM-dd}.%i.log
+      max-file-size: 10MB
+      max-history: 30
+      total-size-cap: 1GB
+  level:
+    root: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  privacy:
+    history-usage-consent:
+      policy-version: ${HISTORY_USAGE_CONSENT_POLICY_VERSION:privacy-v1}
+  auth:
+    jwt-secret: ${JWT_SECRET}
+    access-token-expire-time: ${ACCESS_TOKEN_EXPIRE_TIME:30m}
+    refresh-token-expire-time: ${REFRESH_TOKEN_EXPIRE_TIME:30d}
+  sso:
+    google-client-id: ${GOOGLE_SERVER_CLIENT_ID}
+  assets:
+    food-images-directory: ${FOOD_IMAGES_DIRECTORY:assets/images/foods}
+    food-images-url-path: /assets/images/foods/
+  food:
+    personalized-recommendation:
+      enabled: ${FOOD_PERSONALIZED_RECOMMENDATION_ENABLED:true}
+      fallback-enabled: ${FOOD_PERSONALIZED_FALLBACK_ENABLED:true}
+      candidate-pool-multiplier: ${FOOD_PERSONALIZED_CANDIDATE_POOL_MULTIPLIER:5}
+  search-history:
+    duplicate-ttl: ${FOOD_SEARCH_DUPLICATE_TTL:5m}
+    preference-cache:
+      ttl: ${FOOD_SEARCH_PREFERENCE_CACHE_TTL:30m}
+    preference-policy:
+      version: ${FOOD_SEARCH_SCORE_POLICY_VERSION:v1}
+      transition-validation:
+        enabled: ${FOOD_SEARCH_POLICY_TRANSITION_VALIDATION_ENABLED:false}
+        minimum-member-count: ${FOOD_SEARCH_POLICY_MINIMUM_MEMBER_COUNT:1}
+        maximum-aggregate-age: ${FOOD_SEARCH_POLICY_MAXIMUM_AGGREGATE_AGE:2d}
+    candidate-scoring:
+      food-weight: ${FOOD_SEARCH_CANDIDATE_FOOD_WEIGHT:0.1}
+      cuisine-type-weight: ${FOOD_SEARCH_CANDIDATE_CUISINE_TYPE_WEIGHT:0.4}
+      category-weight: ${FOOD_SEARCH_CANDIDATE_CATEGORY_WEIGHT:0.3}
+      tag-weight: ${FOOD_SEARCH_CANDIDATE_TAG_WEIGHT:0.2}
+    recent-selection-penalty:
+      recent-threshold: ${FOOD_RECENT_SELECTION_THRESHOLD:1d}
+      short-term-threshold: ${FOOD_SHORT_TERM_SELECTION_THRESHOLD:7d}
+      long-term-threshold: ${FOOD_LONG_TERM_SELECTION_THRESHOLD:30d}
+      recent-penalty: ${FOOD_RECENT_SELECTION_PENALTY:10.0}
+      short-term-penalty: ${FOOD_SHORT_TERM_SELECTION_PENALTY:5.0}
+      long-term-penalty: ${FOOD_LONG_TERM_SELECTION_PENALTY:2.0}

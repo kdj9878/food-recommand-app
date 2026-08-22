@@ -1,0 +1,543 @@
+{
+  "cuisineType": "MX",
+  "foods": [
+    {
+      "name": "타코",
+      "englishName": "taco",
+      "category": "MEAT",
+      "tags": [
+        "PORK",
+        "SPICY",
+        "HANDHELD",
+        "SALSA",
+        "LIGHT"
+      ],
+      "shortDescription": "토르티야에 고기와 채소, 소스를 올려 먹는 멕시칸 음식",
+      "description": "타코는 작은 토르티야에 고기, 채소, 살사, 라임 등을 올려 접어 먹는 멕시코 대표 음식입니다. 재료 조합에 따라 가볍게도, 든든하게도 즐길 수 있습니다.",
+      "aiRecipe": {
+        "summary": "토르티야에 양념한 고기와 채소, 살사를 올려 가볍게 접어 먹는 멕시칸 요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 25,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "토르티야",
+            "amount": "6장"
+          },
+          {
+            "name": "돼지고기",
+            "amount": "250g"
+          },
+          {
+            "name": "양파",
+            "amount": "1/2개"
+          },
+          {
+            "name": "토마토",
+            "amount": "1개"
+          },
+          {
+            "name": "살사소스",
+            "amount": "4큰술"
+          },
+          {
+            "name": "라임",
+            "amount": "1/2개"
+          }
+        ],
+        "steps": [
+          "돼지고기를 작게 썰어 소금과 고춧가루로 간합니다.",
+          "팬에 고기를 노릇하게 볶습니다.",
+          "토르티야를 마른 팬에 따뜻하게 데웁니다.",
+          "토르티야에 고기, 양파, 토마토를 올립니다.",
+          "살사소스와 라임즙을 더해 접어 먹습니다."
+        ]
+      }
+    },
+    {
+      "name": "부리토",
+      "englishName": "burrito",
+      "category": "MEAT",
+      "tags": [
+        "FILLING",
+        "RICE",
+        "BEAN",
+        "HANDHELD",
+        "SAUCE"
+      ],
+      "shortDescription": "토르티야에 밥, 고기, 콩, 채소를 감싸 먹는 든든한 메뉴",
+      "description": "부리토는 큰 토르티야에 밥, 고기, 콩, 채소, 치즈, 소스 등을 넣고 말아 먹는 멕시칸 음식입니다. 한 손에 들고 먹기 좋고 포만감이 큽니다.",
+      "aiRecipe": {
+        "summary": "큰 토르티야에 밥과 고기, 콩, 채소를 넣고 말아 먹는 든든한 멕시칸 메뉴입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 30,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "큰 토르티야",
+            "amount": "2장"
+          },
+          {
+            "name": "밥",
+            "amount": "1공기"
+          },
+          {
+            "name": "다진 소고기",
+            "amount": "200g"
+          },
+          {
+            "name": "삶은 콩",
+            "amount": "100g"
+          },
+          {
+            "name": "양상추",
+            "amount": "2장"
+          },
+          {
+            "name": "살사소스",
+            "amount": "4큰술"
+          }
+        ],
+        "steps": [
+          "다진 소고기를 양념해 팬에 볶습니다.",
+          "토르티야를 살짝 데워 부드럽게 만듭니다.",
+          "토르티야 위에 밥, 고기, 콩, 채소를 올립니다.",
+          "살사소스를 뿌리고 양쪽을 접어 단단히 맙니다.",
+          "반으로 잘라 따뜻할 때 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "퀘사디아",
+      "englishName": "quesadilla",
+      "category": "MEAT",
+      "tags": [
+        "CHEESE",
+        "GRILLED",
+        "CRISPY",
+        "FILLING",
+        "MILD"
+      ],
+      "shortDescription": "토르티야에 치즈와 고기를 넣고 구워낸 멕시칸 요리",
+      "description": "퀘사디아는 토르티야 사이에 치즈, 고기, 채소 등을 넣고 구워 먹는 음식입니다. 녹은 치즈의 고소함과 바삭한 식감이 잘 어울립니다.",
+      "aiRecipe": {
+        "summary": "토르티야 사이에 치즈와 고기를 넣고 노릇하게 구워 먹는 간단한 멕시칸 요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 20,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "토르티야",
+            "amount": "4장"
+          },
+          {
+            "name": "모차렐라치즈",
+            "amount": "160g"
+          },
+          {
+            "name": "닭가슴살",
+            "amount": "150g"
+          },
+          {
+            "name": "파프리카",
+            "amount": "1/2개"
+          },
+          {
+            "name": "양파",
+            "amount": "1/2개"
+          },
+          {
+            "name": "살사소스",
+            "amount": "3큰술"
+          }
+        ],
+        "steps": [
+          "닭가슴살과 채소를 잘게 썰어 볶습니다.",
+          "토르티야 위에 치즈와 볶은 속재료를 올립니다.",
+          "다른 토르티야로 덮고 약한 불에서 굽습니다.",
+          "치즈가 녹으면 뒤집어 반대쪽도 굽습니다.",
+          "먹기 좋게 잘라 살사소스와 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "나초",
+      "englishName": "nachos",
+      "category": "MEAT",
+      "tags": [
+        "CRISPY",
+        "CHEESE",
+        "SHARE",
+        "SAUCE",
+        "SNACK"
+      ],
+      "shortDescription": "바삭한 토르티야 칩에 치즈와 토핑을 곁들인 간식",
+      "description": "나초는 토르티야 칩에 치즈, 고기, 할라피뇨, 살사 등을 곁들여 먹는 멕시칸 스타일 메뉴입니다. 여러 사람이 함께 나눠 먹기 좋은 음식입니다.",
+      "aiRecipe": {
+        "summary": "토르티야 칩에 치즈와 고기, 채소 토핑을 얹어 나눠 먹기 좋은 간식입니다.",
+        "serving": "3인분",
+        "cookingTimeMinutes": 20,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "토르티야 칩",
+            "amount": "180g"
+          },
+          {
+            "name": "체더치즈",
+            "amount": "120g"
+          },
+          {
+            "name": "다진 소고기",
+            "amount": "150g"
+          },
+          {
+            "name": "토마토",
+            "amount": "1개"
+          },
+          {
+            "name": "할라피뇨",
+            "amount": "2큰술"
+          },
+          {
+            "name": "사워크림",
+            "amount": "3큰술"
+          }
+        ],
+        "steps": [
+          "다진 소고기를 소금과 후추로 볶습니다.",
+          "오븐용 접시에 토르티야 칩을 펼칩니다.",
+          "치즈와 볶은 고기를 고루 올립니다.",
+          "치즈가 녹을 때까지 오븐이나 팬에서 데웁니다.",
+          "토마토, 할라피뇨, 사워크림을 얹어 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "엔칠라다",
+      "englishName": "enchilada",
+      "category": "MEAT",
+      "tags": [
+        "SAUCE",
+        "CHEESE",
+        "SPICY",
+        "FILLING",
+        "BAKED"
+      ],
+      "shortDescription": "토르티야에 속재료를 말고 소스를 얹어 구운 멕시칸 요리",
+      "description": "엔칠라다는 토르티야에 고기, 치즈, 콩 등을 넣어 말고 칠리 소스와 치즈를 얹어 구워내는 멕시코 음식입니다. 진한 소스와 속재료의 풍미가 특징입니다.",
+      "aiRecipe": {
+        "summary": "토르티야에 속재료를 말고 소스와 치즈를 얹어 구워내는 진한 멕시칸 요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 40,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "토르티야",
+            "amount": "6장"
+          },
+          {
+            "name": "닭고기",
+            "amount": "250g"
+          },
+          {
+            "name": "엔칠라다소스",
+            "amount": "250ml"
+          },
+          {
+            "name": "삶은 콩",
+            "amount": "100g"
+          },
+          {
+            "name": "양파",
+            "amount": "1/2개"
+          },
+          {
+            "name": "모차렐라치즈",
+            "amount": "150g"
+          }
+        ],
+        "steps": [
+          "닭고기를 익혀 잘게 찢고 양파와 섞습니다.",
+          "토르티야에 닭고기와 콩을 넣고 돌돌 맙니다.",
+          "오븐용 그릇에 말아 둔 토르티야를 담습니다.",
+          "소스와 치즈를 위에 고루 얹습니다.",
+          "치즈가 녹고 가장자리가 뜨거워질 때까지 굽습니다."
+        ]
+      }
+    },
+    {
+      "name": "치미창가",
+      "englishName": "chimichanga",
+      "category": "MEAT",
+      "tags": [
+        "FRIED",
+        "FILLING",
+        "CHEESE",
+        "HANDHELD",
+        "SPICY"
+      ],
+      "shortDescription": "속재료를 넣고 튀긴 토르티야로 만든 멕시칸 요리",
+      "description": "치미창가는 토르티야에 고기, 치즈, 콩 등을 넣고 말아 튀긴 멕시코 음식입니다. 바삭한 식감과 속재료의 풍미가 잘 어우러집니다.",
+      "aiRecipe": {
+        "summary": "또르티야에 고기와 콩, 치즈를 넣어 접은 뒤 바삭하게 구워 먹는 멕시코식 요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 30,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "또르티야",
+            "amount": "4장"
+          },
+          {
+            "name": "다진 소고기",
+            "amount": "250g"
+          },
+          {
+            "name": "삶은 콩",
+            "amount": "1컵"
+          },
+          {
+            "name": "체더치즈",
+            "amount": "80g"
+          },
+          {
+            "name": "살사소스",
+            "amount": "4큰술"
+          },
+          {
+            "name": "양파",
+            "amount": "1/2개"
+          }
+        ],
+        "steps": [
+          "양파와 다진 소고기를 볶아 소금과 후추로 간합니다.",
+          "삶은 콩과 살사소스를 넣고 되직하게 볶습니다.",
+          "또르티야에 속 재료와 치즈를 올려 단단히 접습니다.",
+          "팬에 기름을 얇게 두르고 겉면을 바삭하게 굽습니다.",
+          "반으로 잘라 따뜻할 때 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "파히타",
+      "englishName": "fajita",
+      "category": "MEAT",
+      "tags": [
+        "GRILLED",
+        "FILLING",
+        "BEEF",
+        "CHICKEN",
+        "VEGETABLE"
+      ],
+      "shortDescription": "구운 고기와 채소를 토르티야에 싸서 먹는 멕시칸 요리",
+      "description": "파히타는 구운 소고기나 닭고기, 양파, 피망 등을 토르티야에 싸서 먹는 멕시코 음식입니다. 고기의 풍미와 채소의 아삭함이 조화를 이루며, 살사나 사워크림과 함께 즐기면 더욱 맛있습니다.",
+      "aiRecipe": {
+        "summary": "양념한 고기와 파프리카를 볶아 또르티야에 싸 먹는 향긋한 멕시코식 요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 30,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "소고기",
+            "amount": "300g"
+          },
+          {
+            "name": "또르티야",
+            "amount": "4장"
+          },
+          {
+            "name": "파프리카",
+            "amount": "2개"
+          },
+          {
+            "name": "양파",
+            "amount": "1개"
+          },
+          {
+            "name": "라임즙",
+            "amount": "1큰술"
+          },
+          {
+            "name": "큐민가루",
+            "amount": "1작은술"
+          }
+        ],
+        "steps": [
+          "소고기는 길게 썰어 라임즙, 큐민가루, 소금에 재웁니다.",
+          "파프리카와 양파는 굵게 채 썹니다.",
+          "팬을 달궈 고기를 먼저 볶아 익힙니다.",
+          "채소를 넣고 숨이 살짝 죽을 때까지 볶습니다.",
+          "따뜻한 또르티야에 싸서 살사와 곁들입니다."
+        ]
+      }
+    },
+    {
+      "name": "타말레",
+      "englishName": "tamale",
+      "category": "MEAT",
+      "tags": [
+        "STEAMED",
+        "FILLING",
+        "HANDHELD",
+        "TRADITIONAL"
+      ],
+      "shortDescription": "옥수수 반죽에 속재료를 넣어 찐 멕시코 전통 음식",
+      "description": "타말레는 옥수수 반죽(마사)에 고기, 치즈, 채소 등을 넣고 옥수수 껍질이나 바나나 잎으로 싸서 찐 멕시코 전통 음식입니다. 부드러운 반죽과 속재료의 풍미가 특징입니다.",
+      "aiRecipe": {
+        "summary": "옥수수가루 반죽에 고기 속을 넣고 잎에 감싸 쪄내는 부드러운 멕시코식 음식입니다.",
+        "serving": "3인분",
+        "cookingTimeMinutes": 45,
+        "difficulty": "HARD",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "옥수수가루",
+            "amount": "250g"
+          },
+          {
+            "name": "닭고기",
+            "amount": "250g"
+          },
+          {
+            "name": "살사소스",
+            "amount": "5큰술"
+          },
+          {
+            "name": "옥수수잎",
+            "amount": "8장"
+          },
+          {
+            "name": "버터",
+            "amount": "2큰술"
+          },
+          {
+            "name": "물",
+            "amount": "200ml"
+          }
+        ],
+        "steps": [
+          "옥수수잎은 따뜻한 물에 불려 부드럽게 만듭니다.",
+          "익힌 닭고기를 잘게 찢어 살사소스와 섞습니다.",
+          "옥수수가루에 물, 버터, 소금을 넣고 되직하게 반죽합니다.",
+          "옥수수잎에 반죽과 닭고기 속을 올려 감쌉니다.",
+          "찜기에 넣고 반죽이 단단해질 때까지 충분히 찝니다."
+        ]
+      }
+    },
+    {
+      "name": "코치니타 피빌",
+      "englishName": "cochinita-pibil",
+      "category": "MEAT",
+      "tags": [
+        "PORK",
+        "SPICY",
+        "SLOW_COOKED",
+        "FILLING",
+        "TRADITIONAL"
+      ],
+      "shortDescription": "양념에 재운 돼지고기를 천천히 조리한 멕시코 전통 요리",
+      "description": "코치니타 피빌은 돼지고기를 아치바나나 잎에 싸서 오븐이나 땅속에서 천천히 조리한 멕시코 전통 요리입니다. 매콤하고 향긋한 양념이 고기에 스며들어 부드럽고 풍미가 깊습니다.",
+      "aiRecipe": {
+        "summary": "돼지고기를 감귤 향 양념에 재워 부드럽게 익히는 유카탄식 고기 요리입니다.",
+        "serving": "3인분",
+        "cookingTimeMinutes": 45,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "돼지고기 목살",
+            "amount": "500g"
+          },
+          {
+            "name": "오렌지즙",
+            "amount": "150ml"
+          },
+          {
+            "name": "라임즙",
+            "amount": "2큰술"
+          },
+          {
+            "name": "파프리카가루",
+            "amount": "1큰술"
+          },
+          {
+            "name": "마늘",
+            "amount": "4쪽"
+          },
+          {
+            "name": "양파",
+            "amount": "1개"
+          }
+        ],
+        "steps": [
+          "돼지고기는 큼직하게 썰고 마늘은 다집니다.",
+          "오렌지즙, 라임즙, 파프리카가루, 마늘을 섞어 양념을 만듭니다.",
+          "고기를 양념에 재운 뒤 냄비에 양파와 함께 넣습니다.",
+          "약불에서 뚜껑을 덮고 부드럽게 익힙니다.",
+          "고기를 결대로 찢어 또르티야나 밥과 곁들입니다."
+        ]
+      }
+    },
+    {
+      "name": "세비체",
+      "englishName": "ceviche",
+      "category": "SEAFOOD",
+      "tags": [
+        "FRESH",
+        "SEAFOOD",
+        "CITRUS",
+        "LIGHT"
+      ],
+      "shortDescription": "생선이나 해산물을 라임 주스에 절여 만든 멕시코식 요리",
+      "description": "세비체는 신선한 생선이나 해산물을 라임 주스, 고추, 양파, 고수 등과 함께 절여 만든 멕시코식 요리입니다. 상큼하고 매콤한 맛이 특징이며, 가볍게 즐기기 좋습니다.",
+      "aiRecipe": {
+        "summary": "데친 새우와 채소를 라임즙에 가볍게 버무려 차갑게 먹는 산뜻한 해산물 요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 20,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "새우",
+            "amount": "250g"
+          },
+          {
+            "name": "라임즙",
+            "amount": "4큰술"
+          },
+          {
+            "name": "토마토",
+            "amount": "1개"
+          },
+          {
+            "name": "양파",
+            "amount": "1/4개"
+          },
+          {
+            "name": "오이",
+            "amount": "1/2개"
+          },
+          {
+            "name": "고수",
+            "amount": "2큰술"
+          }
+        ],
+        "steps": [
+          "새우는 끓는 물에 익힌 뒤 찬물에 식혀 물기를 뺍니다.",
+          "토마토, 양파, 오이는 작게 썹니다.",
+          "볼에 새우와 채소를 담고 라임즙과 소금을 넣습니다.",
+          "냉장고에서 잠시 차게 두어 맛을 섞습니다.",
+          "고수를 뿌리고 또르티야칩과 곁들입니다."
+        ]
+      }
+    }
+  ]
+}

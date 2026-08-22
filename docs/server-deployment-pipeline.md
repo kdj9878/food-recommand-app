@@ -1,0 +1,479 @@
+# EC2 서버 배포 파이프라인 구축 절차
+
+이 문서는 GitHub Actions, Amazon ECR, AWS Systems Manager와 Docker Compose를
+사용해 Backend와 Batch를 단일 EC2에 배포하는 전체 절차를 순서대로 설명한다.
+Flutter 앱 배포는 범위에 포함하지 않는다.
+
+## 0. 최종 구성
+
+```text
+GitHub main push
+  -> common-module, Backend, Batch 검증
+  -> Backend와 Batch Docker 이미지 빌드
+  -> Amazon ECR에 commit SHA 태그로 push
+  -> Systems Manager로 EC2의 deploy.sh 실행
+  -> Backend가 Flyway 실행 후 Hibernate 스키마 검증
+  -> Backend, Batch, Nginx health check
+  -> 실패하면 직전 이미지 태그로 rollback
+```
+
+EC2 안에서는 다음 두 Compose 프로젝트를 독립적으로 운영한다.
+
+- `/opt/recommend-food/infra`: 기존 MySQL과 Redis
+- `/opt/recommend-food/app`: Backend, Batch와 Nginx
+
+애플리케이션 컨테이너는 호스트 loopback에 바인딩된 MySQL `3306`과 Redis
+`6379`에 `host.docker.internal`을 통해 접근한다. 외부 요청은 Nginx의 `80`
+포트만 받는다.
+
+## 1. 저장소 변경 검토 및 main 반영
+
+다음 파일이 배포 구성에 포함되어야 한다.
+
+```text
+.github/workflows/server-deploy.yml
+Dockerfile.backend
+Dockerfile.batch
+.dockerignore
+deploy/compose.yml
+deploy/deploy.sh
+deploy/nginx/conf.d/default.conf
+deploy/backend.env.example
+deploy/batch.env.example
+backend/src/main/resources/db/migration/
+```
+
+로컬에서 서버 모듈을 검증한다.
+
+```bash
+./scripts/verify-server.sh
+```
+
+스크립트는 Common module, Backend, Batch 순서로 테스트와 Javadoc 검증을
+실행하며 하나라도 실패하면 즉시 종료한다.
+
+이 단계에서는 아직 `main`에 push하지 않는다. 워크플로가 활성화되기 전에 AWS와
+EC2 설정을 먼저 완료해야 첫 배포 실패를 피할 수 있다.
+
+## 2. ECR 저장소 생성
+
+AWS CLI가 로그인된 로컬 PC 또는 AWS CloudShell에서 실행한다. EC2 Session
+Manager 내부에서 실행하지 않는다. CLI 설치와 인증이 준비되지 않았다면
+[AWS CLI와 CloudShell 사용](aws-cli-setup.md)을 먼저 따른다.
+
+리전을 지정한다.
+
+```bash
+export AWS_REGION=ap-northeast-2
+```
+
+서울 리전 코드는 `ap-northeast-2`이며 GitHub Actions 워크플로에도 같은 값이
+고정되어 있다.
+
+Backend와 Batch 저장소를 생성한다.
+
+```bash
+aws ecr create-repository \
+  --region "$AWS_REGION" \
+  --repository-name recommend-food-backend \
+  --image-scanning-configuration scanOnPush=true \
+  --image-tag-mutability IMMUTABLE
+
+aws ecr create-repository \
+  --region "$AWS_REGION" \
+  --repository-name recommend-food-batch \
+  --image-scanning-configuration scanOnPush=true \
+  --image-tag-mutability IMMUTABLE
+```
+
+완료 조건:
+
+- `recommend-food-backend`, `recommend-food-batch` 저장소 존재
+- 두 저장소 모두 immutable tag와 push scan 사용
+
+동일 commit의 실패한 워크플로를 재실행하면 immutable tag가 이미 존재할 수 있다.
+이 경우 기존 이미지를 재사용하는 별도 처리를 추가하거나 새 commit으로 다시
+실행한다.
+
+## 3. GitHub Actions용 AWS OIDC 구성
+
+### 3.1 GitHub OIDC provider 생성
+
+IAM의 `Identity providers`에 다음 OpenID Connect provider를 한 번만 등록한다.
+
+```text
+Provider URL: https://token.actions.githubusercontent.com
+Audience: sts.amazonaws.com
+```
+
+### 3.2 배포 역할 생성
+
+예시 역할명은 `RecommendFoodGitHubDeployRole`이다. 신뢰 정책에서
+`OWNER/REPOSITORY`를 실제 GitHub 저장소로 교체한다. GitHub Environment 이름은
+워크플로와 동일한 `production`을 사용한다.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::<AWS_ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:OWNER/REPOSITORY:environment:production"
+        }
+      }
+    }
+  ]
+}
+```
+
+역할 권한에는 두 ECR 저장소 push와 대상 EC2에 대한 SSM 명령 실행만 허용한다.
+아래 ARN의 계정, 리전과 인스턴스 ID를 실제 값으로 교체한다.
+생성한 정책의 이름, 연결 대상과 운영 상태는
+[AWS IAM 정책 목록](aws-iam-policies.md)에서 관리한다.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "ecr:GetAuthorizationToken",
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:BatchGetImage",
+        "ecr:CompleteLayerUpload",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:InitiateLayerUpload",
+        "ecr:PutImage",
+        "ecr:UploadLayerPart"
+      ],
+      "Resource": [
+        "arn:aws:ecr:<REGION>:<AWS_ACCOUNT_ID>:repository/recommend-food-backend",
+        "arn:aws:ecr:<REGION>:<AWS_ACCOUNT_ID>:repository/recommend-food-batch"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": [
+        "arn:aws:ssm:<REGION>::document/AWS-RunShellScript",
+        "arn:aws:ec2:<REGION>:<AWS_ACCOUNT_ID>:instance/<EC2_INSTANCE_ID>"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": "ssm:GetCommandInvocation",
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+완료 조건:
+
+- GitHub용 장기 access key를 발급하지 않음
+- 역할 ARN 확보
+- 신뢰 정책이 저장소와 `production` Environment로 제한됨
+
+## 4. EC2 역할에 ECR pull 권한 추가
+
+현재 EC2 역할에는 `AmazonSSMManagedInstanceCore`가 연결되어 있어야 한다. 같은
+역할에 다음 ECR pull 권한을 추가한다.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "ecr:GetAuthorizationToken",
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:BatchGetImage"
+      ],
+      "Resource": [
+        "arn:aws:ecr:<REGION>:<AWS_ACCOUNT_ID>:repository/recommend-food-backend",
+        "arn:aws:ecr:<REGION>:<AWS_ACCOUNT_ID>:repository/recommend-food-batch"
+      ]
+    }
+  ]
+}
+```
+
+EC2에서 AWS CLI를 확인한다.
+
+```bash
+aws --version
+aws sts get-caller-identity
+```
+
+AWS CLI가 없으면 Amazon Linux 패키지로 설치한다.
+
+```bash
+sudo dnf install -y awscli-2
+```
+
+## 5. EC2 애플리케이션 디렉터리 준비
+
+Session Manager로 EC2에 접속한다.
+
+```bash
+sudo mkdir -p /opt/recommend-food/app/nginx/conf.d
+sudo mkdir -p /opt/recommend-food/app/nginx/certs
+sudo chown -R "$(id -u):$(id -g)" /opt/recommend-food/app
+chmod 700 /opt/recommend-food/app
+```
+
+GitHub Actions는 배포할 때 다음 공개 파일을 Base64로 인코딩해 SSM으로 전달한다.
+
+```text
+deploy/compose.yml                 -> /opt/recommend-food/app/compose.yml
+deploy/deploy.sh                   -> /opt/recommend-food/app/deploy.sh
+deploy/nginx/conf.d/default.conf   -> /opt/recommend-food/app/nginx/conf.d/default.conf
+```
+
+EC2에서는 임시 파일로 복원한 뒤 운영 경로에 설치하므로 수동 전달과 private
+GitHub credential이 필요하지 않다. 워크플로는 `compose.yml`과 Nginx 설정에
+`600`, `deploy.sh`에 `700` 권한을 적용한다.
+
+환경변수 파일은 자동 전송 대상이 아니다. 첫 배포 전에 직접 생성하고 권한을
+제한해야 한다.
+
+```bash
+cd /opt/recommend-food/app
+test -s backend.env
+test -s batch.env
+test "$(stat -c %a backend.env)" = 600
+test "$(stat -c %a batch.env)" = 600
+```
+
+검증에 실패하면 워크플로는 이미지 배포를 시작하지 않는다. `backend.env`와
+`batch.env`의 내용은 SSM 명령과 GitHub Actions 로그에 전송하지 않는다.
+
+## 6. Backend와 Batch 환경변수 구성
+
+예제 파일을 기준으로 EC2에 실제 환경변수 파일을 생성한다.
+
+```bash
+cd /opt/recommend-food/app
+umask 077
+touch backend.env batch.env
+chmod 600 backend.env batch.env
+```
+
+`backend.env` 필수 항목:
+
+```dotenv
+DB_USERNAME=recommend_food
+DB_PASSWORD=<MYSQL_APP_PASSWORD>
+REDIS_PORT=6379
+REDIS_PASSWORD=<REDIS_PASSWORD>
+JWT_SECRET=<RANDOM_SECRET>
+GOOGLE_SERVER_CLIENT_ID=<GOOGLE_CLIENT_ID>
+HISTORY_USAGE_CONSENT_POLICY_VERSION=privacy-v1
+```
+
+`batch.env` 필수 항목:
+
+```dotenv
+DB_USERNAME=recommend_food
+DB_PASSWORD=<MYSQL_APP_PASSWORD>
+REDIS_PORT=6379
+REDIS_PASSWORD=<REDIS_PASSWORD>
+YOUTUBE_API_KEY=<YOUTUBE_API_KEY>
+HISTORY_USAGE_CONSENT_POLICY_VERSION=privacy-v1
+MUKBANG_COLLECTION_ENABLED=true
+MUKBANG_SEARCH_RESULT_RETENTION_ENABLED=true
+```
+
+Backend와 Batch의 `HISTORY_USAGE_CONSENT_POLICY_VERSION`은 반드시 같은 값으로
+설정한다. 값이 없는 상태로 `docker compose config`를 실행하면 secret이 출력될
+수 있으므로 운영 화면과 로그에 전체 구성을 출력하지 않는다.
+
+## 7. 기존 MySQL 백업 및 Flyway 기준선 준비
+
+첫 운영 배포 전에 반드시 MySQL 백업을 생성한다. 기존 인프라 Compose 경로에서
+실행한다.
+
+```bash
+cd /opt/recommend-food/infra
+BACKUP_FILE="/opt/recommend-food/backups/mysql/pre-flyway-$(date +%Y%m%d-%H%M%S).sql"
+sudo docker compose exec -T mysql sh -c \
+  'exec mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" \
+  --single-transaction --routines --triggers "$MYSQL_DATABASE"' \
+  > "$BACKUP_FILE"
+chmod 600 "$BACKUP_FILE"
+test -s "$BACKUP_FILE"
+```
+
+현재 운영 스키마가 이미 존재하므로 Backend의 첫 prod 기동은 해당 스키마를 Flyway
+버전 `1`로 baseline한다. 이후 migration은 반드시
+`backend/src/main/resources/db/migration/V2__*.sql`부터 추가한다.
+
+주의 사항:
+
+- Flyway가 기존 스키마를 생성하거나 현재 엔티티와 맞게 보정하지 않음
+- 첫 배포 전에 현재 DB가 Hibernate `validate`를 통과하는 상태여야 함
+- 이미 적용한 migration 파일을 수정하거나 삭제하지 않음
+- 운영 DB의 down migration을 자동 실행하지 않음
+
+첫 배포 후 다음 SQL로 기준선 등록을 확인한다.
+
+```sql
+SELECT installed_rank, version, description, type, success
+FROM flyway_schema_history
+ORDER BY installed_rank;
+```
+
+## 8. Nginx와 네트워크 준비
+
+EC2 보안 그룹에서 애플리케이션 운영에 필요한 인바운드만 허용한다.
+
+```text
+HTTP  TCP 80  0.0.0.0/0
+```
+
+MySQL `3306`, Redis `6379`, Batch actuator `8081`은 외부에 열지 않는다. 현재
+Nginx 설정은 첫 기동 확인을 위한 HTTP 구성이다. 도메인과 인증서를 준비한 뒤
+HTTPS를 별도 적용하고 보안 그룹에 `443`을 추가한다. 실제 서비스 로그인이나
+개인정보 요청을 HTTP 상태로 운영하지 않는다.
+
+MySQL과 Redis가 loopback에서 정상 동작하는지 확인한다.
+
+```bash
+sudo ss -lntp | grep -E ':(3306|6379)\b'
+cd /opt/recommend-food/infra
+sudo docker compose ps
+```
+
+## 9. GitHub Environment와 변수 등록
+
+GitHub 저장소의 `Settings > Environments`에서 `production` Environment를
+생성한다. 필요하면 required reviewer를 설정해 운영 배포 전에 승인을 받는다.
+
+`production` Environment variables에 다음 값을 등록한다.
+
+```text
+AWS_DEPLOY_ROLE_ARN=arn:aws:iam::<AWS_ACCOUNT_ID>:role/RecommendFoodGitHubDeployRole
+EC2_INSTANCE_ID=i-xxxxxxxxxxxxxxxxx
+```
+
+ECR과 EC2, SSM 및 IAM 정책의 리전 자리에는 모두 서울 리전 코드
+`ap-northeast-2`를 사용한다.
+
+이 파이프라인은 애플리케이션 secret을 GitHub에 저장하지 않는다. DB, Redis,
+JWT, Google과 YouTube secret은 EC2의 권한 제한된 env 파일에만 둔다.
+
+## 10. 첫 배포 실행
+
+앞 단계를 모두 완료한 뒤 배포 관련 변경을 `main`에 반영한다. `main` push 또는
+GitHub Actions의 `Server deploy` workflow dispatch로 실행한다.
+
+워크플로는 순서대로 다음 작업을 수행한다.
+
+1. common-module `check`, `javadoc`
+2. Backend `test`, `javadoc`
+3. Batch `test`, `javadoc`
+4. 두 Docker 이미지 빌드와 ECR push
+5. 공개 배포 파일을 Base64로 인코딩해 SSM으로 EC2에 동기화
+6. 환경변수 파일 존재 여부와 `600` 권한 검증
+7. SSM `AWS-RunShellScript`로 `/opt/recommend-food/app/deploy.sh` 실행
+8. Compose health check 완료까지 대기
+9. 오래된 로컬 Docker 이미지 정리
+
+GitHub Actions 로그에서 테스트, ECR push와 SSM command 상태가 모두 성공인지
+확인한다.
+
+## 11. 배포 후 검증
+
+EC2에서 컨테이너 상태를 확인한다.
+
+```bash
+cd /opt/recommend-food/app
+sudo docker compose --env-file .deploy.env ps
+sudo docker compose --env-file .deploy.env logs --tail=100 backend
+sudo docker compose --env-file .deploy.env logs --tail=100 batch
+sudo docker compose --env-file .deploy.env logs --tail=100 nginx
+```
+
+호스트 내부 health endpoint를 확인한다.
+
+```bash
+curl --fail http://127.0.0.1/actuator/health
+curl --fail http://127.0.0.1:8081/actuator/health
+```
+
+외부 환경에서 EC2 주소 또는 연결한 도메인의 Backend API를 호출한다.
+
+```bash
+curl --fail http://<EC2_PUBLIC_ADDRESS>/actuator/health
+```
+
+완료 조건:
+
+- Backend, Batch, Nginx가 `running`이며 Backend와 Batch가 `healthy`
+- Backend 외부 health check 성공
+- Batch health endpoint는 EC2 내부에서만 성공
+- `flyway_schema_history`에 성공한 baseline 버전 `1` 존재
+- Backend 로그에 Hibernate schema validation 오류 없음
+
+## 12. 실패 시 rollback과 수동 복구
+
+새 컨테이너의 health check가 실패하면 `deploy.sh`가 `.deploy.previous.env`의 직전
+이미지 태그로 자동 복구를 시도한다. 상태를 확인한다.
+
+```bash
+cd /opt/recommend-food/app
+sudo docker compose --env-file .deploy.env ps
+```
+
+자동 복구가 실패했다면 직전 설정으로 수동 복구한다.
+
+```bash
+cd /opt/recommend-food/app
+cp .deploy.previous.env .deploy.env
+sudo docker compose --env-file .deploy.env pull
+sudo docker compose --env-file .deploy.env up -d --remove-orphans --wait
+```
+
+Flyway migration이 이미 적용된 뒤 애플리케이션만 rollback하면 이전 코드와 새
+스키마의 호환성이 깨질 수 있다. 모든 migration은 최소 한 버전 이상 이전 코드와
+호환되는 expand/contract 방식으로 작성한다. 데이터 복원이 필요하면 자동으로
+처리하지 말고 서비스 중지, 영향 범위 확인과 백업 검증 후 별도 복구 절차를 따른다.
+
+## 13. HTTPS 적용 후 변경 사항
+
+도메인이 EC2 또는 Load Balancer를 가리키고 인증서가 준비되면 Nginx에 TLS server
+block을 추가하고 `deploy/compose.yml`의 Nginx ports에 `443:443`을 추가한다.
+인증서는 Git에 커밋하지 않고 `/opt/recommend-food/app/nginx/certs`에 권한을 제한해
+배치하거나 AWS Certificate Manager와 ALB를 사용한다.
+
+인증서 자동 갱신, HTTP에서 HTTPS redirect, HSTS 적용과 갱신 실패 모니터링까지
+확인한 후 HTTP API 운영을 종료한다.
+
+## 14. 운영 점검 항목
+
+- ECR lifecycle policy로 오래된 이미지 정리
+- MySQL 정기 백업과 실제 복원 훈련
+- CloudWatch 또는 Prometheus 기반 health, JVM, 디스크 알림
+- EC2 루트 볼륨과 Docker 로그 사용량 감시
+- GitHub Environment 배포 승인과 branch protection 설정
+- AWS IAM 역할의 최소 권한 정기 검토
+- Nginx TLS 인증서 만료 알림
+- Flyway migration의 staging 사전 검증

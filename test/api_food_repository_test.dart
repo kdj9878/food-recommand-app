@@ -1,0 +1,325 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:recommend_food_app/config/api_config.dart';
+import 'package:recommend_food_app/config/api_constants.dart';
+import 'package:recommend_food_app/repositories/api_client.dart';
+import 'package:recommend_food_app/repositories/api_food_repository.dart';
+import 'package:recommend_food_app/repositories/auth_session_store.dart';
+import 'package:recommend_food_app/repositories/food_repository.dart';
+import 'package:recommend_food_app/models/food_search_filter.dart';
+import 'package:recommend_food_app/services/pending_behavior_event_queue.dart';
+
+void main() {
+  test('주입한 API 클라이언트로 추천 음식 요청과 응답 변환', () async {
+    final apiClient = _FakeApiClient(
+      const ApiResponse(
+        statusCode: 200,
+        body: '''
+          [{
+            "id": 1,
+            "name": "김치찌개",
+            "cuisineType": "한국",
+            "shortDescription": "매콤한 찌개",
+            "imageUrl": "/images/kimchi.jpg"
+          }]
+        ''',
+      ),
+    );
+    final repository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      apiClient: apiClient,
+    );
+
+    final foods = await repository.getRecommendedFoods();
+
+    expect(foods.single.name, '김치찌개');
+    expect(foods.single.imageUrl, 'https://api.example.com/images/kimchi.jpg');
+    expect(apiClient.lastRequest?.method, ApiHttpMethod.get);
+    expect(apiClient.lastRequest?.uri.path, '/api/foods/recommendations');
+    expect(apiClient.lastRequest?.uri.queryParameters['limit'], '10');
+  });
+
+  test('공통 전송 계층의 연결 오류를 음식 API 오류로 변환', () async {
+    final repository = ApiFoodRepository(
+      apiClient: _ThrowingApiClient(const ApiConnectionException('연결 실패')),
+    );
+
+    await expectLater(
+      repository.getRecommendedFoods(),
+      throwsA(
+        isA<FoodApiException>().having(
+          (error) => error.message,
+          'message',
+          '추천 음식 서버에 연결할 수 없습니다.',
+        ),
+      ),
+    );
+  });
+
+  test('인증 토큰과 확정 검색 조건으로 검색 이력을 저장', () async {
+    final sessionStore = MemoryAuthSessionStore()
+      ..saveAccessToken('access-token');
+    final apiClient = _FakeApiClient(
+      const ApiResponse(
+        statusCode: 200,
+        body:
+            '{"searchSessionId":"session-id","duplicate":false,'
+            '"searchedAt":"2026-07-29T00:00:00Z"}',
+      ),
+    );
+    final repository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: apiClient,
+    );
+
+    final result = await repository.recordFoodSearch(
+      filter: const FoodSearchFilter(query: ' 라멘 ', cuisineTypeCodes: ['JP']),
+      resultCount: 3,
+    );
+
+    expect(result.searchSessionId, 'session-id');
+    expect(apiClient.lastRequest?.method, ApiHttpMethod.post);
+    expect(apiClient.lastRequest?.uri.path, '/api/me/food-searches');
+    expect(apiClient.lastRequest?.accessToken, 'access-token');
+    expect(apiClient.lastRequest?.jsonBody, {
+      'query': '라멘',
+      'cuisineTypeCodes': ['JP'],
+      'categoryCodes': <String>[],
+      'tagCodes': <String>[],
+      'resultCount': 3,
+    });
+  });
+
+  test('미동의 확정 검색 응답은 검색 세션 없이 반환', () async {
+    final sessionStore = MemoryAuthSessionStore()
+      ..saveAccessToken('access-token');
+    final repository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: _FakeApiClient(
+        const ApiResponse(
+          statusCode: 200,
+          body:
+              '{"searchSessionId":null,"duplicate":false,'
+              '"searchedAt":null,"recorded":false}',
+        ),
+      ),
+    );
+
+    final result = await repository.recordFoodSearch(
+      filter: const FoodSearchFilter(query: '라멘'),
+      resultCount: 3,
+    );
+
+    expect(result.recorded, isFalse);
+    expect(result.searchSessionId, isNull);
+    expect(result.searchedAt, isNull);
+  });
+
+  test('확정 검색 세션과 결과 위치로 음식 선택 이벤트를 저장', () async {
+    final sessionStore = MemoryAuthSessionStore()
+      ..saveAccessToken('access-token');
+    final apiClient = _FakeApiClient(
+      const ApiResponse(
+        statusCode: 200,
+        body:
+            '{"eventId":"event-id","duplicate":false,'
+            '"occurredAt":"2026-07-29T00:00:00Z"}',
+      ),
+    );
+    final repository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: apiClient,
+    );
+
+    await repository.recordFoodSelection(
+      searchSessionId: 'session-id',
+      eventId: 'event-id',
+      foodId: '42',
+      position: 2,
+    );
+
+    expect(
+      apiClient.lastRequest?.uri.path,
+      '/api/me/food-searches/session-id/selections',
+    );
+    expect(apiClient.lastRequest?.jsonBody, {
+      'eventId': 'event-id',
+      'foodId': 42,
+      'position': 2,
+    });
+  });
+
+  test('로그인 회원의 추천 요청에 인증 토큰을 전달', () async {
+    final sessionStore = MemoryAuthSessionStore()
+      ..saveAccessToken('access-token');
+    final apiClient = _FakeApiClient(
+      const ApiResponse(
+        statusCode: 200,
+        body: '[]',
+        headers: {'x-recommendation-exposure-id': 'exposure-id'},
+      ),
+    );
+    final repository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: apiClient,
+    );
+
+    final result = await repository.getPersonalizedRecommendedFoods();
+
+    expect(result.foods, isEmpty);
+    expect(result.exposureId, 'exposure-id');
+    expect(apiClient.lastRequest?.method, ApiHttpMethod.get);
+    expect(apiClient.lastRequest?.uri.path, '/api/foods/recommendations');
+    expect(apiClient.lastRequest?.accessToken, 'access-token');
+  });
+
+  test('추천 노출 식별자와 현재 위치로 추천 선택 이벤트를 저장', () async {
+    final sessionStore = MemoryAuthSessionStore()
+      ..saveAccessToken('access-token');
+    final apiClient = _FakeApiClient(
+      const ApiResponse(
+        statusCode: 200,
+        body:
+            '{"eventId":"event-id","duplicate":false,'
+            '"occurredAt":"2026-07-29T00:00:00Z"}',
+      ),
+    );
+    final repository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: apiClient,
+    );
+
+    await repository.recordRecommendationSelection(
+      exposureId: 'exposure-id',
+      eventId: 'event-id',
+      foodId: '42',
+      position: 1,
+    );
+
+    expect(
+      apiClient.lastRequest?.uri.path,
+      '/api/me/food-searches/recommendation-exposures/'
+      'exposure-id/selections',
+    );
+    expect(apiClient.lastRequest?.jsonBody, {
+      'eventId': 'event-id',
+      'foodId': 42,
+      'position': 1,
+    });
+  });
+
+  test('선택 이벤트 전송 실패 후 같은 eventId로 재전송', () async {
+    final sessionStore = MemoryAuthSessionStore()
+      ..saveAccessToken('access-token');
+    final store = MemoryPendingBehaviorEventStore();
+    final queue = PendingBehaviorEventQueue(store: store);
+    final failedRepository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: _ThrowingApiClient(const ApiConnectionException('연결 실패')),
+      pendingBehaviorEventQueue: queue,
+    );
+
+    await expectLater(
+      failedRepository.recordFoodSelection(
+        searchSessionId: 'session-id',
+        eventId: 'event-id',
+        foodId: '42',
+        position: 2,
+      ),
+      throwsA(isA<FoodApiException>()),
+    );
+    expect((await store.read()).single.eventId, 'event-id');
+    expect((await store.read()).single.attemptCount, 1);
+
+    final apiClient = _FakeApiClient(
+      const ApiResponse(statusCode: 200, body: '{}'),
+    );
+    final restoredRepository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: apiClient,
+      pendingBehaviorEventQueue: PendingBehaviorEventQueue(store: store),
+    );
+
+    await restoredRepository.flushPendingBehaviorEvents();
+
+    expect(apiClient.lastRequest?.jsonBody?['eventId'], 'event-id');
+    expect(await store.read(), isEmpty);
+  });
+
+  test('동의 철회로 큐를 삭제한 뒤에는 이전 행동 이벤트를 재전송하지 않음', () async {
+    final sessionStore = MemoryAuthSessionStore()
+      ..saveAccessToken('access-token');
+    final store = MemoryPendingBehaviorEventStore();
+    final queue = PendingBehaviorEventQueue(store: store);
+    final failedRepository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: _ThrowingApiClient(const ApiConnectionException('연결 실패')),
+      pendingBehaviorEventQueue: queue,
+    );
+    await expectLater(
+      failedRepository.recordRecommendationSelection(
+        exposureId: 'exposure-id',
+        eventId: 'event-id',
+        foodId: '42',
+        position: 1,
+      ),
+      throwsA(isA<FoodApiException>()),
+    );
+    expect(await store.read(), hasLength(1));
+
+    await failedRepository.clearPendingBehaviorEvents();
+    final recordingClient = _RecordingApiClient();
+    final restoredRepository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      sessionStore: sessionStore,
+      apiClient: recordingClient,
+      pendingBehaviorEventQueue: PendingBehaviorEventQueue(store: store),
+    );
+
+    await restoredRepository.flushPendingBehaviorEvents();
+
+    expect(await store.read(), isEmpty);
+    expect(recordingClient.requests, isEmpty);
+  });
+}
+
+class _FakeApiClient implements ApiClient {
+  _FakeApiClient(this.response);
+
+  final ApiResponse response;
+  ApiRequest? lastRequest;
+
+  @override
+  Future<ApiResponse> send(ApiRequest request) async {
+    lastRequest = request;
+    return response;
+  }
+}
+
+class _ThrowingApiClient implements ApiClient {
+  _ThrowingApiClient(this.error);
+
+  final Object error;
+
+  @override
+  Future<ApiResponse> send(ApiRequest request) async {
+    throw error;
+  }
+}
+
+class _RecordingApiClient implements ApiClient {
+  final List<ApiRequest> requests = [];
+
+  @override
+  Future<ApiResponse> send(ApiRequest request) async {
+    requests.add(request);
+    return const ApiResponse(statusCode: 200, body: '{}');
+  }
+}

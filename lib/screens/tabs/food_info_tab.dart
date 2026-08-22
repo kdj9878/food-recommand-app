@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../models/food_item.dart';
 
-/// 음식 이름, 설명, 태그를 보여주는 탭 콘텐츠입니다.
+/// 음식 이름, 설명, 태그를 보여주는 탭 콘텐츠.
 class FoodInfoTab extends StatelessWidget {
-  /// [food]의 기본 정보 탭을 만듭니다.
+  /// [food]의 기본 정보 탭을 생성
   const FoodInfoTab({required this.food, super.key});
 
-  /// 이름, 설명, 태그를 표시할 음식 정보입니다.
+  /// 이름, 설명, 태그를 표시할 음식 정보.
   final FoodItem food;
 
   @override

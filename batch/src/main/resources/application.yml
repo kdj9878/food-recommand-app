@@ -1,0 +1,121 @@
+server:
+  port: 8081
+
+spring:
+  config:
+    import:
+      - optional:file:batch/.env[.properties]
+      - optional:file:.env[.properties]
+  application:
+    name: recommend-food-batch
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:1s}
+      timeout: ${REDIS_TIMEOUT:1s}
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  batch:
+    job:
+      enabled: false
+
+logging:
+  file:
+    name: ../logs/batch/recommend-food-batch.log
+  logback:
+    rollingpolicy:
+      file-name-pattern: ../logs/batch/recommend-food-batch.%d{yyyy-MM-dd}.%i.log
+      max-file-size: 10MB
+      max-history: 14
+      total-size-cap: 300MB
+  level:
+    root: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+member:
+  tombstone-retention:
+    enabled: ${MEMBER_TOMBSTONE_RETENTION_ENABLED:true}
+    cron: ${MEMBER_TOMBSTONE_RETENTION_CRON:0 0 7 * * *}
+    retention-period: ${MEMBER_TOMBSTONE_RETENTION_PERIOD:90d}
+    delete-chunk-size: ${MEMBER_TOMBSTONE_RETENTION_DELETE_CHUNK_SIZE:100}
+  refresh-token-retention:
+    enabled: ${MEMBER_REFRESH_TOKEN_RETENTION_ENABLED:true}
+    cron: ${MEMBER_REFRESH_TOKEN_RETENTION_CRON:0 30 7 * * *}
+    retention-period: ${MEMBER_REFRESH_TOKEN_RETENTION_PERIOD:90d}
+    delete-chunk-size: ${MEMBER_REFRESH_TOKEN_RETENTION_DELETE_CHUNK_SIZE:1000}
+
+mukbang:
+  collection:
+    enabled: ${MUKBANG_COLLECTION_ENABLED:true}
+    run-on-startup: false
+    cron: "0 0 3 * * *"
+    seed-directory: ../seed/cuisines
+    youtube-api-base-url: https://www.googleapis.com/youtube/v3
+    youtube-watch-url: https://www.youtube.com/watch?v=
+    youtube-api-key: ${YOUTUBE_API_KEY:}
+    query-template: "{food} 먹방"
+    videos-per-food: 50
+    food-limit-per-category: 5
+    quota-limit-units: 4000
+  search-result-retention:
+    enabled: ${MUKBANG_SEARCH_RESULT_RETENTION_ENABLED:true}
+    cron: "0 0 4 * * *"
+    max-results-per-query: 300
+    delete-batch-size: 1000
+
+food-search:
+  history-usage-consent:
+    policy-version: ${HISTORY_USAGE_CONSENT_POLICY_VERSION:privacy-v1}
+  history-retention:
+    enabled: ${FOOD_SEARCH_HISTORY_RETENTION_ENABLED:true}
+    cron: ${FOOD_SEARCH_HISTORY_RETENTION_CRON:0 0 6 * * *}
+    retention-period: ${FOOD_SEARCH_HISTORY_RETENTION_PERIOD:90d}
+    delete-chunk-size: ${FOOD_SEARCH_HISTORY_RETENTION_DELETE_CHUNK_SIZE:1000}
+  recommendation-quality-aggregation:
+    enabled: ${FOOD_RECOMMENDATION_QUALITY_AGGREGATION_ENABLED:true}
+    cron: ${FOOD_RECOMMENDATION_QUALITY_AGGREGATION_CRON:0 30 5 * * *}
+  recommendation-quality-retention:
+    enabled: ${FOOD_RECOMMENDATION_QUALITY_RETENTION_ENABLED:true}
+    cron: ${FOOD_RECOMMENDATION_QUALITY_RETENTION_CRON:0 30 6 * * *}
+    retention-period: ${FOOD_RECOMMENDATION_QUALITY_RETENTION_PERIOD:P24M}
+    delete-chunk-size: ${FOOD_RECOMMENDATION_QUALITY_RETENTION_DELETE_CHUNK_SIZE:1000}
+    protected-policy-versions: ${FOOD_RECOMMENDATION_QUALITY_PROTECTED_POLICY_VERSIONS:}
+  preference-aggregation:
+    enabled: ${FOOD_SEARCH_PREFERENCE_AGGREGATION_ENABLED:true}
+    cron: "0 0 5 * * *"
+    member-chunk-size: 100
+    food-base-score: ${FOOD_SEARCH_FOOD_BASE_SCORE:4.0}
+    cuisine-type-base-score: ${FOOD_SEARCH_CUISINE_TYPE_BASE_SCORE:3.0}
+    category-base-score: ${FOOD_SEARCH_CATEGORY_BASE_SCORE:2.0}
+    tag-base-score: ${FOOD_SEARCH_TAG_BASE_SCORE:1.0}
+    half-life: ${FOOD_SEARCH_SCORE_HALF_LIFE:30d}
+    lookback-period: ${FOOD_SEARCH_SCORE_LOOKBACK_PERIOD:90d}
+    policy-version: ${FOOD_SEARCH_SCORE_POLICY_VERSION:v1}
+    repeat-decay:
+      window: ${FOOD_SEARCH_REPEAT_DECAY_WINDOW:1d}
+      rate: ${FOOD_SEARCH_REPEAT_DECAY_RATE:0.5}
+    behavior-weight:
+      search-selection-weight: ${FOOD_SEARCH_SELECTION_BEHAVIOR_WEIGHT:6.0}
+      recommendation-selection-weight: ${FOOD_RECOMMENDATION_SELECTION_BEHAVIOR_WEIGHT:8.0}
+    quality:
+      enabled: ${FOOD_SEARCH_AGGREGATION_QUALITY_ENABLED:true}
+      minimum-member-coverage: ${FOOD_SEARCH_AGGREGATION_MINIMUM_MEMBER_COVERAGE:0.9}
+      fail-on-violation: ${FOOD_SEARCH_AGGREGATION_FAIL_ON_QUALITY_VIOLATION:false}

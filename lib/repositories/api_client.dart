@@ -1,0 +1,131 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import '../config/api_constants.dart';
+
+/// 공통 HTTP 클라이언트에 전달하는 API 요청
+class ApiRequest {
+  /// HTTP 메서드, 대상 URI, 인증과 본문으로 API 요청 생성
+  const ApiRequest({
+    required this.method,
+    required this.uri,
+    this.accessToken,
+    this.jsonBody,
+  });
+
+  /// HTTP 요청 메서드
+  final ApiHttpMethod method;
+
+  /// 요청 대상 URI
+  final Uri uri;
+
+  /// Bearer 인증에 사용할 Access Token
+  final String? accessToken;
+
+  /// JSON으로 인코딩할 요청 본문
+  final Map<String, Object?>? jsonBody;
+}
+
+/// 공통 HTTP 클라이언트가 반환하는 API 응답
+class ApiResponse {
+  /// [statusCode], [body], [headers]로 API 응답 생성
+  const ApiResponse({
+    required this.statusCode,
+    required this.body,
+    this.headers = const {},
+  });
+
+  /// HTTP 응답 상태 코드
+  final int statusCode;
+
+  /// UTF-8로 디코딩한 응답 본문
+  final String body;
+
+  /// 소문자 이름으로 정규화한 응답 헤더
+  final Map<String, String> headers;
+
+  /// 상태 코드가 2xx 범위인지 여부
+  bool get isSuccessful => statusCode >= 200 && statusCode < 300;
+
+  /// 대소문자를 구분하지 않고 응답 헤더 값을 반환
+  String? header(String name) => headers[name.toLowerCase()];
+}
+
+/// API 요청 전송 구현을 교체하기 위한 경계
+abstract interface class ApiClient {
+  /// 요청을 전송하고 상태 코드, 본문, 헤더를 반환
+  Future<ApiResponse> send(ApiRequest request);
+}
+
+/// `HttpClient` 기반 API 요청 전송 구현
+class IoApiClient implements ApiClient {
+  /// 모든 네트워크 단계에 [timeout]을 적용하는 HTTP 클라이언트 생성
+  const IoApiClient({this.timeout = const Duration(seconds: 5)});
+
+  /// 연결, 응답, 본문 수신에 공통 적용하는 제한 시간
+  final Duration timeout;
+
+  @override
+  Future<ApiResponse> send(ApiRequest apiRequest) async {
+    final client = HttpClient()..connectionTimeout = timeout;
+    try {
+      final request = await client
+          .openUrl(apiRequest.method.value, apiRequest.uri)
+          .timeout(timeout);
+      final accessToken = apiRequest.accessToken;
+      if (accessToken != null) {
+        request.headers.set(
+          HttpHeaders.authorizationHeader,
+          'Bearer $accessToken',
+        );
+      }
+      final jsonBody = apiRequest.jsonBody;
+      if (jsonBody != null) {
+        request.headers.contentType = ContentType.json;
+        request.write(jsonEncode(jsonBody));
+      }
+
+      final response = await request.close().timeout(timeout);
+      final body = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(timeout);
+      final headers = <String, String>{};
+      response.headers.forEach((name, values) {
+        headers[name.toLowerCase()] = values.join(',');
+      });
+      return ApiResponse(
+        statusCode: response.statusCode,
+        body: body,
+        headers: headers,
+      );
+    } on SocketException catch (error) {
+      throw ApiConnectionException(error);
+    } on HttpException catch (error) {
+      throw ApiConnectionException(error);
+    } on TimeoutException catch (error) {
+      throw ApiTimeoutException(error);
+    } finally {
+      client.close(force: true);
+    }
+  }
+}
+
+/// 서버 연결 또는 HTTP 연결 계층에서 발생한 오류
+class ApiConnectionException implements Exception {
+  /// 원본 연결 오류 [cause]를 보존하는 예외 생성
+  const ApiConnectionException(this.cause);
+
+  /// 연결 실패의 원본 예외
+  final Object cause;
+}
+
+/// 제한 시간 안에 API 응답을 받지 못한 오류
+class ApiTimeoutException implements Exception {
+  /// 원본 시간 초과 오류 [cause]를 보존하는 예외 생성
+  const ApiTimeoutException(this.cause);
+
+  /// 시간 초과의 원본 예외
+  final Object cause;
+}

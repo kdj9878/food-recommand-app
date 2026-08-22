@@ -1,126 +1,405 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:recommend_food_app/app/app_constants.dart';
 import 'package:recommend_food_app/app/recommend_food_app.dart';
+import 'package:recommend_food_app/data/mock_foods.dart';
+import 'package:recommend_food_app/models/auth_provider.dart';
+import 'package:recommend_food_app/models/auth_session.dart';
+import 'package:recommend_food_app/models/consent_document.dart';
+import 'package:recommend_food_app/models/consent_type.dart';
+import 'package:recommend_food_app/models/food_item.dart';
+import 'package:recommend_food_app/models/food_search_filter.dart';
+import 'package:recommend_food_app/models/food_search_options.dart';
+import 'package:recommend_food_app/models/member_recommendation_preferences.dart';
+import 'package:recommend_food_app/models/mukbang_video.dart';
+import 'package:recommend_food_app/models/optional_consent.dart';
+import 'package:recommend_food_app/models/recommendation_filter.dart';
+import 'package:recommend_food_app/models/recommendation_option.dart';
+import 'package:recommend_food_app/models/recommendation_preferences.dart';
+import 'package:recommend_food_app/models/sign_up_profile.dart';
+import 'package:recommend_food_app/models/sort_option.dart';
+import 'package:recommend_food_app/models/update_user_profile.dart';
 import 'package:recommend_food_app/models/user_profile.dart';
+import 'package:recommend_food_app/repositories/auth_repository.dart';
+import 'package:recommend_food_app/repositories/food_repository.dart';
+import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
+import 'package:recommend_food_app/screens/liked_foods_screen.dart';
+import 'package:recommend_food_app/screens/recommendation_list_settings_screen.dart';
+import 'package:recommend_food_app/screens/settings_screen.dart';
+import 'package:recommend_food_app/services/personal_data_processing_consent_service.dart';
 import 'package:recommend_food_app/widgets/auth_action_button.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
 
-void main() {
-  testWidgets('shows recommended food and opens detail tabs', (tester) async {
-    await tester.pumpWidget(const RecommendFoodApp());
+import 'helpers/test_food_repository.dart';
 
-    expect(find.text('오늘 뭐 먹지'), findsOneWidget);
-    expect(find.text('김치찌개'), findsOneWidget);
-    expect(find.text('좌우로 스와이프'), findsOneWidget);
+Finder findAppLogo() => find.image(const AssetImage(AppAssets.logo));
+
+Future<void> acceptRequiredPrivacyConsent(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  if (find.text('선택 항목 동의').evaluate().isNotEmpty) {
+    await tester.tap(find.text('선택 완료'));
+    await tester.pumpAndSettle();
+    return;
+  }
+  await tester.tap(find.text('[필수] 서비스 이용약관'));
+  await tester.pump();
+  await tester.tap(find.text('동의하고 계속하기'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('상세 화면에서 돌아오면 기존 추천 위치를 유지', (tester) async {
+    final foodRepository = _CountingFoodRepository();
+
+    await tester.pumpWidget(
+      RecommendFoodApp(
+        foodRepository: foodRepository,
+        authRepository: _CapturingAuthRepository(),
+        userProfile: const UserProfile.signedIn(name: '회원 이름'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.fling(find.byType(FoodHeroCard), const Offset(-320, 0), 1200);
+    await tester.pumpAndSettle();
+    expect(find.text('테스트 음식 2'), findsOneWidget);
 
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
+    final callsAfterOpeningDetail = foodRepository.callCount;
 
-    expect(find.text('설명'), findsOneWidget);
-    expect(find.text('먹방 영상'), findsOneWidget);
-    expect(find.text('사용자 레시피'), findsOneWidget);
-    expect(find.text('AI 레시피'), findsOneWidget);
-
-    await tester.tap(find.text('AI 레시피'));
+    await tester.tap(find.byTooltip('뒤로가기'));
     await tester.pumpAndSettle();
 
-    expect(find.text('김치찌개 조리 과정'), findsOneWidget);
+    expect(foodRepository.callCount, callsAfterOpeningDetail);
+    expect(find.text('테스트 음식 2'), findsOneWidget);
   });
 
-  testWidgets('shows google login modal when guest taps food like button', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const RecommendFoodApp());
+  testWidgets('상세 화면에서 가입하면 추천 화면의 프로필을 갱신', (tester) async {
+    await tester.pumpWidget(
+      RecommendFoodApp(foodRepository: _RecommendationOptionsFoodRepository()),
+    );
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byType(FoodHeroCard));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('음식 좋아요'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Google로 로그인'));
+    await tester.pumpAndSettle();
 
-    expect(find.text('로그인이 필요합니다'), findsOneWidget);
-    expect(find.text('Google로 로그인'), findsOneWidget);
+    expect(find.text('서비스 이용 동의'), findsOneWidget);
+    expect(find.text('[선택] 검색·행동 이력 활용'), findsOneWidget);
+    await tester.tap(find.text('[필수] 서비스 이용약관'));
+    await tester.pump();
+    await tester.tap(find.text('동의하고 계속하기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('로그인'), findsNothing);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+    expect(find.text('메뉴 아이콘을 눌러주세요'), findsOneWidget);
   });
 
-  testWidgets('shows user recipes tab with recipe cards', (tester) async {
-    await tester.pumpWidget(const RecommendFoodApp());
-
-    await tester.tap(find.byType(FoodHeroCard));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('사용자 레시피'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('10분 완성 자취생 김치찌개'), findsOneWidget);
-    expect(find.text('집밥러버 · 3일 전'), findsOneWidget);
-    expect(find.text('추천 824 · 조회수 1.9만'), findsOneWidget);
-    expect(find.text('레시피 게시'), findsOneWidget);
-  });
-
-  testWidgets('shows backend sort options on video and user recipe tabs', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const RecommendFoodApp());
-
-    await tester.tap(find.byType(FoodHeroCard));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('먹방 영상'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('최신순'), findsOneWidget);
-    expect(find.text('추천순'), findsOneWidget);
-    expect(find.text('조회수순'), findsOneWidget);
-
-    await tester.tap(find.text('추천순'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('돼지고기 듬뿍 김치찌개 먹방'), findsOneWidget);
-
-    await tester.tap(find.text('사용자 레시피'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('최신순'), findsOneWidget);
-    expect(find.text('추천순'), findsOneWidget);
-    expect(find.text('조회수순'), findsOneWidget);
-  });
-
-  testWidgets('loads more mukbang videos when scrolled to the bottom', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const RecommendFoodApp());
-
-    await tester.tap(find.byType(FoodHeroCard));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('먹방 영상'));
-    await tester.pumpAndSettle();
-
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pumpAndSettle();
-
-    expect(find.text('두부 한 모 김치찌개와 계란말이 먹방'), findsOneWidget);
-  });
-
-  testWidgets('shows login button when user is signed out', (tester) async {
+  testWidgets('로그아웃 상태이면 로그인 버튼을 표시', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
 
     expect(find.text('로그인'), findsOneWidget);
-    expect(find.byIcon(Icons.person_rounded), findsNothing);
+    expect(find.byIcon(Icons.menu_rounded), findsNothing);
   });
 
-  testWidgets('login button temporarily switches to signed in state', (
-    tester,
-  ) async {
+  testWidgets('로그인 버튼을 누르면 즉시 로그인하지 않고 Google 로그인 모달을 표시', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
 
     await tester.tap(find.text('로그인'));
     await tester.pumpAndSettle();
 
-    expect(find.text('로그인'), findsNothing);
-    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+    expect(find.text('로그인이 필요합니다'), findsOneWidget);
+    expect(find.text('Google로 로그인'), findsOneWidget);
+    expect(find.byIcon(Icons.menu_rounded), findsNothing);
   });
 
-  testWidgets('shows default profile image when signed in user has no image', (
-    tester,
-  ) async {
+  testWidgets('등록되지 않은 Google 계정이면 별도 이름 입력 없이 가입', (tester) async {
+    await tester.pumpWidget(
+      RecommendFoodApp(
+        foodRepository: _RecommendationOptionsFoodRepository(
+          likedFoods: const [],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('로그인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google로 로그인'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('회원가입'), findsNothing);
+    expect(find.text('이름'), findsNothing);
+    expect(find.text('성별'), findsNothing);
+    expect(find.text('출생 연도'), findsNothing);
+
+    expect(find.text('서비스 이용 동의'), findsOneWidget);
+    expect(find.text('[선택] 검색·행동 이력 활용'), findsOneWidget);
+    expect(find.text('회원가입'), findsNothing);
+    await tester.tap(find.text('[필수] 서비스 이용약관'));
+    await tester.pump();
+    await tester.tap(find.text('동의하고 계속하기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('회원가입'), findsNothing);
+    expect(find.text('메뉴 아이콘을 눌러주세요'), findsOneWidget);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+    final profileSpotlight = tester.getRect(
+      find.byKey(const ValueKey('featureCoachSpotlight')),
+    );
+    final skipButton = tester.getRect(find.widgetWithText(TextButton, '건너뛰기'));
+    expect(skipButton.top, greaterThan(profileSpotlight.bottom));
+
+    await tester.tap(find.byTooltip('프로필 메뉴'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('설정 버튼을 눌러주세요'), findsOneWidget);
+    expect(find.text('메뉴 아이콘을 눌러주세요'), findsNothing);
+    await tester.tap(find.text('설정'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsOneWidget);
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('featureCoachSpotlight'))),
+      tester.getCenter(
+        find.byKey(const ValueKey('recommendationListSettingsButton')),
+      ),
+    );
+    await tester.tap(find.text('추천 음식 리스트 설정'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('추천받을 음식의 요리 유형'), findsOneWidget);
+    expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsOneWidget);
+
+    await tester.tap(find.text('중식'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsNothing);
+    expect(find.text('검색 이력 활용 여부를 선택해 주세요'), findsNothing);
+    expect(find.text('추천 음식 리스트 설정'), findsNothing);
+    expect(find.text('설정 버튼을 눌러주세요'), findsNothing);
+    expect(find.text('메뉴 아이콘을 눌러주세요'), findsNothing);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+
+    expect(find.text('좋아요 한 음식은 여기에서 모아볼 수 있어요'), findsOneWidget);
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('featureCoachSpotlight'))),
+      tester.getCenter(find.byTooltip('좋아요 한 음식')),
+    );
+    await tester.tap(find.byTooltip('좋아요 한 음식'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('좋아요 한 음식'), findsOneWidget);
+    expect(find.text('좋아요 한 음식이 없습니다.'), findsOneWidget);
+    expect(find.text('음식 상세 화면에서 하트를 눌러 추가해 보세요.'), findsOneWidget);
+    expect(find.text('좋아요 음식으로 룰렛을 돌려보세요'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('프로필 메뉴'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('프로필'), findsOneWidget);
+    expect(find.text('설정 버튼을 눌러주세요'), findsNothing);
+  });
+
+  testWidgets('좋아요 음식 버튼 안내를 건너뛰면 화면 이동 없이 완료', (tester) async {
+    await tester.pumpWidget(
+      const RecommendFoodApp(
+        userProfile: UserProfile.signedIn(name: '회원 이름'),
+        showLikedFoodsButtonTutorial: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('좋아요 한 음식은 여기에서 모아볼 수 있어요'), findsOneWidget);
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('좋아요 한 음식은 여기에서 모아볼 수 있어요'), findsNothing);
+    expect(find.byKey(const ValueKey('likedFoodList')), findsNothing);
+  });
+
+  testWidgets('등록된 Google 계정이면 필수 동의 화면 없이 추천 화면을 표시', (tester) async {
+    const authRepository = MockAuthRepository(isRegistered: true);
+    await tester.pumpWidget(RecommendFoodApp(authRepository: authRepository));
+
+    await tester.tap(find.text('로그인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google로 로그인'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('서비스 이용 동의'), findsNothing);
+    expect(find.text('회원가입'), findsNothing);
+    expect(find.text('김치찌개'), findsOneWidget);
+    expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsNothing);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+  });
+
+  testWidgets('기존 동의가 유효한 Google 회원은 동의 화면 없이 로그인', (tester) async {
+    await tester.pumpWidget(
+      const RecommendFoodApp(
+        authRepository: MockAuthRepository(isRegistered: true),
+      ),
+    );
+
+    await tester.tap(find.text('로그인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google로 로그인'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('서비스 이용 동의'), findsNothing);
+    expect(find.text('회원가입'), findsNothing);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+  });
+
+  testWidgets('신규 회원은 직접 선택한 필수 문서 ID로만 가입', (tester) async {
+    final authRepository = _NewMemberConsentAuthRepository();
+    await tester.pumpWidget(RecommendFoodApp(authRepository: authRepository));
+
+    await tester.tap(find.text('로그인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google로 로그인'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('서비스 이용 동의'), findsOneWidget);
+    expect(authRepository.signUpProfile, isNull);
+
+    await tester.tap(find.text('[필수] 서비스 이용약관'));
+    await tester.pump();
+    await tester.tap(find.text('동의하고 계속하기'));
+    await tester.pumpAndSettle();
+
+    expect(authRepository.signUpProfile?.requiredConsentDocumentIds, [
+      'mock-service-terms-v1',
+    ]);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+  });
+
+  testWidgets('추천 설정 튜토리얼을 건너뛰면 완료 처리', (tester) async {
+    var tutorialCompleted = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RecommendationListSettingsScreen(
+          foodRepository: _RecommendationOptionsFoodRepository(),
+          authRepository: const MockAuthRepository(isRegistered: true),
+          showTutorial: true,
+          onTutorialCompleted: () {
+            tutorialCompleted = true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+
+    expect(tutorialCompleted, isTrue);
+    expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsNothing);
+  });
+
+  testWidgets('추천 설정 저장 후 온보딩을 한 번만 완료 처리', (tester) async {
+    var completionCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsScreen(
+          foodRepository: _RecommendationOptionsFoodRepository(),
+          authRepository: const MockAuthRepository(isRegistered: true),
+          userProfile: const UserProfile.signedIn(),
+          showRecommendationSettingsTutorial: true,
+          onRecommendationSettingsSaved: () async {
+            completionCount += 1;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('추천 음식 리스트 설정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('중식'));
+    await tester.pumpAndSettle();
+
+    expect(completionCount, 0);
+
+    await tester.tap(find.widgetWithText(FilledButton, '저장'));
+    await tester.pumpAndSettle();
+
+    expect(completionCount, 1);
+    expect(find.text('검색 이력 활용 여부를 선택해 주세요'), findsNothing);
+    expect(find.text('추천 음식 리스트 설정'), findsNothing);
+  });
+
+  testWidgets('추천 설정을 선택하고 돌아가면 온보딩을 완료', (tester) async {
+    var completionCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsScreen(
+          foodRepository: _RecommendationOptionsFoodRepository(),
+          authRepository: const MockAuthRepository(isRegistered: true),
+          userProfile: const UserProfile.signedIn(),
+          showRecommendationSettingsTutorial: true,
+          onRecommendationSettingsSaved: () async {
+            completionCount += 1;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('추천 음식 리스트 설정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('중식'));
+    await tester.pumpAndSettle();
+
+    expect(completionCount, 0);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(completionCount, 1);
+    expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsNothing);
+    expect(find.text('검색 이력 활용 여부를 선택해 주세요'), findsNothing);
+    expect(find.text('추천 음식 리스트 설정'), findsNothing);
+  });
+
+  testWidgets('추천 설정을 선택하지 않고 돌아가면 튜토리얼을 유지', (tester) async {
+    var completionCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsScreen(
+          foodRepository: _RecommendationOptionsFoodRepository(),
+          authRepository: const MockAuthRepository(isRegistered: true),
+          userProfile: const UserProfile.signedIn(),
+          showRecommendationSettingsTutorial: true,
+          onRecommendationSettingsSaved: () async {
+            completionCount += 1;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('추천 음식 리스트 설정'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(completionCount, 0);
+    expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsOneWidget);
+  });
+
+  testWidgets('로그인 상태이면 메뉴 아이콘을 표시', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -134,117 +413,267 @@ void main() {
     );
 
     expect(find.text('로그인'), findsNothing);
-    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
   });
 
-  testWidgets('shows profile menu when profile image is tapped', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const RecommendFoodApp());
+  testWidgets('메뉴 아이콘을 누르면 프로필 메뉴를 표시', (tester) async {
+    await tester.pumpWidget(
+      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
+    );
 
-    await tester.tap(find.text('로그인'));
-    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();
 
-    expect(find.text('회원 이름'), findsOneWidget);
-    expect(find.text('좋아요 한 음식'), findsOneWidget);
+    expect(find.text('회원 이름'), findsNothing);
+    expect(find.text('좋아요 한 음식'), findsNothing);
     expect(find.text('설정'), findsOneWidget);
-    expect(find.text('버그 리포트'), findsOneWidget);
+    expect(find.text('Crashlytics 테스트'), findsOneWidget);
     expect(find.text('로그아웃'), findsOneWidget);
   });
 
-  testWidgets('opens settings screen from profile menu', (tester) async {
-    await tester.pumpWidget(const RecommendFoodApp());
+  testWidgets('Crashlytics 테스트 충돌 전에 확인 창을 표시', (tester) async {
+    await tester.pumpWidget(
+      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
+    );
 
-    await tester.tap(find.text('로그인'));
+    await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Crashlytics 테스트'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('강제 종료'), findsOneWidget);
+
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('프로필 메뉴에서 설정 화면을 표시', (tester) async {
+    await tester.pumpWidget(
+      RecommendFoodApp(
+        foodRepository: _RecommendationOptionsFoodRepository(),
+        userProfile: const UserProfile.signedIn(name: '회원 이름'),
+      ),
+    );
+
     await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('설정'));
     await tester.pumpAndSettle();
 
-    expect(find.text('프로필 변경'), findsOneWidget);
-    expect(find.text('추천받을 음식의 나라'), findsOneWidget);
+    expect(find.text('프로필 변경'), findsNothing);
+    expect(find.text('추천 음식 리스트 설정'), findsOneWidget);
+    expect(find.text('사용 방법 다시 보기'), findsNothing);
+    expect(find.text('회원 탈퇴'), findsOneWidget);
+    await tester.tap(find.text('추천 음식 리스트 설정'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('추천받을 음식의 요리 유형'), findsOneWidget);
     expect(find.text('한식'), findsOneWidget);
     expect(find.text('동남아식'), findsOneWidget);
     expect(find.text('추천받을 음식의 카테고리'), findsOneWidget);
     expect(find.text('국물'), findsOneWidget);
     expect(find.text('밥/덮밥'), findsOneWidget);
-    expect(find.text('회원 탈퇴'), findsOneWidget);
+
+    await tester.tap(find.text('동남아식'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '저장'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('프로필 변경'), findsNothing);
+    expect(find.text('추천받을 음식의 요리 유형'), findsNothing);
   });
 
-  testWidgets('opens profile edit screen from settings', (tester) async {
-    await tester.pumpWidget(const RecommendFoodApp());
+  testWidgets('설정에서 계정을 삭제하면 로그아웃 상태로 전환', (tester) async {
+    final processingConsent = PersonalDataProcessingConsentService.instance;
+    await processingConsent.reset();
+    await processingConsent.applyDecision(ConsentType.personalizedAds, true);
+    await processingConsent.applyDecision(ConsentType.crashDiagnostics, true);
+    addTearDown(processingConsent.reset);
 
-    await tester.tap(find.text('로그인'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('프로필 메뉴'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('설정'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('프로필 변경'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('프로필 이미지'), findsOneWidget);
-    expect(find.text('이미지 변경'), findsOneWidget);
-    expect(find.text('기본 이미지로 변경'), findsOneWidget);
-    expect(find.text('회원 이름'), findsWidgets);
-    expect(find.text('회원 성별'), findsOneWidget);
-    expect(find.text('남'), findsOneWidget);
-    expect(find.text('여'), findsOneWidget);
-    expect(find.text('출생 연도'), findsOneWidget);
-    expect(find.text('출생 연도를 선택해 주세요'), findsOneWidget);
-    expect(find.text('선택 입력'), findsNWidgets(3));
-  });
-
-  testWidgets('can temporarily change profile image from profile edit screen', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const RecommendFoodApp());
-
-    await tester.tap(find.text('로그인'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('프로필 메뉴'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('설정'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('프로필 변경'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('이미지 변경'));
-    await tester.pumpAndSettle();
-
-    final clearButton = tester.widget<OutlinedButton>(
-      find.widgetWithText(OutlinedButton, '기본 이미지로 변경'),
+    await tester.pumpWidget(
+      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
     );
 
-    expect(clearButton.onPressed, isNotNull);
-  });
-
-  testWidgets('shows birth year options directly under the profile field', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const RecommendFoodApp());
-
-    await tester.tap(find.text('로그인'));
-    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('설정'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('프로필 변경'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('출생 연도를 선택해 주세요'));
+    await tester.tap(find.text('회원 탈퇴'));
     await tester.pumpAndSettle();
 
-    expect(find.text('미선택'), findsOneWidget);
-    expect(find.text('${DateTime.now().year}년'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('탈퇴하면 계정과 관련 데이터가 삭제됩니다. 계속하시겠습니까?'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, '탈퇴'));
+    await tester.pumpAndSettle();
+
+    expect(findAppLogo(), findsOneWidget);
+    expect(find.text('로그인'), findsOneWidget);
+    expect(find.byIcon(Icons.menu_rounded), findsNothing);
+    expect(processingConsent.personalizedAdsAllowed, isFalse);
+    expect(processingConsent.createAdRequest().nonPersonalizedAds, isTrue);
+    expect(processingConsent.crashDiagnosticsAllowed, isFalse);
   });
 
-  testWidgets('swiping either direction changes the recommendation', (
-    tester,
-  ) async {
+  testWidgets('좋아요 음식 화면을 열고 좋아요 음식을 삭제', (tester) async {
+    await tester.pumpWidget(
+      const RecommendFoodApp(userProfile: UserProfile.signedIn(name: '회원 이름')),
+    );
+
+    await tester.tap(find.byTooltip('좋아요 한 음식'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('전체 삭제'), findsOneWidget);
+    expect(find.byKey(const ValueKey('likedFoodList')), findsOneWidget);
+    expect(find.text('김치찌개'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('연어덮밥'), findsOneWidget);
+
+    await tester.drag(
+      find.byKey(const ValueKey('likedFood-김치찌개')),
+      const Offset(-500, 0),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('김치찌개'), findsNothing);
+    expect(find.text('마라탕'), findsOneWidget);
+
+    await tester.drag(
+      find.byKey(const ValueKey('likedFoodList')),
+      const Offset(0, -500),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('돈카츠'), findsOneWidget);
+
+    await tester.tap(find.text('전체 삭제'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('정말로 삭제하시겠습니까?'), findsOneWidget);
+
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('좋아요 한 음식이 없습니다.'), findsNothing);
+
+    await tester.tap(find.text('전체 삭제'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '전체 삭제'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('좋아요 한 음식이 없습니다.'), findsOneWidget);
+  });
+
+  testWidgets('좋아요 음식이 두 개 이상이면 룰렛 화면을 표시', (tester) async {
+    await tester.pumpWidget(
+      const RecommendFoodApp(
+        userProfile: UserProfile.signedIn(name: '회원 이름'),
+        showRouletteTutorial: true,
+      ),
+    );
+
+    await tester.tap(find.byTooltip('좋아요 한 음식'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('likedFoodsRouletteButton')),
+      findsOneWidget,
+    );
+    expect(find.text('5개의 음식 중 하나를 골라드려요'), findsOneWidget);
+    expect(find.text('좋아요 음식으로 룰렛을 돌려보세요'), findsOneWidget);
+    await tester.pump();
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('featureCoachSpotlight'))),
+      tester.getCenter(find.byKey(const ValueKey('likedFoodsRouletteButton'))),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('likedFoodsRouletteButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('좋아요 음식 룰렛'), findsOneWidget);
+    expect(find.byTooltip('뒤로가기'), findsOneWidget);
+    expect(find.text('룰렛 돌리기 버튼을 눌러보세요'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('likedFoodsRouletteWheel')),
+      findsOneWidget,
+    );
+
+    final spinButton = find.byKey(
+      const ValueKey('spinLikedFoodsRouletteButton'),
+    );
+    await tester.ensureVisible(spinButton);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('featureCoachSpotlight'))),
+      tester.getCenter(spinButton),
+    );
+    final messageBottom = tester
+        .getBottomLeft(find.byKey(const ValueKey('featureCoachMessage')))
+        .dy;
+    final spotlightTop = tester
+        .getTopLeft(find.byKey(const ValueKey('featureCoachSpotlight')))
+        .dy;
+    expect(messageBottom, lessThan(spotlightTop));
+    await tester.tap(spinButton);
+    await tester.pump();
+    expect(find.text('룰렛 돌리기 버튼을 눌러보세요'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 3300));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('selectedFoodResult')), findsOneWidget);
+    expect(find.text('오늘의 음식'), findsNothing);
+    expect(find.text('상세 보기'), findsNothing);
+    expect(find.text('다시 돌리기'), findsOneWidget);
+
+    final detailButton = find.byKey(const ValueKey('selectedFoodDetailButton'));
+    await tester.ensureVisible(detailButton);
+    await tester.tap(detailButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('설명'), findsOneWidget);
+    expect(find.text('먹방 영상'), findsOneWidget);
+    expect(find.text('AI 간단 레시피'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('뒤로가기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('뒤로가기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('좋아요 한 음식'), findsOneWidget);
+    expect(find.text('좋아요 음식으로 룰렛을 돌려보세요'), findsNothing);
+    expect(find.byKey(const ValueKey('featureCoachSpotlight')), findsNothing);
+  });
+
+  testWidgets('좋아요 음식 없이 룰렛을 선택하면 좋아요 안내를 표시', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LikedFoodsScreen(
+          foodRepository: _EmptyLikedFoodsRepository(),
+          authRepository: const MockAuthRepository(isRegistered: true),
+          userProfile: const UserProfile.signedIn(name: '회원 이름'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('좋아요 한 음식이 2개 이상 필요해요'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('likedFoodsRouletteButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('좋아요 한 음식을 더 추가해 주세요'), findsOneWidget);
+    expect(find.text('룰렛을 돌리려면 좋아요 한 음식이 2개 이상 필요해요.'), findsOneWidget);
+  });
+
+  testWidgets('왼쪽 스와이프는 다음 음식, 오른쪽 스와이프는 이전 음식으로 이동', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
+    await tester.pumpAndSettle();
 
     await tester.fling(find.byType(FoodHeroCard), const Offset(-320, 0), 1200);
     await tester.pumpAndSettle();
@@ -254,6 +683,325 @@ void main() {
     await tester.fling(find.byType(FoodHeroCard), const Offset(320, 0), 1200);
     await tester.pumpAndSettle();
 
-    expect(find.text('연어덮밥'), findsOneWidget);
+    expect(find.text('김치찌개'), findsOneWidget);
   });
+
+  testWidgets('추천 음식은 10개로 제한하고 양쪽 끝에서 목록을 초기화', (tester) async {
+    final foodRepository = _CountingFoodRepository();
+
+    await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
+    await tester.pumpAndSettle();
+
+    expect(foodRepository.callCount, 1);
+    expect(find.text('테스트 음식 1'), findsOneWidget);
+
+    await tester.fling(find.byType(FoodHeroCard), const Offset(320, 0), 1200);
+    await tester.pump();
+
+    expect(find.text('추천 리스트를 다시 불러오는 중'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+
+    expect(foodRepository.callCount, 2);
+    expect(find.text('테스트 음식 1'), findsOneWidget);
+
+    for (var index = 0; index < 9; index++) {
+      await tester.fling(
+        find.byType(FoodHeroCard),
+        const Offset(-320, 0),
+        1200,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('테스트 음식 10'), findsOneWidget);
+    expect(find.text('테스트 음식 11'), findsNothing);
+
+    await tester.fling(find.byType(FoodHeroCard), const Offset(-320, 0), 1200);
+    await tester.pump();
+
+    expect(find.text('추천 리스트를 다시 불러오는 중'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+
+    expect(foodRepository.callCount, 3);
+    expect(find.text('테스트 음식 1'), findsOneWidget);
+  });
+
+  testWidgets('로그인 사용자의 추천에는 회원 추천 설정을 사용', (tester) async {
+    final foodRepository = _CountingFoodRepository();
+
+    await tester.pumpWidget(
+      RecommendFoodApp(
+        foodRepository: foodRepository,
+        authRepository: _CapturingAuthRepository(),
+        userProfile: const UserProfile.signedIn(name: '회원 이름'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(foodRepository.lastFilter?.cuisineTypes, ['KR']);
+    expect(foodRepository.lastFilter?.categories, ['SOUP']);
+  });
+}
+
+class _CountingFoodRepository implements FoodRepository {
+  int callCount = 0;
+  int detailCallCount = 0;
+  RecommendationFilter? lastFilter;
+
+  @override
+  Future<List<FoodItem>> getRecommendedFoods({
+    RecommendationFilter filter = const RecommendationFilter(),
+  }) async {
+    callCount += 1;
+    lastFilter = filter;
+    return List.generate(12, (index) {
+      final number = index + 1;
+      return FoodItem(
+        id: '$number',
+        name: '테스트 음식 $number',
+        cuisineType: '테스트 요리 유형 $number',
+        shortDescription: '테스트 설명 $number',
+        description: '테스트 상세 설명 $number',
+        imageUrl: 'https://example.com/food-$number.jpg',
+        tags: const ['테스트'],
+        videos: const [],
+      );
+    });
+  }
+
+  @override
+  Future<FoodItem> getFoodDetail(FoodItem food) async {
+    detailCallCount += 1;
+    final foods = await getRecommendedFoods();
+    return foods.firstWhere((item) => item.id == food.id);
+  }
+
+  @override
+  Future<List<FoodItem>> searchFoods(FoodSearchFilter filter) async {
+    final query = filter.query;
+    final foods = await getRecommendedFoods();
+    return foods.where((food) => food.name.contains(query)).toList();
+  }
+
+  @override
+  Future<FoodSearchOptions> getFoodSearchOptions() async {
+    return const FoodSearchOptions(cuisineTypes: [], categories: [], tags: []);
+  }
+
+  @override
+  Future<List<FoodItem>> getLikedFoods() async {
+    final foods = await getRecommendedFoods();
+    return foods.take(5).toList();
+  }
+
+  @override
+  Future<RecommendationPreferences> getRecommendationPreferences() async {
+    return const RecommendationPreferences(
+      cuisineTypes: [RecommendationOption(code: 'KR', name: '한식')],
+      categories: [RecommendationOption(code: 'SOUP', name: '국물')],
+    );
+  }
+
+  @override
+  Future<void> addLikedFood(FoodItem food) async {}
+
+  @override
+  Future<void> removeLikedFood(FoodItem food) async {}
+
+  @override
+  Future<List<MukbangVideo>> getMukbangVideos(
+    FoodItem food, {
+    SortOption sortOption = SortOption.latest,
+    int page = 0,
+    int size = 10,
+  }) async => food.videos;
+}
+
+class _RecommendationOptionsFoodRepository implements FoodRepository {
+  /// 추천 옵션 테스트 저장소를 생성.
+  _RecommendationOptionsFoodRepository({List<FoodItem>? likedFoods})
+    : _likedFoods = likedFoods ?? mockFoods.take(5).toList();
+
+  final List<FoodItem> _likedFoods;
+
+  @override
+  Future<List<FoodItem>> getRecommendedFoods({
+    RecommendationFilter filter = const RecommendationFilter(),
+  }) async {
+    return mockFoods;
+  }
+
+  @override
+  Future<FoodItem> getFoodDetail(FoodItem food) async {
+    return mockFoods.firstWhere(
+      (item) => item.id == food.id,
+      orElse: () => food,
+    );
+  }
+
+  @override
+  Future<List<FoodItem>> searchFoods(FoodSearchFilter filter) async {
+    final keyword = filter.query.trim().toLowerCase();
+    return mockFoods
+        .where(
+          (food) =>
+              keyword.isEmpty || food.name.toLowerCase().contains(keyword),
+        )
+        .map((food) => _withCategory(food, food.name == '마라탕' ? '국물' : ''))
+        .toList();
+  }
+
+  @override
+  Future<FoodSearchOptions> getFoodSearchOptions() async {
+    return const FoodSearchOptions(
+      cuisineTypes: [
+        RecommendationOption(code: 'KR', name: '한국'),
+        RecommendationOption(code: 'CN', name: '중국'),
+      ],
+      categories: [RecommendationOption(code: 'SOUP', name: '국물')],
+      tags: [RecommendationOption(code: 'SPICY', name: '매운맛')],
+    );
+  }
+
+  FoodItem _withCategory(FoodItem food, String category) {
+    return FoodItem(
+      id: food.id,
+      name: food.name,
+      cuisineType: food.cuisineType,
+      category: category,
+      shortDescription: food.shortDescription,
+      description: food.description,
+      imageUrl: food.imageUrl,
+      tags: food.tags,
+      videos: food.videos,
+      aiRecipe: food.aiRecipe,
+    );
+  }
+
+  @override
+  Future<RecommendationPreferences> getRecommendationPreferences() async {
+    return const RecommendationPreferences(
+      cuisineTypes: [
+        RecommendationOption(code: 'KR', name: '한식'),
+        RecommendationOption(code: 'JP', name: '일식'),
+        RecommendationOption(code: 'CN', name: '중식'),
+        RecommendationOption(code: 'WEST', name: '양식'),
+        RecommendationOption(code: 'SEA', name: '동남아식'),
+        RecommendationOption(code: 'MX', name: '멕시칸'),
+      ],
+      categories: [
+        RecommendationOption(code: 'SOUP', name: '국물'),
+        RecommendationOption(code: 'RICE', name: '밥/덮밥'),
+        RecommendationOption(code: 'MEAT', name: '고기'),
+        RecommendationOption(code: 'SEAFOOD', name: '해산물'),
+        RecommendationOption(code: 'NOODLES', name: '면'),
+        RecommendationOption(code: 'SALAD', name: '샐러드'),
+      ],
+    );
+  }
+
+  @override
+  Future<List<FoodItem>> getLikedFoods() async => _likedFoods;
+
+  @override
+  Future<void> addLikedFood(FoodItem food) async {}
+
+  @override
+  Future<void> removeLikedFood(FoodItem food) async {}
+
+  @override
+  Future<List<MukbangVideo>> getMukbangVideos(
+    FoodItem food, {
+    SortOption sortOption = SortOption.latest,
+    int page = 0,
+    int size = 10,
+  }) async => food.videos;
+}
+
+class _EmptyLikedFoodsRepository extends TestFoodRepository {
+  @override
+  Future<List<FoodItem>> getLikedFoods() async => const [];
+}
+
+class _CapturingAuthRepository implements AuthRepository {
+  SignUpProfile? lastProfile;
+  UpdateUserProfile? lastUpdatedProfile;
+
+  @override
+  Future<UserProfile> applyGoogleProfileConsent({
+    required UserProfile currentProfile,
+    required bool agreed,
+  }) async => currentProfile;
+
+  @override
+  Future<List<ConsentDocument>> getConsentDocuments() async => const [];
+
+  @override
+  Future<List<OptionalConsent>> getOptionalConsents() async => const [];
+
+  @override
+  Future<OptionalConsent> updateOptionalConsent({
+    required String documentId,
+    required bool agreed,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<UserProfile?> restoreSession() async => null;
+
+  @override
+  Future<AuthSession> signInWithProvider(AuthProvider provider) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<UserProfile> signUp(SignUpProfile profile) async {
+    lastProfile = profile;
+    return const UserProfile.signedIn();
+  }
+
+  @override
+  Future<UserProfile> updateProfile(UpdateUserProfile profile) async {
+    lastUpdatedProfile = profile;
+    return UserProfile.signedIn(
+      gender: profile.gender,
+      birthYear: profile.birthYear,
+    );
+  }
+
+  @override
+  Future<MemberRecommendationPreferences> getRecommendationPreferences() async {
+    return const MemberRecommendationPreferences(
+      cuisineTypeCodes: ['KR'],
+      categoryCodes: ['SOUP'],
+    );
+  }
+
+  @override
+  Future<MemberRecommendationPreferences> updateRecommendationPreferences(
+    MemberRecommendationPreferences preferences,
+  ) async {
+    return preferences;
+  }
+
+  @override
+  Future<void> deleteAccount() async {}
+
+  @override
+  Future<void> signOut() async {}
+}
+
+class _NewMemberConsentAuthRepository extends MockAuthRepository {
+  _NewMemberConsentAuthRepository() : super(isRegistered: false);
+
+  SignUpProfile? signUpProfile;
+
+  @override
+  Future<UserProfile> signUp(SignUpProfile profile) async {
+    signUpProfile = profile;
+    return const UserProfile.signedIn();
+  }
 }

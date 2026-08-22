@@ -1,0 +1,211 @@
+groups:
+  - name: personalized-food-recommendation
+    rules:
+      - alert: PersonalizedRecommendationFailureRateHigh
+        expr: |
+          (
+            sum(increase(recommend_food_recommendation_requests_total{result="failure"}[10m]))
+            /
+            clamp_min(
+              sum(increase(recommend_food_recommendation_requests_total{
+                result=~"personalized_success|empty|failure_fallback|failure"
+              }[10m])),
+              1
+            )
+          ) > 0.01
+          and
+          sum(increase(recommend_food_recommendation_requests_total{
+            result=~"personalized_success|empty|failure_fallback|failure"
+          }[10m])) >= 100
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "개인화 추천 실패율이 1%를 초과했습니다"
+          description: "최근 10분 개인화 추천 요청이 100건 이상이며 failure 비율이 1%를 초과했습니다."
+
+      - alert: PersonalizedRecommendationFallbackRateHigh
+        expr: |
+          (
+            sum(increase(recommend_food_recommendation_requests_total{
+              result="failure_fallback"
+            }[10m]))
+            /
+            clamp_min(
+              sum(increase(recommend_food_recommendation_requests_total{
+                result=~"personalized_success|empty|failure_fallback|failure"
+              }[10m])),
+              1
+            )
+          ) > 0.05
+          and
+          sum(increase(recommend_food_recommendation_requests_total{
+            result=~"personalized_success|empty|failure_fallback|failure"
+          }[10m])) >= 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "개인화 추천 fallback 비율이 5%를 초과했습니다"
+          description: "검색 선호도 조회 또는 점수 계산 경로의 장애를 확인하세요."
+
+      - alert: PersonalizedRecommendationLatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (
+              rate(recommend_food_recommendation_duration_seconds_bucket[10m])
+            )
+          ) > 0.5
+          and
+          sum(increase(recommend_food_recommendation_requests_total{
+            result=~"personalized_success|empty|failure_fallback|failure"
+          }[10m])) >= 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "개인화 추천 p95 처리 시간이 500ms를 초과했습니다"
+          description: "후보 조회 쿼리, DB connection pool과 Redis 지연을 확인하세요."
+
+      - alert: FoodSearchPreferenceCacheFailureRateHigh
+        expr: |
+          (
+            sum(increase(recommend_food_search_preference_cache_requests_total{
+              result=~"read_failure|write_failure"
+            }[10m]))
+            /
+            clamp_min(
+              sum(increase(recommend_food_search_preference_cache_requests_total[10m])),
+              1
+            )
+          ) > 0.05
+          and
+          sum(increase(recommend_food_search_preference_cache_requests_total[10m])) >= 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "검색 선호도 Redis 캐시 장애 비율이 5%를 초과했습니다"
+          description: "Redis 연결, timeout과 메모리 상태를 확인하세요."
+
+      - alert: FoodSearchPreferenceCacheHitRateLow
+        expr: |
+          (
+            sum(increase(recommend_food_search_preference_cache_requests_total{
+              result="hit"
+            }[15m]))
+            /
+            clamp_min(
+              sum(increase(recommend_food_search_preference_cache_requests_total{
+                result=~"hit|miss|read_failure"
+              }[15m])),
+              1
+            )
+          ) < 0.70
+          and
+          sum(increase(recommend_food_search_preference_cache_requests_total{
+            result=~"hit|miss|read_failure"
+          }[15m])) >= 100
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "검색 선호도 Redis 캐시 hit율이 70% 미만입니다"
+          description: "TTL, 배치 무효화 빈도와 Redis key 분포를 확인하세요."
+
+      - alert: HistoryUsageConsentBlockedEventsHigh
+        expr: |
+          sum by (event_type) (
+            increase(recommend_food_history_consent_blocked_events_total[10m])
+          )
+          >= 1000
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "미동의로 차단된 이력 이벤트가 급증했습니다"
+          description: "최근 10분 차단 이벤트가 1,000건 이상입니다. {{ $labels.event_type }} 유형과 앱의 동의 상태 동기화를 확인하세요."
+
+      - alert: HistoryUsageConsentWithdrawalCleanupFailed
+        expr: |
+          sum(increase(recommend_food_history_consent_withdrawal_cleanup_total{
+            result="failure"
+          }[10m])) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "이력 활용 동의 철회 후 데이터 정리에 실패했습니다"
+          description: "DB 삭제와 Redis 무효화 상태를 확인하고 철회 요청의 재시도 결과를 점검하세요."
+
+  - name: food-search-data-lifecycle
+    rules:
+      - alert: FoodSearchRetentionBatchNotRunning
+        expr: |
+          (
+            recommend_food_data_lifecycle_last_success_timestamp_seconds > 0
+            and
+            time() - recommend_food_data_lifecycle_last_success_timestamp_seconds > 93600
+          )
+          or
+          (
+            recommend_food_data_lifecycle_last_success_timestamp_seconds == 0
+            and on()
+            time() - max(process_start_time_seconds{
+              application="recommend-food-batch"
+            }) > 93600
+          )
+        for: 30m
+        labels:
+          severity: critical
+        annotations:
+          summary: "검색 데이터 보존 배치가 장시간 성공하지 못했습니다"
+          description: "{{ $labels.operation }} 작업의 마지막 성공 이후 26시간 이상 경과했습니다. 스케줄과 Job 실행 상태를 확인하세요."
+
+      - alert: FoodSearchRetentionBatchConsecutiveFailures
+        expr: |
+          recommend_food_data_lifecycle_consecutive_failures >= 3
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "검색 데이터 보존 배치가 연속 실패했습니다"
+          description: "{{ $labels.operation }} 작업이 3회 이상 연속 실패했습니다. Batch 로그와 DB 상태를 확인하세요."
+
+      - alert: FoodSearchHistoryDeletionBlocked
+        expr: |
+          increase(recommend_food_data_lifecycle_skipped_total{
+            operation="search_history_retention",
+            reason="aggregation_incomplete"
+          }[48h]) >= 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "집계 미완료로 검색 이력 삭제가 계속 차단되고 있습니다"
+          description: "최근 48시간 동안 검색 이력 원본 삭제가 2회 이상 생략됐습니다. 선호도 집계 완료 상태를 확인하세요."
+
+      - alert: FoodSearchHistoryRetentionBacklogHigh
+        expr: |
+          sum(recommend_food_data_lifecycle_backlog{
+            data_type=~"recommendation_exposure_event|food_selection_event|food_search_session"
+          }) > 100000
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "검색 이력 원본 삭제 대상이 적체되고 있습니다"
+          description: "보존 기간이 지난 검색 이력 원본이 100,000건을 초과했습니다. 배치 처리량과 실패 상태를 확인하세요."
+
+      - alert: FoodRecommendationQualityRetentionBacklogHigh
+        expr: |
+          recommend_food_data_lifecycle_backlog{
+            data_type="recommendation_quality_aggregate"
+          } > 10000
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "추천 품질 집계 삭제 대상이 적체되고 있습니다"
+          description: "보존 기간이 지난 비보호 추천 품질 집계가 10,000건을 초과했습니다. 보호 정책과 보존 배치를 확인하세요."

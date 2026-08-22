@@ -1,0 +1,75 @@
+# 음식 추천 목록 조회
+
+```http
+GET /api/foods/recommendations?limit=10&cuisineTypeCodes=KR&categoryCodes=NOODLE
+```
+
+인증은 선택 사항이다.
+
+- `Authorization: Bearer {accessToken}` 헤더가 있고 현재 정책의 이력 활용에 동의한
+  회원이면 검색 선호도 점수로 후보를 재정렬해 개인화 추천을 반환한다.
+- 인증 회원이 이력 활용에 동의하지 않았거나 이전 정책에만 동의했다면 선호도 저장소를
+  조회하지 않고 공통 추천을 반환한다.
+- 인증 헤더가 없으면 조건에 맞는 음식 중 기존 무작위 목록을 반환한다.
+- 인증 헤더가 전달됐지만 토큰이 유효하지 않으면 인증 오류를 반환한다.
+
+## Query parameters
+
+| 이름 | 타입 | 필수 | 기본값 | 설명 |
+| --- | --- | --- | --- | --- |
+| `limit` | integer | 아니요 | `10` | 1 이상 10 이하 |
+| `cuisineTypeCodes` | string[] | 아니요 | 없음 | 요리 유형 코드 집합 |
+| `categoryCodes` | string[] | 아니요 | 없음 | 카테고리 코드 집합 |
+
+집합 파라미터는 반복 파라미터 또는 Spring이 변환할 수 있는 쉼표 구분 형식으로 전달할 수 있다.
+
+## 성공 응답
+
+`200 OK`
+
+```json
+[
+  {
+    "id": "1",
+    "cuisineType": "KR",
+    "category": "NOODLE",
+    "name": "잔치국수",
+    "shortDescription": "따뜻한 멸치 육수의 국수",
+    "imageUrl": "/assets/images/foods/banquet-noodles.png"
+  }
+]
+```
+
+조건에 맞는 음식이 없으면 빈 배열을 반환한다.
+
+인증된 추천 결과가 비어 있지 않으면 응답 헤더에 다음 식별자를 포함한다.
+
+```http
+X-Recommendation-Exposure-Id: 9f1683a4-0ca2-4fa0-a6dd-127adbb648df
+```
+
+클라이언트는 추천 결과에서 음식을 선택할 때 이 값을 추천 선택 이벤트 API에 전달한다.
+비인증·미동의 공통 추천 또는 빈 결과에는 이 헤더가 없다.
+개인화 추천을 계산한 뒤 동의가 철회된 경우에도 노출 저장 시 서버가 동의를 다시
+확인하므로 이 헤더를 발급하지 않는다.
+
+개인화 추천은 최종 반환 개수보다 넓은 무작위 후보군을 대상으로 검색 선호도 점수를
+계산한다. 점수 내림차순으로 정렬하며, 동점이면 음식 ID 오름차순으로 반환한다.
+
+개인화 기능이 운영 설정으로 비활성화됐거나 검색 선호도 점수 계산에 실패한 경우에는
+이미 조회한 무작위 후보를 반환한다. fallback 여부는 응답 형식을 변경하지 않는다.
+상세 기준은 [검색 이력 기반 추천 운영 정책](../../mvp/food-search-history/recommendation-operation-policy.md)을 따른다.
+
+추천 유형별 동의 및 데이터 접근 기준은
+[이력 활용 동의와 추천 운영 정책](../../privacy/history-usage-consent-policy.md)을 따른다.
+
+## 실패 응답
+
+| 상태 | 발생 조건 |
+| --- | --- |
+| `400 Bad Request` | `limit`이 1 미만 또는 10 초과 |
+| `400 Bad Request` | `limit`을 정수로 변환할 수 없거나 집합 파라미터를 바인딩할 수 없음 |
+| `401 Unauthorized` | 전달된 인증 토큰이 유효하지 않음 |
+| `500 Internal Server Error` | 처리되지 않은 추천 조회 오류 |
+
+파라미터 검증 실패는 공통 오류 형식을 사용하며 `fields`는 일반적으로 빈 배열이다.

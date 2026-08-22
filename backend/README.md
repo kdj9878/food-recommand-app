@@ -1,0 +1,293 @@
+# Recommend Food Backend
+
+음식 추천 앱을 지원하는 Spring Boot 백엔드입니다. Spring Modulith 기반 모듈러 모놀리스로 구성되어 있으며, 음식/먹방 영상/회원/좋아요와 음식 검색 이력 기능을 제공합니다.
+
+## 기술 스택
+
+- Java 21
+- Spring Boot 3.4.5
+- Spring Modulith 1.3.5
+- Spring Data JPA
+- Spring Data Redis
+- MySQL 8.x
+- Redis 7.x
+- Gradle
+
+## 실행
+
+`backend/.env` 또는 환경변수를 먼저 준비합니다. `application.yml`의 `spring.config.import`가 루트 실행 시 `backend/.env`, `backend` 디렉터리 실행 시 `.env`를 읽습니다. 같은 이름의 실제 환경변수가 있으면 환경변수가 우선합니다.
+
+```properties
+DB_URL=jdbc:mysql://localhost:3306/food-recommend-service?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+DB_USERNAME=root
+DB_PASSWORD=
+JWT_SECRET=...
+FOOD_IMAGES_DIRECTORY=../assets/images/foods
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_PASSWORD=
+FOOD_SEARCH_DUPLICATE_TTL=5m
+HISTORY_USAGE_CONSENT_POLICY_VERSION=privacy-v1
+SPRING_PROFILES_ACTIVE=local
+```
+
+공통 설정은 `application.yml`, 로컬 개발 설정은 `application-local.yml`,
+운영 설정은 `application-prod.yml`에 분리되어 있습니다. 환경별 설정이
+누락되지 않도록 실행 시 `SPRING_PROFILES_ACTIVE`를 반드시 지정합니다.
+
+운영 환경은 `SPRING_PROFILES_ACTIVE=prod`를 사용합니다. `prod` 프로파일은
+Hibernate의 `ddl-auto`를 `validate`로 설정합니다. 따라서 애플리케이션이
+운영 DB 스키마를 자동으로 변경하지 않고, 엔티티와 스키마가 일치하지
+않으면 기동에 실패합니다. 운영 스키마 변경은 애플리케이션 실행 전에
+별도 마이그레이션으로 반영해야 합니다.
+검색 이력 스키마의 생성·검증·배포 순서는
+[`docs/database/search-history-migration-deployment.md`](../docs/database/search-history-migration-deployment.md)를 따릅니다.
+
+로컬 개발은 `SPRING_PROFILES_ACTIVE=local`로 실행하며
+`ddl-auto=update`와 애플리케이션 DEBUG 로그를 사용합니다.
+
+`/actuator/prometheus`는 Prometheus가 수집할 원본 지표만 제공하며 UI를 제공하지
+않습니다. 지표 검색과 그래프를 사용하려면 애플리케이션과 별도로 Prometheus 서버를
+설치·실행한 뒤 기본 주소인 `http://localhost:9090`에 접속해야 합니다. Grafana
+대시보드는 Prometheus 서버를 datasource로 연결해 사용합니다.
+
+Prometheus 서버 기동, target 등록과 Grafana 대시보드 연결 방법은
+[Prometheus·Grafana 운영 접속 가이드](../docs/mvp/food-search-history/monitoring-access-guide.md)를
+참고합니다.
+
+검색 이력 API를 사용하려면 Redis가 필요합니다. 기본 연결 주소는 `localhost:6379`이며,
+Redis 장애 시 검색 이력은 중복 판정을 생략하고 DB에 한 번 저장하는 방식으로 fallback합니다.
+검색 선호도 조회는 Redis 캐시를 우선 사용하며, cache miss나 Redis 장애 시 DB에 저장된
+집계 결과로 복구합니다. 검색 선호도 캐시 TTL의 기본값은 30분입니다.
+
+실행:
+
+```bash
+cd backend
+SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
+```
+
+기본 포트는 `8080`입니다.
+
+디버깅 모드:
+
+```bash
+cd backend
+SPRING_PROFILES_ACTIVE=local ./gradlew bootRun --debug-jvm
+```
+
+디버거는 기본적으로 `localhost:5005`에 attach합니다.
+
+## 로그
+
+API 서버는 파일 로그를 `../logs/backend/recommend-food-backend.log`에 남깁니다. 로그 파일은 날짜와 크기 기준으로 롤링됩니다.
+
+```bash
+cd /Users/dongjun/recommand-food-app/backend
+mkdir -p ../logs/backend
+SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
+```
+
+로그 확인:
+
+```bash
+tail -f /Users/dongjun/recommand-food-app/logs/backend/recommend-food-backend.log
+```
+
+### Request ID와 Access Log
+
+모든 API 요청은 `ApiAccessLogFilter`를 거치며 요청 추적용 request id를 갖습니다.
+
+- 요청 헤더 `X-Request-Id`가 있으면 해당 값을 재사용
+- 값이 없거나 공백, 줄 바꿈 포함, 길이 초과 등 안전하지 않은 값이면 서버가 UUID 생성
+- 결정된 request id는 응답 헤더 `X-Request-Id`로 반환
+- 같은 요청에서 발생한 애플리케이션 로그에는 MDC 값 `requestId`가 함께 출력
+
+access log는 요청 시작과 완료 시점에 각각 출력합니다.
+
+```text
+API request started. requestId=..., method=GET, uri=/api/foods/search, clientIp=..., userAgent=...
+API request completed. requestId=..., method=GET, uri=/api/foods/search, status=200, durationMs=..., clientIp=..., userAgent=...
+```
+
+로그 패턴에는 `requestId`가 포함됩니다.
+
+```yaml
+logging:
+  pattern:
+    level: "%5p [requestId:%X{requestId:-}]"
+```
+
+### 애플리케이션 로그 정책
+
+- `ERROR`: 처리되지 않은 서버 예외, JWT 발급/서명 실패
+- `WARN`: 기존 회원이 signup 경로에서 발견되는 비정상 상태, 인증 실패, 좋아요 데이터 정합성 이상
+- `INFO`: 회원 생성/수정/삭제, 추천 선호도 변경, 좋아요 추가/삭제
+- `DEBUG`: 음식 추천/검색/먹방 조회 결과 수, 중복 좋아요 무시, 유효하지 않은 먹방 정렬값 fallback
+
+민감 정보는 로그에 남기지 않습니다. 특히 `Authorization` 헤더, JWT, idToken, request body 전문, SSO external ID와 성별·출생연도는 기록 대상에서 제외합니다. Google 이메일과 표시 이름은 서버로 전송하거나 저장하지 않습니다.
+
+`local` 프로파일은 애플리케이션 DEBUG 로그와 Hibernate SQL·바인딩
+파라미터 로그를 출력합니다. `prod` 프로파일은 SQL과 바인딩 파라미터
+로그를 `OFF`로 설정해 운영 로그에 쿼리와 파라미터 값이 남지 않도록 합니다.
+
+## 데이터베이스
+
+MySQL을 사용합니다.
+
+```sql
+CREATE DATABASE `food-recommend-service`
+  DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_unicode_ci;
+```
+
+`local` 프로파일은 `spring.jpa.hibernate.ddl-auto=update`로 엔티티 변경을
+반영합니다. `prod` 프로파일은 `ddl-auto=validate`를 사용하고, 별도
+마이그레이션으로 스키마 변경을 관리합니다.
+
+주요 테이블:
+
+- `foods`: 음식 기본 정보. 음식 분류는 `cuisine_type` 컬럼 사용
+- `food_cuisine_type_options`: 요리 유형 옵션
+- `food_category_options`: 음식 카테고리 옵션
+- `food_tag_options`: 검색 태그 옵션
+- `mukbang_videos`: 음식별 먹방 영상
+- `member_profiles`: 회원 프로필
+- `member_recommendation_cuisine_types`: 회원 추천 요리 유형 조건
+- `member_recommendation_categories`: 회원 추천 카테고리 조건
+- `liked_foods`: 좋아요 음식
+- `food_search_sessions`: 회원이 확정한 음식 검색 조건과 결과 수
+
+공통 음식/먹방 영상/AI 레시피 엔티티는 루트의 `common-module`에서 공유합니다.
+
+## 정적 이미지
+
+음식 이미지는 기본적으로 `/assets/images/foods/` URL 경로로 제공합니다.
+
+설정:
+
+```yaml
+app:
+  assets:
+    food-images-directory: ${FOOD_IMAGES_DIRECTORY:assets/images/foods}
+    food-images-url-path: /assets/images/foods/
+```
+
+음식 이미지 파일명은 음식 영문명 기반 URL-safe slug를 사용합니다.
+
+## 모듈
+
+- `common`: 인증 토큰, 공통 설정, 예외 응답, 요청 추적 및 정적 자산 설정
+- `food`: 추천 음식, 검색, 상세, 먹방 영상, AI 레시피, 요리 유형/카테고리/태그 옵션
+- `likes`: 좋아요 음식 조회/등록/삭제
+- `member`: SSO 인증, 회원 프로필, 추천 선호도
+- `searchhistory`: 회원이 확정한 음식 검색 저장, 검색 조건 정규화 및 Redis 기반 중복 방지
+- `settings`: 앱 설정
+
+### 공통 모듈
+
+`common` 모듈은 여러 기능 모듈에서 함께 사용하는 백엔드 기반 기능을 제공합니다.
+
+- JWT 액세스 토큰 발급 및 회원 ID 추출
+- 인증, SSO 및 음식 이미지 자산 프로퍼티
+- API 예외 응답과 전역 예외 처리
+- Request ID 생성, 전파 및 access log 기록
+- 음식 이미지 디렉터리를 제공하는 정적 자산 매핑
+- 애플리케이션에서 공통으로 사용할 시간 설정
+
+도메인별 비즈니스 규칙은 `common`에 두지 않고 해당 기능 모듈에서 관리합니다.
+
+### 음식 모듈
+
+`food` 모듈은 음식 카탈로그와 검색 및 추천 조회를 담당합니다.
+
+- 요리 유형 및 카테고리 조건을 적용한 무작위 음식 추천
+- 검색어, 요리 유형, 카테고리 및 태그를 이용한 음식 검색
+- 음식 상세 정보, AI 레시피 및 먹방 영상 조회
+- 추천과 검색 화면에서 사용할 요리 유형, 카테고리 및 태그 옵션 제공
+- 다른 모듈이 음식 정보를 조회할 수 있도록 `FoodCatalog` 공개 인터페이스 제공
+
+음식 영문명은 DB 내부 값과 이미지 URL 생성에만 사용하며 API 응답에는 노출하지 않습니다.
+
+### 좋아요 모듈
+
+`likes` 모듈은 회원별 좋아요 음식 관계를 관리합니다.
+
+- 좋아요 음식 목록을 최근 등록 순서로 조회
+- 동일 음식의 중복 좋아요 등록 방지
+- 음식 좋아요 추가 및 삭제
+- `FoodCatalog`를 통해 좋아요에 연결된 음식 정보 조회
+- `MemberDeletedEvent`를 구독하여 회원 탈퇴 트랜잭션 안에서 관련 좋아요 삭제
+
+좋아요 데이터에는 음식 엔티티를 직접 참조하지 않고 회원 ID와 음식 ID를 저장하여 모듈 경계를 유지합니다.
+
+### 회원 모듈
+
+`member` 모듈은 인증 세션과 회원 정보를 관리합니다.
+
+- Google SSO 신원 검증을 이용한 로그인 및 회원 가입
+- JWT 액세스 토큰과 회전 방식의 리프레시 토큰 발급
+- 리프레시 토큰 갱신, 로그아웃, 재사용 탐지 및 토큰 계보 폐기
+- 회원 프로필 조회 및 수정
+- 추천받을 요리 유형과 카테고리 선호 조건 관리
+- 회원 탈퇴와 전체 리프레시 토큰 폐기
+- 다른 모듈이 탈퇴 후 데이터를 정리할 수 있도록 `MemberDeletedEvent` 발행
+
+`MemberDeletedEvent`는 회원 모듈의 공개 이벤트이며, 다른 모듈은 회원 내부 엔티티에 직접 의존하지 않고 이 이벤트를 통해 탈퇴 후속 작업을 수행합니다.
+
+### 검색 이력 모듈
+
+`searchhistory` 모듈은 검색 API 호출 자체가 아니라 회원이 명시적으로 확정한 검색을 저장하기 위한 모듈입니다.
+
+현재 구현 범위:
+
+- 검색어의 Unicode NFKC, 공백 및 영문 대소문자 정규화
+- 요리 유형, 카테고리 및 태그 코드의 중복 제거와 정렬
+- 정규화된 검색 조건을 이용한 SHA-256 지문 생성
+- Redis Lua script와 5분 TTL을 이용한 원자적 중복 검색 예약
+- 신규 검색만 DB에 한 번 저장하고 중복 검색은 기존 세션 ID 반환
+- DB 트랜잭션 커밋·롤백과 Redis 예약의 확정·해제 연동
+- Redis 장애 시 DB 중복 조회 없이 신규 세션 저장
+- 확정 검색 당시의 결과 개수 저장
+- 회원·점수 정책 버전별 검색 선호도 집계 결과의 Redis cache-aside 조회
+- 빈 집계 결과 캐시와 Redis 장애 시 DB 읽기 fallback
+- 음식 ID·요리 유형·카테고리·태그 선호도를 설정 가중치로 결합한 후보 점수 계산
+- 마지막 음식 선택 후 경과 구간에 따른 감점을 적용한 최종 후보 점수 계산
+- 인증된 추천 요청의 후보군을 검색 선호도 점수순으로 재정렬하는 개인화 추천
+- 개인화 기능 스위치와 점수 계산 장애 시 무작위 후보 fallback
+
+검색·추천 결과 선택 이벤트와 추천 노출 수집은 구현되어 있으며, 상세 조회·좋아요·먹방
+조회 이벤트는 후속 범위입니다. 이벤트 수집과 보존 기준은 루트의
+[`docs/mvp/food-search-history/event-retention-policy.md`](../docs/mvp/food-search-history/event-retention-policy.md)를 따릅니다.
+
+### 설정 모듈
+
+`settings` 모듈은 앱 설정 기능을 위한 모듈 경계를 예약합니다. 현재는 Spring Modulith 모듈 선언만 존재하며 API, 애플리케이션 서비스 및 영속 엔티티는 구현되어 있지 않습니다.
+
+향후 앱 설정 기능을 추가할 때 회원 프로필이나 음식 추천 규칙에 설정 데이터를 직접 섞지 않고 이 모듈 안에서 관리합니다.
+
+`ModulithStructureTest`에서 Spring Modulith 모듈 경계를 검증합니다.
+
+## 테스트
+
+```bash
+cd backend
+./gradlew test
+```
+
+JaCoCo 커버리지 리포트:
+
+```bash
+cd backend
+./gradlew test jacocoTestReport
+```
+
+HTML 리포트는 `backend/build/reports/jacoco/test/html/index.html`에서 확인합니다. `test` task 이후 `jacocoTestReport`가 자동 실행되도록 설정되어 있어 일반 테스트 실행만으로도 리포트가 갱신됩니다.
+
+커버리지 산정에서는 애플리케이션 시작 클래스, 설정/프로퍼티, DTO/record/request/response, JPA entity/domain/repository, QueryDSL 생성 클래스 등을 제외합니다.
+
+## 개발 메모
+
+- API에는 음식 영문명 `englishName`을 노출하지 않습니다. 영문명은 DB 내부 값과 이미지 URL 생성에 사용합니다.
+- 요리 유형 옵션 코드는 `KR`, `JP`, `CN`, `WEST`, `SEA`, `MX` 같은 코드 값을 사용합니다.
+- `.env`는 Git 추적에서 제외됩니다.

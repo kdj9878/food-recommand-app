@@ -1,0 +1,96 @@
+package com.recommendfood.backend.common.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+import com.recommendfood.backend.common.ApiAuthenticationException;
+
+class GlobalExceptionHandlerTest {
+
+    private final GlobalExceptionHandler exceptionHandler = new GlobalExceptionHandler();
+
+    @AfterEach
+    void clearMdc() {
+        MDC.clear();
+    }
+
+    @DisplayName("인증 예외를 401 응답으로 변환한다")
+    @Test
+    void handleAuthenticationReturnsUnauthorized() {
+        MDC.put("requestId", "request-123");
+        ResponseEntity<ApiErrorResponse> response = exceptionHandler.handleAuthentication(
+                new ApiAuthenticationException("인증 토큰이 만료되었습니다.")
+        );
+
+        assertThat(response.getStatusCode().value()).isEqualTo(401);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().message()).isEqualTo("인증 토큰이 만료되었습니다.");
+        assertThat(response.getBody().requestId()).isEqualTo("request-123");
+        assertThat(response.getBody().fields()).isEmpty();
+    }
+
+    @DisplayName("핸들러 메서드 validation 예외를 400 응답으로 변환한다")
+    @Test
+    void handleHandlerMethodValidationReturnsBadRequest() {
+        HandlerMethodValidationException exception = mock(HandlerMethodValidationException.class);
+        given(exception.getReason()).willReturn("Validation failed.");
+
+        ResponseEntity<ApiErrorResponse> response = exceptionHandler.handleHandlerMethodValidation(exception);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(400);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().message()).isEqualTo("Validation failed.");
+        assertThat(response.getBody().fields()).isEmpty();
+    }
+
+    @DisplayName("존재하지 않는 리소스 예외를 내부 정보 없는 404 응답으로 변환한다")
+    @Test
+    void handleNoResourceFoundReturnsNotFound() {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        given(request.getMethod()).willReturn("GET");
+        given(request.getRequestURI()).willReturn("/resources/definitely-not-present");
+        NoResourceFoundException exception = new NoResourceFoundException(
+                HttpMethod.GET,
+                "resources/definitely-not-present"
+        );
+
+        ResponseEntity<ApiErrorResponse> response =
+                exceptionHandler.handleNoResourceFound(exception, request);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(404);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().message()).isEqualTo("Resource not found.");
+        assertThat(response.getBody().message())
+                .doesNotContain("resources/definitely-not-present");
+        assertThat(response.getBody().fields()).isEmpty();
+    }
+
+    @DisplayName("처리되지 않은 예외를 500 응답으로 변환한다")
+    @Test
+    void handleUnhandledExceptionReturnsInternalServerError() {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        given(request.getMethod()).willReturn("GET");
+        given(request.getRequestURI()).willReturn("/api/test");
+
+        ResponseEntity<ApiErrorResponse> response = exceptionHandler.handleUnhandledException(
+                new RuntimeException("database password leaked"),
+                request
+        );
+
+        assertThat(response.getStatusCode().value()).isEqualTo(500);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().message()).isEqualTo("Internal server error.");
+        assertThat(response.getBody().message()).doesNotContain("database password leaked");
+        assertThat(response.getBody().fields()).isEmpty();
+    }
+}

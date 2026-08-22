@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="760" viewBox="0 0 1300 760">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0 0L0 6L9 3z" fill="#475569"/></marker>
+    <style>
+      .t{font:700 24px sans-serif;fill:#0f172a}.h{font:700 18px sans-serif;fill:#1e293b}.b{fill:#fff;stroke:#94a3b8;stroke-width:2;rx:9}
+      .blue{fill:#eff6ff}.green{fill:#f0fdf4}.orange{fill:#fff7ed}.purple{fill:#faf5ff}
+      .l{font:600 14px sans-serif;fill:#0f172a;text-anchor:middle}.n{font:13px sans-serif;fill:#475569;text-anchor:middle}
+      .p{stroke:#475569;stroke-width:2;fill:none;marker-end:url(#a)}.d{stroke-dasharray:7 5}
+    </style>
+  </defs>
+  <rect width="1300" height="760" fill="#f8fafc"/><text x="35" y="38" class="t">추천 데이터 흐름: 저장 → 집계 → 조회</text>
+  <rect x="30" y="65" width="1240" height="180" rx="14" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="50" y="95" class="h">A. 확정 검색 저장</text>
+  <rect x="65" y="125" width="180" height="65" class="b"/><text x="155" y="153" class="l">Flutter 앱</text><text x="155" y="173" class="n">확정 검색 요청</text>
+  <rect x="330" y="125" width="180" height="65" class="b blue"/><text x="420" y="153" class="l">검색 이력 API</text><text x="420" y="173" class="n">인증 · 조건 검증</text>
+  <rect x="595" y="125" width="180" height="65" class="b orange"/><text x="685" y="153" class="l">Redis 중복 캐시</text><text x="685" y="173" class="n">회원 + 조건 지문 · 5분</text>
+  <rect x="860" y="125" width="180" height="65" class="b"/><text x="950" y="153" class="l">검색 세션 DB</text><text x="950" y="173" class="n">신규 검색만 저장</text>
+  <rect x="1090" y="125" width="145" height="65" class="b"/><text x="1162" y="153" class="l">응답</text><text x="1162" y="173" class="n">duplicate 여부</text>
+  <path d="M245 157H330M510 157H595M775 157H860M1040 157H1090" class="p"/>
+
+  <rect x="30" y="265" width="1240" height="180" rx="14" fill="#fff7ed" stroke="#fed7aa"/>
+  <text x="50" y="295" class="h">B. 음식 선택 이벤트 저장</text>
+  <rect x="65" y="325" width="180" height="65" class="b"/><text x="155" y="353" class="l">Flutter 앱</text><text x="155" y="373" class="n">eventId · foodId · position</text>
+  <rect x="330" y="325" width="180" height="65" class="b orange"/><text x="420" y="353" class="l">선택 이벤트 API</text><text x="420" y="373" class="n">멱등 payload 검증</text>
+  <rect x="595" y="325" width="180" height="65" class="b"/><text x="685" y="353" class="l">검색 세션 DB</text><text x="685" y="373" class="n">회원 소유권 확인</text>
+  <rect x="860" y="325" width="180" height="65" class="b orange"/><text x="950" y="353" class="l">선택 이벤트 DB</text><text x="950" y="373" class="n">회원 + eventId 유일</text>
+  <rect x="1090" y="325" width="145" height="65" class="b"/><text x="1162" y="353" class="l">응답</text><text x="1162" y="373" class="n">최초 서버 시각</text>
+  <path d="M245 357H330M510 357H595M775 357H860M1040 357H1090" class="p"/>
+
+  <rect x="30" y="465" width="1240" height="250" rx="14" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="50" y="495" class="h">C. 배치 집계와 추천 API 조회</text>
+  <rect x="65" y="535" width="180" height="65" class="b"/><text x="155" y="563" class="l">최근 90일 검색 세션</text><text x="155" y="583" class="n">원본 DB</text>
+  <rect x="330" y="535" width="180" height="65" class="b green"/><text x="420" y="563" class="l">선호도 집계 배치</text><text x="420" y="583" class="n">기본 점수 + 반감기</text>
+  <rect x="595" y="535" width="180" height="65" class="b green"/><text x="685" y="563" class="l">선호도 집계 DB</text><text x="685" y="583" class="n">기준 데이터</text>
+  <rect x="860" y="535" width="180" height="65" class="b orange"/><text x="950" y="563" class="l">Redis 선호도 캐시</text><text x="950" y="583" class="n">집계 커밋 후 삭제 · 요청 시 재적재</text>
+  <rect x="1090" y="535" width="145" height="65" class="b purple"/><text x="1162" y="563" class="l">추천 점수 계산</text><text x="1162" y="583" class="n">ID 구간 후보 재정렬</text>
+  <path d="M245 567H330M510 567H595M775 567H860M1040 567H1090" class="p"/>
+  <rect x="860" y="635" width="180" height="50" class="b orange"/><text x="950" y="665" class="l">선택 이벤트 DB</text>
+  <path d="M950 635V610Q950 600 1045 600H1090" class="p"/>
+  <text x="1070" y="685" class="n">후보별 최근 선택 시각 일괄 조회</text>
+</svg>

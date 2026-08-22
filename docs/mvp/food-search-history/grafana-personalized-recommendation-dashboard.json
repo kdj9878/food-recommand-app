@@ -1,0 +1,343 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "targets": [
+        {
+          "expr": "sum by (result) (rate(recommend_food_recommendation_requests_total[5m]))",
+          "legendFormat": "{{result}}",
+          "refId": "A"
+        }
+      ],
+      "title": "동의 기반 추천 분기",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "targets": [
+        {
+          "expr": "sum(rate(recommend_food_recommendation_requests_total{result=\"failure\"}[5m])) / clamp_min(sum(rate(recommend_food_recommendation_requests_total{result=~\"personalized_success|empty|failure_fallback|failure\"}[5m])), 0.000001)",
+          "legendFormat": "failure",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(recommend_food_recommendation_requests_total{result=\"failure_fallback\"}[5m])) / clamp_min(sum(rate(recommend_food_recommendation_requests_total{result=~\"personalized_success|empty|failure_fallback|failure\"}[5m])), 0.000001)",
+          "legendFormat": "fallback",
+          "refId": "B"
+        }
+      ],
+      "title": "실패 및 fallback 비율",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3,
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(recommend_food_recommendation_duration_seconds_bucket[5m])))",
+          "legendFormat": "p95",
+          "refId": "A"
+        }
+      ],
+      "title": "개인화 추천 처리 시간",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 4,
+      "targets": [
+        {
+          "expr": "sum(rate(recommend_food_search_preference_cache_requests_total{result=\"hit\"}[5m])) / clamp_min(sum(rate(recommend_food_search_preference_cache_requests_total{result=~\"hit|miss|read_failure\"}[5m])), 0.000001)",
+          "legendFormat": "hit rate",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(recommend_food_search_preference_cache_requests_total{result=~\"read_failure|write_failure\"}[5m])) / clamp_min(sum(rate(recommend_food_search_preference_cache_requests_total[5m])), 0.000001)",
+          "legendFormat": "failure rate",
+          "refId": "B"
+        }
+      ],
+      "title": "검색 선호도 Redis 캐시",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "id": 5,
+      "targets": [
+        {
+          "expr": "sum(rate(recommend_food_recommendation_candidates_sum[5m])) / clamp_min(sum(rate(recommend_food_recommendation_candidates_count[5m])), 0.000001)",
+          "legendFormat": "평균 후보 수",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(recommend_food_recommendation_results_sum[5m])) / clamp_min(sum(rate(recommend_food_recommendation_results_count[5m])), 0.000001)",
+          "legendFormat": "평균 결과 수",
+          "refId": "B"
+        }
+      ],
+      "title": "요청당 후보 및 결과 수",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "id": 6,
+      "targets": [
+        {
+          "expr": "((time() - recommend_food_data_lifecycle_last_success_timestamp_seconds) / 3600) and on(operation) (recommend_food_data_lifecycle_last_success_timestamp_seconds > 0)",
+          "legendFormat": "{{operation}}",
+          "refId": "A"
+        }
+      ],
+      "title": "보존 배치 마지막 성공 경과 시간",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "id": 7,
+      "targets": [
+        {
+          "expr": "recommend_food_data_lifecycle_consecutive_failures",
+          "legendFormat": "연속 실패 {{operation}}",
+          "refId": "A"
+        },
+        {
+          "expr": "increase(recommend_food_data_lifecycle_skipped_total{operation=\"search_history_retention\",reason=\"aggregation_incomplete\"}[48h])",
+          "legendFormat": "48시간 삭제 생략",
+          "refId": "B"
+        }
+      ],
+      "title": "보존 배치 실패 및 삭제 차단",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "id": 8,
+      "targets": [
+        {
+          "expr": "recommend_food_data_lifecycle_backlog",
+          "legendFormat": "{{data_type}}",
+          "refId": "A"
+        }
+      ],
+      "title": "보존 기간 경과 삭제 대상",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "id": 9,
+      "targets": [
+        {
+          "expr": "sum by (data_type) (rate(recommend_food_data_lifecycle_deleted_total[5m]))",
+          "legendFormat": "{{data_type}}",
+          "refId": "A"
+        }
+      ],
+      "title": "보존 배치 삭제 처리량",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "id": 10,
+      "targets": [
+        {
+          "expr": "sum by (event_type) (rate(recommend_food_history_consent_blocked_events_total[5m]))",
+          "legendFormat": "{{event_type}}",
+          "refId": "A"
+        }
+      ],
+      "title": "미동의로 차단된 행동 이벤트",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "id": 11,
+      "targets": [
+        {
+          "expr": "sum by (result) (increase(recommend_food_history_consent_withdrawal_cleanup_total[1h]))",
+          "legendFormat": "{{result}}",
+          "refId": "A"
+        }
+      ],
+      "title": "철회 후 데이터 정리 결과(1시간)",
+      "type": "timeseries"
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": [
+    "recommend-food",
+    "personalization",
+    "search-history"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "개인화 음식 추천 운영",
+  "uid": "personalized-food-recommendation",
+  "version": 3
+}

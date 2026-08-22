@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0 0L0 6L9 3z" fill="#475569"/></marker>
+    <style>.t{font:700 24px sans-serif;fill:#0f172a}.h{font:700 18px sans-serif;fill:#334155}.b{fill:#fff;stroke:#94a3b8;stroke-width:2;rx:10}.g{fill:#f0fdf4}.p{fill:#faf5ff}.o{fill:#fff7ed}.l{font:600 15px sans-serif;fill:#0f172a;text-anchor:middle}.n{font:13px sans-serif;fill:#475569;text-anchor:middle}.a{stroke:#475569;stroke-width:2;fill:none;marker-end:url(#a)}.d{stroke-dasharray:7 5}</style>
+  </defs>
+  <rect width="1200" height="700" fill="#f8fafc"/><text x="35" y="40" class="t">추천 점수 계산 흐름</text>
+  <text x="55" y="90" class="h">배치: 검색 이력을 조건 선호도로 변환</text>
+  <rect x="55" y="120" width="190" height="70" class="b"/><text x="150" y="150" class="l">확정 검색 세션</text><text x="150" y="171" class="n">중복 제거 통과</text>
+  <rect x="315" y="120" width="190" height="70" class="b g"/><text x="410" y="150" class="l">조건별 기본 점수</text><text x="410" y="171" class="n">4.0 · 3.0 · 2.0 · 1.0</text>
+  <rect x="575" y="120" width="190" height="70" class="b g"/><text x="670" y="150" class="l">30일 반감기</text><text x="670" y="171" class="n">0.5 ^ (경과일 / 30)</text>
+  <rect x="835" y="120" width="250" height="70" class="b g"/><text x="960" y="150" class="l">회원별 조건 선호도</text><text x="960" y="171" class="n">조건별 기여 점수 합산</text>
+  <path d="M245 155H315M505 155H575M765 155H835" class="a"/>
+
+  <text x="55" y="260" class="h">API: 후보 속성과 선호도를 결합</text>
+  <rect x="55" y="295" width="220" height="75" class="b p"/><text x="165" y="325" class="l">추천 후보 음식</text><text x="165" y="347" class="n">음식 ID · 요리 유형 · 카테고리 · 태그</text>
+  <rect x="340" y="280" width="225" height="105" class="b"/><text x="452" y="307" class="l">검색 기반 점수</text><text x="452" y="330" class="n">음식명 × 0.1</text><text x="452" y="349" class="n">요리 유형 × 0.4 · 카테고리 × 0.3</text><text x="452" y="368" class="n">일치 태그 합 × 0.2</text>
+  <rect x="630" y="295" width="220" height="75" class="b o"/><text x="740" y="325" class="l">최근 선택 감점</text><text x="740" y="347" class="n">10.0 · 5.0 · 2.0 · 0.0</text>
+  <rect x="915" y="295" width="220" height="75" class="b p"/><text x="1025" y="325" class="l">최종 추천 점수</text><text x="1025" y="347" class="n">검색 기반 점수 − 감점</text>
+  <path d="M275 332H340M565 332H630M850 332H915" class="a"/>
+  <path d="M960 190C960 235 510 230 480 280" class="a"/>
+
+  <text x="55" y="455" class="h">최근 선택 감점 구간</text>
+  <rect x="55" y="490" width="230" height="65" class="b o"/><text x="170" y="518" class="l">1일 이내</text><text x="170" y="540" class="n">−10.0</text>
+  <rect x="330" y="490" width="230" height="65" class="b o"/><text x="445" y="518" class="l">1일 초과 · 7일 이내</text><text x="445" y="540" class="n">−5.0</text>
+  <rect x="605" y="490" width="230" height="65" class="b o"/><text x="720" y="518" class="l">7일 초과 · 30일 이내</text><text x="720" y="540" class="n">−2.0</text>
+  <rect x="880" y="490" width="255" height="65" class="b"/><text x="1007" y="518" class="l">30일 초과 · 이력 없음</text><text x="1007" y="540" class="n">감점 없음</text>
+  <rect x="290" y="610" width="620" height="50" class="b p"/><text x="600" y="640" class="l">최종 점수 내림차순 → 동점이면 음식 ID 오름차순 → 상위 limit개 반환</text>
+  <path d="M1025 370C1025 585 910 635 910 635" class="a"/>
+  <text x="740" y="590" class="n">선택 이벤트에서 후보별 최근 선택 시각 일괄 조회</text>
+</svg>

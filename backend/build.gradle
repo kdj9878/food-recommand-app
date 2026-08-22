@@ -1,0 +1,101 @@
+plugins {
+    id 'java'
+    id 'jacoco'
+    id 'org.springframework.boot' version '3.4.5'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.recommendfood'
+version = '0.0.1-SNAPSHOT'
+description = 'Recommend food backend built as a Spring Modulith modular monolith.'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+ext {
+    springModulithVersion = '1.3.5'
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.modulith:spring-modulith-bom:${springModulithVersion}"
+    }
+}
+
+dependencies {
+    implementation 'com.recommendfood:common-module'
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.flywaydb:flyway-core'
+    implementation 'com.google.api-client:google-api-client:2.8.1'
+    implementation 'org.springframework.modulith:spring-modulith-starter-core'
+    runtimeOnly 'com.mysql:mysql-connector-j'
+    runtimeOnly 'org.flywaydb:flyway-mysql'
+
+    testCompileOnly 'org.projectlombok:lombok'
+    testAnnotationProcessor 'org.projectlombok:lombok'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testRuntimeOnly 'com.h2database:h2'
+    testImplementation 'org.springframework.modulith:spring-modulith-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    finalizedBy tasks.named('jacocoTestReport')
+}
+
+tasks.withType(Javadoc).configureEach {
+    // Spring 진입점과 Lombok 생성자 등의 누락 문서는 허용하되,
+    // 잘못된 태그·링크·HTML 같은 실제 문서 오류는 계속 검증
+    options.addBooleanOption('Xdoclint:all,-missing', true)
+}
+
+def coverageExclusions = [
+        '**/*Application*',
+        '**/*Config*',
+        '**/*Properties*',
+        '**/dto/**',
+        '**/records/**',
+        '**/request/**',
+        '**/response/**',
+        '**/*Request*',
+        '**/*Response*',
+        '**/*Command*',
+        '**/*Summary*',
+        '**/entity/**',
+        '**/domain/**',
+        '**/repository/**',
+        '**/Q*'
+]
+
+jacoco {
+    toolVersion = '0.8.12'
+}
+
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test')
+
+    reports {
+        html.required = true
+        xml.required = true
+        csv.required = false
+    }
+
+    classDirectories.setFrom(files(classDirectories.files.collect {
+        fileTree(dir: it, exclude: coverageExclusions)
+    }))
+}

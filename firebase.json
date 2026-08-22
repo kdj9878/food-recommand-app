@@ -1,0 +1,48 @@
+{
+  "flutter": {
+    "platforms": {
+      "ios": {
+        "buildConfigurations": {
+          "Debug": {
+            "projectId": "meochuri-xyz-dev",
+            "appId": "1:462352077498:ios:7de5f812dd66864ee4e883",
+            "uploadDebugSymbols": true,
+            "fileOutput": "ios/Runner/Dev/GoogleService-Info.plist"
+          },
+          "Profile-crashlyticsTest": {
+            "projectId": "meochuri-xyz-dev",
+            "appId": "1:462352077498:ios:7de5f812dd66864ee4e883",
+            "uploadDebugSymbols": true,
+            "fileOutput": "ios/Runner/Dev/GoogleService-Info.plist"
+          },
+          "Profile": {
+            "projectId": "meochuri-xyz-prod",
+            "appId": "1:370376990:ios:b5193d0a94609171b4890f",
+            "uploadDebugSymbols": true,
+            "fileOutput": "ios/Runner/Prod/GoogleService-Info.plist"
+          },
+          "Release": {
+            "projectId": "meochuri-xyz-prod",
+            "appId": "1:370376990:ios:b5193d0a94609171b4890f",
+            "uploadDebugSymbols": true,
+            "fileOutput": "ios/Runner/Prod/GoogleService-Info.plist"
+          }
+        }
+      },
+      "dart": {
+        "lib/firebase_options_dev.dart": {
+          "projectId": "meochuri-xyz-dev",
+          "configurations": {
+            "ios": "1:462352077498:ios:7de5f812dd66864ee4e883"
+          }
+        },
+        "lib/firebase_options_prod.dart": {
+          "projectId": "meochuri-xyz-prod",
+          "configurations": {
+            "ios": "1:370376990:ios:b5193d0a94609171b4890f"
+          }
+        }
+      }
+    }
+  }
+}

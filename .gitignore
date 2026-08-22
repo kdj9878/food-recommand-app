@@ -12,6 +12,9 @@
 .swiftpm/
 migrate_working_dir/
 
+# idea
+.vscode/
+
 # IntelliJ related
 *.iml
 *.ipr
@@ -33,6 +36,18 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Java/Gradle backend
+**/.env
+deploy/backend.env
+deploy/batch.env
+deploy/.deploy.env
+deploy/.deploy.previous.env
+deploy/nginx/certs/**
+!deploy/nginx/certs/.gitkeep
+**/.gradle/
+**/target/
+**/build/
+
 # Symbolication related
 app.*.symbols
 
@@ -43,3 +58,13 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# etc
+sample
+prompts
+logs/**
+# 로컬 실행 및 검토 산출물
+/artifacts/
+# 사용자가 제공한 로컬 음식 참고 이미지
+assets/images/food-references/**
+AGENTS.md

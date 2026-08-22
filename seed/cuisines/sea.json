@@ -1,0 +1,436 @@
+{
+  "cuisineType": "SEA",
+  "foods": [
+    {
+      "name": "쌀국수",
+      "englishName": "pho",
+      "category": "NOODLES",
+      "tags": [
+        "HOT_SOUP",
+        "NOODLES",
+        "LIGHT",
+        "HERB",
+        "BEEF"
+      ],
+      "shortDescription": "맑고 향긋한 육수에 쌀면을 담은 동남아식 면 요리",
+      "description": "쌀국수는 쌀로 만든 면에 고기 육수, 숙주, 허브, 라임 등을 곁들여 먹는 동남아식 면 요리입니다. 깔끔한 국물과 산뜻한 향이 특징입니다.",
+      "aiRecipe": {
+        "summary": "맑은 육수에 쌀면과 숙주, 허브를 더해 산뜻하게 먹는 동남아식 면입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 30,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "쌀국수면",
+            "amount": "180g"
+          },
+          {
+            "name": "소고기 육수",
+            "amount": "800ml"
+          },
+          {
+            "name": "소고기 샤부용",
+            "amount": "150g"
+          },
+          {
+            "name": "숙주",
+            "amount": "120g"
+          },
+          {
+            "name": "양파",
+            "amount": "1/2개"
+          },
+          {
+            "name": "라임",
+            "amount": "1/2개"
+          }
+        ],
+        "steps": [
+          "쌀국수면을 미지근한 물에 불립니다.",
+          "육수를 끓이고 양파를 넣어 향을 냅니다.",
+          "면을 뜨거운 물에 데쳐 그릇에 담습니다.",
+          "소고기와 숙주를 올리고 끓는 육수를 붓습니다.",
+          "라임을 곁들여 먹기 직전에 짭니다."
+        ]
+      }
+    },
+    {
+      "name": "분짜",
+      "englishName": "bun-cha",
+      "category": "NOODLES",
+      "tags": [
+        "PORK",
+        "NOODLES",
+        "SWEET_SOUR",
+        "HERB",
+        "LIGHT"
+      ],
+      "shortDescription": "구운 고기와 쌀국수를 새콤달콤한 소스에 곁들이는 음식",
+      "description": "분짜는 구운 돼지고기와 쌀국수, 허브, 채소를 느억맘 소스에 곁들여 먹는 베트남 음식입니다. 고기의 풍미와 상큼한 소스가 균형을 이룹니다.",
+      "aiRecipe": {
+        "summary": "구운 돼지고기와 쌀국수를 새콤달콤한 소스에 곁들이는 베트남식 비빔면입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 35,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "쌀국수면",
+            "amount": "180g"
+          },
+          {
+            "name": "돼지고기 목살",
+            "amount": "250g"
+          },
+          {
+            "name": "피시소스",
+            "amount": "3큰술"
+          },
+          {
+            "name": "설탕",
+            "amount": "2큰술"
+          },
+          {
+            "name": "라임즙",
+            "amount": "2큰술"
+          },
+          {
+            "name": "상추",
+            "amount": "6장"
+          }
+        ],
+        "steps": [
+          "돼지고기를 피시소스와 설탕 일부에 재웁니다.",
+          "쌀국수면을 삶아 찬물에 헹굽니다.",
+          "재운 고기를 팬이나 그릴에 노릇하게 굽습니다.",
+          "피시소스, 라임즙, 설탕, 물로 소스를 만듭니다.",
+          "면, 채소, 고기를 소스와 함께 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "반미",
+      "englishName": "banh-mi",
+      "category": "NOODLES",
+      "tags": [
+        "PORK",
+        "CRISPY",
+        "SANDWICH",
+        "HERB",
+        "FAST_FOOD"
+      ],
+      "shortDescription": "바게트에 고기와 채소, 소스를 채운 베트남식 샌드위치",
+      "description": "반미는 바삭한 바게트에 고기, 절임 채소, 고수, 소스를 넣어 먹는 베트남식 샌드위치입니다. 가볍지만 풍미가 강해 간편한 한 끼로 좋습니다.",
+      "aiRecipe": {
+        "summary": "바삭한 바게트에 고기와 절임 채소, 허브를 넣어 먹는 베트남식 샌드위치입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 25,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "바게트",
+            "amount": "2개"
+          },
+          {
+            "name": "돼지고기 구이",
+            "amount": "180g"
+          },
+          {
+            "name": "당근",
+            "amount": "1/2개"
+          },
+          {
+            "name": "무",
+            "amount": "100g"
+          },
+          {
+            "name": "식초",
+            "amount": "2큰술"
+          },
+          {
+            "name": "고수",
+            "amount": "약간"
+          }
+        ],
+        "steps": [
+          "당근과 무를 채 썰어 식초, 설탕, 소금에 절입니다.",
+          "바게트를 반으로 갈라 살짝 굽습니다.",
+          "돼지고기 구이를 얇게 썰어 데웁니다.",
+          "빵 안쪽에 소스를 바르고 고기와 채소를 넣습니다.",
+          "고수를 더해 바로 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "월남쌈",
+      "englishName": "vietnamese-spring-rolls",
+      "category": "SALAD",
+      "tags": [
+        "FRESH",
+        "VEGETABLE",
+        "LIGHT",
+        "SEAFOOD",
+        "HEALTHY"
+      ],
+      "shortDescription": "라이스페이퍼에 채소와 고기, 해산물을 싸 먹는 산뜻한 메뉴",
+      "description": "월남쌈은 라이스페이퍼에 채소, 고기, 새우, 면 등을 넣어 싸 먹는 음식입니다. 신선한 재료와 소스를 함께 즐겨 가볍고 산뜻한 식사로 적합합니다.",
+      "aiRecipe": {
+        "summary": "라이스페이퍼에 채소와 새우, 면을 싸서 소스에 찍어 먹는 산뜻한 메뉴입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 30,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "라이스페이퍼",
+            "amount": "10장"
+          },
+          {
+            "name": "삶은 새우",
+            "amount": "10마리"
+          },
+          {
+            "name": "쌀국수면",
+            "amount": "80g"
+          },
+          {
+            "name": "파프리카",
+            "amount": "1개"
+          },
+          {
+            "name": "오이",
+            "amount": "1/2개"
+          },
+          {
+            "name": "땅콩소스",
+            "amount": "4큰술"
+          }
+        ],
+        "steps": [
+          "쌀국수면을 삶아 찬물에 헹굽니다.",
+          "채소는 길게 채 썰고 새우는 반으로 가릅니다.",
+          "라이스페이퍼를 미지근한 물에 적십니다.",
+          "면, 채소, 새우를 올리고 단단히 말아줍니다.",
+          "땅콩소스를 곁들여 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "팟타이",
+      "englishName": "pad-thai",
+      "category": "SOUP",
+      "tags": [
+        "SWEET_SOUR",
+        "NOODLES",
+        "STIR_FRIED",
+        "NUTTY",
+        "SEAFOOD"
+      ],
+      "shortDescription": "새콤달콤한 소스와 쌀면을 볶아낸 태국식 면 요리",
+      "description": "팟타이는 쌀면을 달걀, 숙주, 새우나 고기와 함께 볶고 새콤달콤한 소스로 맛을 내는 태국 대표 요리입니다. 땅콩과 라임을 더하면 풍미가 살아납니다.",
+      "aiRecipe": {
+        "summary": "쌀면을 새우와 달걀, 숙주와 함께 새콤달콤하게 볶는 태국식 면 요리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 30,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "쌀국수면",
+            "amount": "180g"
+          },
+          {
+            "name": "새우",
+            "amount": "8마리"
+          },
+          {
+            "name": "달걀",
+            "amount": "2개"
+          },
+          {
+            "name": "숙주",
+            "amount": "120g"
+          },
+          {
+            "name": "타마린드소스",
+            "amount": "2큰술"
+          },
+          {
+            "name": "땅콩가루",
+            "amount": "2큰술"
+          }
+        ],
+        "steps": [
+          "쌀국수면을 미지근한 물에 불립니다.",
+          "팬에 기름을 두르고 새우를 볶아 덜어냅니다.",
+          "달걀을 풀어 볶은 뒤 면과 소스를 넣습니다.",
+          "새우와 숙주를 넣고 빠르게 볶습니다.",
+          "땅콩가루와 라임을 곁들여 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "카오팟",
+      "englishName": "khao-pad",
+      "category": "RICE",
+      "tags": [
+        "RICE",
+        "BEEF",
+        "SPICY",
+        "FILLING"
+      ],
+      "shortDescription": "밥과 다양한 재료를 함께 볶아낸 태국식 볶음밥",
+      "description": "카오팟은 밥을 달걀, 채소, 고기 등과 함께 볶아 만든 태국식 볶음밥입니다. 향신료와 소스로 맛을 내어 풍부한 풍미를 즐길 수 있습니다.",
+      "aiRecipe": {
+        "summary": "밥에 달걀, 채소, 새우를 넣고 피시소스로 감칠맛을 낸 태국식 볶음밥입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 20,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "밥",
+            "amount": "2공기"
+          },
+          {
+            "name": "새우",
+            "amount": "120g"
+          },
+          {
+            "name": "달걀",
+            "amount": "2개"
+          },
+          {
+            "name": "양파",
+            "amount": "1/2개"
+          },
+          {
+            "name": "피시소스",
+            "amount": "1큰술"
+          },
+          {
+            "name": "라임",
+            "amount": "1/2개"
+          }
+        ],
+        "steps": [
+          "새우는 손질하고 양파는 잘게 썹니다.",
+          "팬에 기름을 두르고 새우를 먼저 익혀 덜어둡니다.",
+          "달걀을 볶다가 밥과 양파를 넣고 고루 볶습니다.",
+          "새우를 다시 넣고 피시소스로 간합니다.",
+          "라임즙을 살짝 뿌려 산뜻하게 마무리합니다."
+        ]
+      }
+    },
+    {
+      "name": "그린커리",
+      "englishName": "green-curry",
+      "category": "SOUP",
+      "tags": [
+        "SPICY",
+        "COCONUT",
+        "CHICKEN",
+        "HERB",
+        "RICH"
+      ],
+      "shortDescription": "태국식 초록 고추와 허브를 사용한 향긋하고 매콤한 커리입니다.",
+      "description": "그린 커리는 태국을 대표하는 커리 중 하나로, 초록 고추, 레몬그라스, 갈랑갈, 고수 뿌리 등의 향신료를 사용해 만든 그린 커리 페이스트가 특징입니다. 코코넛 밀크가 들어가 부드럽고 고소한 맛을 내며, 닭고기, 해산물, 가지, 죽순 등 다양한 재료와 잘 어울립니다. 향긋하면서도 매콤한 맛이 강한 편입니다.",
+      "aiRecipe": {
+        "summary": "그린커리 페이스트와 코코넛밀크에 닭고기와 채소를 끓인 향긋한 커리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 30,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "닭다리살",
+            "amount": "250g"
+          },
+          {
+            "name": "그린커리 페이스트",
+            "amount": "2큰술"
+          },
+          {
+            "name": "코코넛밀크",
+            "amount": "400ml"
+          },
+          {
+            "name": "가지",
+            "amount": "1개"
+          },
+          {
+            "name": "피망",
+            "amount": "1개"
+          },
+          {
+            "name": "피시소스",
+            "amount": "1큰술"
+          }
+        ],
+        "steps": [
+          "닭고기와 채소는 한입 크기로 썹니다.",
+          "냄비에 커리 페이스트를 약불에서 볶아 향을 냅니다.",
+          "코코넛밀크를 붓고 닭고기를 넣어 끓입니다.",
+          "채소를 넣고 부드럽게 익을 때까지 끓입니다.",
+          "피시소스와 설탕으로 간을 맞춘 뒤 밥과 냅니다."
+        ]
+      }
+    },
+    {
+      "name": "레드커리",
+      "englishName": "red-curry",
+      "category": "SOUP",
+      "tags": [
+        "SPICY",
+        "COCONUT",
+        "CHICKEN",
+        "HERB",
+        "RICH"
+      ],
+      "shortDescription": "태국식 빨간 고추와 허브를 사용한 향긋하고 매콤한 커리입니다.",
+      "description": "레드 커리는 붉은 고추를 기본으로 한 레드 커리 페이스트를 사용해 만드는 태국식 커리입니다. 코코넛 밀크를 넣어 매운맛을 부드럽게 잡아주며, 고기, 해산물, 채소 등 다양한 재료와 함께 조리됩니다. 그린 커리에 비해 맛이 조금 더 깊고 묵직하며, 매콤하면서도 달콤하고 고소한 풍미가 특징입니다.",
+      "aiRecipe": {
+        "summary": "레드커리 페이스트와 코코넛밀크로 매콤하고 부드럽게 끓인 태국식 커리입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 30,
+        "difficulty": "NORMAL",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "돼지고기",
+            "amount": "250g"
+          },
+          {
+            "name": "레드커리 페이스트",
+            "amount": "2큰술"
+          },
+          {
+            "name": "코코넛밀크",
+            "amount": "400ml"
+          },
+          {
+            "name": "양파",
+            "amount": "1/2개"
+          },
+          {
+            "name": "파프리카",
+            "amount": "1개"
+          },
+          {
+            "name": "피시소스",
+            "amount": "1큰술"
+          }
+        ],
+        "steps": [
+          "돼지고기와 채소는 먹기 좋게 썹니다.",
+          "냄비에 레드커리 페이스트를 볶아 향을 냅니다.",
+          "코코넛밀크를 넣고 돼지고기를 먼저 익힙니다.",
+          "양파와 파프리카를 넣어 부드럽게 끓입니다.",
+          "피시소스로 간을 맞추고 밥과 함께 냅니다."
+        ]
+      }
+    }
+  ]
+}

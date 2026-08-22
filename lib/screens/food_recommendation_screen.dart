@@ -1,33 +1,104 @@
+import 'dart:async';
+
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../app/app_constants.dart';
+import '../config/build_features.dart';
+import '../controllers/recommendation_core_tutorial_config.dart';
+import '../controllers/recommendation_core_tutorial_controller.dart';
+import '../controllers/food_recommendation_controller.dart';
+import '../models/auth_provider.dart';
 import '../models/food_item.dart';
 import '../models/user_profile.dart';
+import '../navigation/settings_result.dart';
+import '../navigation/slide_page_route.dart';
+import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
-import '../repositories/settings_repository.dart';
-import '../widgets/auth_action_button.dart';
+import '../services/auth_flow.dart';
+import '../services/interstitial_ad_service.dart';
+import '../services/personal_data_processing_consent_service.dart';
 import '../widgets/food_hero_card.dart';
-import '../widgets/profile_menu_sheet.dart';
+import '../widgets/feature_coach_overlay.dart';
+import '../widgets/login_prompt_sheet.dart';
+import '../widgets/recommendation_header.dart';
 import 'food_detail_screen.dart';
+import 'food_search_screen.dart';
+import 'liked_foods_screen.dart';
+import 'profile_menu_screen.dart';
 import 'settings_screen.dart';
 
-/// 추천 음식 카드를 한 번에 하나씩 보여주는 메인 화면입니다.
+/// 추천 음식 카드를 한 번에 하나씩 보여주는 메인 화면.
 class FoodRecommendationScreen extends StatefulWidget {
-  /// 음식 추천 화면을 만듭니다.
+  /// 음식 추천 화면을 생성
   const FoodRecommendationScreen({
     required this.foodRepository,
-    required this.settingsRepository,
+    required this.authRepository,
     this.userProfile = const UserProfile.guest(),
+    this.showGestureHint = false,
+    this.onGestureHintDismissed,
+    this.showCoreTutorial = false,
+    this.onCoreTutorialCompleted,
+    this.showLikeTutorial = false,
+    this.onLikeTutorialCompleted,
+    this.showRouletteTutorial = false,
+    this.onRouletteTutorialCompleted,
+    this.showLikedFoodsButtonTutorial = false,
+    this.onLikedFoodsButtonTutorialCompleted,
+    this.onRegistrationCompleted,
+    this.showPostSignupTutorial = false,
+    this.onPostSignupTutorialCompleted,
     super.key,
   });
 
-  /// 추천 음식 데이터를 제공하는 저장소입니다.
+  /// 추천 음식 데이터를 제공하는 저장소.
   final FoodRepository foodRepository;
 
-  /// 설정 화면 옵션을 제공하는 저장소입니다.
-  final SettingsRepository settingsRepository;
+  /// 인증 기능을 제공하는 저장소.
+  final AuthRepository authRepository;
 
-  /// 상단 인증 영역에 표시할 사용자 상태입니다.
+  /// 상단 인증 영역에 표시할 사용자 상태.
   final UserProfile userProfile;
+
+  /// 추천 카드 제스처 안내 표시 여부
+  final bool showGestureHint;
+
+  /// 추천 카드 제스처 안내 종료 콜백
+  final VoidCallback? onGestureHintDismissed;
+
+  /// 핵심 추천 기능 튜토리얼 표시 여부
+  final bool showCoreTutorial;
+
+  /// 핵심 추천 기능 튜토리얼 완료 콜백
+  final Future<void> Function()? onCoreTutorialCompleted;
+
+  /// 좋아요 기능 안내 표시 여부
+  final bool showLikeTutorial;
+
+  /// 좋아요 기능 안내 완료 콜백
+  final VoidCallback? onLikeTutorialCompleted;
+
+  /// 룰렛 기능 안내 표시 여부
+  final bool showRouletteTutorial;
+
+  /// 룰렛 기능 안내 완료 콜백
+  final VoidCallback? onRouletteTutorialCompleted;
+
+  /// 좋아요 음식 버튼 안내 표시 여부
+  final bool showLikedFoodsButtonTutorial;
+
+  /// 좋아요 음식 버튼 안내 완료 콜백
+  final Future<void> Function()? onLikedFoodsButtonTutorialCompleted;
+
+  /// 추천 화면에서 회원가입을 마친 뒤 실행할 콜백
+  final Future<void> Function()? onRegistrationCompleted;
+
+  /// 회원가입 직후 기능 안내 표시 여부
+  final bool showPostSignupTutorial;
+
+  /// 회원가입 직후 기능 안내 완료 콜백
+  final Future<void> Function()? onPostSignupTutorialCompleted;
 
   @override
   State<FoodRecommendationScreen> createState() =>
@@ -35,174 +106,902 @@ class FoodRecommendationScreen extends StatefulWidget {
 }
 
 class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
-  int _currentIndex = 0;
-  late UserProfile _userProfile;
-  late final List<FoodItem> _foods;
+  static const _resetLoadingDuration = Duration(milliseconds: 350);
 
-  FoodItem get _food => _foods[_currentIndex];
+  int _recommendationResetCount = 0;
+  bool _isResettingRecommendations = false;
+  late bool _showGestureHint;
+  late final RecommendationCoreTutorialController _coreTutorialController;
+  Rect? _recommendationCardRect;
+  Rect? _searchButtonRect;
+  Rect? _likedFoodsButtonRect;
+  Rect? _profileButtonRect;
+  late bool _showPostSignupTutorial;
+  late bool _showPostSignupProfileTutorial;
+  late bool _showLikedFoodsButtonTutorial;
+  late UserProfile _userProfile;
+  late final FoodRecommendationController _recommendationController;
+  final InterstitialAdService _interstitialAdService = InterstitialAdService();
+
+  FoodItem get _food => _recommendationController.currentFood;
 
   @override
   void initState() {
     super.initState();
     _userProfile = widget.userProfile;
-    _foods = widget.foodRepository.getRecommendedFoods();
+    _showGestureHint = widget.showGestureHint;
+    _showPostSignupTutorial = widget.showPostSignupTutorial;
+    _showPostSignupProfileTutorial = widget.showPostSignupTutorial;
+    _showLikedFoodsButtonTutorial = widget.showLikedFoodsButtonTutorial;
+    _coreTutorialController = RecommendationCoreTutorialController(
+      isEnabled: widget.showCoreTutorial,
+    );
+    _recommendationController = FoodRecommendationController(
+      foodRepository: widget.foodRepository,
+      authRepository: widget.authRepository,
+    )..addListener(_handleRecommendationChanged);
+    _interstitialAdService.load();
+    _loadRecommendedFoods();
   }
 
-  /// 현재 추천 음식을 다음 음식으로 변경하며, 마지막 항목 다음에는 첫 항목으로 돌아갑니다.
-  void _showNextFood() {
+  @override
+  void didUpdateWidget(covariant FoodRecommendationScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.showPostSignupTutorial != widget.showPostSignupTutorial) {
+      _showPostSignupTutorial = widget.showPostSignupTutorial;
+      _showPostSignupProfileTutorial = widget.showPostSignupTutorial;
+    }
+    if (oldWidget.showLikedFoodsButtonTutorial !=
+        widget.showLikedFoodsButtonTutorial) {
+      _showLikedFoodsButtonTutorial = widget.showLikedFoodsButtonTutorial;
+    }
+  }
+
+  void _skipRecommendationCoreTutorialStep() {
+    _advanceCoreTutorial(RecommendationCoreTutorialEvent.skip);
+  }
+
+  void _advanceCoreTutorial(RecommendationCoreTutorialEvent event) {
+    final previousStep = _coreTutorialController.step;
+    final effect = _coreTutorialController.advance(event);
+    if (mounted && previousStep != _coreTutorialController.step) {
+      setState(() {});
+    }
+    switch (effect) {
+      case RecommendationCoreTutorialEffect.none:
+        return;
+      case RecommendationCoreTutorialEffect.openDetail:
+        unawaited(_openDetail());
+      case RecommendationCoreTutorialEffect.showMemberFeatures:
+        unawaited(_showMemberFeatureIntroduction());
+    }
+  }
+
+  void _completeLikeTutorial() {
+    widget.onLikeTutorialCompleted?.call();
+  }
+
+  void _completeRouletteTutorial() {
+    widget.onRouletteTutorialCompleted?.call();
+  }
+
+  void _dismissGestureHint() {
+    if (!_showGestureHint) {
+      return;
+    }
     setState(() {
-      _currentIndex = (_currentIndex + 1) % _foods.length;
+      _showGestureHint = false;
     });
+    widget.onGestureHintDismissed?.call();
   }
 
-  /// 현재 표시 중인 음식의 상세 화면을 엽니다.
-  void _openDetail() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            FoodDetailScreen(food: _food, userProfile: _userProfile),
-      ),
+  @override
+  void dispose() {
+    _recommendationController
+      ..removeListener(_handleRecommendationChanged)
+      ..dispose();
+    _interstitialAdService.dispose();
+    super.dispose();
+  }
+
+  void _handleRecommendationChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  /// 저장소에서 추천 음식 목록을 받아오며 화면에는 최대 10개까지만 사용.
+  void _loadRecommendedFoods() {
+    unawaited(
+      _recommendationController.load(isLoggedIn: _userProfile.isLoggedIn),
     );
   }
 
-  /// 로그인 화면 연결 전까지 사용하는 임시 로그인 전환 동작입니다.
-  void _handleLoginPressed() {
+  /// 추천 목록을 다시 불러오는 동안 로딩 상태를 표시한 뒤 첫 번째 음식으로 복귀
+  Future<void> _resetRecommendations() async {
+    if (_isResettingRecommendations) {
+      return;
+    }
+
     setState(() {
-      _userProfile = const UserProfile.signedIn(name: '회원 이름');
+      _isResettingRecommendations = true;
+    });
+
+    await Future<void>.delayed(_resetLoadingDuration);
+
+    if (!mounted) {
+      return;
+    }
+
+    _recommendationResetCount += 1;
+    if (_recommendationResetCount % 3 == 0) {
+      await _interstitialAdService.showIfReady();
+      if (!mounted) {
+        return;
+      }
+    }
+
+    _loadRecommendedFoods();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _isResettingRecommendations = false;
     });
   }
 
-  /// 프로필 메뉴를 하단 시트로 표시합니다.
-  void _openProfileMenu() {
+  /// 왼쪽 스와이프 시 다음 음식으로 이동하고, 마지막 음식이면 추천 목록을 초기화.
+  void _showNextFood() {
+    if (_isResettingRecommendations) {
+      return;
+    }
+    if (!_recommendationController.hasFoods) {
+      _loadRecommendedFoods();
+      return;
+    }
+
+    if (!_recommendationController.moveNext()) {
+      _resetRecommendations();
+    }
+  }
+
+  /// 오른쪽 스와이프 시 이전 음식으로 이동하고, 첫 음식이면 추천 목록을 초기화.
+  void _showPreviousFood() {
+    if (_isResettingRecommendations) {
+      return;
+    }
+    if (!_recommendationController.hasFoods) {
+      _loadRecommendedFoods();
+      return;
+    }
+
+    if (!_recommendationController.movePrevious()) {
+      _resetRecommendations();
+    }
+  }
+
+  /// 현재 표시 중인 음식의 상세 화면을 열기
+  Future<void> _openDetail() async {
+    if (_isResettingRecommendations || !_recommendationController.hasFoods) {
+      return;
+    }
+    unawaited(
+      _recommendationController
+          .recordCurrentRecommendationSelection()
+          .catchError((_) {}),
+    );
+
+    final profile = await Navigator.of(context).push<UserProfile?>(
+      MaterialPageRoute<UserProfile?>(
+        builder: (_) => FoodDetailScreen(
+          food: _food,
+          userProfile: _userProfile,
+          foodRepository: widget.foodRepository,
+          authRepository: widget.authRepository,
+          showCoreTabTutorial:
+              _coreTutorialController.step ==
+              RecommendationCoreTutorialStep.detailTab,
+          onCoreTabTutorialCompleted: () {
+            if (!mounted) {
+              return;
+            }
+            _advanceCoreTutorial(
+              RecommendationCoreTutorialEvent.detailTabCompleted,
+            );
+          },
+          showLikeTutorial: widget.showLikeTutorial,
+          onLikeTutorialCompleted: _completeLikeTutorial,
+          onRegistrationCompleted: widget.onRegistrationCompleted,
+        ),
+      ),
+    );
+    if (!mounted || profile == null) {
+      return;
+    }
+    setState(() {
+      _userProfile = profile;
+    });
+  }
+
+  void _handleRecommendationTap() {
+    if (_coreTutorialController.step == RecommendationCoreTutorialStep.swipe) {
+      return;
+    }
+    if (_coreTutorialController.step ==
+        RecommendationCoreTutorialStep.cardTap) {
+      _advanceCoreTutorial(RecommendationCoreTutorialEvent.cardTapped);
+      return;
+    }
+    unawaited(_openDetail());
+  }
+
+  /// SSO 로그인 안내 모달을 열기
+  void _handleLoginPressed() {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (context) {
-        return ProfileMenuSheet(
-          userProfile: _userProfile,
-          onLikedFoodsPressed: () => Navigator.of(context).pop(),
-          onSettingsPressed: _openSettingsScreen,
-          onBugReportPressed: () => Navigator.of(context).pop(),
-          onLogoutPressed: () {
-            Navigator.of(context).pop();
-            setState(() {
-              _userProfile = const UserProfile.guest();
-            });
-          },
+        return LoginPromptSheet(
+          consentRepository: widget.authRepository,
+          onProviderPressed: _handleAuthProviderPressed,
         );
       },
     );
   }
 
-  /// 프로필 메뉴를 닫고 설정 화면으로 이동합니다.
-  void _openSettingsScreen() {
+  /// SSO 로그인 결과에 따라 기존 회원은 로그인 처리하고 신규 회원은 회원가입 화면을 열기
+  Future<void> _handleAuthProviderPressed(AuthProvider provider) async {
     Navigator.of(context).pop();
-    Navigator.of(context).push(_createSettingsRoute());
+
+    final profile =
+        await AuthFlow(
+          authRepository: widget.authRepository,
+          foodRepository: widget.foodRepository,
+        ).signInWithProvider(
+          context,
+          provider,
+          onRegistrationCompleted: widget.onRegistrationCompleted,
+        );
+    if (!mounted || profile == null) {
+      return;
+    }
+    setState(() {
+      _userProfile = profile;
+    });
+    _loadRecommendedFoods();
   }
 
-  Route<void> _createSettingsRoute() {
-    return PageRouteBuilder<void>(
-      pageBuilder: (_, _, _) =>
-          SettingsScreen(settingsRepository: widget.settingsRepository),
-      transitionsBuilder: (_, animation, _, child) {
-        final offsetAnimation =
-            Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero).animate(
-              CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-            );
+  /// 프로필 메뉴를 새 화면으로 표시.
+  void _openProfileMenu() {
+    final showSettingsTutorial = _showPostSignupTutorial;
+    if (_showPostSignupProfileTutorial) {
+      setState(() {
+        _showPostSignupProfileTutorial = false;
+      });
+    }
 
-        return SlideTransition(position: offsetAnimation, child: child);
+    unawaited(
+      Navigator.of(context).push<void>(
+        createSlidePageRoute<void>(
+          ProfileMenuScreen(
+            onSettingsPressed: _openSettingsScreen,
+            showSettingsTutorial: showSettingsTutorial,
+            onCrashlyticsTestPressed:
+                (kDebugMode || BuildFeatures.crashlyticsTestEnabled)
+                ? _showCrashlyticsTestDialog
+                : null,
+            onLogoutPressed: () async {
+              Navigator.of(context).pop();
+              await widget.authRepository.signOut();
+              await PersonalDataProcessingConsentService.instance.reset();
+              if (!mounted) {
+                return;
+              }
+              setState(() {
+                _userProfile = const UserProfile.guest();
+              });
+              _loadRecommendedFoods();
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Debug 빌드에서 Crashlytics 수집 확인을 위한 강제 충돌을 실행.
+  Future<void> _showCrashlyticsTestDialog() async {
+    Navigator.of(context).pop();
+    final shouldCrash = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Crashlytics 테스트'),
+          content: const Text('테스트 충돌을 전송하기 위해 앱이 강제 종료됩니다. 계속하시겠습니까?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('취소'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('강제 종료'),
+            ),
+          ],
+        );
       },
     );
+    if (shouldCrash == true) {
+      FirebaseCrashlytics.instance.crash();
+    }
+  }
+
+  /// 좋아요 한 음식 화면으로 이동.
+  Future<void> _openLikedFoodsScreen() async {
+    final continueToRouletteTutorial = _showLikedFoodsButtonTutorial;
+    if (continueToRouletteTutorial) {
+      setState(() {
+        _showLikedFoodsButtonTutorial = false;
+      });
+      await widget.onLikedFoodsButtonTutorialCompleted?.call();
+      if (!mounted) {
+        return;
+      }
+    }
+    final profile = await Navigator.of(context).push<UserProfile?>(
+      createSlidePageRoute<UserProfile?>(
+        LikedFoodsScreen(
+          foodRepository: widget.foodRepository,
+          authRepository: widget.authRepository,
+          userProfile: _userProfile,
+          showRouletteTutorial:
+              widget.showRouletteTutorial || continueToRouletteTutorial,
+          onRouletteTutorialCompleted: _completeRouletteTutorial,
+        ),
+      ),
+    );
+    if (!mounted || profile == null) {
+      return;
+    }
+    setState(() {
+      _userProfile = profile;
+    });
+  }
+
+  /// 화면 이동 없이 좋아요 음식 버튼 안내를 완료.
+  void _skipLikedFoodsButtonTutorial() {
+    if (!_showLikedFoodsButtonTutorial) {
+      return;
+    }
+    setState(() {
+      _showLikedFoodsButtonTutorial = false;
+    });
+    unawaited(widget.onLikedFoodsButtonTutorialCompleted?.call());
+  }
+
+  /// 프로필 메뉴를 닫고 설정 화면으로 이동.
+  Future<void> _openSettingsScreen() async {
+    Navigator.of(context).pop();
+    final result = await Navigator.of(context).push<SettingsResult>(
+      createSlidePageRoute<SettingsResult>(
+        SettingsScreen(
+          foodRepository: widget.foodRepository,
+          authRepository: widget.authRepository,
+          userProfile: _userProfile,
+          showRecommendationSettingsTutorial: _showPostSignupTutorial,
+          onRecommendationSettingsSaved: widget.onPostSignupTutorialCompleted,
+          onHistoryUsageConsentChanged: (_) async {
+            _loadRecommendedFoods();
+          },
+        ),
+      ),
+    );
+    if (!mounted) {
+      return;
+    }
+    switch (result) {
+      case SettingsAccountDeleted():
+        setState(() {
+          _userProfile = const UserProfile.guest();
+        });
+      case SettingsProfileUpdated(:final profile):
+        setState(() {
+          _userProfile = profile;
+        });
+        _loadRecommendedFoods();
+      case null:
+        if (_userProfile.isLoggedIn) {
+          _loadRecommendedFoods();
+        }
+    }
+  }
+
+  Future<void> _openSearchScreen() async {
+    final shouldShowMemberFeatureIntroduction =
+        _coreTutorialController.step == RecommendationCoreTutorialStep.search;
+    final profile = await Navigator.of(context).push<UserProfile?>(
+      createSlidePageRoute<UserProfile?>(
+        FoodSearchScreen(
+          foodRepository: widget.foodRepository,
+          authRepository: widget.authRepository,
+          userProfile: _userProfile,
+          historyUsageConsented:
+              _recommendationController.historyUsageConsented,
+        ),
+      ),
+    );
+    if (!mounted) {
+      return;
+    }
+    if (profile != null) {
+      setState(() {
+        _userProfile = profile;
+      });
+      _loadRecommendedFoods();
+    }
+    if (shouldShowMemberFeatureIntroduction) {
+      _advanceCoreTutorial(RecommendationCoreTutorialEvent.searchReturned);
+    }
+  }
+
+  /// 핵심 튜토리얼의 마지막 단계로 회원 기능을 소개.
+  Future<void> _showMemberFeatureIntroduction() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isDismissible: false,
+      enableDrag: false,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return _MemberFeatureIntroductionSheet(
+          isLoggedIn: _userProfile.isLoggedIn,
+          onConfirmPressed: () => Navigator.of(sheetContext).pop(),
+          onLoginPressed: () {
+            Navigator.of(sheetContext).pop();
+            _handleLoginPressed();
+          },
+        );
+      },
+    );
+    if (!mounted) {
+      return;
+    }
+    await widget.onCoreTutorialCompleted?.call();
+  }
+
+  void _handleSearchPressed() {
+    if (_coreTutorialController.step != null &&
+        _coreTutorialController.step != RecommendationCoreTutorialStep.search) {
+      return;
+    }
+    unawaited(_openSearchScreen());
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final coreTutorialStep = _coreTutorialController.step;
+    final coreTutorialConfig = coreTutorialStep == null
+        ? null
+        : recommendationCoreTutorialConfigs[coreTutorialStep];
+    final recommendationContent = !_recommendationController.hasFoods
+        ? const SizedBox.shrink()
+        : Stack(
+            fit: StackFit.expand,
             children: [
-              Row(
+              GestureDetector(
+                onTap: _handleRecommendationTap,
+                onHorizontalDragEnd: (details) {
+                  final velocity = details.primaryVelocity ?? 0;
+                  if (velocity.abs() > 120) {
+                    _dismissGestureHint();
+                    if (coreTutorialStep ==
+                        RecommendationCoreTutorialStep.swipe) {
+                      _advanceCoreTutorial(
+                        RecommendationCoreTutorialEvent.cardSwiped,
+                      );
+                    }
+                  }
+                  if (velocity < -120) {
+                    _showNextFood();
+                  } else if (velocity > 120) {
+                    _showPreviousFood();
+                  }
+                },
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 260),
+                  transitionBuilder: (child, animation) {
+                    final offset = Tween<Offset>(
+                      begin: const Offset(0.18, 0),
+                      end: Offset.zero,
+                    ).animate(animation);
+                    return FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(position: offset, child: child),
+                    );
+                  },
+                  child: _isResettingRecommendations
+                      ? const _RecommendationResetLoadingCard(
+                          key: ValueKey('recommendationResetLoading'),
+                        )
+                      : FoodHeroCard(key: ValueKey(_food.name), food: _food),
+                ),
+              ),
+              if (_showGestureHint)
+                const Positioned(
+                  top: 24,
+                  left: 20,
+                  right: 20,
+                  child: _RecommendationGestureHint(),
+                ),
+            ],
+          );
+
+    return FeatureCoachOverlay(
+      isVisible: _showLikedFoodsButtonTutorial && _userProfile.isLoggedIn,
+      spotlightPadding: 4,
+      spotlightBuilder: (size) =>
+          _likedFoodsButtonRect ?? Rect.fromLTWH(size.width - 185, 24, 48, 48),
+      message: '좋아요 한 음식은 여기에서 모아볼 수 있어요',
+      instruction: '하트 버튼을 눌러 좋아요 목록을 확인해 보세요.',
+      onSkip: _skipLikedFoodsButtonTutorial,
+      child: FeatureCoachOverlay(
+        isVisible: _showPostSignupProfileTutorial && _userProfile.isLoggedIn,
+        spotlightPadding: 4,
+        spotlightBuilder: (size) =>
+            _profileButtonRect ?? Rect.fromLTWH(size.width - 73, 24, 48, 48),
+        message: '메뉴 아이콘을 눌러주세요',
+        instruction: '추천 음식 리스트를 설정하러 갈게요.',
+        onSkip: _openProfileMenu,
+        child: FeatureCoachOverlay(
+          isVisible: coreTutorialConfig != null,
+          spotlightPadding: coreTutorialConfig?.spotlightPadding ?? 0,
+          spotlightBuilder: (size) {
+            if (coreTutorialConfig?.spotlightTarget ==
+                RecommendationCoreTutorialTarget.searchButton) {
+              return _searchButtonRect ??
+                  Rect.fromLTWH(size.width - 132, 72, 48, 48);
+            }
+            return _recommendationCardRect ??
+                Rect.fromLTWH(25, 145, size.width - 50, size.height - 235);
+          },
+          message: coreTutorialConfig?.message ?? '',
+          instruction: coreTutorialConfig?.instruction,
+          onSkip: _skipRecommendationCoreTutorialStep,
+          child: Scaffold(
+            body: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(25, 18, 25, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    RecommendationHeader(
+                      userProfile: _userProfile,
+                      onLikedFoodsPressed: _openLikedFoodsScreen,
+                      onSearchPressed: _handleSearchPressed,
+                      onLoginPressed: _handleLoginPressed,
+                      onProfilePressed: _openProfileMenu,
+                      onSearchRectChanged: (rect) {
+                        if (mounted && _searchButtonRect != rect) {
+                          setState(() => _searchButtonRect = rect);
+                        }
+                      },
+                      onLikedFoodsRectChanged: (rect) {
+                        if (mounted && _likedFoodsButtonRect != rect) {
+                          setState(() => _likedFoodsButtonRect = rect);
+                        }
+                      },
+                      onProfileRectChanged: (rect) {
+                        if (mounted && _profileButtonRect != rect) {
+                          setState(() => _profileButtonRect = rect);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 18),
+                    Expanded(
+                      child: CoachSpotlightTarget(
+                        onRectChanged: (rect) {
+                          if (mounted && _recommendationCardRect != rect) {
+                            setState(() => _recommendationCardRect = rect);
+                          }
+                        },
+                        child: _RecommendationBody(
+                          isLoading: _recommendationController.isLoading,
+                          errorMessage: _recommendationController.errorMessage,
+                          hasFoods: _recommendationController.hasFoods,
+                          onRetry: _loadRecommendedFoods,
+                          child: recommendationContent,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(
+                        _recommendationController.foods.length,
+                        (index) => AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          width: index == _recommendationController.currentIndex
+                              ? 26
+                              : 9,
+                          height: 9,
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(
+                            color:
+                                index == _recommendationController.currentIndex
+                                ? AppColors.accent
+                                : AppColors.indicatorInactive,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MemberFeatureIntroductionSheet extends StatelessWidget {
+  const _MemberFeatureIntroductionSheet({
+    required this.isLoggedIn,
+    required this.onConfirmPressed,
+    required this.onLoginPressed,
+  });
+
+  final bool isLoggedIn;
+  final VoidCallback onConfirmPressed;
+  final VoidCallback onLoginPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(Icons.casino_rounded, size: 54, color: AppColors.accent),
+            const SizedBox(height: 12),
+            Text(
+              isLoggedIn ? '좋아요 음식으로 룰렛을 돌려보세요' : '로그인하면 이런 기능을 쓸 수 있어요',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: AppColors.accent.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Expanded(
+                  Icon(Icons.favorite_rounded, color: AppColors.accent),
+                  SizedBox(width: 14),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '추천 음식',
+                          '좋아요 음식 룰렛',
                           style: TextStyle(
-                            color: Color(0xFFA83A22),
-                            fontWeight: FontWeight.w800,
+                            color: AppColors.ink,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
-                        SizedBox(height: 4),
+                        SizedBox(height: 5),
                         Text(
-                          '오늘 뭐 먹지',
+                          '좋아요 한 음식들을 후보로 룰렛을 돌려 오늘 먹을 메뉴를 골라보세요.',
                           style: TextStyle(
-                            fontSize: 30,
-                            height: 1.08,
-                            fontWeight: FontWeight.w900,
+                            color: AppColors.muted,
+                            height: 1.45,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  AuthActionButton(
-                    userProfile: _userProfile,
-                    onLoginPressed: _handleLoginPressed,
-                    onProfilePressed: _openProfileMenu,
-                  ),
                 ],
               ),
-              const SizedBox(height: 18),
-              Expanded(
-                child: GestureDetector(
-                  onTap: _openDetail,
-                  onHorizontalDragEnd: (details) {
-                    final velocity = details.primaryVelocity ?? 0;
-                    if (velocity.abs() > 120) {
-                      _showNextFood();
-                    }
-                  },
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 260),
-                    transitionBuilder: (child, animation) {
-                      final offset = Tween<Offset>(
-                        begin: const Offset(0.18, 0),
-                        end: Offset.zero,
-                      ).animate(animation);
-                      return FadeTransition(
-                        opacity: animation,
-                        child: SlideTransition(position: offset, child: child),
-                      );
-                    },
-                    child: FoodHeroCard(key: ValueKey(_food.name), food: _food),
-                  ),
-                ),
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              key: const ValueKey('memberFeatureIntroductionAction'),
+              onPressed: isLoggedIn ? onConfirmPressed : onLoginPressed,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
               ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  _foods.length,
-                  (index) => AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    width: index == _currentIndex ? 26 : 9,
-                    height: 9,
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      color: index == _currentIndex
-                          ? const Color(0xFFE3522F)
-                          : const Color(0xFFD6CBBE),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
+              child: Text(isLoggedIn ? '확인' : '로그인 / 회원가입'),
+            ),
+            if (!isLoggedIn) ...[
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: onConfirmPressed,
+                child: const Text('나중에 할게요'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecommendationGestureHint extends StatelessWidget {
+  const _RecommendationGestureHint();
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: -10, end: 10),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeInOut,
+        builder: (context, offset, child) {
+          return Transform.translate(offset: Offset(offset, 0), child: child);
+        },
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0xE6211F1B),
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x33000000),
+                blurRadius: 14,
+                offset: Offset(0, 6),
               ),
             ],
           ),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.swipe_rounded, color: Colors.white, size: 23),
+                SizedBox(width: 9),
+                Flexible(
+                  child: Text(
+                    '좌우로 밀어 다른 메뉴 보기',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RecommendationBody extends StatelessWidget {
+  const _RecommendationBody({
+    required this.isLoading,
+    required this.errorMessage,
+    required this.hasFoods,
+    required this.onRetry,
+    required this.child,
+  });
+
+  final bool isLoading;
+  final String? errorMessage;
+  final bool hasFoods;
+  final VoidCallback onRetry;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLoading && !hasFoods) {
+      return const _RecommendationResetLoadingCard();
+    }
+    if (errorMessage != null && !hasFoods) {
+      return _RecommendationErrorCard(message: errorMessage!, onRetry: onRetry);
+    }
+    if (!hasFoods) {
+      return _RecommendationErrorCard(
+        message: '추천 음식 정보가 없습니다.',
+        onRetry: onRetry,
+      );
+    }
+    return child;
+  }
+}
+
+class _RecommendationErrorCard extends StatelessWidget {
+  const _RecommendationErrorCard({
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                '추천 음식을 불러올 수 없습니다',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 13,
+                  height: 1.4,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 18),
+              FilledButton(onPressed: onRetry, child: const Text('다시 시도')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RecommendationResetLoadingCard extends StatelessWidget {
+  const _RecommendationResetLoadingCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator.adaptive(),
+            SizedBox(height: 16),
+            Text(
+              '추천 리스트를 다시 불러오는 중',
+              style: TextStyle(
+                color: AppColors.ink,
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -1,0 +1,90 @@
+plugins {
+    id 'java'
+    id 'jacoco'
+    id 'org.springframework.boot' version '3.4.5'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.recommendfood'
+version = '0.0.1-SNAPSHOT'
+description = 'Recommend food batch application.'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+dependencies {
+    implementation 'com.recommendfood:common-module'
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    implementation 'org.springframework.boot:spring-boot-starter-batch'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
+    runtimeOnly 'com.mysql:mysql-connector-j'
+
+    testCompileOnly 'org.projectlombok:lombok'
+    testAnnotationProcessor 'org.projectlombok:lombok'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.batch:spring-batch-test'
+    testRuntimeOnly 'com.h2database:h2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    finalizedBy tasks.named('jacocoTestReport')
+}
+
+tasks.withType(Javadoc).configureEach {
+    // Spring 진입점과 Lombok 생성자 등의 누락 문서는 허용하되,
+    // 잘못된 태그·링크·HTML 같은 실제 문서 오류는 계속 검증
+    options.addBooleanOption('Xdoclint:all,-missing', true)
+}
+
+def coverageExclusions = [
+        '**/*Application*',
+        '**/*Config*',
+        '**/*Properties*',
+        '**/*Scheduler*',
+        '**/*Launcher*',
+        '**/*Runner*',
+        '**/client/**',
+        '**/dto/**',
+        '**/records/**',
+        '**/request/**',
+        '**/response/**',
+        '**/*Request*',
+        '**/*Response*',
+        '**/*Command*',
+        '**/*Summary*',
+        '**/entity/**',
+        '**/domain/**',
+        '**/repository/**',
+        '**/Q*'
+]
+
+jacoco {
+    toolVersion = '0.8.12'
+}
+
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test')
+
+    reports {
+        html.required = true
+        xml.required = true
+        csv.required = false
+    }
+
+    classDirectories.setFrom(files(classDirectories.files.collect {
+        fileTree(dir: it, exclude: coverageExclusions)
+    }))
+}

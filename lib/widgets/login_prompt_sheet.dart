@@ -1,12 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-/// 로그인이 필요한 기능을 눌렀을 때 표시하는 로그인 안내 모달입니다.
+import '../app/app_constants.dart';
+import '../models/auth_provider.dart';
+import '../models/consent_document.dart';
+import '../models/consent_type.dart';
+import '../repositories/auth_repository.dart';
+import '../repositories/privacy_consent_repository.dart';
+
+/// 로그인이 필요한 기능을 눌렀을 때 표시하는 로그인 안내 모달.
 class LoginPromptSheet extends StatelessWidget {
-  /// 구글 로그인 버튼 동작을 받는 로그인 안내 모달을 만듭니다.
-  const LoginPromptSheet({required this.onGoogleLoginPressed, super.key});
+  /// SSO 로그인 버튼 동작을 받는 로그인 안내 모달을 생성
+  const LoginPromptSheet({
+    required this.onProviderPressed,
+    required this.consentRepository,
+    this.providers = const [AuthProvider.google],
+    this.openDocument,
+    super.key,
+  });
 
-  /// 구글 로그인 버튼을 눌렀을 때 실행할 동작입니다.
-  final VoidCallback onGoogleLoginPressed;
+  /// 표시할 SSO 인증 제공자 목록.
+  final List<AuthProvider> providers;
+
+  /// SSO 로그인 버튼을 눌렀을 때 실행할 동작.
+  final ValueChanged<AuthProvider> onProviderPressed;
+
+  /// 현재 동의 문서를 조회할 저장소.
+  final PrivacyConsentRepository consentRepository;
+
+  /// 테스트 또는 플랫폼별 문서 전문 열기 동작.
+  final Future<bool> Function(Uri uri)? openDocument;
 
   @override
   Widget build(BuildContext context) {
@@ -23,33 +47,177 @@ class LoginPromptSheet extends StatelessWidget {
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 8),
-            const Text(
-              '기능을 사용하려면 로그인해 주세요.',
-              style: TextStyle(
-                color: Color(0xFF70675D),
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
+            InkWell(
+              key: const ValueKey('loginConsentDocumentsButton'),
+              onTap: () => _showConsentDocuments(context),
+              child: Text.rich(
+                TextSpan(
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 13,
+                    height: 1.45,
+                  ),
+                  children: [
+                    const TextSpan(text: '로그인하면 '),
+                    TextSpan(
+                      text: '메추리 이용약관',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    const TextSpan(text: '에 동의하고 '),
+                    TextSpan(
+                      text: '개인정보 처리방침',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    const TextSpan(text: '을 확인한 것으로 봅니다.'),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 18),
-            OutlinedButton(
-              onPressed: onGoogleLoginPressed,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF211F1B),
-                side: const BorderSide(color: Color(0xFFE3DCD1)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+            for (final provider in providers) ...[
+              OutlinedButton.icon(
+                onPressed: () => onProviderPressed(provider),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.ink,
+                  side: const BorderSide(color: AppColors.border),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                icon: provider.icon,
+                label: Text(
+                  '${provider.label}로 로그인',
+                  style: const TextStyle(fontWeight: FontWeight.w900),
+                ),
               ),
-              child: const Text(
-                'Google로 로그인',
-                style: TextStyle(fontWeight: FontWeight.w900),
-              ),
-            ),
+              const SizedBox(height: 10),
+            ],
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _showConsentDocuments(BuildContext context) async {
+    try {
+      final documents = (await consentRepository.getConsentDocuments())
+          .where((document) => document.required)
+          .toList(growable: false);
+      final documentTypes = documents.map((document) => document.type).toSet();
+      if (!documentTypes.contains(ConsentType.serviceTerms) ||
+          !documentTypes.contains(ConsentType.privacyProcessing)) {
+        // 로그인 고지에 명시한 약관과 개인정보 문서의 부분 노출 방지
+        throw const AuthException('현재 필수 동의 문서가 없습니다.');
+      }
+      if (!context.mounted) {
+        return;
+      }
+      await showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (sheetContext) => ConstrainedBox(
+          key: const ValueKey('loginConsentDocumentsSheet'),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.8,
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(20, 4, 20, 12),
+                    child: Text(
+                      '약관 및 개인정보 문서',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Flexible(
+                    child: ListView.builder(
+                      key: const ValueKey('loginConsentDocumentList'),
+                      shrinkWrap: true,
+                      itemCount: documents.length,
+                      itemBuilder: (context, index) {
+                        final document = documents[index];
+                        return ListTile(
+                          key: ValueKey('loginConsentDocument-${document.id}'),
+                          title: Text(
+                            document.title,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          subtitle: Text(_formattedEffectiveAt(document)),
+                          trailing: const Icon(Icons.description_outlined),
+                          onTap: () => _openDocument(sheetContext, document),
+                        );
+                      },
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                      child: const Text('닫기'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    } on AuthException {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('동의 문서를 불러오지 못했습니다.')));
+      }
+    }
+  }
+
+  Future<void> _openDocument(
+    BuildContext context,
+    ConsentDocument document,
+  ) async {
+    final bool opened;
+    try {
+      final opener = openDocument;
+      opened = opener == null
+          ? await launchUrl(document.contentUrl)
+          : await opener(document.contentUrl);
+    } on PlatformException {
+      // URL 실행 채널 실패를 사용자 안내 가능한 열기 실패로 변환
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('문서 전문을 열 수 없습니다.')));
+      }
+      return;
+    }
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('문서 전문을 열 수 없습니다.')));
+    }
+  }
+
+  String _formattedEffectiveAt(ConsentDocument document) {
+    final date = document.effectiveAt.toLocal();
+    return '최종 개정일 ${date.year}. ${date.month}. ${date.day}.';
   }
 }

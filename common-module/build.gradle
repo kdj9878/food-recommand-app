@@ -1,0 +1,95 @@
+plugins {
+    id 'java-library'
+    id 'jacoco'
+}
+
+group = 'com.recommendfood'
+version = '0.0.1-SNAPSHOT'
+description = 'Shared persistence domain for recommend-food applications.'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+dependencies {
+    compileOnly 'org.projectlombok:lombok:1.18.38'
+    annotationProcessor 'org.projectlombok:lombok:1.18.38'
+
+    api 'jakarta.persistence:jakarta.persistence-api:3.1.0'
+    api 'org.springframework.data:spring-data-commons:3.4.5'
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.assertj:assertj-core:3.27.7'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    finalizedBy tasks.named('jacocoTestReport')
+}
+
+tasks.withType(Javadoc).configureEach {
+    // JPA 엔티티와 Lombok 생성자 등의 누락 문서는 허용하되,
+    // 잘못된 태그·링크·HTML 같은 실제 문서 오류는 계속 검증
+    options.addBooleanOption('Xdoclint:all,-missing', true)
+}
+
+def coverageExclusions = [
+        '**/*Application*',
+        '**/*Config*',
+        '**/*Properties*',
+        '**/*Constants*',
+        '**/domain/**',
+        '**/dto/**',
+        '**/records/**',
+        '**/request/**',
+        '**/response/**',
+        '**/*Request*',
+        '**/*Response*',
+        '**/*Command*',
+        '**/*Summary*',
+        '**/Q*'
+]
+
+jacoco {
+    toolVersion = '0.8.12'
+}
+
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test')
+
+    reports {
+        html.required = true
+        xml.required = true
+        csv.required = false
+    }
+
+    classDirectories.setFrom(files(classDirectories.files.collect {
+        fileTree(dir: it, exclude: coverageExclusions)
+    }))
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn tasks.named('test')
+
+    classDirectories.setFrom(files(classDirectories.files.collect {
+        fileTree(dir: it, exclude: coverageExclusions)
+    }))
+
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.80
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('jacocoTestCoverageVerification')
+}

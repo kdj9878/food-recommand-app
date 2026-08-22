@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="570" viewBox="0 0 1200 570">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+    <style>
+      .title{font:700 24px sans-serif;fill:#0f172a}.group{font:700 18px sans-serif;fill:#334155}
+      .box{fill:#fff;stroke:#94a3b8;stroke-width:2;rx:10}.online{fill:#eff6ff}.batch{fill:#f0fdf4}.future{fill:#fff7ed;stroke-dasharray:7 5}
+      .label{font:600 15px sans-serif;fill:#0f172a;text-anchor:middle}.note{font:14px sans-serif;fill:#475569;text-anchor:middle}
+      .line{stroke:#475569;stroke-width:2;fill:none;marker-end:url(#arrow)}.dash{stroke-dasharray:7 5}
+    </style>
+  </defs>
+  <rect width="1200" height="570" fill="#f8fafc"/>
+  <text x="40" y="42" class="title">음식 검색 이력 기반 추천 전체 흐름</text>
+  <rect x="35" y="70" width="345" height="440" rx="16" fill="#eff6ff" stroke="#bfdbfe"/>
+  <rect x="427" y="70" width="345" height="440" rx="16" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <rect x="819" y="70" width="345" height="440" rx="16" fill="#faf5ff" stroke="#e9d5ff"/>
+  <text x="208" y="105" class="group" text-anchor="middle">1. 행동 수집 · API</text>
+  <text x="600" y="105" class="group" text-anchor="middle">2. 선호도 집계 · Batch</text>
+  <text x="992" y="105" class="group" text-anchor="middle">3. 개인화 추천 · API</text>
+  <rect x="90" y="135" width="235" height="55" class="box online"/><text x="208" y="168" class="label">확정 검색</text>
+  <rect x="90" y="225" width="235" height="55" class="box online"/><text x="208" y="250" class="label">Redis 5분 중복 제거</text><text x="208" y="268" class="note">신규 검색만 통과</text>
+  <rect x="90" y="315" width="235" height="55" class="box online"/><text x="208" y="348" class="label">검색 세션 DB 저장</text>
+  <rect x="90" y="410" width="235" height="55" class="box online"/><text x="208" y="435" class="label">음식 선택 이벤트 저장</text><text x="208" y="453" class="note">최근 선택 감점 입력</text>
+  <path d="M208 190 V225" class="line"/><path d="M208 280 V315" class="line"/>
+  <rect x="482" y="170" width="235" height="60" class="box batch"/><text x="600" y="196" class="label">검색 이력 집계</text><text x="600" y="215" class="note">기본 점수 + 30일 반감기</text>
+  <rect x="482" y="285" width="235" height="60" class="box batch"/><text x="600" y="312" class="label">회원별 조건 선호도 DB</text><text x="600" y="331" class="note">정책 버전별 저장</text>
+  <rect x="482" y="400" width="235" height="60" class="box batch"/><text x="600" y="427" class="label">Redis 선호도 캐시</text><text x="600" y="446" class="note">집계 커밋 후 무효화 · TTL 30분</text>
+  <path d="M600 230 V285" class="line"/><path d="M600 345 V400" class="line"/>
+  <path d="M325 342 C405 342 405 200 482 200" class="line"/>
+  <rect x="874" y="135" width="235" height="55" class="box"/><text x="992" y="160" class="label">ID 구간 후보군 조회</text><text x="992" y="178" class="note">전체 RAND 정렬 없음</text>
+  <rect x="874" y="245" width="235" height="70" class="box"/><text x="992" y="274" class="label">후보별 점수 계산</text><text x="992" y="294" class="note">선호 점수 − 최근 선택 감점</text>
+  <rect x="874" y="370" width="235" height="55" class="box"/><text x="992" y="403" class="label">점수순 정렬 · 상위 N개</text>
+  <rect x="874" y="465" width="235" height="55" class="box"/><text x="992" y="498" class="label">추천 응답</text>
+  <path d="M992 190 V245" class="line"/><path d="M992 315 V370" class="line"/><path d="M992 425 V465" class="line"/>
+  <path d="M717 430 C810 430 790 280 874 280" class="line"/>
+  <path d="M325 438 C610 545 760 350 874 295" class="line"/>
+</svg>
