@@ -240,7 +240,7 @@ sudo chown -R "$(id -u):$(id -g)" /opt/recommend-food/app
 chmod 700 /opt/recommend-food/app
 ```
 
-저장소의 다음 파일을 동일한 상대 경로로 EC2에 전달한다.
+GitHub Actions는 배포할 때 다음 공개 파일을 Base64로 인코딩해 SSM으로 전달한다.
 
 ```text
 deploy/compose.yml                 -> /opt/recommend-food/app/compose.yml
@@ -248,19 +248,23 @@ deploy/deploy.sh                   -> /opt/recommend-food/app/deploy.sh
 deploy/nginx/conf.d/default.conf   -> /opt/recommend-food/app/nginx/conf.d/default.conf
 ```
 
-파일 전달은 Session Manager port forwarding, `aws s3 cp`, SCP 등 조직에서
-허용한 방법을 사용한다. 운영 서버에서 private GitHub credential을 보관하지 않는다.
+EC2에서는 임시 파일로 복원한 뒤 운영 경로에 설치하므로 수동 전달과 private
+GitHub credential이 필요하지 않다. 워크플로는 `compose.yml`과 Nginx 설정에
+`600`, `deploy.sh`에 `700` 권한을 적용한다.
 
-권한을 설정한다.
+환경변수 파일은 자동 전송 대상이 아니다. 첫 배포 전에 직접 생성하고 권한을
+제한해야 한다.
 
 ```bash
 cd /opt/recommend-food/app
-chmod 700 deploy.sh
-chmod 600 compose.yml nginx/conf.d/default.conf
+test -s backend.env
+test -s batch.env
+test "$(stat -c %a backend.env)" = 600
+test "$(stat -c %a batch.env)" = 600
 ```
 
-`deploy/` 파일이 변경될 때는 애플리케이션 배포 전에 EC2 사본도 갱신해야 한다.
-현재 워크플로는 운영 서버의 배포 파일 자체를 자동 동기화하지 않는다.
+검증에 실패하면 워크플로는 이미지 배포를 시작하지 않는다. `backend.env`와
+`batch.env`의 내용은 SSM 명령과 GitHub Actions 로그에 전송하지 않는다.
 
 ## 6. Backend와 Batch 환경변수 구성
 
@@ -387,9 +391,11 @@ GitHub Actions의 `Server deploy` workflow dispatch로 실행한다.
 2. Backend `test`, `javadoc`
 3. Batch `test`, `javadoc`
 4. 두 Docker 이미지 빌드와 ECR push
-5. SSM `AWS-RunShellScript`로 `/opt/recommend-food/app/deploy.sh` 실행
-6. Compose health check 완료까지 대기
-7. 오래된 로컬 Docker 이미지 정리
+5. 공개 배포 파일을 Base64로 인코딩해 SSM으로 EC2에 동기화
+6. 환경변수 파일 존재 여부와 `600` 권한 검증
+7. SSM `AWS-RunShellScript`로 `/opt/recommend-food/app/deploy.sh` 실행
+8. Compose health check 완료까지 대기
+9. 오래된 로컬 Docker 이미지 정리
 
 GitHub Actions 로그에서 테스트, ECR push와 SSM command 상태가 모두 성공인지
 확인한다.
