@@ -67,4 +67,3 @@ logs/**
 /artifacts/
 # 사용자가 제공한 로컬 음식 참고 이미지
 assets/images/food-references/**
-AGENTS.md

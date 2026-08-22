@@ -63,15 +63,25 @@ services:
         condition: service_healthy
     ports:
       - "80:80"
+      - "443:443"
     volumes:
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./nginx/certs:/etc/nginx/certs:ro
+      - ./certbot/www:/var/www/certbot:ro
     mem_limit: 128m
     logging:
       driver: json-file
       options:
         max-size: 10m
         max-file: "5"
+
+  certbot:
+    image: certbot/certbot:v5.7.0
+    profiles:
+      - tls
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
 
 networks:
   private:
