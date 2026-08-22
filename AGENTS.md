@@ -172,3 +172,15 @@ ON mukbang_search_results (cuisine_type, food_name, query, result_order, id)
   - `docs(automation): 음식 이미지 생성 운영 절차 문서화`
   - `chore(build): 로컬 검토 산출물 제외 설정 추가`
 - 커밋하기 전에 제목의 type, scope, 한국어 요약과 본문 언어가 규칙을 만족하는지 확인한다.
+
+## Git 브랜치와 Pull Request
+
+- `main`은 운영 배포 기준 브랜치, `develop`은 다음 운영 배포를 준비하는 통합 브랜치다.
+- 일반 작업은 `develop`에서 분기한 `codex/<작업명>` 브랜치에서 진행하고 PR을 통해 `develop`에 반영한다.
+- 이미 `develop`에 커밋된 변경의 운영 반영을 요청받으면 새 작업 브랜치로 옮기지 않고 `develop`을 push한 뒤 `develop -> main` PR을 생성한다.
+- `develop -> main` PR에는 현재 `origin/main..develop`의 모든 커밋이 포함된다. PR 생성 전 `git log --oneline origin/main..develop`과 GitHub 비교 화면의 base, head, 커밋 수를 확인한다.
+- 사용자가 "PR 생성"을 요청했을 때 현재 브랜치와 의도한 base/head가 불명확하면 push 전에 대상 브랜치를 확인한다. 임의로 새 브랜치를 만들어 push하지 않는다.
+- 사용자가 "커밋 후 머지"라고 표현해도 로컬에서 `main`에 직접 병합하거나 `main`을 push하지 않는다. 커밋까지만 완료한 뒤 저장소 절차에 맞는 PR을 생성하고 검증을 기다린다.
+- `main` 병합은 열린 `develop -> main` PR과 필수 CI 성공을 확인한 뒤 `./scripts/merge-pr.sh <PR 번호>`로만 수행한다. 사용자의 명시적인 병합 지시 없이 실행하지 않는다.
+- push 또는 병합 직전에는 `git branch --show-current`, `git status --short`, 대상 브랜치와의 커밋 차이를 다시 확인하고 사용자에게 실제 수행할 head/base를 알린다.
+- 잘못 push한 브랜치나 잘못 생성한 PR을 발견하면 추가 변경을 중단하고 원격 변경 여부를 먼저 보고한다. 원격 브랜치 삭제, PR 종료 또는 히스토리 수정은 사용자의 확인 후 수행한다.
