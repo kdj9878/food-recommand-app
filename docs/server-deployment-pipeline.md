@@ -323,14 +323,17 @@ chmod 600 "$BACKUP_FILE"
 test -s "$BACKUP_FILE"
 ```
 
-현재 운영 스키마가 이미 존재하므로 Backend의 첫 prod 기동은 해당 스키마를 Flyway
-버전 `1`로 baseline한다. 이후 migration은 반드시
+빈 운영 DB에서는 Backend의 첫 prod 기동 시
+`backend/src/main/resources/db/migration/V1__initial_schema.sql`이 Backend·Batch
+JPA 테이블과 Spring Batch 메타데이터 테이블을 생성한다. 기존 스키마가 있는 DB는
+`baseline-on-migrate` 설정으로 현재 스키마를 버전 `1`에 등록하고 V1 실행을
+건너뛴다. 이후 migration은 반드시
 `backend/src/main/resources/db/migration/V2__*.sql`부터 추가한다.
 
 주의 사항:
 
-- Flyway가 기존 스키마를 생성하거나 현재 엔티티와 맞게 보정하지 않음
-- 첫 배포 전에 현재 DB가 Hibernate `validate`를 통과하는 상태여야 함
+- V1은 빈 DB의 초기 스키마만 생성하며 기존 스키마를 보정하지 않음
+- 기존 스키마를 baseline할 때는 먼저 Hibernate `validate`를 통과하는 상태인지 확인
 - 이미 적용한 migration 파일을 수정하거나 삭제하지 않음
 - 운영 DB의 down migration을 자동 실행하지 않음
 
