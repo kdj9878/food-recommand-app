@@ -506,6 +506,10 @@ Nginx를 먼저 기동한다. 이후 `tls.sh issue`가 HTTP-01 webroot challenge
 /opt/recommend-food/app/certbot/conf
 ```
 
+`certbot/conf`과 Nginx 인증서 디렉터리는 운영 계정만 접근하도록 제한한다.
+HTTP-01 challenge webroot인 `certbot/www`는 Nginx worker가 challenge 파일을 읽을 수
+있도록 디렉터리 모드를 `755`로 유지하되 challenge 파일 외 용도로 사용하지 않는다.
+
 `recommend-food-certbot-renew.timer`는 하루 두 번 갱신 가능 여부를 확인한다. 갱신
 성공 후 인증서를 운영 경로로 복사하고 `nginx -t` 검증 후 Nginx를 reload한다.
 타이머와 갱신 모의 실행을 확인한다.

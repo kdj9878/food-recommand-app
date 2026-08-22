@@ -99,7 +99,8 @@ jobs:
             '{commands: [
               "set -eu",
               "umask 077",
-              "install -d -m 700 /opt/recommend-food/app/nginx/conf.d /opt/recommend-food/app/nginx/certs /opt/recommend-food/app/certbot/conf /opt/recommend-food/app/certbot/www",
+              "install -d -m 700 /opt/recommend-food/app/nginx/conf.d /opt/recommend-food/app/nginx/certs /opt/recommend-food/app/certbot/conf",
+              "install -d -m 755 /opt/recommend-food/app/certbot/www",
               ("printf %s " + ($compose | @sh) + " | base64 -d > /opt/recommend-food/app/compose.yml.tmp"),
               ("printf %s " + ($deploy | @sh) + " | base64 -d > /opt/recommend-food/app/deploy.sh.tmp"),
               ("printf %s " + ($tls | @sh) + " | base64 -d > /opt/recommend-food/app/tls.sh.tmp"),
