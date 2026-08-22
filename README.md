@@ -165,6 +165,10 @@ flutter test
 ./scripts/verify-server.sh
 ```
 
+## 기여
+
+Pull request 제목, 본문 작성과 병합 규칙은 [기여 가이드](CONTRIBUTING.md)를 참고합니다. 새 Pull request에는 저장소의 기본 템플릿이 자동으로 적용됩니다.
+
 ### JaCoCo 커버리지
 
 Java 모듈(`backend`, `batch`, `common-module`)은 JaCoCo로 테스트 커버리지 리포트를 생성합니다. 각 모듈의 `test` task가 끝나면 `jacocoTestReport`가 자동으로 실행되어 HTML/XML 리포트를 만듭니다.
