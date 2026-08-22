@@ -57,7 +57,11 @@ EC2 설정을 먼저 완료해야 첫 배포 실패를 피할 수 있다.
 
 ## 2. ECR 저장소 생성
 
-AWS CLI가 로그인된 관리 환경에서 리전을 지정한다.
+AWS CLI가 로그인된 로컬 PC 또는 AWS CloudShell에서 실행한다. EC2 Session
+Manager 내부에서 실행하지 않는다. CLI 설치와 인증이 준비되지 않았다면
+[AWS CLI와 CloudShell 사용](aws-cli-setup.md)을 먼저 따른다.
+
+리전을 지정한다.
 
 ```bash
 export AWS_REGION=ap-northeast-2
@@ -131,6 +135,8 @@ Audience: sts.amazonaws.com
 
 역할 권한에는 두 ECR 저장소 push와 대상 EC2에 대한 SSM 명령 실행만 허용한다.
 아래 ARN의 계정, 리전과 인스턴스 ID를 실제 값으로 교체한다.
+생성한 정책의 이름, 연결 대상과 운영 상태는
+[AWS IAM 정책 목록](aws-iam-policies.md)에서 관리한다.
 
 ```json
 {
@@ -145,6 +151,7 @@ Audience: sts.amazonaws.com
       "Effect": "Allow",
       "Action": [
         "ecr:BatchCheckLayerAvailability",
+        "ecr:BatchGetImage",
         "ecr:CompleteLayerUpload",
         "ecr:GetDownloadUrlForLayer",
         "ecr:InitiateLayerUpload",
@@ -219,7 +226,7 @@ aws sts get-caller-identity
 AWS CLI가 없으면 Amazon Linux 패키지로 설치한다.
 
 ```bash
-sudo dnf install -y awscli2
+sudo dnf install -y awscli-2
 ```
 
 ## 5. EC2 애플리케이션 디렉터리 준비
