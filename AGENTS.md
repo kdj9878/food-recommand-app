@@ -179,6 +179,10 @@ ON mukbang_search_results (cuisine_type, food_name, query, result_order, id)
 - 일반 작업은 `develop`에서 분기한 `codex/<작업명>` 브랜치에서 진행하고 PR을 통해 `develop`에 반영한다.
 - 이미 `develop`에 커밋된 변경의 운영 반영을 요청받으면 새 작업 브랜치로 옮기지 않고 `develop`을 push한 뒤 `develop -> main` PR을 생성한다.
 - `develop -> main` PR에는 현재 `origin/main..develop`의 모든 커밋이 포함된다. PR 생성 전 `git log --oneline origin/main..develop`과 GitHub 비교 화면의 base, head, 커밋 수를 확인한다.
+- Git push의 대상은 PR이 아니라 원격 브랜치다. "PR에 push한다"거나 브랜치 push가 특정 PR을 갱신한다고 상태 확인 없이 표현하지 않는다.
+- 기존 PR에 후속 커밋이 포함되는지 판단하기 전에 `git fetch origin`과 GitHub PR 화면 또는 API로 해당 PR이 `OPEN`, `MERGED`, `CLOSED` 중 어느 상태인지 확인한다.
+- PR이 `OPEN`일 때만 같은 head 브랜치 push가 해당 PR에 포함된다. 이미 `MERGED` 또는 `CLOSED`인 PR은 이후 head 브랜치 push로 변경되지 않는다.
+- `develop -> main` PR이 병합된 뒤 `develop`에 새 커밋을 push했다면 기존 PR 갱신으로 간주하지 않고, `origin/main..origin/develop`에 새 커밋만 남는지 확인한 후 새로운 `develop -> main` PR을 생성한다.
 - 사용자가 "PR 생성"을 요청했을 때 현재 브랜치와 의도한 base/head가 불명확하면 push 전에 대상 브랜치를 확인한다. 임의로 새 브랜치를 만들어 push하지 않는다.
 - 사용자가 "커밋 후 머지"라고 표현해도 로컬에서 `main`에 직접 병합하거나 `main`을 push하지 않는다. 커밋까지만 완료한 뒤 저장소 절차에 맞는 PR을 생성하고 검증을 기다린다.
 - `main` 병합은 열린 `develop -> main` PR과 필수 CI 성공을 확인한 뒤 `./scripts/merge-pr.sh <PR 번호>`로만 수행한다. 사용자의 명시적인 병합 지시 없이 실행하지 않는다.
