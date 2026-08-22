@@ -41,10 +41,10 @@ fi
 # TLS 설정이 최초 동기화된 배포에서도 Nginx가 기동할 수 있도록 임시 인증서를 준비한다.
 if [ ! -s nginx/certs/fullchain.pem ] || [ ! -s nginx/certs/privkey.pem ]; then
   mkdir -p nginx/certs
-  docker run --rm \
+  docker run --rm --entrypoint openssl \
     -v "$DEPLOY_DIR/nginx/certs:/certs" \
-    nginx:1.28-alpine \
-    openssl req -x509 -nodes -newkey rsa:2048 -days 1 \
+    certbot/certbot:v5.7.0 \
+    req -x509 -nodes -newkey rsa:2048 -days 1 \
       -keyout /certs/privkey.pem \
       -out /certs/fullchain.pem \
       -subj /CN=api.meochuri.xyz
