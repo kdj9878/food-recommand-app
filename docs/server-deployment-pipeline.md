@@ -29,6 +29,10 @@ EC2 안에서는 다음 두 Compose 프로젝트를 독립적으로 운영한다
 
 ## 1. 저장소 변경 검토 및 main 반영
 
+GitHub Free 비공개 저장소에서는 PR 서버 검증과 안전 병합 스크립트를 사용한다.
+
+- [GitHub Free 안전 병합 절차](github-free-merge-workflow.md)
+
 다음 파일이 배포 구성에 포함되어야 한다.
 
 ```text
