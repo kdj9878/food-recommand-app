@@ -67,10 +67,10 @@ GOOGLE_SERVER_CLIENT_ID=...
 API_BASE_URL=http://localhost:8080
 ```
 
-`API_BASE_URL`은 `.env`, `--dart-define`, 플랫폼별 개발 기본값 순서로
-결정됩니다. `.env`에 값이 있으면 `--dart-define=API_BASE_URL=...`보다
-우선하므로 VS Code 실행 구성의 주소를 사용하려면 `.env`에서
-`API_BASE_URL`을 비워 둡니다.
+Debug/Profile 빌드의 `API_BASE_URL`은 `.env`, `--dart-define`, 플랫폼별 개발
+기본값 순서로 결정됩니다. `.env`에 값이 있으면
+`--dart-define=API_BASE_URL=...`보다 우선하므로 VS Code 실행 구성의 주소를
+사용하려면 `.env`에서 `API_BASE_URL`을 비워 둡니다.
 
 실행 환경별 `API_BASE_URL` 예시:
 
@@ -85,8 +85,8 @@ API_BASE_URL=http://10.0.2.2:8080
 API_BASE_URL=http://<Mac-IP>:8080
 ```
 
-Debug/Profile 빌드는 로컬 HTTP 주소를 사용할 수 있습니다. Release 빌드는
-유효한 HTTPS 주소만 허용하며 HTTP 주소로 시작하면 설정 오류 화면을 표시합니다.
+Debug/Profile 빌드는 로컬 HTTP 주소를 사용할 수 있습니다. Release 빌드는 환경
+설정과 관계없이 운영 Backend 주소인 `https://api.meochuri.xyz`를 사용합니다.
 
 ## 실행
 
@@ -119,7 +119,7 @@ VS Code를 사용하는 경우 `.vscode/launch.json`의 실행 구성을 사용�
 
 Device 실행 구성은 입력한 Mac의 로컬 IP를 `--dart-define`으로 전달합니다.
 앞서 설명한 대로 `.env`의 `API_BASE_URL`이 비어 있어야 이 값이 적용됩니다.
-Release 구성에는 HTTPS 백엔드 주소가 필요합니다.
+Release 구성은 운영 Backend 도메인을 자동으로 사용합니다.
 
 앱은 세로 모드 사용을 기준으로 작성되어 있습니다.
 
