@@ -368,8 +368,10 @@ Firebase·AdMob 디버그 도구를 사용해 다음 순서로 최종 확인한�
 - [x] 폐기·만료 Refresh Token 감사 레코드의 90일 보존과 물리 삭제 방식
 - [x] Google Sign-In·People API·Firebase·Google Mobile Ads의 현재 데이터 흐름 기준 권장 분류
 - [x] Google 공식 자료에서 서비스별 고정 국가를 제공하지 않고 전 세계 Google·하위처리자 시설에서 처리할 수 있음을 확인
-- [x] `전 세계` 표현만으로는 개인정보 보호법상 국가명 고지 요건을 충족한다고 확정할 수 없음을 확인
-- [ ] [외부 사업자 확정 체크리스트](external-provider-overseas-transfer-checklist.md)에 따른 구체 국가 또는 개인정보보호위원회 법령해석, 연락처, 시점·방법, 보유기간과 법적 근거 확보
+- [x] 확인되지 않은 국가를 추정하지 않고 `Google 또는 해당 서비스 하위처리자가 시설을 운영하는
+  국가`와 서비스별 고정 국가 미제공 사실을 함께 고지하는 운영 기준 확정
+- [ ] [외부 사업자 확정 체크리스트](external-provider-overseas-transfer-checklist.md)에 따른 연락처,
+  시점·방법, 보유기간, 국외 이전 법적 근거와 Google Mobile Ads 수신자 범위 확보
 - [ ] Crashlytics 처리 근거와 동의 필요 여부
 - [x] 맞춤형 광고 선택 동의 시 일반 광고 요청, 미동의·철회 시 비맞춤형 광고 요청과 준비 광고 폐기
 - [x] 만 14세 미만 가입 미지원 및 서비스 이용약관 고지 방식 확정
