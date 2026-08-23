@@ -20,6 +20,7 @@ class ApiConfig {
   const ApiConfig({String? baseUrl}) : _baseUrl = baseUrl;
 
   static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const _productionBaseUrl = 'https://api.meochuri.xyz';
 
   final String? _baseUrl;
 
@@ -29,17 +30,24 @@ class ApiConfig {
   }
 
   /// 백엔드 API 기본 URL.
-  String get baseUrl {
+  String get baseUrl => resolveBaseUrl();
+
+  /// 빌드 모드와 플랫폼에 맞는 백엔드 API 기본 URL.
+  @visibleForTesting
+  String resolveBaseUrl({bool releaseMode = kReleaseMode, bool? isAndroid}) {
+    if (releaseMode) {
+      return validateBaseUrl(_productionBaseUrl, releaseMode: true);
+    }
     if (_baseUrl case final value? when value.isNotEmpty) {
-      return validateBaseUrl(value);
+      return validateBaseUrl(value, releaseMode: false);
     }
     if (_configuredBaseUrl.isNotEmpty) {
-      return validateBaseUrl(_configuredBaseUrl);
+      return validateBaseUrl(_configuredBaseUrl, releaseMode: false);
     }
-    if (Platform.isAndroid) {
-      return validateBaseUrl('http://10.0.2.2:8080');
+    if (isAndroid ?? Platform.isAndroid) {
+      return validateBaseUrl('http://10.0.2.2:8080', releaseMode: false);
     }
-    return validateBaseUrl('http://localhost:8080');
+    return validateBaseUrl('http://localhost:8080', releaseMode: false);
   }
 
   /// Release 빌드에서 API 요청이 HTTPS만 사용하도록 검증.
