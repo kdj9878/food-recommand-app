@@ -188,7 +188,7 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.message").value("Refresh token이 올바르지 않습니다."));
     }
 
-    @DisplayName("SSO 회원가입은 검증된 계정 식별자와 필수 동의를 서비스에 전달한다")
+    @DisplayName("SSO 회원가입은 검증된 계정 식별자와 필수 문서 결정을 서비스에 전달한다")
     @Test
     void signUpPassesSsoAccountAndProfileCommand() throws Exception {
         MemberProfile profile = MemberProfile.create(
@@ -237,7 +237,7 @@ class AuthControllerTest {
         );
     }
 
-    @DisplayName("SSO 회원가입 필수 동의 문서 ID가 누락되면 400을 반환한다")
+    @DisplayName("SSO 회원가입 필수 문서 ID가 누락되면 400을 반환한다")
     @Test
     void signUpRejectsMissingRequiredConsentDocumentIds() throws Exception {
         mockMvc.perform(post("/api/auth/sso/google/signup")

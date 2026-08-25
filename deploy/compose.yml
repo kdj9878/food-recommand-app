@@ -68,6 +68,7 @@ services:
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./nginx/certs:/etc/nginx/certs:ro
       - ./certbot/www:/var/www/certbot:ro
+      - ./legal:/var/www/meochuri/legal:ro
     mem_limit: 128m
     logging:
       driver: json-file

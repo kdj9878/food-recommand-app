@@ -94,7 +94,8 @@ Apple 배포 서명 identity가 없어 Organizer가 생성하는 최종 통합 P
 ### 추적 신고 차단 항목
 
 - iOS ATT 권한 요청 미구현
-- 제3자 광고 SDK·미디에이션 어댑터와 별도 광고 소스는 없으나 AdMob 승인된 구매자의 데이터 처리 범위 확인 필요
+- 제3자 광고 SDK·미디에이션 어댑터는 없으나 AdMob 계정에서 허용된 Google 인증 광고 소스에
+  비맞춤형 RTB 요청의 user agent·축약 IP 주소 등이 전달될 수 있음
 - Google Mobile Ads의 IDFA 사용 조건 미충족, Publisher first-party ID·IDFV 등 앱·개발자 범위 식별자는 처리 가능
 - 현재 요청은 비맞춤형 또는 일반 요청이며 제한 광고와 Google 인증 CMP는 미구현
 - 맞춤형 광고 동의 시 Google이 앱 데이터를 제3자 데이터와 결합하는 범위 미확정
@@ -120,9 +121,18 @@ Safety 신고를 당시 빌드와 최신 정책 기준으로 새로 검토한다
 - [x] 앱 생성 기기 ID 보존기간 확정
 - [x] Google Sign-In·People API·Firebase·광고의 현재 데이터 흐름 기준 권장 분류 반영
 - [x] Google 서비스별 실제 고정 국가는 비공개이며 공개 가능한 범위가 전 세계 Google·하위처리자 시설임을 확인
-- [x] `전 세계` 표현만으로는 국내법상 국가명 고지 요건을 충족한다고 확정할 수 없음을 확인
-- [ ] 구체 국가 또는 개인정보보호위원회 법령해석, 연락처·보유기간·법적 근거와 광고 승인된 구매자 범위 확보
+- [x] 확인되지 않은 국가를 추정하지 않고 Google·해당 서비스 하위처리자 시설 운영 국가와 고정
+  국가 미제공 사실을 함께 고지하는 운영 기준 확정
+- [x] Google Sign-In·People API는 계정 연결·권한과 Google 정책 기준, Crashlytics는 90일 후
+  제거 절차 시작, AdMob은 단일 최대기간 미공개와 보고서별 90일·2,555일 기준으로 보유기간 확정
+- [x] 이전받는 자 법인명·공식 주소와 Google 제공 웹 문의 경로 확보
+- [x] 광고 수신자를 Google Asia Pacific Pte. Ltd.와 요청 시점에 계정에서 허용된 Google 인증
+  광고 소스로 확정하고 신규 광고 소스 자동 허용 해제
+- [x] App Store에 제출할 개인정보 처리방침 대표 URL을 `https://meochuri.xyz/legal/privacy`로 확정
+- [ ] 대표 URL에 처리방침 게시 후 외부 접근과 현재 버전 원문 연결 확인
 - [x] 현재 출시에서는 ATT를 요청하지 않고 IDFA 기반 추적을 사용하지 않으며, 맞춤형 광고 미동의 시 비맞춤형 요청을 사용하는 것으로 확정
+- [x] 맞춤형 광고는 선택 동의로 제어하고 비맞춤형 광고에서 발생하는 Google의 기기 직접 처리는
+  개인정보 처리방침에 별도 고지
 - [x] Runner와 SDK Privacy Manifest를 unsigned Release archive에서 검토하고 앱 직접 수집 매니페스트 포함
 - [ ] 배포 서명된 최종 archive에서 Xcode 통합 Privacy Report를 생성하고 App Store Connect 신고와 대조
 - [ ] 선택 동의 전·철회 후 네트워크 요청 캡처로 광고·Crashlytics 동작 확인

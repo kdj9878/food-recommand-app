@@ -20,16 +20,17 @@ Content-Type: application/json
 
 `requiredConsentDocumentIds`에는
 [현재 개인정보 동의 문서 조회](get-consent-documents.md) 응답에서 `required=true`인 모든
-문서의 `id`를 전달한다. 서버는 회원가입 처리 시점의 현재 필수 문서 집합과 정확히
-일치하는지 다시 검증한다. 구버전, 알 수 없는 ID, 필수 문서 누락이 있으면 회원과 세션을
-저장하지 않는다.
+문서의 `id`를 전달한다. 필드명은 API 호환성을 위해 유지하며, 서비스 이용약관에 대한 동의와
+개인정보 처리방침에 대한 확인을 함께 나타낸다. 서버는 회원가입 처리 시점의 현재 필수 문서
+집합과 정확히 일치하는지 다시 검증한다. 구버전, 알 수 없는 ID, 필수 문서 누락이 있으면 회원과
+세션을 저장하지 않는다.
 
 ## 실패 응답
 
 | 상태 | 발생 조건 | `message` |
 | --- | --- | --- |
 | `400 Bad Request` | 필수 필드 누락 또는 필드 길이·패턴 위반 | `Validation failed.` |
-| `400 Bad Request` | 현재 필수 문서 누락, 구버전 또는 알 수 없는 문서 ID 포함 | `현재 필수 개인정보 동의 문서가 누락되었거나 유효하지 않습니다.` |
+| `400 Bad Request` | 현재 필수 문서 누락, 구버전 또는 알 수 없는 문서 ID 포함 | `현재 필수 확인 문서가 누락되었거나 유효하지 않습니다.` |
 | `401 Unauthorized` | 지원하지 않는 SSO 제공자 | `지원하지 않는 SSO 제공자입니다.` |
 | `401 Unauthorized` | ID token 검증 실패 | `SSO ID Token이 올바르지 않습니다.` |
 | `500 Internal Server Error` | 서버에 현재 시행 중인 필수 문서가 설정되지 않음 | `Internal server error.` |
@@ -62,6 +63,7 @@ Content-Type: application/json
 앱은 별도 회원 정보 입력 없이 검증된 Google `sub`로 가입한다. 가입 후 `GOOGLE_PROFILE`
 선택 동의가 저장되면 Google People API 추가 권한을 요청하고 프로필 수정 API로 동기화한다.
 
-회원 프로필, 필수 문서별 `AGREED` 결정 이력과 Refresh Token은 하나의 트랜잭션에서
-저장된다. 동의 검증이나 세션 발급이 실패하면 회원 생성·재활성화와 동의 이력도 함께
+회원 프로필, 필수 문서별 `AGREED` 결정 이력과 Refresh Token은 하나의 트랜잭션에서 저장된다.
+`PRIVACY_PROCESSING`의 `AGREED`는 개인정보 처리방침 확인 기록이며 개인정보 처리의 포괄 동의를
+뜻하지 않는다. 필수 문서 검증이나 세션 발급이 실패하면 회원 생성·재활성화와 결정 이력도 함께
 롤백된다.

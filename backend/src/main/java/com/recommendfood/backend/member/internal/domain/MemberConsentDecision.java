@@ -8,7 +8,7 @@ package com.recommendfood.backend.member.internal.domain;
  */
 public enum MemberConsentDecision {
 
-    /** 문서 내용에 동의함 */
+    /** 약관·선택 문서에 동의하거나 필수 고지 문서를 확인함 */
     AGREED,
 
     /** 문서 내용에 동의하지 않거나 기존 동의를 철회함 */

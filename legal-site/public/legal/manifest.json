@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "documents": [
+    {
+      "type": "SERVICE_TERMS",
+      "version": "2026-09-01",
+      "effectiveAt": "2026-08-31T15:00:00Z",
+      "source": "docs/privacy/service-terms.md",
+      "sha256": "7dc6d1cca1a4f5336cfc4c561120300a11ec54ce851dbf428a9720ac73468dde",
+      "url": "https://meochuri.xyz/legal/terms",
+      "versionUrl": "https://meochuri.xyz/legal/terms/2026-09-01"
+    },
+    {
+      "type": "PRIVACY_POLICY",
+      "version": "2026-09-01",
+      "effectiveAt": "2026-08-31T15:00:00Z",
+      "source": "docs/privacy/privacy-policy.md",
+      "sha256": "43583d69da04d6c7020a043ab3da66ad9e7ccaf1d4e652a5e6445e9d968b8243",
+      "url": "https://meochuri.xyz/legal/privacy",
+      "versionUrl": "https://meochuri.xyz/legal/privacy/2026-09-01"
+    },
+    {
+      "type": "HISTORY_USAGE",
+      "version": "2026-09-01",
+      "effectiveAt": "2026-08-31T15:00:00Z",
+      "source": "docs/privacy/consents/history-usage.md",
+      "sha256": "54132b36cbbdc9a375127cde61457ab05302971ad4c2d5ed310a31c41b5dfe0d",
+      "url": "https://meochuri.xyz/legal/consents/history-usage",
+      "versionUrl": "https://meochuri.xyz/legal/consents/history-usage/2026-09-01"
+    },
+    {
+      "type": "GOOGLE_PROFILE",
+      "version": "2026-09-01",
+      "effectiveAt": "2026-08-31T15:00:00Z",
+      "source": "docs/privacy/consents/google-profile.md",
+      "sha256": "8d2c285cf02f60b25e5c30d828bb6b3cd231b1372f6a3fbd8c0a2b2bbe45e0fa",
+      "url": "https://meochuri.xyz/legal/consents/google-profile",
+      "versionUrl": "https://meochuri.xyz/legal/consents/google-profile/2026-09-01"
+    },
+    {
+      "type": "PERSONALIZED_ADS",
+      "version": "2026-09-01",
+      "effectiveAt": "2026-08-31T15:00:00Z",
+      "source": "docs/privacy/consents/personalized-ads.md",
+      "sha256": "abc9f0c875ed7366399ccdf834fee248fd5eb9a2e58a99a6aab84f4674c01ad8",
+      "url": "https://meochuri.xyz/legal/consents/personalized-ads",
+      "versionUrl": "https://meochuri.xyz/legal/consents/personalized-ads/2026-09-01"
+    },
+    {
+      "type": "CRASH_DIAGNOSTICS",
+      "version": "2026-09-01",
+      "effectiveAt": "2026-08-31T15:00:00Z",
+      "source": "docs/privacy/consents/crash-diagnostics.md",
+      "sha256": "9f6f3dd2f0eb479c0dd9a1f6c6ad0ab8ea977528e7fd0fa5b66a71cf9e56d7c0",
+      "url": "https://meochuri.xyz/legal/consents/crash-diagnostics",
+      "versionUrl": "https://meochuri.xyz/legal/consents/crash-diagnostics/2026-09-01"
+    }
+  ]
+}

@@ -28,7 +28,7 @@ void main() {
     expect(selection.requiredDocumentIds, isEmpty);
   });
 
-  testWidgets('필수 문서에 동의해야 SSO 인증 전 단계로 진행', (tester) async {
+  testWidgets('약관 동의와 처리방침 확인을 모두 선택해야 가입 단계로 진행', (tester) async {
     PrivacyConsentSelection? result;
 
     await tester.pumpWidget(
@@ -58,7 +58,16 @@ void main() {
     );
     expect(continueButton.onPressed, isNull);
 
-    await tester.tap(find.text('[필수] 서비스 이용약관'));
+    await tester.tap(find.text('[필수 동의] 서비스 이용약관'));
+    await tester.pump();
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('continue-with-consents')))
+          .onPressed,
+      isNull,
+    );
+
+    await tester.tap(find.text('[필수 확인] 개인정보 처리방침'));
     await tester.pump();
     expect(
       tester
@@ -67,14 +76,14 @@ void main() {
       isNotNull,
     );
 
-    await tester.tap(find.text('동의하고 계속하기'));
+    await tester.tap(find.text('확인하고 계속하기'));
     await tester.pumpAndSettle();
 
-    expect(result?.requiredDocumentIds, ['terms-v1']);
-    expect(result?.selectedDocumentIds, {'terms-v1'});
+    expect(result?.requiredDocumentIds, ['terms-v1', 'privacy-v1']);
+    expect(result?.selectedDocumentIds, {'terms-v1', 'privacy-v1'});
   });
 
-  testWidgets('전체 동의는 필수와 선택 문서를 함께 선택', (tester) async {
+  testWidgets('전체 확인 및 동의는 필수와 선택 문서를 함께 선택', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: PrivacyConsentScreen(consentRepository: _ConsentRepository()),
@@ -82,12 +91,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('전체 동의'));
+    await tester.tap(find.text('전체 확인 및 동의'));
     await tester.pump();
 
     expect(tester.widget<Checkbox>(find.byType(Checkbox).at(0)).value, isTrue);
     expect(tester.widget<Checkbox>(find.byType(Checkbox).at(1)).value, isTrue);
     expect(tester.widget<Checkbox>(find.byType(Checkbox).at(2)).value, isTrue);
+    expect(tester.widget<Checkbox>(find.byType(Checkbox).at(3)).value, isTrue);
   });
 
   testWidgets('선택 동의 화면은 필수 문서를 숨기고 미선택 상태로 완료', (tester) async {
@@ -116,7 +126,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('선택 항목 동의'), findsOneWidget);
-    expect(find.text('[필수] 서비스 이용약관'), findsNothing);
+    expect(find.text('[필수 동의] 서비스 이용약관'), findsNothing);
+    expect(find.text('[필수 확인] 개인정보 처리방침'), findsNothing);
     expect(find.text('[선택] 검색·행동 이력 활용'), findsOneWidget);
     expect(
       tester
@@ -163,7 +174,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('현재 필수 개인정보 동의 문서를 불러올 수 없습니다.'), findsOneWidget);
+    expect(find.text('현재 필수 확인 문서를 불러올 수 없습니다.'), findsOneWidget);
     expect(find.text('다시 시도'), findsOneWidget);
   });
 }
@@ -183,6 +194,15 @@ class _ConsentRepository implements PrivacyConsentRepository {
       required: true,
       effectiveAt: DateTime.utc(2026),
       contentUrl: Uri.parse('https://example.com/terms'),
+    ),
+    ConsentDocument(
+      id: 'privacy-v1',
+      type: ConsentType.privacyProcessing,
+      version: 'privacy-v1',
+      title: '개인정보 처리방침',
+      required: true,
+      effectiveAt: DateTime.utc(2026),
+      contentUrl: Uri.parse('https://example.com/privacy'),
     ),
     ConsentDocument(
       id: 'history-v1',

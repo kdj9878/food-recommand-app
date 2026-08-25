@@ -51,7 +51,7 @@ class RequiredConsentServiceTest {
 
     @DisplayName("현재 필수 문서 ID가 모두 제출되면 동의 이력을 저장한다")
     @Test
-    void recordRequiredAgreementsSavesEveryCurrentRequiredDocument() {
+    void recordRequiredDecisionsSavesEveryCurrentRequiredDocument() {
         MemberProfile member = memberProfileRepository.save(member("success"));
         ConsentDocument terms = consentDocumentRepository.saveAndFlush(document(
                 ConsentType.SERVICE_TERMS,
@@ -71,7 +71,7 @@ class RequiredConsentServiceTest {
         given(consentDocumentQueryService.getCurrentDocuments())
                 .willReturn(List.of(terms, privacy, optional));
 
-        requiredConsentService.recordRequiredAgreements(
+        requiredConsentService.recordRequiredDecisions(
                 member,
                 Set.of(terms.getId(), privacy.getId())
         );
@@ -90,7 +90,7 @@ class RequiredConsentServiceTest {
 
     @DisplayName("현재 필수 문서가 하나라도 누락되면 동의 이력을 저장하지 않는다")
     @Test
-    void recordRequiredAgreementsRejectsMissingRequiredDocument() {
+    void recordRequiredDecisionsRejectsMissingRequiredDocument() {
         MemberProfile member = memberProfileRepository.save(member("missing"));
         ConsentDocument terms = consentDocumentRepository.saveAndFlush(document(
                 ConsentType.SERVICE_TERMS,
@@ -105,19 +105,19 @@ class RequiredConsentServiceTest {
         given(consentDocumentQueryService.getCurrentDocuments())
                 .willReturn(List.of(terms, privacy));
 
-        assertThatThrownBy(() -> requiredConsentService.recordRequiredAgreements(
+        assertThatThrownBy(() -> requiredConsentService.recordRequiredDecisions(
                 member,
                 Set.of(terms.getId())
         ))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("현재 필수 개인정보 동의 문서가 누락되었거나 유효하지 않습니다.");
+                .hasMessage("현재 필수 확인 문서가 누락되었거나 유효하지 않습니다.");
 
         assertThat(memberConsentRepository.count()).isZero();
     }
 
     @DisplayName("구버전 또는 알 수 없는 문서 ID가 포함되면 요청을 거부한다")
     @Test
-    void recordRequiredAgreementsRejectsNonCurrentDocumentId() {
+    void recordRequiredDecisionsRejectsNonCurrentDocumentId() {
         MemberProfile member = memberProfileRepository.save(member("stale"));
         ConsentDocument current = consentDocumentRepository.saveAndFlush(document(
                 ConsentType.SERVICE_TERMS,
@@ -131,28 +131,28 @@ class RequiredConsentServiceTest {
         ));
         given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(current));
 
-        assertThatThrownBy(() -> requiredConsentService.recordRequiredAgreements(
+        assertThatThrownBy(() -> requiredConsentService.recordRequiredDecisions(
                 member,
                 Set.of(old.getId())
         ))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("현재 필수 개인정보 동의 문서가 누락되었거나 유효하지 않습니다.");
+                .hasMessage("현재 필수 확인 문서가 누락되었거나 유효하지 않습니다.");
 
         assertThat(memberConsentRepository.count()).isZero();
     }
 
     @DisplayName("현재 시행 중인 필수 문서가 없으면 회원가입을 닫힌 상태로 실패시킨다")
     @Test
-    void recordRequiredAgreementsFailsClosedWhenRequiredDocumentsAreNotConfigured() {
+    void recordRequiredDecisionsFailsClosedWhenRequiredDocumentsAreNotConfigured() {
         MemberProfile member = memberProfileRepository.save(member("no-required-document"));
         given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of());
 
-        assertThatThrownBy(() -> requiredConsentService.recordRequiredAgreements(
+        assertThatThrownBy(() -> requiredConsentService.recordRequiredDecisions(
                 member,
                 Set.of()
         ))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessage("현재 시행 중인 필수 개인정보 동의 문서가 없습니다.");
+                .hasMessage("현재 시행 중인 필수 확인 문서가 없습니다.");
 
         assertThat(memberConsentRepository.count()).isZero();
     }
@@ -169,7 +169,7 @@ class RequiredConsentServiceTest {
         ));
         given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(current));
 
-        requiredConsentService.recordRequiredAgreements(member, Set.of(current.getId()));
+        requiredConsentService.recordRequiredDecisions(member, Set.of(current.getId()));
         memberConsentRepository.flush();
 
         assertThat(memberConsentRepository

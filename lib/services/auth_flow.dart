@@ -45,7 +45,7 @@ class AuthFlow {
 
       final documents = await authRepository.getConsentDocuments();
       if (!documents.any((document) => document.required)) {
-        throw const AuthException('현재 필수 개인정보 동의 문서를 불러올 수 없습니다.');
+        throw const AuthException('현재 필수 확인 문서를 불러올 수 없습니다.');
       }
       if (!context.mounted) {
         return null;

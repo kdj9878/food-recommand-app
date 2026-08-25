@@ -11,6 +11,6 @@ class SignUpProfile {
   /// 가입할 SSO 계정.
   final SsoAccount account;
 
-  /// 사용자가 확인하고 동의한 현재 필수 개인정보 문서 ID 목록.
+  /// 사용자가 확인하거나 동의한 현재 필수 문서 ID 목록.
   final List<String> requiredConsentDocumentIds;
 }

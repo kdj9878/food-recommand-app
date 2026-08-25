@@ -73,7 +73,7 @@ class AuthSessionServiceTest {
 
         assertThat(result.member()).isSameAs(member);
         assertThat(result.tokens()).isSameAs(tokens);
-        verify(requiredConsentService).recordRequiredAgreements(
+        verify(requiredConsentService).recordRequiredDecisions(
                 member,
                 requiredConsentDocumentIds
         );

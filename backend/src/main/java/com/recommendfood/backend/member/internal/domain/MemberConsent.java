@@ -24,7 +24,7 @@ import lombok.NoArgsConstructor;
 /**
  * 회원이 특정 문서 버전에 대해 내린 결정을 변경 없이 보존하는 감사 이력이다.
  *
- * <p>동의, 거부, 철회와 재동의마다 새 행을 생성한다. 기존 행을 수정하지 않으므로 한 회원의
+ * <p>확인, 동의, 거부, 철회와 재동의마다 새 행을 생성한다. 기존 행을 수정하지 않으므로 한 회원의
  * 결정 상태는 유형별 문서와 결정 시각을 기준으로 가장 최근 이력을 조회해 판단한다.</p>
  */
 @Entity
@@ -62,7 +62,7 @@ public class MemberConsent {
     @JoinColumn(name = "consent_document_id", nullable = false, updatable = false)
     private ConsentDocument document;
 
-    /** 회원이 명시한 동의 또는 거부 결정 */
+    /** 회원이 명시한 확인·동의 또는 거부 결정 */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, updatable = false, length = 20)
     private MemberConsentDecision decision;
@@ -72,13 +72,13 @@ public class MemberConsent {
     private Instant decidedAt;
 
     /**
-     * 회원의 동의 결정을 append-only 이력으로 생성한다.
+     * 회원의 문서 확인·동의 결정을 append-only 이력으로 생성한다.
      *
      * @param member 결정을 내린 회원
      * @param document 회원에게 제시한 문서 버전
-     * @param decision 동의 또는 거부 결정
+     * @param decision 확인·동의 또는 거부 결정
      * @param decidedAt 서버가 기록한 결정 시각
-     * @return 변경 불가능한 회원 동의 결정 이력
+     * @return 변경 불가능한 회원 문서 결정 이력
      * @throws NullPointerException 회원, 문서, 결정 또는 결정 시각이 {@code null}인 경우
      * @throws IllegalArgumentException 문서 시행 시각 전에 내린 결정인 경우
      */

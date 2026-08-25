@@ -42,6 +42,15 @@ class MockAuthRepository
       contentUrl: Uri.parse('https://example.com/terms'),
     ),
     ConsentDocument(
+      id: 'mock-privacy-policy-v1',
+      type: ConsentType.privacyProcessing,
+      version: '2026-09-01',
+      title: '개인정보 처리방침',
+      required: true,
+      effectiveAt: DateTime.utc(2026, 9),
+      contentUrl: Uri.parse('https://example.com/privacy'),
+    ),
+    ConsentDocument(
       id: 'mock-history-usage-v1',
       type: ConsentType.historyUsage,
       version: 'privacy-v1',

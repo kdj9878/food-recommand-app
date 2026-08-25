@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""확정 Markdown 원문에서 공개용 법적 문서 사이트를 생성."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import json
+import re
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / "legal-site/documents.json"
+OUTPUT = ROOT / "legal-site/public/legal"
+LINK_PATTERN = re.compile(r"\[([^]]+)]\((https?://[^)]+)\)")
+
+
+def inline(value: str) -> str:
+    """Markdown 인라인 링크와 코드의 안전한 HTML 변환."""
+    escaped = html.escape(value, quote=True)
+    escaped = re.sub(r"`([^`]+)`", r"<code>\1</code>", escaped)
+    return LINK_PATTERN.sub(
+        lambda match: f'<a href="{html.escape(match.group(2), quote=True)}" rel="noreferrer">{match.group(1)}</a>',
+        escaped,
+    )
+
+
+def render_markdown(source: str) -> tuple[str, list[tuple[str, str]]]:
+    """게시 원문에 사용된 Markdown 부분집합의 HTML 변환."""
+    lines, output, toc = source.splitlines(), [], []
+    index = section = 0
+    while index < len(lines):
+        line = lines[index]
+        if not line.strip():
+            index += 1
+            continue
+        heading = re.match(r"^(#{1,3})\s+(.+)$", line)
+        if heading:
+            level, title = len(heading.group(1)), heading.group(2)
+            if level > 1:
+                section += 1
+                anchor = f"section-{section}"
+                toc.append((anchor, title))
+                output.append(f'<h{level} id="{anchor}">{inline(title)}</h{level}>')
+            index += 1
+            continue
+        if line.lstrip().startswith("|") and index + 1 < len(lines) and re.match(r"^\s*\|?\s*:?-+", lines[index + 1]):
+            rows = []
+            while index < len(lines) and lines[index].lstrip().startswith("|"):
+                rows.append([cell.strip() for cell in lines[index].strip().strip("|").split("|")])
+                index += 1
+            output.append('<div class="table-wrap"><table><thead><tr>')
+            output.extend(f"<th>{inline(cell)}</th>" for cell in rows[0])
+            output.append("</tr></thead><tbody>")
+            for row in rows[2:]:
+                output.append("<tr>" + "".join(f"<td>{inline(cell)}</td>" for cell in row) + "</tr>")
+            output.append("</tbody></table></div>")
+            continue
+        item = re.match(r"^\s*(?:[-*]|\d+\.)\s+(.+)$", line)
+        if item:
+            ordered = bool(re.match(r"^\s*\d+\.", line))
+            tag = "ol" if ordered else "ul"
+            output.append(f"<{tag}>")
+            while index < len(lines):
+                current = re.match(r"^\s*(?:[-*]|\d+\.)\s+(.+)$", lines[index])
+                if not current or bool(re.match(r"^\s*\d+\.", lines[index])) != ordered:
+                    break
+                output.append(f"<li>{inline(current.group(1))}</li>")
+                index += 1
+            output.append(f"</{tag}>")
+            continue
+        paragraph = [line.strip()]
+        index += 1
+        while index < len(lines) and lines[index].strip():
+            if re.match(r"^(#{1,3})\s+|^\s*(?:[-*]|\d+\.)\s+", lines[index]) or lines[index].lstrip().startswith("|"):
+                break
+            paragraph.append(lines[index].strip())
+            index += 1
+        output.append(f"<p>{inline(' '.join(paragraph))}</p>")
+    return "\n".join(output), toc
+
+
+def page(title: str, body: str, toc: list[tuple[str, str]], canonical: str, effective: str) -> str:
+    """독립 실행 가능한 접근성 중심 HTML 문서 구성."""
+    toc_html = "".join(f'<li><a href="#{anchor}">{inline(label)}</a></li>' for anchor, label in toc)
+    nav = f'<nav aria-label="문서 목차"><strong>목차</strong><ol>{toc_html}</ol></nav>' if toc else ""
+    return f'''<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{html.escape(title)} | 메추리</title><link rel="canonical" href="https://meochuri.xyz{canonical}">
+<link rel="stylesheet" href="/legal/assets/legal.css"></head><body>
+<header><a href="/legal/">메추리 법적 문서</a></header><main><article><h1>{html.escape(title)}</h1>
+<p class="effective">시행일 2026년 9월 1일 · 기준 시각 {html.escape(effective)}</p>{nav}{body}</article></main>
+<footer><a href="/legal/terms">이용약관</a><a href="/legal/privacy">개인정보 처리방침</a><a href="/legal/consents">선택 동의 문서</a></footer></body></html>'''
+
+
+CSS = '''*{box-sizing:border-box}body{margin:0;background:#faf6ef;color:#241c1a;font:16px/1.75 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}header,footer{padding:18px max(24px,calc((100% - 880px)/2));background:#fffaf5;border-bottom:1px solid #e3d8ce}header a{font-weight:800;color:#241c1a;text-decoration:none}main{max-width:880px;margin:auto;padding:44px 24px 80px}article{background:#fff;padding:clamp(24px,5vw,56px);border-radius:24px;box-shadow:0 6px 24px #50352a12}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.25;margin:0 0 8px}h2{margin-top:2.5em;border-top:1px solid #eadfd6;padding-top:1.4em}h3{margin-top:2em}.effective{color:#766963}nav{margin:32px 0;padding:20px 24px;background:#faf6ef;border-radius:14px}a{color:#9b4e39}table{border-collapse:collapse;width:100%;min-width:620px}th,td{padding:12px;border:1px solid #ddd0c6;text-align:left;vertical-align:top}th{background:#f5ece5}.table-wrap{overflow-x:auto}code{background:#f4ebe4;padding:.1em .35em;border-radius:4px}footer{display:flex;gap:20px;flex-wrap:wrap;border-top:1px solid #e3d8ce;border-bottom:0}@media print{header,footer,nav{display:none}body,article{background:#fff}article{box-shadow:none;padding:0}}'''
+
+
+def build(destination: Path) -> dict:
+    """설정의 모든 원문과 SHA-256 manifest 생성."""
+    config = json.loads(CONFIG.read_text(encoding="utf-8"))
+    (destination / "assets").mkdir(parents=True, exist_ok=True)
+    (destination / "assets/legal.css").write_text(CSS, encoding="utf-8")
+    entries = []
+    for document in config["documents"]:
+        raw = (ROOT / document["source"]).read_bytes()
+        body, toc = render_markdown(raw.decode("utf-8"))
+        relative = f'{document["path"]}/{config["version"]}'
+        version_path = f"/legal/{relative}"
+        content = page(document["title"], body, toc, version_path, config["effectiveAt"])
+        version_target = destination / relative / "index.html"
+        if version_target.exists() and version_target.read_text(encoding="utf-8") != content:
+            raise ValueError(f"게시된 버전 원문 변경 금지: {version_target}")
+        for target in (version_target, destination / document["path"] / "index.html"):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
+        entries.append({"type": document["type"], "version": config["version"], "effectiveAt": config["effectiveAt"],
+                        "source": document["source"], "sha256": hashlib.sha256(raw).hexdigest(),
+                        "url": f'https://meochuri.xyz/legal/{document["path"]}', "versionUrl": f'https://meochuri.xyz{version_path}'})
+    manifest = {"schemaVersion": 1, "documents": entries}
+    (destination / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _write_index(destination, config, config["documents"], "약관 및 개인정보 문서", "/legal/")
+    _write_index(destination / "consents", config, [d for d in config["documents"] if d["path"].startswith("consents/")], "선택 동의 문서", "/legal/consents")
+    return manifest
+
+
+def _write_index(destination: Path, config: dict, documents: list[dict], title: str, canonical: str) -> None:
+    """대표 문서 목록 페이지 생성."""
+    destination.mkdir(parents=True, exist_ok=True)
+    links = "".join(f'<li><a href="/legal/{d["path"]}">{html.escape(d["title"])}</a></li>' for d in documents)
+    (destination / "index.html").write_text(page(title, f"<ul>{links}</ul>", [], canonical, config["effectiveAt"]), encoding="utf-8")
+
+
+def _same_tree(left: Path, right: Path) -> bool:
+    """두 디렉터리의 상대 경로와 파일 바이트 비교."""
+    files = lambda root: {path.relative_to(root): path.read_bytes() for path in root.rglob("*") if path.is_file()}
+    return files(left) == files(right)
+
+
+def main() -> int:
+    """정적 사이트 생성 또는 커밋 산출물 최신성 검증."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    if args.check:
+        with tempfile.TemporaryDirectory() as temp:
+            candidate = Path(temp) / "legal"
+            build(candidate)
+            if not OUTPUT.exists() or not _same_tree(candidate, OUTPUT):
+                raise SystemExit("법적 문서 산출물이 원문과 일치하지 않습니다. 생성 명령을 실행해 주세요.")
+        return 0
+    build(OUTPUT)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
