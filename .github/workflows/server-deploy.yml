@@ -201,7 +201,8 @@ jobs:
               "tar -xzf /opt/recommend-food/app/legal-site.tar.gz -C /opt/recommend-food/app/legal.next",
               "test -s /opt/recommend-food/app/legal.next/legal/manifest.json",
               "if [ -d /opt/recommend-food/app/legal ]; then mv /opt/recommend-food/app/legal /opt/recommend-food/app/legal.previous; fi",
-              "if mv /opt/recommend-food/app/legal.next/legal /opt/recommend-food/app/legal; then rm -rf /opt/recommend-food/app/legal.previous; else if [ -d /opt/recommend-food/app/legal.previous ]; then mv /opt/recommend-food/app/legal.previous /opt/recommend-food/app/legal; fi; exit 1; fi",
+              "if ! mv /opt/recommend-food/app/legal.next/legal /opt/recommend-food/app/legal; then if [ -d /opt/recommend-food/app/legal.previous ]; then mv /opt/recommend-food/app/legal.previous /opt/recommend-food/app/legal; fi; exit 1; fi",
+              "if docker compose --env-file /opt/recommend-food/app/.deploy.env -f /opt/recommend-food/app/compose.yml up -d --no-deps --force-recreate nginx && docker compose --env-file /opt/recommend-food/app/.deploy.env -f /opt/recommend-food/app/compose.yml exec -T nginx nginx -t; then rm -rf /opt/recommend-food/app/legal.previous; else rm -rf /opt/recommend-food/app/legal; if [ -d /opt/recommend-food/app/legal.previous ]; then mv /opt/recommend-food/app/legal.previous /opt/recommend-food/app/legal; fi; docker compose --env-file /opt/recommend-food/app/.deploy.env -f /opt/recommend-food/app/compose.yml up -d --no-deps --force-recreate nginx; exit 1; fi",
               "rm -rf /opt/recommend-food/app/legal.next /opt/recommend-food/app/legal-site.tar.gz"
             ]}')
           run_ssm "$parameters"
