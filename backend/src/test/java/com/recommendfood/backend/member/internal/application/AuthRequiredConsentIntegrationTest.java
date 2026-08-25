@@ -69,7 +69,7 @@ class AuthRequiredConsentIntegrationTest {
         consentDocumentRepository.deleteAll();
     }
 
-    @DisplayName("회원과 필수 동의 이력을 하나의 회원가입 트랜잭션으로 저장한다")
+    @DisplayName("회원과 필수 문서 결정 이력을 하나의 회원가입 트랜잭션으로 저장한다")
     @Test
     void signUpStoresMemberConsentAndSessionAtomically() {
         ConsentDocument requiredDocument = consentDocumentRepository.save(document("terms-atomic"));
@@ -90,7 +90,7 @@ class AuthRequiredConsentIntegrationTest {
                         .isEqualTo(requiredDocument.getId()));
     }
 
-    @DisplayName("필수 동의 검증 실패 시 먼저 생성한 회원도 롤백한다")
+    @DisplayName("필수 문서 검증 실패 시 먼저 생성한 회원도 롤백한다")
     @Test
     void signUpRollsBackMemberWhenRequiredConsentValidationFails() {
         consentDocumentRepository.save(document("terms-rollback"));
@@ -102,7 +102,7 @@ class AuthRequiredConsentIntegrationTest {
                 Set.of()
         ))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("현재 필수 개인정보 동의 문서가 누락되었거나 유효하지 않습니다.");
+                .hasMessage("현재 필수 확인 문서가 누락되었거나 유효하지 않습니다.");
 
         assertThat(memberProfileRepository.findBySsoProviderAndSsoExternalId(
                 "google",
@@ -161,7 +161,7 @@ class AuthRequiredConsentIntegrationTest {
                 Set.of(required.getId(), UUID.randomUUID())
         ))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("현재 필수 개인정보 동의 문서가 누락되었거나 유효하지 않습니다.");
+                .hasMessage("현재 필수 확인 문서가 누락되었거나 유효하지 않습니다.");
 
         assertNoMemberOrConsent("unknown-document");
     }
@@ -189,12 +189,12 @@ class AuthRequiredConsentIntegrationTest {
                 Set.of(oldDocument.getId())
         ))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("현재 필수 개인정보 동의 문서가 누락되었거나 유효하지 않습니다.");
+                .hasMessage("현재 필수 확인 문서가 누락되었거나 유효하지 않습니다.");
 
         assertNoMemberOrConsent("stale-document");
     }
 
-    @DisplayName("필수 동의 저장 후 토큰 발급이 실패하면 회원과 동의 이력을 모두 롤백한다")
+    @DisplayName("필수 문서 결정 저장 후 토큰 발급이 실패하면 회원과 결정 이력을 모두 롤백한다")
     @Test
     void signUpRollsBackMemberAndConsentWhenTokenIssuanceFails() {
         ConsentDocument required = consentDocumentRepository.save(document("terms-token-failure"));

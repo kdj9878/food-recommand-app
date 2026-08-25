@@ -40,7 +40,7 @@ Content-Type: application/json
 }
 ```
 
-`registered=true`이면 앱은 별도의 필수 동의 화면 없이 로그인을 완료한다. 로그인 안내에서
+`registered=true`이면 앱은 별도의 필수 문서 확인 화면 없이 로그인을 완료한다. 로그인 안내에서
 "로그인하면 메추리 이용약관에 동의하고 개인정보 처리방침을 확인한 것으로 봅니다."를
 표시한다. 안내 문구를 누르면 서버의 현재 `SERVICE_TERMS`와 `PRIVACY_PROCESSING`
 문서를 각각 열람할 수 있다. 두 유형 중 하나라도 없거나 전문 URL을 실행하지 못하면

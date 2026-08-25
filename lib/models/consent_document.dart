@@ -1,6 +1,6 @@
 import 'consent_type.dart';
 
-/// 신규 회원의 필수·선택 동의 화면에 표시할 개인정보 문서.
+/// 신규 회원의 필수 확인·선택 동의 화면에 표시할 개인정보 문서.
 class ConsentDocument {
   /// 서버가 현재 시행 중인 것으로 반환한 개인정보 동의 문서 생성.
   ///
@@ -17,7 +17,7 @@ class ConsentDocument {
     required this.contentUrl,
   });
 
-  /// 동의 결정에 사용할 정확한 문서 버전 식별자.
+  /// 확인 또는 동의 결정에 사용할 정확한 문서 버전 식별자.
   final String id;
 
   /// 동의 또는 고지 문서 유형.

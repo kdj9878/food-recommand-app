@@ -11,7 +11,7 @@ public enum ConsentType {
     /** 서비스 이용약관 */
     SERVICE_TERMS,
 
-    /** 계정·서비스 제공을 위한 개인정보 처리 안내 또는 동의 */
+    /** 계정·서비스 제공을 위한 개인정보 처리방침 확인 */
     PRIVACY_PROCESSING,
 
     /** 검색·행동 이력의 개인화 추천 활용 동의 */

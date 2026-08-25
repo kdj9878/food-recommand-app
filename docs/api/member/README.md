@@ -18,3 +18,7 @@
 | `GET` | `/api/me/privacy/optional-consents` | [개인정보 선택 동의 조회](get-optional-consents.md) |
 | `PUT` | `/api/me/privacy/optional-consents/{documentId}` | [개인정보 선택 동의 변경](update-optional-consent.md) |
 | `DELETE` | `/api/me` | [회원 탈퇴](delete-member.md) |
+
+회원가입 필수 문서 중 `SERVICE_TERMS`는 이용약관 동의, `PRIVACY_PROCESSING`은 개인정보
+처리방침 확인을 의미한다. `PRIVACY_PROCESSING` 결정 기록은 계정·기본 서비스 개인정보 처리의
+포괄 동의로 사용하지 않는다.

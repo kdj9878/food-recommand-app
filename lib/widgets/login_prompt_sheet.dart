@@ -112,7 +112,7 @@ class LoginPromptSheet extends StatelessWidget {
       if (!documentTypes.contains(ConsentType.serviceTerms) ||
           !documentTypes.contains(ConsentType.privacyProcessing)) {
         // 로그인 고지에 명시한 약관과 개인정보 문서의 부분 노출 방지
-        throw const AuthException('현재 필수 동의 문서가 없습니다.');
+        throw const AuthException('현재 필수 확인 문서가 없습니다.');
       }
       if (!context.mounted) {
         return;

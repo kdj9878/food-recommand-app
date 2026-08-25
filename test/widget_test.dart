@@ -41,9 +41,11 @@ Future<void> acceptRequiredPrivacyConsent(WidgetTester tester) async {
     await tester.pumpAndSettle();
     return;
   }
-  await tester.tap(find.text('[필수] 서비스 이용약관'));
+  await tester.tap(find.text('[필수 동의] 서비스 이용약관'));
   await tester.pump();
-  await tester.tap(find.text('동의하고 계속하기'));
+  await tester.tap(find.text('[필수 확인] 개인정보 처리방침'));
+  await tester.pump();
+  await tester.tap(find.text('확인하고 계속하기'));
   await tester.pumpAndSettle();
 }
 
@@ -88,11 +90,13 @@ void main() {
     await tester.tap(find.text('Google로 로그인'));
     await tester.pumpAndSettle();
 
-    expect(find.text('서비스 이용 동의'), findsOneWidget);
+    expect(find.text('서비스 이용 문서 확인'), findsOneWidget);
     expect(find.text('[선택] 검색·행동 이력 활용'), findsOneWidget);
-    await tester.tap(find.text('[필수] 서비스 이용약관'));
+    await tester.tap(find.text('[필수 동의] 서비스 이용약관'));
     await tester.pump();
-    await tester.tap(find.text('동의하고 계속하기'));
+    await tester.tap(find.text('[필수 확인] 개인정보 처리방침'));
+    await tester.pump();
+    await tester.tap(find.text('확인하고 계속하기'));
     await tester.pumpAndSettle();
 
     expect(find.text('로그인'), findsNothing);
@@ -137,12 +141,14 @@ void main() {
     expect(find.text('성별'), findsNothing);
     expect(find.text('출생 연도'), findsNothing);
 
-    expect(find.text('서비스 이용 동의'), findsOneWidget);
+    expect(find.text('서비스 이용 문서 확인'), findsOneWidget);
     expect(find.text('[선택] 검색·행동 이력 활용'), findsOneWidget);
     expect(find.text('회원가입'), findsNothing);
-    await tester.tap(find.text('[필수] 서비스 이용약관'));
+    await tester.tap(find.text('[필수 동의] 서비스 이용약관'));
     await tester.pump();
-    await tester.tap(find.text('동의하고 계속하기'));
+    await tester.tap(find.text('[필수 확인] 개인정보 처리방침'));
+    await tester.pump();
+    await tester.tap(find.text('확인하고 계속하기'));
     await tester.pumpAndSettle();
 
     expect(find.text('회원가입'), findsNothing);
@@ -229,7 +235,7 @@ void main() {
     expect(find.byKey(const ValueKey('likedFoodList')), findsNothing);
   });
 
-  testWidgets('등록된 Google 계정이면 필수 동의 화면 없이 추천 화면을 표시', (tester) async {
+  testWidgets('등록된 Google 계정이면 필수 문서 화면 없이 추천 화면을 표시', (tester) async {
     const authRepository = MockAuthRepository(isRegistered: true);
     await tester.pumpWidget(RecommendFoodApp(authRepository: authRepository));
 
@@ -238,7 +244,7 @@ void main() {
     await tester.tap(find.text('Google로 로그인'));
     await tester.pumpAndSettle();
 
-    expect(find.text('서비스 이용 동의'), findsNothing);
+    expect(find.text('서비스 이용 문서 확인'), findsNothing);
     expect(find.text('회원가입'), findsNothing);
     expect(find.text('김치찌개'), findsOneWidget);
     expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsNothing);
@@ -257,7 +263,7 @@ void main() {
     await tester.tap(find.text('Google로 로그인'));
     await tester.pumpAndSettle();
 
-    expect(find.text('서비스 이용 동의'), findsNothing);
+    expect(find.text('서비스 이용 문서 확인'), findsNothing);
     expect(find.text('회원가입'), findsNothing);
     expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
   });
@@ -271,16 +277,19 @@ void main() {
     await tester.tap(find.text('Google로 로그인'));
     await tester.pumpAndSettle();
 
-    expect(find.text('서비스 이용 동의'), findsOneWidget);
+    expect(find.text('서비스 이용 문서 확인'), findsOneWidget);
     expect(authRepository.signUpProfile, isNull);
 
-    await tester.tap(find.text('[필수] 서비스 이용약관'));
+    await tester.tap(find.text('[필수 동의] 서비스 이용약관'));
     await tester.pump();
-    await tester.tap(find.text('동의하고 계속하기'));
+    await tester.tap(find.text('[필수 확인] 개인정보 처리방침'));
+    await tester.pump();
+    await tester.tap(find.text('확인하고 계속하기'));
     await tester.pumpAndSettle();
 
     expect(authRepository.signUpProfile?.requiredConsentDocumentIds, [
       'mock-service-terms-v1',
+      'mock-privacy-policy-v1',
     ]);
     expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
   });

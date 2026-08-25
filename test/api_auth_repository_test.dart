@@ -16,7 +16,7 @@ import 'package:recommend_food_app/repositories/auth_token_refresh_service.dart'
 import 'package:recommend_food_app/repositories/sso_authenticator.dart';
 
 void main() {
-  test('회원가입 요청에 사용자가 동의한 현재 필수 문서 ID를 전달한다', () async {
+  test('회원가입 요청에 사용자가 확인하거나 동의한 현재 필수 문서 ID를 전달한다', () async {
     final store = MemoryAuthSessionStore();
     Map<String, Object?>? requestBody;
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

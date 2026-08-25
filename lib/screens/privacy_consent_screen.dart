@@ -3,13 +3,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app/app_constants.dart';
 import '../models/consent_document.dart';
+import '../models/consent_type.dart';
 import '../models/privacy_consent_selection.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/privacy_consent_repository.dart';
 
 /// 개인정보 동의 화면에서 처리할 문서 범위.
 enum PrivacyConsentScreenMode {
-  /// 필수 문서 동의.
+  /// 가입에 필요한 약관 동의와 처리방침 확인.
   required,
 
   /// 선택 문서 개별 동의.
@@ -89,7 +90,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
         title: Text(
           widget.mode == PrivacyConsentScreenMode.optional
               ? '선택 항목 동의'
-              : '서비스 이용 동의',
+              : '서비스 이용 문서 확인',
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
@@ -141,7 +142,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
                 const SizedBox(height: 22),
                 _ConsentCheckboxRow(
                   key: const Key('all-consents'),
-                  label: '전체 동의',
+                  label: '전체 확인 및 동의',
                   selected: _allSelected,
                   onChanged: (_) => _toggleAll(),
                 ),
@@ -149,8 +150,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
                 for (final document in documents)
                   _ConsentCheckboxRow(
                     key: Key('consent-${document.id}'),
-                    label:
-                        '${document.required ? '[필수]' : '[선택]'} ${document.title}',
+                    label: _documentLabel(document),
                     selected: _selectedDocumentIds.contains(document.id),
                     onChanged: (_) => _toggleDocument(document.id),
                     onOpen: () => _openDocument(document),
@@ -172,7 +172,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
               child: Text(
                 widget.mode == PrivacyConsentScreenMode.optional
                     ? '선택 완료'
-                    : '동의하고 계속하기',
+                    : '확인하고 계속하기',
                 style: const TextStyle(fontWeight: FontWeight.w900),
               ),
             ),
@@ -208,7 +208,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
         setState(() {
           _errorMessage = widget.mode == PrivacyConsentScreenMode.optional
               ? '현재 선택 개인정보 동의 문서를 불러올 수 없습니다.'
-              : '현재 필수 개인정보 동의 문서를 불러올 수 없습니다.';
+              : '현재 필수 확인 문서를 불러올 수 없습니다.';
         });
         return;
       }
@@ -222,6 +222,16 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
         });
       }
     }
+  }
+
+  String _documentLabel(ConsentDocument document) {
+    if (!document.required) {
+      return '[선택] ${document.title}';
+    }
+    if (document.type == ConsentType.privacyProcessing) {
+      return '[필수 확인] ${document.title}';
+    }
+    return '[필수 동의] ${document.title}';
   }
 
   void _toggleAll() {

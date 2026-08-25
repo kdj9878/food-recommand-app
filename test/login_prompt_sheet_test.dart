@@ -57,7 +57,7 @@ void main() {
     expect(openedUri, Uri.parse('https://example.com/terms'));
 
     await tester.tap(
-      find.byKey(const ValueKey('loginConsentDocument-privacy-v1')),
+      find.byKey(const ValueKey('loginConsentDocument-mock-privacy-policy-v1')),
     );
     await tester.pump();
 
@@ -69,7 +69,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: LoginPromptSheet(
-            consentRepository: const MockAuthRepository(),
+            consentRepository: _MissingPrivacyDocumentRepository(),
             onProviderPressed: (_) {},
           ),
         ),
@@ -151,19 +151,17 @@ class _CountingConsentRepository extends MockAuthRepository {
   @override
   Future<List<ConsentDocument>> getConsentDocuments() async {
     loadCount += 1;
-    return [
-      ...await super.getConsentDocuments(),
-      ConsentDocument(
-        id: 'privacy-v1',
-        type: ConsentType.privacyProcessing,
-        version: 'privacy-v1',
-        title: '개인정보 처리방침',
-        required: true,
-        effectiveAt: DateTime.utc(2026),
-        contentUrl: Uri.parse('https://example.com/privacy'),
-      ),
-    ];
+    return super.getConsentDocuments();
   }
+}
+
+class _MissingPrivacyDocumentRepository extends MockAuthRepository {
+  @override
+  Future<List<ConsentDocument>> getConsentDocuments() async => [
+    (await super.getConsentDocuments()).firstWhere(
+      (document) => document.type == ConsentType.serviceTerms,
+    ),
+  ];
 }
 
 class _LongConsentRepository extends MockAuthRepository {

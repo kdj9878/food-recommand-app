@@ -50,7 +50,7 @@ SELECT
     UNHEX(REPLACE('10000000-0000-0000-0000-000000000002', '-', '')),
     'PRIVACY_PROCESSING',
     'privacy-processing-dev-v1',
-    '개인정보 처리 안내',
+    '개인정보 처리방침',
     TRUE,
     'privacy-processing-dev-v1',
     @temporary_consent_effective_at,

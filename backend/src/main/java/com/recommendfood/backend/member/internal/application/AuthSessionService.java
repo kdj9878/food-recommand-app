@@ -56,7 +56,7 @@ public class AuthSessionService {
      * @param provider SSO 제공자의 이름 (예: "google", "facebook").
      * @param account 검증된 SSO 외부 계정 식별자.
      * @param device 사용자 디바이스의 식별 정보 및 플랫폼 정보를 포함하는 객체.
-     * @param requiredConsentDocumentIds 회원이 동의한 현재 필수 문서 ID 집합
+     * @param requiredConsentDocumentIds 회원이 확인하거나 동의한 현재 필수 문서 ID 집합
      * @return 신규 생성되거나 재활성화된 회원 정보와 발급된 인증 토큰 쌍을 포함한 {@link AuthSessionResult}.
      */
     @Transactional
@@ -67,7 +67,7 @@ public class AuthSessionService {
             Set<UUID> requiredConsentDocumentIds
     ) {
         var member = authService.signUp(provider, account);
-        requiredConsentService.recordRequiredAgreements(member, requiredConsentDocumentIds);
+        requiredConsentService.recordRequiredDecisions(member, requiredConsentDocumentIds);
         return new AuthSessionResult(member, refreshTokenService.issue(member, device));
     }
 }

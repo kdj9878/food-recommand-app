@@ -1,6 +1,6 @@
 import 'consent_document.dart';
 
-/// 로그인 전 화면에서 사용자가 선택한 개인정보 동의 결과.
+/// 로그인 전 화면에서 사용자가 선택한 문서 확인·동의 결과.
 class PrivacyConsentSelection {
   /// 현재 문서 [documents]와 선택된 문서 ID [selectedDocumentIds]로 결과 생성.
   const PrivacyConsentSelection({
@@ -14,7 +14,7 @@ class PrivacyConsentSelection {
   /// 사용자가 동의한 문서 ID 집합.
   final Set<String> selectedDocumentIds;
 
-  /// 가입 요청에 전달할 필수 문서 ID 목록.
+  /// 가입 요청에 전달할 필수 확인·동의 문서 ID 목록.
   List<String> get requiredDocumentIds => documents
       .where(
         (document) =>
