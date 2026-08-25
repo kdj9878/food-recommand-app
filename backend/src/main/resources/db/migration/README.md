@@ -4,6 +4,11 @@
 Spring Batch 메타데이터 테이블을 생성한다. 새 스키마 변경은
 `V2__description.sql`부터 추가하며, 이미 적용한 migration 파일은 수정하지 않는다.
 
+`V2__register_2026_09_01_consent_documents.sql`은 공개 URL에 게시된 2026년 9월 1일
+시행 문서 여섯 개의 버전 URL과 Markdown 원문 SHA-256을 등록한다. 이 마이그레이션을
+운영에 적용할 때 Backend와 Batch의 `HISTORY_USAGE_CONSENT_POLICY_VERSION`을 모두
+`2026-09-01`로 배포한다.
+
 기존 데이터가 있는 운영 DB에서는 첫 Backend 기동 시 `baseline-on-migrate`가
 현재 스키마를 버전 `1`로 등록하고 V1 실행을 건너뛴다. 빈 DB에서는 V1을 적용한
 후 Hibernate `ddl-auto=validate`로 엔티티 매핑과 스키마의 일치 여부를 검증한다.

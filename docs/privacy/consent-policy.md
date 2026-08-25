@@ -298,7 +298,8 @@ tombstone은 일반 회원과 같은 배치에서 물리 삭제한다.
 - [x] [서비스 이용약관](service-terms.md)에 가입 가능 연령, 만 14세 미만 가입 미지원, 가입 사실
   확인 시 회원 탈퇴 안내와 삭제 방침 반영
 - [x] 서비스 이용약관 최종 원문과 `2026-09-01` 시행 버전 URL 확정
-- [ ] 확정된 원문을 실제 URL에 게시하고 새 `SERVICE_TERMS` 문서 버전·content hash 등록
+- [x] 확정된 서비스 이용약관 원문을 실제 URL에 게시
+- [ ] 새 `SERVICE_TERMS` 문서 버전·content hash 운영 마이그레이션 적용
 - [x] 모든 약관 개정본을 새 버전으로 보존하되 기존 회원의 서비스 진입 전 확인은 가입 자격,
   주요 의무, 이용 제한·탈퇴, 유료 조건, 책임 범위와 필수 개인정보 처리 조건 등 중요한 변경에만
   적용. 오탈자·문장 정리·조항 번호·권리와 의무에 영향 없는 설명 보완은 안내 대상으로 분류
@@ -423,7 +424,8 @@ Firebase·AdMob 디버그 도구를 사용해 다음 순서로 최종 확인한�
 - [x] 네 가지 선택 동의 최종 원문과 `2026-09-01` 시행 버전 URL 확정
 - [x] `PRIVACY_PROCESSING`을 포괄 동의가 아닌 개인정보 처리방침 확인 문서로 구분
 - [x] 확정 Markdown 기반 정적 HTML·SHA-256 manifest 생성 및 불변 버전 덮어쓰기 방지 검증
-- [ ] 확정된 URL에 문서 게시 후 운영 `consent_documents`에 버전·시행일·URL·content hash 등록
+- [x] 확정된 URL에 여섯 문서의 대표·불변 버전 원문과 content hash manifest 게시
+- [ ] 운영 `consent_documents`에 버전·시행일·URL·content hash 마이그레이션 적용
 - [ ] App Store App Privacy와 Google Play Data Safety 신고 내용
 
 미확정 항목이 남아 있는 이 문서를 그대로 사용자에게 동의 전문으로 제공하지 않는다.

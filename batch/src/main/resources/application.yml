@@ -83,7 +83,7 @@ mukbang:
 
 food-search:
   history-usage-consent:
-    policy-version: ${HISTORY_USAGE_CONSENT_POLICY_VERSION:privacy-v1}
+    policy-version: ${HISTORY_USAGE_CONSENT_POLICY_VERSION:2026-09-01}
   history-retention:
     enabled: ${FOOD_SEARCH_HISTORY_RETENTION_ENABLED:true}
     cron: ${FOOD_SEARCH_HISTORY_RETENTION_CRON:0 0 6 * * *}
