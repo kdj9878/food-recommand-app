@@ -51,7 +51,7 @@ management:
 app:
   privacy:
     history-usage-consent:
-      policy-version: ${HISTORY_USAGE_CONSENT_POLICY_VERSION:privacy-v1}
+      policy-version: ${HISTORY_USAGE_CONSENT_POLICY_VERSION:2026-09-01}
   auth:
     jwt-secret: ${JWT_SECRET}
     access-token-expire-time: ${ACCESS_TOKEN_EXPIRE_TIME:30m}
