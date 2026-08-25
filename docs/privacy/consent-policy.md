@@ -203,6 +203,13 @@ SSO에서 미가입 계정임을 확인한 뒤 현재 문서 화면에서 필수
 | 오류·진단 데이터 | `https://meochuri.xyz/legal/consents/crash-diagnostics` | `https://meochuri.xyz/legal/consents/crash-diagnostics/{YYYY-MM-DD}` |
 | Google 프로필 활용 | `https://meochuri.xyz/legal/consents/google-profile` | `https://meochuri.xyz/legal/consents/google-profile/{YYYY-MM-DD}` |
 
+2026년 9월 1일 시행 선택 동의의 대외 게시 최종 원문은 다음과 같다.
+
+- [검색·행동 이력 활용 동의](consents/history-usage.md)
+- [Google 프로필 정보 활용 동의](consents/google-profile.md)
+- [맞춤형 광고 활용 동의](consents/personalized-ads.md)
+- [오류·진단 데이터 처리 동의](consents/crash-diagnostics.md)
+
 - 대표 URL은 현재 시행 중인 버전으로 연결
 - 버전 URL의 날짜는 해당 문서의 시행일 사용
 - 게시된 버전 원문은 덮어쓰기·삭제·다른 내용으로 재사용 금지
@@ -286,9 +293,10 @@ tombstone은 일반 회원과 같은 배치에서 물리 삭제한다.
 
 만 14세 미만 가입 미지원 방침을 실제 운영에 적용하려면 다음 항목을 출시 전에 완료한다.
 
-- [x] [서비스 이용약관 초안](service-terms-draft.md)에 가입 가능 연령, 만 14세 미만 가입 미지원,
-  가입 사실 확인 시 회원 탈퇴 안내와 삭제 방침 반영
-- [ ] 기존 약관 원문을 변경하지 않고 새 `SERVICE_TERMS` 버전·시행일·URL·content hash 등록
+- [x] [서비스 이용약관](service-terms.md)에 가입 가능 연령, 만 14세 미만 가입 미지원, 가입 사실
+  확인 시 회원 탈퇴 안내와 삭제 방침 반영
+- [x] 서비스 이용약관 최종 원문과 `2026-09-01` 시행 버전 URL 확정
+- [ ] 확정된 원문을 실제 URL에 게시하고 새 `SERVICE_TERMS` 문서 버전·content hash 등록
 - [x] 모든 약관 개정본을 새 버전으로 보존하되 기존 회원의 서비스 진입 전 확인은 가입 자격,
   주요 의무, 이용 제한·탈퇴, 유료 조건, 책임 범위와 필수 개인정보 처리 조건 등 중요한 변경에만
   적용. 오탈자·문장 정리·조항 번호·권리와 의무에 영향 없는 설명 보완은 안내 대상으로 분류
@@ -409,6 +417,8 @@ Firebase·AdMob 디버그 도구를 사용해 다음 순서로 최종 확인한�
 - [x] 맞춤형 광고 선택 동의 시 일반 광고 요청, 미동의·철회 시 비맞춤형 광고 요청과 준비 광고 폐기
 - [x] 만 14세 미만 가입 미지원 및 서비스 이용약관 고지 방식 확정
 - [x] `meochuri.xyz`의 이용약관·개인정보 처리방침 대표 URL과 불변 버전 URL 구조 확정
+- [x] 개인정보 처리방침 최종 원문과 `2026-09-01` 시행 버전 URL 확정
+- [x] 네 가지 선택 동의 최종 원문과 `2026-09-01` 시행 버전 URL 확정
 - [ ] 확정된 URL에 문서 게시 후 운영 `consent_documents`에 버전·시행일·URL·content hash 등록
 - [ ] App Store App Privacy와 Google Play Data Safety 신고 내용
 
