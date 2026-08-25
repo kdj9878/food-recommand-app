@@ -21,6 +21,6 @@ python3 -m unittest scripts.tests.test_build_legal_site
 - 운영 배포 시 GitHub Actions와 Systems Manager로 EC2의 `/opt/recommend-food/app/legal/`에 원자적으로 동기화
 - Nginx 컨테이너에 EC2의 법적 문서 디렉터리를 `/var/www/meochuri/legal`로 읽기 전용 마운트
 - `meochuri.xyz/legal/` 전용 Nginx server block에서 정적 문서 제공
-- `meochuri.xyz`를 포함하는 TLS 인증서 발급은 후속 배포 설정에서 구성
+- `tls.sh`에서 `api.meochuri.xyz`와 `meochuri.xyz`를 포함하는 SAN 인증서 발급·갱신
 
 원문을 변경하면 새 버전과 URL을 `documents.json`에 등록한다. 이미 게시한 날짜 URL의 내용을 바꾸지 않고 새 날짜 URL을 생성한다.
