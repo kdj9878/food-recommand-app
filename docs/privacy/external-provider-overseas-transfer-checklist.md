@@ -304,7 +304,12 @@ Google APIs 이용약관은 추가 약관에 다른 법인이 명시되지 않�
 정의한다. Crashlytics 약관은 APAC 거주 개인의 계약 상대방과 주소를 직접 명시하며, AdMob은
 대한민국 지급 프로필에 적용되는 Google Asia Pacific 법인과 공식 주소를 안내한다. 같은 법인의
 주소가 제품 약관과 세금 안내에서 다르므로 각 제품의 공식 문서에 표시된 주소를 그대로 기록한다.
-위 문의처는 제품별 공개 개인정보 이메일이 아니라 Google이 제공하는 웹 문의 경로다.
+위 표의 법인·주소와 문의 경로는 2026년 8월 23일 공식 자료에서 다시 확인했다. 위 주소는
+법인·계약 주소이며 우편 개인정보 접수처로 사용하지 않는다. 개인정보 문의는 제품별
+공개 이메일 대신 Google이 제공하는 웹 문의 경로로 접수한다. Firebase 문의에는 운영 Firebase
+App ID를 포함하고, AdMob 문의는 계정에서 제공되는 지원 옵션을 우선 사용한다. 향후 Firebase를
+Blaze 요금제로 전환하거나 Google Cloud 결제 계정을 연결하면 결제 주소에 따른 계약 상대방을
+다시 확인한다.
 
 #### Firebase 하위처리자와 변경 통지
 
@@ -365,16 +370,15 @@ Ads·Crashlytics의 신규 전송 여부를 확인한다.
 
 ### 3.4 서비스별 데이터 흐름 분류
 
-2026년 8월 16일 출시 후보 구현과 확인된 약관을 기준으로 다음 권장 분류를 적용한다. 이는
-문서 작성을 위한 현재 결론이며 국외 이전의 법적 근거와 Google Mobile Ads의 국내법상 제공·
-직접 수집 분류는 운영자 판단 또는 전문가·관계기관 확인으로 최종 확정한다.
+2026년 8월 23일 출시 후보 구현과 확인된 약관을 기준으로 다음 운영 분류를 적용한다. 처리 국가,
+연락처와 Google 측 보유기간은 제공자가 공개하는 범위 안에서 별도로 갱신한다.
 
 | 서비스 | 현재 권장 분류 | 판단 근거 | 남은 확정 사항 |
 | --- | --- | --- | --- |
-| Google Sign-In | 외부 인증 서비스 이용, Google의 독립 처리 | 사용자가 Google과 직접 인증하고 앱은 ID Token 검증 후 `sub`만 저장 | Google 측 보유기간, 이전 법적 근거 |
-| Google People API | 사용자 승인에 따른 Google 보유 정보 수집 | 선택 동의와 증분 권한 후 성별·출생연도를 받아 국내 서버에 저장 | OAuth 처리 기간, 국내법상 국외 이전 분류 |
-| Firebase Crashlytics | 개인정보 처리위탁 | Google이 운영자의 설정과 지시에 따라 오류·진단 정보를 처리 | 하위처리자 변경 영향, 보유 예외, 이전 법적 근거 |
-| Google Mobile Ads | 운영자와 Google의 독립 개인정보처리자 구조 | AdMob은 Google Controller Services에 포함되고 양측이 각각 처리 목적·방법을 결정 | 국내법상 제3자 제공·국외 직접 수집 분류, 승인된 구매자 범위, 처리 기간·이전 법적 근거 |
+| Google Sign-In | 필수 외부 인증 서비스, Google 직접 처리 | 사용자가 Google과 직접 인증하고 메추리는 ID Token 검증 후 `sub`만 국내 저장. 메추리의 회원 식별 처리는 계약 체결·이행 근거 | Google 측 보유기간 |
+| Google People API | 사용자 승인에 따른 선택 수집 | 별도 선택 동의와 증분 권한 후 성별·출생연도를 받아 국내 서버에 저장, 미동의 시 해당 추천만 미제공 | OAuth 처리 기간 |
+| Firebase Crashlytics | 개인정보 처리위탁과 국외 이전 | 운영자 지시에 따른 장애 진단 처리. 수집·이용과 국외 처리에 별도 선택 동의, 미동의 시 기본 서비스 영향 없음 | 하위처리자 변경 영향과 보유 예외 |
+| Google Mobile Ads | 운영자와 Google의 독립 개인정보처리자 구조, 허용 광고 소스의 RTB 처리 | 맞춤형 광고는 선택 동의. 비맞춤형 RTB 요청도 계정에서 허용된 Google 인증 광고 소스에 전달될 수 있으며 광고 ID·Google 사용자 ID·세션 ID는 제거되고 user agent·축약 IP 주소 등은 유지 가능 | 허용 광고 소스의 분기별 변경 점검 |
 
 #### 처리 국가 조사 결론
 
@@ -415,8 +419,8 @@ Google 공식 자료에서 확인되는 `전 세계 Google 또는 하위처리�
 
 Google 개인정보처리방침, Firebase 약관·하위처리자 목록, Google 데이터센터 안내와 공식 지원
 답변을 근거로 연결하고 확인일을 기록한다. Google이 제품별 국가 목록이나 리전 선택 기능을 새로
-제공하면 지체 없이 처리방침의 국가 범위를 구체화한다. 이 운영 결정은 국외 이전의 법적 근거,
-Google Mobile Ads의 국내법상 분류, 연락처와 보유기간 확정을 대신하지 않는다.
+제공하면 지체 없이 처리방침의 국가 범위를 구체화한다. Google Mobile Ads의 허용 광고 소스가
+변경되면 수신자 범위와 각 소스의 처리 국가 고지도 함께 갱신한다.
 
 Google 문의에는 데이터센터 소재지가 아니라 해당 제품에서 한국 사용자 데이터가 실제 저장,
 처리되거나 지원 인력이 원격 접근할 수 있는 국가를 요청한다. 개인정보보호위원회 문의 결과는
@@ -684,7 +688,9 @@ backup 시스템에서 제거 절차를 시작한다고 안내한다. NDK minidu
 - [x] **출시 전 필수** — 비맞춤형·제한 광고에서도 계속 전송되는 항목 확인
 - [x] **출시 전 필수** — 맞춤형 광고 동의 철회 후 준비 광고 폐기와 신규 요청 설정 확인
 - [x] **출시 전 필수** — AdMob 기본 광고 기능에 적용되는 Google의 독립 개인정보처리자 계약 자료 확인
-- [ ] **출시 전 필수** — 국내법상 직접 수집·제3자 제공·국외 이전 분류와 동의 적정성에 대한 운영자 판단 또는 전문가·관계기관 확인
+- [x] **출시 전 필수** — 맞춤형 광고는 선택 동의, 비맞춤형 광고 정보는 Google 직접 처리로 분류하고 처리방침 고지
+- [x] **출시 전 필수** — 광고 수신자를 Google Asia Pacific Pte. Ltd.와 요청 시점에 계정에서 허용된 Google 인증 광고 소스로 확정
+- [x] **출시 전 필수** — AdMob 계정의 신규 Google 인증 광고 소스 자동 허용 해제
 - [ ] **필수 아님** — 미디에이션 사업자별 동일 항목 별도 확인(현재 미디에이션 미사용, 도입 시 필수로 전환)
 - [x] **필수 아님** — 현재 AdMob 고객지원이 공개 커뮤니티만 제공함을 확인
 - [ ] **필수 아님** — AdMob 계정 승인 후 비공개 문의 경로 재확인 및 문의 제출
@@ -702,6 +708,8 @@ backup 시스템에서 제거 절차를 시작한다고 안내한다. NDK minidu
 | IDFA | 운영 앱은 ATT 권한을 요청하지 않고 `NSUserTrackingUsageDescription`도 선언하지 않으므로 IDFA 사용 조건 미충족 | `Info.plist`, `AppDelegate`, Google iOS 개인정보 전략 |
 | 앱의 IDFA 직접 조회 | 맞춤형 광고 동의 직후 debug assert 경로에서 ATT 상태와 식별자 확인용으로만 호출, release 빌드에서 호출 제거 | `PersonalDataProcessingConsentService`, `AdvertisingIdentifierService` |
 | 미디에이션 | Google Mobile Ads·UMP 외 제3자 광고 SDK와 adapter 없음 | iOS `Podfile.lock`, 광고 소스 콘솔 점검 결과 |
+| 광고 소스 수신 범위 | Google Asia Pacific Pte. Ltd.와 광고 요청 시점에 AdMob 계정에서 허용된 Google 인증 광고 소스. Authorized Buyers, 광고 네트워크, DSP와 trading desk 등 포함 가능 | AdMob 광고 소스 설정과 Authorized Buyers 안내 |
+| 광고 소스 계정 설정 | 2026-08-25 기준 약 53,073개 허용·0개 차단, `Google 인증 신규 광고 소스를 자동으로 허용` 해제 | AdMob `차단 관리 → 광고 소스` 확인 및 변경 후 새로고침 검증 |
 
 현재 구현의 `nonPersonalizedAds: true`는 비맞춤형 광고 요청이며 제한 광고 요청이 아니다.
 비맞춤형 광고는 과거 행동을 광고 선택에 사용하지 않지만 빈도 제한과 집계 보고를 위해 cookie 또는
@@ -724,18 +732,20 @@ Google Mobile Ads SDK 10.14.0 이상에서 기본 활성화되는 Publisher firs
 승인 완료 후 광고 로드, 앱 선택 동의와 ATT의 이중 조건 및 App Store 추적 신고를 함께 구현한다.
 
 Google은 AdMob을 Controller Services에 포함하고 기본 광고 기능에서 게시자와 Google이 각각
-개인정보 처리 목적·방법을 결정하는 독립 개인정보처리자라고 설명한다. 이는 Google로의 전송이
-국내 개인정보 보호법상 제3자 제공인지, Google의 국외 직접 수집인지 또는 별도 국외 이전 동의가
-필요한지를 자동으로 확정하지 않는다. Authorized Buyers 등 광고 수요 사업자에게 신호가 전달될
-수 있으므로 실제 수신자 범위와 국내법상 고지·동의 방식은 출시 전 운영자 판단 또는 전문가·
-관계기관 확인 대상으로 유지한다.
+개인정보 처리 목적·방법을 결정하는 독립 개인정보처리자라고 설명한다. 광고 수신자는 Google Asia
+Pacific Pte. Ltd.와 광고 요청 시점에 AdMob 계정에서 허용된 Google 인증 광고 소스로 확정한다.
+Google 인증 광고 소스에는 Authorized Buyers, 광고 네트워크, DSP와 trading desk 등이 포함될 수
+있다. 현재 허용 목록은 고정된 외부 공개 명단이 아니므로 계정 목록을 운영 원본으로 사용한다.
+신규 광고 소스 자동 허용은 해제하고, 신규 소스를 허용하기 전에 수신자 범위·처리방침·스토어
+신고 영향을 검토한다. 출시 전과 분기 1회 허용 수와 자동 허용 상태를 재확인한다.
 
 확인 근거는 [Google Mobile Ads iOS 데이터 공개](https://developers.google.com/admob/ios/privacy/data-disclosure),
 [iOS 개인정보 전략](https://developers.google.com/admob/ios/privacy/strategies),
 [광고 제공 모드](https://developers.google.com/admob/ios/privacy/ad-serving-modes),
 [비맞춤형 광고](https://support.google.com/admob/answer/7676680),
 [제한 광고](https://support.google.com/admob/answer/10105530),
-[비맞춤형 RTB 요청](https://support.google.com/admob/answer/10833943)과
+[비맞춤형 RTB 요청](https://support.google.com/admob/answer/10833943),
+[Authorized Buyers 개요](https://support.google.com/authorizedbuyers/answer/6138000)와
 [Google의 개인정보처리자 역할](https://support.google.com/admob/answer/7666366)이다.
 
 Android 광고 ID와 Google Play Data Safety 점검은 현재 출시 범위에서 제외한다. Android
@@ -750,7 +760,7 @@ Android 광고 ID와 Google Play Data Safety 점검은 현재 출시 범위에�
 | 이전되는 개인정보 | `[확정 필요]` | SDK 문서·네트워크 캡처 |
 | 이전 국가 | `Google 또는 해당 서비스 하위처리자가 시설을 운영하는 국가`. 서비스별 고정 국가·제품 전용 데이터센터 목록 미제공 사실 병기 | Google 공식 자료·Firebase 지원 답변·확인일 |
 | 이전 시점과 방법 | `[확정 필요]` | 코드·네트워크 캡처 |
-| 이전받는 자와 연락처 | `[확정 필요]` | 적용 약관·사업자 정책 |
+| 이전받는 자와 연락처 | 서비스별 계약 상대방의 법인명·공식 주소와 Google 제공 웹 문의 경로 확정. 제3.2절 표 참조 | 적용 약관·사업자 정책, 2026-08-23 확인 |
 | 이용 목적 | `[확정 필요]` | 제품 문서·계약 |
 | 보유·이용 기간 | `[확정 필요]` | 제품별 보존 정책 |
 | 이전 거부 방법 | `[확정 필요]` | 앱 동의·설정 화면 |
@@ -766,9 +776,10 @@ Android 광고 ID와 Google Play Data Safety 점검은 현재 출시 범위에�
 | 우선순위 | 미확정 정보 | 확인 방법 | 완료 기준 |
 | --- | --- | --- | --- |
 | 완료 | 서비스별 처리 국가 공개 범위 | 공식 자료와 Firebase 지원 답변에 따라 Google·해당 서비스 하위처리자 시설 운영 국가와 고정 국가 미제공 사실을 함께 기록 | 처리방침·인벤토리·체크리스트에 동일 표현 반영, 제공자 공개 범위 변경 시 갱신 |
-| P1 | 국외 이전 법적 근거와 별도 동의 필요 여부 | 개인정보 보호법 제28조의8 기준 운영자 검토, 필요한 경우 전문가·관계기관 확인 | 서비스별 근거와 거부 방법·영향을 검토 기록에 명시 |
-| P1 | Google Mobile Ads의 국내법상 분류와 승인된 구매자 전달 범위 | 독립 개인정보처리자 계약 구조 확인, 국내법상 해석·수신자 범위 미확정 | 운영자 판단 또는 전문가·관계기관 확인으로 제3자 제공·국외 직접 수집·국외 이전 동의 방식과 수신자 범위 확정 |
-| P1 | 제품별 Google 측 보유·삭제 기간과 예외 | 제품 보존 정책·콘솔 설정·지원 문의 | Sign-In·People API·Crashlytics·Ads별 최대 기간 또는 결정 기준 기록 |
+| 완료 | 서비스별 처리 근거와 선택 동의 범위 | Sign-In 필수 인증, People API·맞춤형 광고 선택 수집, Crashlytics 처리위탁·국외 이전, 비맞춤형 광고 Google 직접 처리로 구분 | 동의 정책·처리방침·인벤토리에 동일 기준 반영 |
+| 완료 | Google Mobile Ads 승인된 구매자 전달 범위 | 2026-08-25 AdMob 광고 소스 설정과 비맞춤형 RTB 공식 안내 확인 | Google Asia Pacific Pte. Ltd.와 요청 시점에 계정에서 허용된 Google 인증 광고 소스로 고지, 신규 자동 허용 해제, 분기별 점검 |
+| 완료 | 제품별 Google 측 보유·삭제 기간과 예외 | 공개된 최대기간이 있으면 숫자로 기록하고, 없으면 계정 연결·권한·처리 목적과 Google 정책에 따른 삭제 기준 기록. AdMob 보고서 기간과 전체 광고 데이터 기간을 구분 | Sign-In·People API는 계정·권한 기준, Crashlytics는 90일 후 제거 절차 시작, AdMob은 단일 최대기간 미공개와 보고서별 90일·2,555일로 문서 통일 |
+| 완료 | 이전받는 자의 개인정보 문의 연락처 | 서비스별 적용 약관에서 계약 법인·주소를 확인하고 제품별 공식 웹 문의 경로 사용 | Sign-In·People API는 Google LLC와 Google 개인정보 문의, Crashlytics는 Google Asia Pacific Pte. Ltd.와 Firebase 데이터 보호 문의, AdMob은 같은 법인과 AdMob·Google 문의 경로로 문서 통일 |
 | P2 | 동의 상태별 실제 전송 항목 | 운영 후보 iOS 빌드 네트워크 캡처 | 최초 실행·동의 전후·철회·로그아웃·탈퇴 상태별 마스킹 증적 확보 |
 
 ### 3.6 대외 문서와 콘솔 신고 반영
@@ -786,10 +797,10 @@ Android 광고 ID와 Google Play Data Safety 점검은 현재 출시 범위에�
 
 | 서비스 | 담당자 | 확인일 | 약관·SDK 버전 | 법적 분류 | 처리 국가 | 보유기간 | 상태 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Google Sign-In | 강동준 | 2026-08-14 | SDK 버전은 제2절 참조 | 외부 인증 서비스·Google 독립 처리 권장 | Google 또는 해당 서비스 하위처리자가 시설을 운영하는 국가, 고정 국가 미제공 | 앱·서버 토큰 원문 미보관, Google 측 기간 `[확정 필요]` | 처리 국가 고지 기준 확정, 보유기간·법적 근거 필요 |
-| Google People API | 강동준 | 2026-08-14 | REST API·OAuth 정책, 확인일 기준 | 사용자 승인 수집 권장 | Google 또는 해당 서비스 하위처리자가 시설을 운영하는 국가, 고정 국가 미제공 | 국내 저장값은 철회·탈퇴 시 삭제, Google 측 기간 `[확정 필요]` | 처리 국가 고지 기준 확정, 보유기간·법적 분류 필요 |
-| Firebase Crashlytics | 강동준 | 2026-08-16 | SDK 버전은 제2절 참조 | 개인정보 처리위탁 권장 | Google 또는 해당 서비스 하위처리자가 시설을 운영하는 국가, 리전 선택·고정 국가 목록 미제공 | Google 안내 기준 90일 후 삭제 절차 시작, 예외 `[확정 필요]` | 처리 국가 고지 기준·제품 범위 확인 완료, 보유 예외·법적 근거 필요 |
-| Google Mobile Ads | 강동준 | 2026-08-16 | SDK 버전은 제2절 참조 | 운영자·Google의 독립 개인정보처리자 구조 | Google 또는 해당 서비스 하위처리자가 시설을 운영하는 국가, 일반적으로 트래픽 발생지와 가까운 데이터센터에서 처리, 고정 국가 미제공 | `[확정 필요]` | 처리 국가 고지 기준 확정, 국내법상 분류·처리 기간 필요 |
+| Google Sign-In | 강동준 | 2026-08-23 | SDK 버전은 제2절 참조 | 필수 외부 인증 서비스·Google 직접 처리 | Google 또는 해당 서비스 하위처리자가 시설을 운영하는 국가, 고정 국가 미제공 | Google 계정 연결·인증 목적 달성 시까지. 연결 해제 시 향후 접근 중단, 인증·보안 기록은 Google 정책상 예외 가능. 앱·서버 토큰 원문 미보관 | 처리 국가·보유 기준·법적 분류·Google LLC 및 공식 웹 문의 경로 확정 |
+| Google People API | 강동준 | 2026-08-23 | REST API·OAuth 정책, 확인일 기준 | 사용자 승인에 따른 선택 수집 | Google 또는 해당 서비스 하위처리자가 시설을 운영하는 국가, 고정 국가 미제공 | 권한 철회 시 신규 조회 중단. Google 계정 원본은 이용자의 변경·삭제와 Google 정책 적용, 국내 저장값은 철회·탈퇴 시 삭제 | 처리 국가·보유 기준·법적 분류·Google LLC 및 공식 웹 문의 경로 확정, OAuth 브랜드 검증 필요 |
+| Firebase Crashlytics | 강동준 | 2026-08-23 | SDK 버전은 제2절 참조 | 선택 동의에 따른 개인정보 처리위탁·국외 이전 | Google 또는 해당 서비스 하위처리자가 시설을 운영하는 국가, 리전 선택·고정 국가 목록 미제공 | Google 안내 기준 90일 보관 후 live·backup 시스템 제거 절차 시작 | 처리 국가·보유 기준·법적 분류·Google Asia Pacific Pte. Ltd. 및 공식 웹 문의 경로 확정 |
+| Google Mobile Ads | 강동준 | 2026-08-25 | SDK 버전은 제2절 참조 | 운영자·Google의 독립 개인정보처리자, 맞춤형 광고 선택 동의, 비맞춤형 요청도 허용 광고 소스에 전달 가능 | Google, 하위처리자 또는 계정에서 허용된 Google 인증 광고 소스가 시설을 운영하는 국가. Google은 일반적으로 트래픽 발생지와 가까운 데이터센터에서 처리하며 고정 국가 미제공 | 전체 광고 처리 데이터의 단일 최대기간 미공개. User Activity 보고서 90일, Ads Activity·Cohort·Privacy & Messaging 보고서 2,555일. 보안·부정행위 방지·정산·법적 의무 자료는 Google 정책상 예외 가능 | Google Asia Pacific Pte. Ltd. 및 요청 시점의 허용 광고 소스로 수신 범위 확정, 약 53,073개 허용·신규 자동 허용 해제, 분기별 점검 |
 
 조사 자료에는 확인일을 반드시 기록한다. SDK, 약관과 사업자 정책이 변경되면 출시 전 다시
 확인한다.
@@ -807,10 +818,13 @@ Android 광고 ID와 Google Play Data Safety 점검은 현재 출시 범위에�
 - [Firebase Crashlytics 선택 수집 설정](https://firebase.google.com/docs/crashlytics/flutter/customize-crash-reports)
 - [Google Mobile Ads iOS 데이터 공개 안내](https://developers.google.com/admob/ios/privacy/data-disclosure)
 - [Google 개인정보처리방침의 데이터 이전 안내](https://policies.google.com/privacy#infosecurity)
+- [Google 계정과 연결된 앱 관리](https://support.google.com/accounts/answer/13533235)
+- [Google 계정 데이터 공유 안내](https://support.google.com/accounts/answer/14013600)
 - [Firebase 데이터 처리 및 보안 약관](https://firebase.google.com/terms/data-processing-terms/)
 - [Firebase 하위처리자 목록](https://firebase.google.com/terms/subprocessors)
 - [Google 광고 서비스의 국제 데이터 이전 안내](https://business.safety.google/adsdatatransfers/)
 - [Google 데이터센터 위치](https://datacenters.google/locations/)
 - [Google 광고 개인정보 역할 안내](https://support.google.com/admob/answer/7666366)
+- [AdMob 보고서 데이터 보존기간](https://support.google.com/admob/answer/16585829)
 - [Google Cloud 계약 법인 안내](https://cloud.google.com/terms/google-entity)
 - [AdMob Google Asia Pacific 계약 법인 안내](https://support.google.com/admob/answer/4385995)
