@@ -488,8 +488,8 @@ Flyway migration이 이미 적용된 뒤 애플리케이션만 rollback하면 �
 
 ## 13. HTTPS 인증서와 자동 갱신
 
-가비아 DNS의 `api.meochuri.xyz` A 레코드가 EC2 Elastic IP를 가리키고 보안 그룹의
-`80`, `443`이 열린 상태에서 배포한다. GitHub `production` Environment 변수에
+가비아 DNS의 `api.meochuri.xyz`와 `meochuri.xyz` A 레코드가 EC2 Elastic IP를
+가리키고 보안 그룹의 `80`, `443`이 열린 상태에서 배포한다. GitHub `production` Environment 변수에
 Let's Encrypt 만료 알림을 받을 이메일을 다음 이름으로 등록한다.
 
 ```text
@@ -498,7 +498,9 @@ TLS_EMAIL=<운영 이메일>
 
 배포 스크립트는 인증서가 없는 최초 실행에서 하루짜리 임시 인증서를 만들어
 Nginx를 먼저 기동한다. 이후 `tls.sh issue`가 HTTP-01 webroot challenge로
-`api.meochuri.xyz` 인증서를 발급하고 실제 인증서로 교체한 뒤 Nginx를 reload한다.
+`api.meochuri.xyz`와 `meochuri.xyz`를 포함하는 SAN 인증서를 발급하고 실제 인증서로
+교체한 뒤 Nginx를 reload한다. 기존 `api.meochuri.xyz` 단일 인증서가 있으면 같은
+인증서 이름을 유지하면서 `meochuri.xyz`를 추가한 확장 인증서로 교체한다.
 인증서와 Certbot 상태는 각각 다음 EC2 경로에만 저장하며 Git에 포함하지 않는다.
 
 ```text

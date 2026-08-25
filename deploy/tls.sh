@@ -1,7 +1,8 @@
 #!/usr/bin/env sh
 set -eu
 
-DOMAIN=${TLS_DOMAIN:-api.meochuri.xyz}
+CERT_NAME=${TLS_CERT_NAME:-api.meochuri.xyz}
+CERTIFICATE_DOMAINS=${TLS_DOMAINS:-"api.meochuri.xyz meochuri.xyz"}
 DEPLOY_DIR=${DEPLOY_DIR:-/opt/recommend-food/app}
 STATE_FILE="$DEPLOY_DIR/.deploy.env"
 
@@ -13,7 +14,7 @@ if [ ! -s "$STATE_FILE" ]; then
 fi
 
 copy_certificate() {
-  LIVE_DIR="$DEPLOY_DIR/certbot/conf/live/$DOMAIN"
+  LIVE_DIR="$DEPLOY_DIR/certbot/conf/live/$CERT_NAME"
   test -s "$LIVE_DIR/fullchain.pem"
   test -s "$LIVE_DIR/privkey.pem"
   install -m 644 -T "$LIVE_DIR/fullchain.pem" "$DEPLOY_DIR/nginx/certs/fullchain.pem"
@@ -26,28 +27,35 @@ run_certbot() {
   docker compose --env-file "$STATE_FILE" --profile tls run --rm certbot "$@"
 }
 
+issue_certificate() {
+  EMAIL=$1
+  set -- certonly \
+    --webroot --webroot-path /var/www/certbot \
+    --cert-name "$CERT_NAME" \
+    --email "$EMAIL" --agree-tos --no-eff-email \
+    --non-interactive --expand
+
+  for DOMAIN in $CERTIFICATE_DOMAINS; do
+    set -- "$@" --domain "$DOMAIN"
+  done
+
+  run_certbot "$@"
+}
+
 case "${1:-}" in
   issue)
     EMAIL=${2:?usage: $0 issue <email>}
     mkdir -p certbot/conf certbot/www nginx/certs
     chmod 755 certbot/www
-    if [ -s "certbot/conf/renewal/$DOMAIN.conf" ]; then
-      run_certbot renew --cert-name "$DOMAIN" --no-random-sleep-on-renew
-    else
-      run_certbot certonly \
-        --webroot --webroot-path /var/www/certbot \
-        --domain "$DOMAIN" \
-        --email "$EMAIL" --agree-tos --no-eff-email \
-        --non-interactive
-    fi
+    issue_certificate "$EMAIL"
     copy_certificate
     ;;
   renew)
-    run_certbot renew --cert-name "$DOMAIN" --no-random-sleep-on-renew
+    run_certbot renew --cert-name "$CERT_NAME" --no-random-sleep-on-renew
     copy_certificate
     ;;
   dry-run)
-    run_certbot renew --cert-name "$DOMAIN" --dry-run --no-random-sleep-on-renew
+    run_certbot renew --cert-name "$CERT_NAME" --dry-run --no-random-sleep-on-renew
     ;;
   install-timer)
     cat > /etc/systemd/system/recommend-food-certbot-renew.service <<EOF
