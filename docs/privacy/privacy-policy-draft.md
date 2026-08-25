@@ -210,7 +210,13 @@ Google 로그인 정보와 Google People API 프로필을 이용자의 실제 �
 
 - 공고일: `[확정 필요]`
 - 시행일: `[확정 필요]`
-- 이전 처리방침: `[해당 시 URL 확정 필요]`
+- 현재 처리방침 대표 URL: `https://meochuri.xyz/legal/privacy`
+- 현재 버전 원문 URL: `https://meochuri.xyz/legal/privacy/{시행일 YYYY-MM-DD}`
+- 이전 처리방침: 이전 버전 원문 URL
+
+대표 URL은 현재 시행 중인 처리방침으로 연결하고, 시행일을 포함한 버전 원문은 게시 후
+덮어쓰거나 삭제하지 않는다. 개정 시 새 버전 원문 URL과 content hash를 등록하고 기존 URL을
+그대로 보존한다.
 
 처리 목적, 항목, 외부 제공·이전 또는 보유기간이 바뀌면 앱 동의 문서, 데이터 인벤토리,
 App Store App Privacy와 Google Play Data Safety 신고를 함께 검토한다.

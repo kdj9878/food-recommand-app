@@ -189,6 +189,31 @@ SSO에서 미가입 계정임을 확인한 뒤 현재 문서 화면에서 필수
 선택한 필수 문서 ID만 회원가입 요청에 전달한다. 선택 문서의 새 버전은 미동의로 처리하되 서비스
 진입을 제한하지 않는다.
 
+### 6.1 공개 URL과 버전 원문
+
+정책 문서의 대표 URL과 버전별 원문 URL을 다음과 같이 운영한다.
+
+| 문서 | 대표 URL | 버전별 원문 URL 형식 |
+| --- | --- | --- |
+| 서비스 이용약관 | `https://meochuri.xyz/legal/terms` | `https://meochuri.xyz/legal/terms/{YYYY-MM-DD}` |
+| 개인정보 처리방침 | `https://meochuri.xyz/legal/privacy` | `https://meochuri.xyz/legal/privacy/{YYYY-MM-DD}` |
+| 선택 동의 문서 목록 | `https://meochuri.xyz/legal/consents` | 해당 없음 |
+| 검색·행동 이력 활용 | `https://meochuri.xyz/legal/consents/history-usage` | `https://meochuri.xyz/legal/consents/history-usage/{YYYY-MM-DD}` |
+| 맞춤형 광고 | `https://meochuri.xyz/legal/consents/personalized-ads` | `https://meochuri.xyz/legal/consents/personalized-ads/{YYYY-MM-DD}` |
+| 오류·진단 데이터 | `https://meochuri.xyz/legal/consents/crash-diagnostics` | `https://meochuri.xyz/legal/consents/crash-diagnostics/{YYYY-MM-DD}` |
+| Google 프로필 활용 | `https://meochuri.xyz/legal/consents/google-profile` | `https://meochuri.xyz/legal/consents/google-profile/{YYYY-MM-DD}` |
+
+- 대표 URL은 현재 시행 중인 버전으로 연결
+- 버전 URL의 날짜는 해당 문서의 시행일 사용
+- 게시된 버전 원문은 덮어쓰기·삭제·다른 내용으로 재사용 금지
+- 새 개정본은 새 버전 URL·시행일·content hash로 등록
+- 과거 동의 이력은 결정 당시 문서 ID·버전·버전 URL·content hash로 추적
+- 대표 URL 변경 없이 현재 버전 연결 대상만 갱신
+
+저장소의 테스트 fixture와 `seed/privacy-consent-documents.sql`은 운영 적용이 금지된 임시 데이터다.
+실제 게시가 완료되면 별도 운영 마이그레이션에서 위 버전 URL과 게시 원문의 content hash를
+등록한다.
+
 ## 7. 철회와 회원 탈퇴
 
 ### 선택 동의 철회
@@ -383,7 +408,8 @@ Firebase·AdMob 디버그 도구를 사용해 다음 순서로 최종 확인한�
 - [x] Crashlytics를 처리위탁으로 분류하고 오류·진단 수집과 국외 처리에 선택 동의 적용
 - [x] 맞춤형 광고 선택 동의 시 일반 광고 요청, 미동의·철회 시 비맞춤형 광고 요청과 준비 광고 폐기
 - [x] 만 14세 미만 가입 미지원 및 서비스 이용약관 고지 방식 확정
-- [ ] `meochuri.xyz`의 이용약관·개인정보 처리방침 공개 URL
+- [x] `meochuri.xyz`의 이용약관·개인정보 처리방침 대표 URL과 불변 버전 URL 구조 확정
+- [ ] 확정된 URL에 문서 게시 후 운영 `consent_documents`에 버전·시행일·URL·content hash 등록
 - [ ] App Store App Privacy와 Google Play Data Safety 신고 내용
 
 미확정 항목이 남아 있는 이 문서를 그대로 사용자에게 동의 전문으로 제공하지 않는다.
