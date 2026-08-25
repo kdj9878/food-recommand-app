@@ -422,6 +422,7 @@ Firebase·AdMob 디버그 도구를 사용해 다음 순서로 최종 확인한�
 - [x] 개인정보 처리방침 최종 원문과 `2026-09-01` 시행 버전 URL 확정
 - [x] 네 가지 선택 동의 최종 원문과 `2026-09-01` 시행 버전 URL 확정
 - [x] `PRIVACY_PROCESSING`을 포괄 동의가 아닌 개인정보 처리방침 확인 문서로 구분
+- [x] 확정 Markdown 기반 정적 HTML·SHA-256 manifest 생성 및 불변 버전 덮어쓰기 방지 검증
 - [ ] 확정된 URL에 문서 게시 후 운영 `consent_documents`에 버전·시행일·URL·content hash 등록
 - [ ] App Store App Privacy와 Google Play Data Safety 신고 내용
 

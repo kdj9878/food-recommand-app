@@ -2,6 +2,8 @@
 
 서비스에서 회원 이력과 개인정보를 처리하는 기준 문서를 관리한다.
 
+확정 원문의 공개용 정적 HTML, 원문 해시와 버전 URL은 [`legal-site/README.md`](../../legal-site/README.md)의 생성 절차로 관리한다. 실제 호스팅 연결 전에도 `python3 scripts/build_legal_site.py --check`로 커밋된 게시 산출물과 원문의 일치를 검증한다.
+
 | 문서 | 설명 |
 | --- | --- |
 | [개인정보 처리 및 동의 정책](consent-policy.md) | 서비스 전체의 필수·선택 고지, 동의 시점, 버전과 철회 원칙 |

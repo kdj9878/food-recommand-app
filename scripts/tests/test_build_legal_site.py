@@ -1,0 +1,51 @@
+"""법적 문서 정적 사이트 생성 회귀 테스트."""
+
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts import build_legal_site
+
+
+class BuildLegalSiteTest(unittest.TestCase):
+    """문서 경로, 원문 해시와 출력 안전성 검증."""
+
+    def test_builds_all_versioned_documents_with_source_hashes(self):
+        """모든 확정 원문의 버전 페이지와 동일 바이트 해시 생성."""
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "legal"
+            manifest = build_legal_site.build(output)
+            self.assertEqual(6, len(manifest["documents"]))
+            for document in manifest["documents"]:
+                source = build_legal_site.ROOT / document["source"]
+                self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), document["sha256"])
+                relative = document["versionUrl"].split("/legal/", 1)[1]
+                self.assertTrue((output / relative / "index.html").is_file())
+
+    def test_builds_indexes_and_escapes_source_markup(self):
+        """대표 목록 생성과 원문 HTML 문자 이스케이프."""
+        body, _ = build_legal_site.render_markdown("# 제목\n\n## 항목\n\n<script>alert(1)</script>")
+        self.assertIn("&lt;script&gt;", body)
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "legal"
+            build_legal_site.build(output)
+            self.assertTrue((output / "index.html").is_file())
+            self.assertTrue((output / "consents/index.html").is_file())
+            parsed = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(1, parsed["schemaVersion"])
+
+    def test_rejects_replacing_versioned_document(self):
+        """이미 생성된 날짜 버전의 다른 내용 덮어쓰기 거부."""
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "legal"
+            build_legal_site.build(output)
+            versioned = output / "terms/2026-09-01/index.html"
+            versioned.write_text("변조", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "게시된 버전 원문 변경 금지"):
+                build_legal_site.build(output)
+
+
+if __name__ == "__main__":
+    unittest.main()
