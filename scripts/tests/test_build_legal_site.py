@@ -33,6 +33,10 @@ class BuildLegalSiteTest(unittest.TestCase):
             build_legal_site.build(output)
             self.assertTrue((output / "index.html").is_file())
             self.assertTrue((output / "consents/index.html").is_file())
+            support = (output / "support/index.html").read_text(encoding="utf-8")
+            self.assertIn('<link rel="canonical" href="https://meochuri.xyz/support">', support)
+            self.assertIn("kdj9878+meochuri@gmail.com", support)
+            self.assertNotIn("시행일", support)
             parsed = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(1, parsed["schemaVersion"])
 

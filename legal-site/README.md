@@ -1,6 +1,7 @@
 # 법적 문서 정적 사이트
 
 `docs/privacy/`의 확정 Markdown을 단일 원문으로 사용해 `https://meochuri.xyz/legal/`에 게시할 정적 HTML을 생성한다.
+`docs/support.md`에서는 앱 스토어에 제출할 `https://meochuri.xyz/support` 고객지원 페이지를 생성한다.
 
 ## 생성과 검증
 
@@ -21,6 +22,7 @@ python3 -m unittest scripts.tests.test_build_legal_site
 - 운영 배포 시 GitHub Actions와 Systems Manager로 EC2의 `/opt/recommend-food/app/legal/`에 원자적으로 동기화
 - Nginx 컨테이너에 EC2의 법적 문서 디렉터리를 `/var/www/meochuri/legal`로 읽기 전용 마운트
 - `meochuri.xyz/legal/` 전용 Nginx server block에서 정적 문서 제공
+- 같은 정적 배포 디렉터리의 고객지원 페이지를 `meochuri.xyz/support`로 제공
 - `tls.sh`에서 `api.meochuri.xyz`와 `meochuri.xyz`를 포함하는 SAN 인증서 발급·갱신
 
 원문을 변경하면 새 버전과 URL을 `documents.json`에 등록한다. 이미 게시한 날짜 URL의 내용을 바꾸지 않고 새 날짜 URL을 생성한다.
