@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -90,11 +92,13 @@ class MukbangCollectionServiceTest {
                     ]
                 }
                 """);
+        Files.writeString(tempDir.resolve("kimchi-jjigae.png"), "image");
         MukbangCollectionProperties properties = new MukbangCollectionProperties(
                 true,
                 false,
                 "0 0 * * * *",
                 seedDirectory.toString(),
+                tempDir.toString(),
                 "https://youtube.example",
                 "https://www.youtube.com/watch?v={videoId}",
                 "api-key",
@@ -302,7 +306,7 @@ class MukbangCollectionServiceTest {
         MukbangCollectionResult result = service.collect();
 
         assertThat(result.selectedFoods()).isZero();
-        verify(cursorRepository, times(6)).findByCuisineType(anyString());
+        verify(cursorRepository, atLeast(6)).findByCuisineType(anyString());
     }
 
     @DisplayName("검색 쿼터가 부족하면 검색하지 않고 수집을 종료한다")
@@ -333,6 +337,27 @@ class MukbangCollectionServiceTest {
         assertThat(result.selectedFoods()).isZero();
         assertThat(result.upsertedVideos()).isZero();
         assertThat(result.usedQuotaUnits()).isZero();
+    }
+
+    @DisplayName("이미지가 없는 신규 음식은 검색과 DB 반영을 건너뛴다")
+    @Test
+    void collectSkipsNewFoodWithoutImage() throws IOException {
+        Path seedDirectory = Files.createDirectory(tempDir.resolve("new-food-without-image"));
+        Files.writeString(seedDirectory.resolve("kr.json"), validSeedJson());
+        FoodCollectionCursor cursor = FoodCollectionCursor.create("KR");
+        when(cursorRepository.findByCuisineType("KR")).thenReturn(Optional.of(cursor));
+        when(foodRepository.findByCuisineTypeAndCategoryAndName("KR", "SOUP", "김치찌개"))
+                .thenReturn(Optional.empty());
+        MukbangCollectionService service = service(properties("api-key", 1, 1, 101, seedDirectory.toString()));
+
+        MukbangCollectionResult result = service.collect();
+
+        assertThat(result.selectedFoods()).isZero();
+        assertThat(result.upsertedVideos()).isZero();
+        assertThat(result.usedQuotaUnits()).isZero();
+        assertThat(cursor.getNextIndex()).isEqualTo(1);
+        verifyNoInteractions(youtubeClient, searchResultRepository, mukbangVideoRepository);
+        verify(foodRepository).findByCuisineTypeAndCategoryAndName("KR", "SOUP", "김치찌개");
     }
 
     @DisplayName("레시피와 메타데이터가 없어도 기존 음식 정보를 갱신하고 새 커서를 저장한다")
@@ -451,6 +476,7 @@ class MukbangCollectionServiceTest {
                 false,
                 "0 0 * * * *",
                 seedDirectory,
+                tempDir.toString(),
                 "https://youtube.example",
                 "https://www.youtube.com/watch?v={videoId}",
                 youtubeApiKey,

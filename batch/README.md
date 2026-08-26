@@ -106,11 +106,16 @@ mukbang:
     run-on-startup: false
     cron: "0 0 3 * * *"
     seed-directory: ../seed/cuisines
+    food-image-directory: ../assets/images/foods
     query-template: "{food} 먹방"
     videos-per-food: 50
     food-limit-per-category: 5
     quota-limit-units: 4000
 ```
+
+DB에 아직 없는 신규 음식은 `food-image-directory` 아래에 `englishName` 기반 PNG 이미지가
+있을 때만 YouTube 검색과 음식·AI 레시피·검색 결과·영상 데이터 반영을 수행합니다. 이미지가
+없으면 해당 실행에서는 건너뛰며, 커서가 다시 순환해 왔을 때 이미지 존재 여부를 재확인합니다.
 
 수집 Job:
 

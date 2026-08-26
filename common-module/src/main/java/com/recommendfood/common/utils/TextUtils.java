@@ -1,5 +1,7 @@
 package com.recommendfood.common.utils;
 
+import java.util.Locale;
+
 /**
  * 문자열 확인과 검증에 사용하는 정적 유틸리티 클래스.
  */
@@ -55,5 +57,21 @@ public final class TextUtils {
             );
         }
         return value;
+    }
+
+    /**
+     * 문자열을 이미지 파일명에 사용할 영문 소문자 슬러그로 변환한다.
+     *
+     * <p>영문자와 숫자가 아닌 연속 문자는 대시 하나로 치환하고 문자열 양 끝의
+     * 대시는 제거한다.</p>
+     *
+     * @param value 슬러그로 변환할 문자열
+     * @return 영문 소문자, 숫자와 대시로 구성된 이미지 슬러그
+     * @throws NullPointerException 값이 {@code null}인 경우
+     */
+    public static String imageSlug(String value) {
+        return value.toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("(^-+|-+$)", "");
     }
 }

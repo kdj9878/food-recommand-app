@@ -1,5 +1,6 @@
 package com.recommendfood.batch.service;
 
+import static com.recommendfood.common.utils.TextUtils.imageSlug;
 import static com.recommendfood.common.utils.TextUtils.isBlank;
 
 import java.io.IOException;
@@ -87,9 +88,19 @@ public class MukbangCollectionService {
         YoutubeQuotaTracker quotaTracker = new YoutubeQuotaTracker(properties.quotaLimitUnits());
         List<FoodSeed> selectedFoods = selectFoods(loadFoodSeeds());
         List<FoodSeed> processedFoods = new ArrayList<>();
+        List<FoodSeed> cursorAdvancedFoods = new ArrayList<>();
         List<SearchSelection> selections = new ArrayList<>();
 
         for (FoodSeed food : selectedFoods) {
+            if (isNewFoodWithoutImage(food)) {
+                log.warn(
+                        "음식 이미지가 없는 신규 음식의 수집을 건너뜁니다. food={}, expectedImage={}",
+                        food.name(), foodImagePath(food)
+                );
+                cursorAdvancedFoods.add(food);
+                continue;
+            }
+
             log.debug("먹방 수집 할당량 확인. food={}, usedQuotaUnits={}", food.name(), quotaTracker.usedUnits());
             if (!quotaTracker.canSpend(YoutubeQuotaTracker.SEARCH_LIST_COST)) {
                 // 다음 검색 호출에 필요한 할당량 부족으로 안전한 조기 종료
@@ -116,6 +127,7 @@ public class MukbangCollectionService {
             List<String> mergedVideoIds = mergeSearchResults(food, query, searchedVideoIds);
             selections.add(new SearchSelection(food, query, mergedVideoIds));
             processedFoods.add(food);
+            cursorAdvancedFoods.add(food);
         }
 
         Set<String> selectedVideoIds = new LinkedHashSet<>();
@@ -134,9 +146,32 @@ public class MukbangCollectionService {
         }
 
         int upsertedVideos = upsertVideos(selections, metadataById);
-        moveCursors(processedFoods);
+        moveCursors(cursorAdvancedFoods);
 
         return new MukbangCollectionResult(processedFoods.size(), upsertedVideos, quotaTracker.usedUnits());
+    }
+
+    /**
+     * DB에 없는 음식이면서 대응 이미지 파일도 없는지 확인한다.
+     *
+     * @param food 검사할 음식 시드
+     * @return 이미지가 없어 신규 등록할 수 없으면 {@code true}
+     */
+    private boolean isNewFoodWithoutImage(FoodSeed food) {
+        boolean exists = foodRepository.findByCuisineTypeAndCategoryAndName(
+                food.cuisineTypeDbCode(), food.categoryDbCode(), food.name()
+        ).isPresent();
+        return !exists && !Files.isRegularFile(foodImagePath(food));
+    }
+
+    /**
+     * 음식 영문명을 이미지 슬러그로 변환해 설정된 이미지 디렉터리의 PNG 경로를 만든다.
+     *
+     * @param food 이미지 경로를 계산할 음식 시드
+     * @return {@code food-image-directory/{englishName-slug}.png} 형식의 경로
+     */
+    private Path foodImagePath(FoodSeed food) {
+        return Path.of(properties.foodImageDirectory()).resolve(imageSlug(food.englishName()) + ".png");
     }
 
     /**
@@ -171,6 +206,9 @@ public class MukbangCollectionService {
         if (properties.foodLimitPerCategory() < 1) {
             log.error("mukbang.collection.food-limit-per-category는 1 이상이어야 합니다. 설정값={}", properties.foodLimitPerCategory());
             throw new IllegalStateException("mukbang.collection.food-limit-per-category must be at least 1.");
+        }
+        if (isBlank(properties.foodImageDirectory())) {
+            throw new IllegalStateException("Food image directory is not configured.");
         }
     }
 
