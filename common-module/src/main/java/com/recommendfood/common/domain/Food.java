@@ -1,11 +1,11 @@
 package com.recommendfood.common.domain;
 
+import static com.recommendfood.common.utils.TextUtils.imageSlug;
 import static com.recommendfood.common.utils.TextUtils.requireText;
 import static com.recommendfood.common.utils.ValidationUtils.requireNotEmpty;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
@@ -229,18 +229,4 @@ public class Food {
         return new ArrayList<>(normalizedTags);
     }
 
-    /**
-     * 주어진 문자열을 기반으로 이미지 파일명에 사용할 슬러그(slug)를 생성한다.
-     * 슬러그는 문자열을 소문자로 변환하고, 영문 소문자와 숫자를 제외한
-     * 문자들을 대시(-)로 치환하여 형식화한다. 문자열 시작과 끝의 불필요한
-     * 대시(-)는 제거한다.
-     *
-     * @param value 슬러그로 변환할 문자열 값
-     * @return 변환된 이미지 슬러그 문자열
-     */
-    private static String imageSlug(String value) {
-        return value.toLowerCase(Locale.ROOT)
-                .replaceAll("[^a-z0-9]+", "-")
-                .replaceAll("(^-+|-+$)", "");
-    }
 }

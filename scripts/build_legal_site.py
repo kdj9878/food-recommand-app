@@ -14,7 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "legal-site/documents.json"
 OUTPUT = ROOT / "legal-site/public/legal"
-LINK_PATTERN = re.compile(r"\[([^]]+)]\((https?://[^)]+)\)")
+SUPPORT_SOURCE = ROOT / "docs/support.md"
+LINK_PATTERN = re.compile(r"\[([^]]+)]\(((?:https?://|mailto:)[^)]+)\)")
 
 
 def inline(value: str) -> str:
@@ -95,7 +96,20 @@ def page(title: str, body: str, toc: list[tuple[str, str]], canonical: str, effe
 <footer><a href="/legal/terms">이용약관</a><a href="/legal/privacy">개인정보 처리방침</a><a href="/legal/consents">선택 동의 문서</a></footer></body></html>'''
 
 
-CSS = '''*{box-sizing:border-box}body{margin:0;background:#faf6ef;color:#241c1a;font:16px/1.75 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}header,footer{padding:18px max(24px,calc((100% - 880px)/2));background:#fffaf5;border-bottom:1px solid #e3d8ce}header a{font-weight:800;color:#241c1a;text-decoration:none}main{max-width:880px;margin:auto;padding:44px 24px 80px}article{background:#fff;padding:clamp(24px,5vw,56px);border-radius:24px;box-shadow:0 6px 24px #50352a12}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.25;margin:0 0 8px}h2{margin-top:2.5em;border-top:1px solid #eadfd6;padding-top:1.4em}h3{margin-top:2em}.effective{color:#766963}nav{margin:32px 0;padding:20px 24px;background:#faf6ef;border-radius:14px}a{color:#9b4e39}table{border-collapse:collapse;width:100%;min-width:620px}th,td{padding:12px;border:1px solid #ddd0c6;text-align:left;vertical-align:top}th{background:#f5ece5}.table-wrap{overflow-x:auto}code{background:#f4ebe4;padding:.1em .35em;border-radius:4px}footer{display:flex;gap:20px;flex-wrap:wrap;border-top:1px solid #e3d8ce;border-bottom:0}@media print{header,footer,nav{display:none}body,article{background:#fff}article{box-shadow:none;padding:0}}'''
+def support_page(body: str, toc: list[tuple[str, str]]) -> str:
+    """App Store와 Google Play에서 사용할 고객지원 페이지 구성."""
+    toc_html = "".join(f'<li><a href="#{anchor}">{inline(label)}</a></li>' for anchor, label in toc)
+    nav = f'<nav aria-label="페이지 목차"><strong>목차</strong><ol>{toc_html}</ol></nav>' if toc else ""
+    return f'''<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>고객지원 | 메추리</title><link rel="canonical" href="https://meochuri.xyz/support">
+<link rel="stylesheet" href="/legal/assets/legal.css"></head><body>
+<header><a href="/support">메추리 고객지원</a></header><main><article><h1>메추리 고객지원</h1>
+{nav}{body}</article></main>
+<footer><a href="/legal/terms">이용약관</a><a href="/legal/privacy">개인정보 처리방침</a></footer></body></html>'''
+
+
+CSS = '''*{box-sizing:border-box}body{margin:0;background:#faf6ef;color:#241c1a;font:16px/1.75 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}header,footer{padding:18px max(24px,calc((100% - 880px)/2));background:#fffaf5;border-bottom:1px solid #e3d8ce}header a{font-weight:800;color:#241c1a;text-decoration:none}main{max-width:880px;margin:auto;padding:44px 24px 80px}article{background:#fff;padding:clamp(24px,5vw,56px);border-radius:24px;box-shadow:0 6px 24px #50352a12}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.25;margin:0 0 8px}h2{margin-top:2.5em;border-top:1px solid #eadfd6;padding-top:1.4em}h3{margin-top:2em}.effective{color:#766963}nav{margin:32px 0;padding:20px 24px;background:#faf6ef;border-radius:14px}nav ol{list-style:none;padding-left:0}a{color:#9b4e39}table{border-collapse:collapse;width:100%;min-width:620px}th,td{padding:12px;border:1px solid #ddd0c6;text-align:left;vertical-align:top}th{background:#f5ece5}.table-wrap{overflow-x:auto}code{background:#f4ebe4;padding:.1em .35em;border-radius:4px}footer{display:flex;gap:20px;flex-wrap:wrap;border-top:1px solid #e3d8ce;border-bottom:0}@media print{header,footer,nav{display:none}body,article{background:#fff}article{box-shadow:none;padding:0}}'''
 
 
 def build(destination: Path) -> dict:
@@ -123,6 +137,10 @@ def build(destination: Path) -> dict:
     (destination / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     _write_index(destination, config, config["documents"], "약관 및 개인정보 문서", "/legal/")
     _write_index(destination / "consents", config, [d for d in config["documents"] if d["path"].startswith("consents/")], "선택 동의 문서", "/legal/consents")
+    support_body, support_toc = render_markdown(SUPPORT_SOURCE.read_text(encoding="utf-8"))
+    support_target = destination / "support/index.html"
+    support_target.parent.mkdir(parents=True, exist_ok=True)
+    support_target.write_text(support_page(support_body, support_toc), encoding="utf-8")
     return manifest
 
 

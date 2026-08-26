@@ -74,4 +74,18 @@ class TextUtilsTest {
         assertThatThrownBy(() -> TextUtils.requireMaxLength(null, 4, "음식명"))
                 .isInstanceOf(NullPointerException.class);
     }
+
+    @DisplayName("이미지 파일명에 사용할 영문 소문자 슬러그를 생성한다")
+    @Test
+    void createsImageSlug() {
+        assertThat(TextUtils.imageSlug("  Kimchi Jjigae (Spicy)  "))
+                .isEqualTo("kimchi-jjigae-spicy");
+    }
+
+    @DisplayName("이미지 슬러그 변환 값이 null이면 예외가 발생한다")
+    @Test
+    void imageSlugRejectsNullText() {
+        assertThatThrownBy(() -> TextUtils.imageSlug(null))
+                .isInstanceOf(NullPointerException.class);
+    }
 }

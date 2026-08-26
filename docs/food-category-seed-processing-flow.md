@@ -131,6 +131,10 @@ cd batch
 
 ### 4. YouTube 검색과 검색 결과 병합
 
+선택된 음식이 DB에 아직 없으면 먼저 `assets/images/foods/{englishName-slug}.png` 파일을
+확인합니다. 이미지가 없는 신규 음식은 YouTube 검색과 음식·AI 레시피·검색 결과·영상 데이터
+반영을 모두 건너뜁니다. 이때 커서는 진행되며, 다음 순환에서 이미지 존재 여부를 다시 확인합니다.
+
 선택된 각 음식에 대해 기본적으로 `{food} 먹방` 검색어를 만들고 YouTube
 `search.list`를 호출합니다. 새 영상 ID를 앞에 두고 기존 `mukbang_search_results`의
 영상 ID를 뒤에 합치며 중복은 제거합니다.
