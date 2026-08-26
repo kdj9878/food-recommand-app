@@ -33,6 +33,8 @@ class BuildLegalSiteTest(unittest.TestCase):
             build_legal_site.build(output)
             self.assertTrue((output / "index.html").is_file())
             self.assertTrue((output / "consents/index.html").is_file())
+            css = (output / "assets/legal.css").read_text(encoding="utf-8")
+            self.assertIn("nav ol{list-style:none", css)
             support = (output / "support/index.html").read_text(encoding="utf-8")
             self.assertIn('<link rel="canonical" href="https://meochuri.xyz/support">', support)
             self.assertIn("kdj9878+meochuri@gmail.com", support)
