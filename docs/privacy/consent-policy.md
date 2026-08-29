@@ -189,6 +189,7 @@ Apple App Privacy와 Google Play Data Safety 신고는 실제 SDK 설정과 일�
 - 재동의를 원하지 않으면 회원 탈퇴로 간주하지 않고 인증 세션을 종료해 게스트 상태로 전환한다.
 - 오탈자·문장 정리와 같은 단순 개정은 이전 `existing_member_confirmation_version`을 승계해 기존 확인 이력을 인정한다.
 - 중요한 개정은 새 `existing_member_confirmation_version`을 발급하며, 서버는 문서 유형과 확인 정책 버전이 같은 기존 `AGREED` 이력만 재동의 완료로 인정한다.
+- 문서 시행일은 한국 서비스 기준 `Asia/Seoul`로 결정하고, DB와 API에는 해당 시각을 변환한 UTC `Instant`를 저장·전달한다.
 - 선택 문서의 새 결정은 기본 서비스 진입을 막지 않는다.
 - 서버가 기록한 결정 시각과 문서 버전을 감사 기준으로 사용한다.
 
