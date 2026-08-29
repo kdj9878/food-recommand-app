@@ -7,6 +7,9 @@
 | `GET` | `/api/privacy/consent-documents` | [현재 개인정보 동의 문서 조회](get-consent-documents.md) |
 | `GET` | `/api/me/privacy/required-consents` | [기존 회원 중요 필수 문서 재동의 대상 조회](get-required-consents.md) |
 | `PUT` | `/api/me/privacy/required-consents` | [기존 회원 중요 필수 문서 재동의 저장](update-required-consents.md) |
+
+중요 필수 문서 재동의가 남은 회원의 API 접근 제한과 예외 경로는
+[재동의 미완료 회원 API 접근 제한](required-reconsent-access-control.md)을 따른다.
 | `POST` | `/api/auth/sso/{provider}/login` | [SSO 로그인](login.md) |
 | `POST` | `/api/auth/sso/{provider}/signup` | [SSO 회원 가입](signup.md) |
 | `POST` | `/api/auth/sso/token/refresh` | [토큰 갱신](refresh-token.md) |

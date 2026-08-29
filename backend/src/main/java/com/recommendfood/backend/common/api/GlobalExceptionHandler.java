@@ -15,6 +15,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import com.recommendfood.backend.common.ApiAuthenticationException;
+import com.recommendfood.backend.common.ApiForbiddenException;
 
 /**
  * 애플리케이션 전역에서 발생하는 예외를 처리하기 위한 핸들러 클래스.
@@ -36,6 +37,23 @@ class GlobalExceptionHandler {
     @ExceptionHandler(ApiAuthenticationException.class)
     ResponseEntity<ApiErrorResponse> handleAuthentication(ApiAuthenticationException exception) {
         HttpStatus status = HttpStatus.UNAUTHORIZED;
+        return ResponseEntity.status(status).body(ApiErrorResponse.of(
+                status.value(),
+                status.getReasonPhrase(),
+                exception.getMessage(),
+                List.of()
+        ));
+    }
+
+    /**
+     * 인증된 사용자의 현재 상태로 허용되지 않는 API 요청을 처리한다.
+     *
+     * @param exception 클라이언트에 전달할 접근 거부 사유를 포함한 예외
+     * @return HTTP 상태 코드 403과 기존 공통 오류 응답
+     */
+    @ExceptionHandler(ApiForbiddenException.class)
+    ResponseEntity<ApiErrorResponse> handleForbidden(ApiForbiddenException exception) {
+        HttpStatus status = HttpStatus.FORBIDDEN;
         return ResponseEntity.status(status).body(ApiErrorResponse.of(
                 status.value(),
                 status.getReasonPhrase(),

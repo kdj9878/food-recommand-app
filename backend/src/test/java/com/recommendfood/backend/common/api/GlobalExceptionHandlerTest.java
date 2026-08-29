@@ -14,6 +14,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import com.recommendfood.backend.common.ApiAuthenticationException;
+import com.recommendfood.backend.common.ApiForbiddenException;
 
 class GlobalExceptionHandlerTest {
 
@@ -36,6 +37,19 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().message()).isEqualTo("인증 토큰이 만료되었습니다.");
         assertThat(response.getBody().requestId()).isEqualTo("request-123");
+        assertThat(response.getBody().fields()).isEmpty();
+    }
+
+    @DisplayName("접근 제한 예외를 403 응답으로 변환한다")
+    @Test
+    void handleForbiddenReturnsForbidden() {
+        ResponseEntity<ApiErrorResponse> response = exceptionHandler.handleForbidden(
+                new ApiForbiddenException("중요 약관 재동의가 필요합니다.")
+        );
+
+        assertThat(response.getStatusCode().value()).isEqualTo(403);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().message()).isEqualTo("중요 약관 재동의가 필요합니다.");
         assertThat(response.getBody().fields()).isEmpty();
     }
 
