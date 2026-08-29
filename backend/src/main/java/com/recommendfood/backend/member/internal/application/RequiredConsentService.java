@@ -116,6 +116,18 @@ public class RequiredConsentService {
     }
 
     /**
+     * 기존 회원에게 서비스 진입 전에 동의할 중요 필수 문서가 남아 있는지 확인한다.
+     *
+     * @param memberId 확인할 활성 회원 식별자
+     * @return 재동의 대상이 하나 이상 있으면 {@code true}
+     * @throws IllegalArgumentException 회원이 없거나 비활성 상태인 경우
+     */
+    @Transactional(readOnly = true)
+    public boolean hasPendingRequiredDocuments(UUID memberId) {
+        return !getPendingRequiredDocuments(memberId).isEmpty();
+    }
+
+    /**
      * 현재 재동의 대상 ID가 정확히 제출됐는지 확인하고 새 동의 이력을 기록한다.
      *
      * @param memberId 동의할 활성 회원 식별자
