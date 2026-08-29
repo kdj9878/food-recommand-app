@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -178,6 +179,119 @@ class RequiredConsentServiceTest {
                         current.getId(),
                         MemberConsentDecision.AGREED
                 )).isTrue();
+    }
+
+    @DisplayName("새 확인 정책 버전의 현재 필수 문서를 기존 회원 재동의 대상으로 반환한다")
+    @Test
+    void getsCurrentMaterialChangeForExistingMember() {
+        MemberProfile member = memberProfileRepository.save(member("pending-material"));
+        ConsentDocument current = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-v2",
+                true
+        ));
+        given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(current));
+
+        assertThat(requiredConsentService.getPendingRequiredDocuments(member.getId()))
+                .containsExactly(current);
+    }
+
+    @DisplayName("같은 확인 정책 버전의 이전 문서 동의가 있으면 단순 개정본은 재동의에서 제외한다")
+    @Test
+    void excludesNoticeOnlyRevisionWithMatchingConfirmation() {
+        MemberProfile member = memberProfileRepository.save(member("notice-revision"));
+        ConsentDocument previous = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-v1",
+                true
+        ));
+        memberConsentRepository.saveAndFlush(MemberConsent.record(
+                member,
+                previous,
+                MemberConsentDecision.AGREED,
+                NOW.minusSeconds(30)
+        ));
+        ConsentDocument current = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-v1.1",
+                true,
+                "terms-v1"
+        ));
+        given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(current));
+
+        assertThat(requiredConsentService.getPendingRequiredDocuments(member.getId()))
+                .isEmpty();
+    }
+
+    @DisplayName("현재 재동의 대상 전체를 제출하면 새 결정 이력을 저장한다")
+    @Test
+    void recordsPendingRequiredDecisions() {
+        MemberProfile member = memberProfileRepository.save(member("record-pending"));
+        ConsentDocument current = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-v2",
+                true
+        ));
+        given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(current));
+
+        requiredConsentService.recordPendingRequiredDecisions(
+                member.getId(),
+                Set.of(current.getId())
+        );
+        memberConsentRepository.flush();
+
+        assertThat(requiredConsentService.getPendingRequiredDocuments(member.getId()))
+                .isEmpty();
+        assertThat(memberConsentRepository
+                .existsByMemberIdAndDocumentIdAndDecision(
+                        member.getId(),
+                        current.getId(),
+                        MemberConsentDecision.AGREED
+                )).isTrue();
+    }
+
+    @DisplayName("재동의 조회 후 대상이 바뀌면 오래된 문서 ID 저장을 거부한다")
+    @Test
+    void rejectsStalePendingRequiredDecision() {
+        MemberProfile member = memberProfileRepository.save(member("stale-pending"));
+        ConsentDocument old = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-v1",
+                true
+        ));
+        ConsentDocument current = consentDocumentRepository.saveAndFlush(document(
+                ConsentType.SERVICE_TERMS,
+                "terms-v2",
+                true
+        ));
+        given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(current));
+
+        assertThatThrownBy(() -> requiredConsentService.recordPendingRequiredDecisions(
+                member.getId(),
+                Set.of(old.getId())
+        ))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("현재 재동의 문서가 누락되었거나 유효하지 않습니다.");
+        assertThat(memberConsentRepository.count()).isZero();
+    }
+
+    @DisplayName("존재하지 않거나 탈퇴한 회원의 재동의 조회와 저장을 거부한다")
+    @Test
+    void rejectsRequiredReconsentForInactiveMember() {
+        MemberProfile withdrawn = memberProfileRepository.save(member("withdrawn-reconsent"));
+        withdrawn.withdraw(NOW);
+        memberProfileRepository.flush();
+
+        assertThatThrownBy(() -> requiredConsentService
+                .getPendingRequiredDocuments(UUID.randomUUID()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("회원 정보를 찾을 수 없습니다.");
+        assertThatThrownBy(() -> requiredConsentService.recordPendingRequiredDecisions(
+                withdrawn.getId(),
+                Set.of(UUID.randomUUID())
+        ))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("회원 정보를 찾을 수 없습니다.");
     }
 
     private MemberProfile member(String externalId) {

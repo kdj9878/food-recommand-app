@@ -9,6 +9,7 @@ import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import 'personal_data_processing_consent_service.dart';
 import '../screens/privacy_consent_screen.dart';
+import '../screens/required_reconsent_screen.dart';
 import '../navigation/slide_page_route.dart';
 
 /// SSO 로그인, 신규 회원가입, 에러 표시를 포함한 인증 화면 흐름을 실행.
@@ -40,7 +41,7 @@ class AuthFlow {
 
       if (session.isRegistered) {
         final profile = session.userProfile ?? const UserProfile.signedIn();
-        return await _completeRegisteredLogin(profile);
+        return await _completeRegisteredLogin(context, profile);
       }
 
       final documents = await authRepository.getConsentDocuments();
@@ -93,9 +94,41 @@ class AuthFlow {
     }
   }
 
-  /// 기존 회원의 선택 동의 상태만 로컬 SDK 제어에 반영
-  Future<UserProfile> _completeRegisteredLogin(UserProfile profile) async {
+  /// 기존 회원의 중요 필수 재동의를 확인한 뒤 선택 동의를 로컬 SDK에 반영
+  Future<UserProfile?> _completeRegisteredLogin(
+    BuildContext context,
+    UserProfile profile,
+  ) async {
     try {
+      final pendingDocuments = await authRepository
+          .getPendingRequiredConsents();
+      if (pendingDocuments.isNotEmpty) {
+        if (!context.mounted) {
+          return null;
+        }
+        final agreed = await Navigator.of(context).push<bool>(
+          createSlidePageRoute<bool>(
+            RequiredReconsentScreen(
+              authRepository: authRepository,
+              initialDocuments: pendingDocuments,
+              onCompleted: () async {
+                if (context.mounted) {
+                  Navigator.of(context).pop(true);
+                }
+              },
+              onLogout: () async {
+                await authRepository.signOut();
+                if (context.mounted) {
+                  Navigator.of(context).pop(false);
+                }
+              },
+            ),
+          ),
+        );
+        if (agreed != true) {
+          return null;
+        }
+      }
       final optionalConsents = await authRepository.getOptionalConsents();
       await PersonalDataProcessingConsentService.instance.applyConsents(
         optionalConsents,
