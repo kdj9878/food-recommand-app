@@ -54,6 +54,7 @@
 | 동의 문서 유형·버전 중복 방지 | `consent_type`, `document_version` | `uk_consent_document_type_version` |
 | `MemberConsentRepository.findAllByMemberIdOrderByDecidedAtAscIdAsc` | `member_id`, `decided_at ASC`, `id ASC` | `idx_member_consent_member_decided` |
 | `MemberConsentRepository.findRecentByMemberIdAndType` | `member_id`, 동의 문서의 `consent_type`, `decided_at DESC`, `id DESC`, 조회 개수 제한 | `idx_member_consent_member_decided`로 회원 필터와 최신순 정렬 지원. 문서 유형은 `consent_documents` PK 조인 후 평가 |
+| `MemberConsentRepository.existsAgreedExistingMemberConfirmation` | `member_id`, 동의 문서의 `consent_type`, `existing_member_confirmation_version`, `decision` | `idx_member_consent_member_decided`로 회원 범위를 먼저 제한하고 `consent_documents` PK 조인 후 확인 정책 버전·결정을 평가 |
 | 회원 탈퇴 시 `MemberConsentRepository.deleteAllByMemberId` | `member_id` | `idx_member_consent_member_decided`의 선두 컬럼 |
 | 문서 버전별 동의 결정 감사 조회 대비 (현재 직접 Repository 메서드 없음) | `consent_document_id`, `decided_at`, `id` | `idx_member_consent_document_decided` |
 | `MemberHistoryUsageConsentRepository.findById`와 저장 | `member_id` | `member_history_usage_consents` PK |

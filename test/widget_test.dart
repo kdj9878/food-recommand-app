@@ -268,6 +268,30 @@ void main() {
     expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
   });
 
+  testWidgets('중요 약관이 변경된 기존 회원은 재동의 후 로그인', (tester) async {
+    final authRepository = _RequiredReconsentAuthRepository();
+    await tester.pumpWidget(RecommendFoodApp(authRepository: authRepository));
+
+    await tester.tap(find.text('로그인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google로 로그인'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('중요 약관 변경 안내'), findsOneWidget);
+    expect(find.byIcon(Icons.menu_rounded), findsNothing);
+
+    await tester.tap(
+      find.byKey(const Key('required-reconsent-important-terms')),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('agree-required-consents')));
+    await tester.pumpAndSettle();
+
+    expect(authRepository.agreedDocumentIds, ['important-terms']);
+    expect(find.text('중요 약관 변경 안내'), findsNothing);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+  });
+
   testWidgets('신규 회원은 직접 선택한 필수 문서 ID로만 가입', (tester) async {
     final authRepository = _NewMemberConsentAuthRepository();
     await tester.pumpWidget(RecommendFoodApp(authRepository: authRepository));
@@ -948,6 +972,12 @@ class _CapturingAuthRepository implements AuthRepository {
   Future<List<ConsentDocument>> getConsentDocuments() async => const [];
 
   @override
+  Future<List<ConsentDocument>> getPendingRequiredConsents() async => const [];
+
+  @override
+  Future<void> agreeToRequiredConsents(Iterable<String> documentIds) async {}
+
+  @override
   Future<List<OptionalConsent>> getOptionalConsents() async => const [];
 
   @override
@@ -1001,6 +1031,36 @@ class _CapturingAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {}
+}
+
+class _RequiredReconsentAuthRepository extends MockAuthRepository {
+  _RequiredReconsentAuthRepository() : super(isRegistered: true);
+
+  List<String>? agreedDocumentIds;
+  bool _pending = true;
+
+  @override
+  Future<List<ConsentDocument>> getPendingRequiredConsents() async => _pending
+      ? [
+          ConsentDocument(
+            id: 'important-terms',
+            type: ConsentType.serviceTerms,
+            version: '2026-09-01',
+            title: '서비스 이용약관',
+            required: true,
+            effectiveAt: DateTime.utc(2026, 9),
+            contentUrl: Uri.parse(
+              'https://meochuri.xyz/legal/terms/2026-09-01',
+            ),
+          ),
+        ]
+      : const [];
+
+  @override
+  Future<void> agreeToRequiredConsents(Iterable<String> documentIds) async {
+    agreedDocumentIds = documentIds.toList(growable: false);
+    _pending = false;
+  }
 }
 
 class _NewMemberConsentAuthRepository extends MockAuthRepository {

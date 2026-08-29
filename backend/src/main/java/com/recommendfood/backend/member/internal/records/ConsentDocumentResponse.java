@@ -6,7 +6,7 @@ import java.util.UUID;
 import com.recommendfood.backend.member.internal.domain.ConsentType;
 
 /**
- * 신규 회원의 필수·선택 동의 화면에 제공하는 개인정보 문서
+ * 신규 회원 동의 또는 기존 회원 중요 변경 재동의 화면에 제공하는 개인정보 문서
  *
  * @param id 동의 결정에 사용할 정확한 문서 버전 식별자
  * @param type 문서 유형

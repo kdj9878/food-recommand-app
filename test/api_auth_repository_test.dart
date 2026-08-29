@@ -71,6 +71,61 @@ void main() {
     expect(store.accessToken, isNull);
   });
 
+  test('현재 회원의 중요 필수 재동의 문서를 JWT로 조회한다', () async {
+    final store = MemoryAuthSessionStore()..saveAccessToken('access-token');
+    String? authorization;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      authorization = request.headers.value(HttpHeaders.authorizationHeader);
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode([
+          {
+            'id': '11111111-1111-1111-1111-111111111111',
+            'type': 'SERVICE_TERMS',
+            'version': '2026-09-01',
+            'title': '서비스 이용약관',
+            'required': true,
+            'effectiveAt': '2026-08-31T15:00:00Z',
+            'contentUrl': 'https://meochuri.xyz/legal/terms/2026-09-01',
+          },
+        ]),
+      );
+      await request.response.close();
+    });
+    final repository = _repository(store, 'http://127.0.0.1:${server.port}');
+
+    final documents = await repository.getPendingRequiredConsents();
+
+    expect(authorization, 'Bearer access-token');
+    expect(documents.single.id, '11111111-1111-1111-1111-111111111111');
+    expect(documents.single.required, isTrue);
+  });
+
+  test('확인한 중요 필수 문서 ID 전체를 서버에 저장한다', () async {
+    final store = MemoryAuthSessionStore()..saveAccessToken('access-token');
+    Map<String, Object?>? requestBody;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      requestBody =
+          jsonDecode(await utf8.decoder.bind(request).join())
+              as Map<String, Object?>;
+      request.response.statusCode = HttpStatus.noContent;
+      await request.response.close();
+    });
+    final repository = _repository(store, 'http://127.0.0.1:${server.port}');
+
+    await repository.agreeToRequiredConsents(const [
+      '11111111-1111-1111-1111-111111111111',
+    ]);
+
+    expect(requestBody?['documentIds'], [
+      '11111111-1111-1111-1111-111111111111',
+    ]);
+  });
+
   test('Refresh Token을 회전하고 JWT 프로필을 복원한다', () async {
     final store = MemoryAuthSessionStore();
     await store.saveRefreshToken('old-refresh-token');

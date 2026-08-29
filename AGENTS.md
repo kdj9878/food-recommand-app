@@ -180,7 +180,9 @@ ON mukbang_search_results (cuisine_type, food_name, query, result_order, id)
 ## Git 브랜치와 Pull Request
 
 - `main`은 운영 배포 기준 브랜치, `develop`은 다음 운영 배포를 준비하는 통합 브랜치다.
-- 일반 작업은 `develop`에서 분기한 `codex/<작업명>` 브랜치에서 진행하고 PR을 통해 `develop`에 반영한다.
+- 일반 작업과 커밋은 `develop`에서 직접 진행한다.
+- 사용자가 명시적으로 별도 브랜치 생성을 요청하지 않으면 `codex/<작업명>`을 포함한 작업 브랜치를 생성하거나 전환하지 않는다.
+- 현재 브랜치가 `develop`이 아닌 경우 임의로 브랜치를 만들거나 변경하지 않고 작업 전 사용자에게 대상 브랜치를 확인한다.
 - 이미 `develop`에 커밋된 변경의 운영 반영을 요청받으면 새 작업 브랜치로 옮기지 않고 `develop`을 push한 뒤 `develop -> main` PR을 생성한다.
 - `develop -> main` PR에는 현재 `origin/main..develop`의 모든 커밋이 포함된다. PR 생성 전 `git log --oneline origin/main..develop`과 GitHub 비교 화면의 base, head, 커밋 수를 확인한다.
 - Git push의 대상은 PR이 아니라 원격 브랜치다. "PR에 push한다"거나 브랜치 push가 특정 PR을 갱신한다고 상태 확인 없이 표현하지 않는다.

@@ -1,5 +1,6 @@
 import '../models/auth_provider.dart';
 import '../models/auth_session.dart';
+import '../models/consent_document.dart';
 import '../models/member_recommendation_preferences.dart';
 import '../models/sign_up_profile.dart';
 import '../models/update_user_profile.dart';
@@ -13,6 +14,15 @@ abstract interface class AuthRepository implements PrivacyConsentRepository {
   /// 유효한 세션이 없으면 `null`, 복원되면 회원 프로필을 반환. 저장된
   /// 세션이 있지만 복구할 수 없으면 [SessionRestoreException]을 던질 수 있음.
   Future<UserProfile?> restoreSession();
+
+  /// 현재 회원이 서비스 이용 전에 다시 동의해야 하는 중요 필수 문서를 조회.
+  Future<List<ConsentDocument>> getPendingRequiredConsents();
+
+  /// 화면에서 확인한 현재 중요 필수 문서 전체에 동의.
+  ///
+  /// [documentIds]가 서버의 현재 재동의 대상과 정확히 일치하지 않으면
+  /// [AuthException]을 던질 수 있음.
+  Future<void> agreeToRequiredConsents(Iterable<String> documentIds);
 
   /// [provider]의 SSO 인증을 수행하고 서버 회원 여부가 담긴 세션을 반환.
   ///
