@@ -373,6 +373,33 @@ void main() {
     expect(find.text('추천 음식 리스트 설정'), findsNothing);
   });
 
+  testWidgets('일반 추천 설정 변경은 온보딩 완료 콜백을 실행하지 않음', (tester) async {
+    var completionCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsScreen(
+          foodRepository: _RecommendationOptionsFoodRepository(),
+          authRepository: const MockAuthRepository(isRegistered: true),
+          userProfile: const UserProfile.signedIn(),
+          onRecommendationSettingsSaved: () async {
+            completionCount += 1;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('추천 음식 리스트 설정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('중식'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '저장'));
+    await tester.pumpAndSettle();
+
+    expect(completionCount, 0);
+    expect(find.text('설정'), findsOneWidget);
+  });
+
   testWidgets('추천 설정을 선택하고 돌아가면 온보딩을 완료', (tester) async {
     var completionCount = 0;
     await tester.pumpWidget(
