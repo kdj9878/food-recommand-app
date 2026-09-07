@@ -59,6 +59,7 @@ Mock 또는 Fake 구현으로 교체한다.
 ## 관련 문서
 
 - [인증 흐름](authentication-flow.md)
+- [Apple 로그인 구현 설계](apple-sign-in-design.md)
 - [검색 흐름](search-flow.md)
 - [추천 흐름](recommendation-flow.md)
 - [행동 이벤트 전송](behavior-event-delivery.md)
