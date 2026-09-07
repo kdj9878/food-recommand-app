@@ -16,6 +16,7 @@ import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.common.ApiForbiddenException;
+import com.recommendfood.backend.common.ExternalServiceUnavailableException;
 
 /**
  * 애플리케이션 전역에서 발생하는 예외를 처리하기 위한 핸들러 클래스.
@@ -54,6 +55,25 @@ class GlobalExceptionHandler {
     @ExceptionHandler(ApiForbiddenException.class)
     ResponseEntity<ApiErrorResponse> handleForbidden(ApiForbiddenException exception) {
         HttpStatus status = HttpStatus.FORBIDDEN;
+        return ResponseEntity.status(status).body(ApiErrorResponse.of(
+                status.value(),
+                status.getReasonPhrase(),
+                exception.getMessage(),
+                List.of()
+        ));
+    }
+
+    /**
+     * 인증 제공자 등 외부 서비스의 일시 장애를 재시도 가능한 응답으로 변환한다.
+     *
+     * @param exception 클라이언트에 전달할 안전한 장애 메시지
+     * @return HTTP 상태 코드 503과 기존 공통 오류 응답
+     */
+    @ExceptionHandler(ExternalServiceUnavailableException.class)
+    ResponseEntity<ApiErrorResponse> handleExternalServiceUnavailable(
+            ExternalServiceUnavailableException exception
+    ) {
+        HttpStatus status = HttpStatus.SERVICE_UNAVAILABLE;
         return ResponseEntity.status(status).body(ApiErrorResponse.of(
                 status.value(),
                 status.getReasonPhrase(),

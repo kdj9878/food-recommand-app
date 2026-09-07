@@ -18,9 +18,9 @@ import org.springframework.web.bind.annotation.RestController;
 import com.recommendfood.backend.member.internal.application.AuthSessionService;
 import com.recommendfood.backend.member.internal.application.RefreshTokenService;
 import com.recommendfood.backend.member.internal.application.SsoIdentityVerifier;
+import com.recommendfood.backend.member.internal.application.SsoCredentials;
 import com.recommendfood.backend.member.internal.records.AuthTokenPair;
 import com.recommendfood.backend.member.internal.records.DeviceSessionInfo;
-import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 
 /**
@@ -56,7 +56,7 @@ class AuthController {
      */
     @PostMapping("/{provider}/login")
     SsoLoginResponse login(@PathVariable String provider, @Valid @RequestBody SsoLoginRequest request) {
-        var verifiedAccount = ssoIdentityVerifier.verify(provider, request.idToken());
+        var verifiedAccount = ssoIdentityVerifier.verify(provider, request.credentials(provider));
         return authSessionService.login(provider, verifiedAccount.externalId(), request.device())
                 .map(session -> {
                     MemberProfile member = session.member();
@@ -83,7 +83,7 @@ class AuthController {
      */
     @PostMapping("/{provider}/signup")
     SsoProfileResponse signUp(@PathVariable String provider, @Valid @RequestBody SsoSignUpRequest request) {
-        var verifiedAccount = ssoIdentityVerifier.verify(provider, request.idToken());
+        var verifiedAccount = ssoIdentityVerifier.verify(provider, request.credentials(provider));
         var session = authSessionService.signUp(
                 provider,
                 verifiedAccount,
@@ -130,20 +130,34 @@ class AuthController {
     }
 
     record SsoLoginRequest(
-            @NotBlank String idToken,
+            @NotBlank @Size(max = 8192) String idToken,
+            @Size(max = 2048) String authorizationCode,
+            @Size(min = 32, max = 128) String rawNonce,
             @NotBlank @Size(max = 100) String deviceId,
             @NotBlank @Pattern(regexp = "android|ios") String platform
     ) {
         DeviceSessionInfo device() { return new DeviceSessionInfo(deviceId, platform); }
+
+        SsoCredentials credentials(String provider) {
+            validateProviderFields(provider, platform, authorizationCode, rawNonce);
+            return new SsoCredentials(idToken, authorizationCode, rawNonce);
+        }
     }
 
     record SsoSignUpRequest(
-            @NotBlank String idToken,
+            @NotBlank @Size(max = 8192) String idToken,
+            @Size(max = 2048) String authorizationCode,
+            @Size(min = 32, max = 128) String rawNonce,
             @NotBlank @Size(max = 100) String deviceId,
             @NotBlank @Pattern(regexp = "android|ios") String platform,
             @NotNull Set<@NotNull UUID> requiredConsentDocumentIds
     ) {
         DeviceSessionInfo device() { return new DeviceSessionInfo(deviceId, platform); }
+
+        SsoCredentials credentials(String provider) {
+            validateProviderFields(provider, platform, authorizationCode, rawNonce);
+            return new SsoCredentials(idToken, authorizationCode, rawNonce);
+        }
     }
 
     record SsoLoginResponse(
@@ -168,4 +182,23 @@ class AuthController {
     }
 
     record RefreshRequest(@NotBlank String refreshToken) {}
+
+    private static void validateProviderFields(
+            String provider,
+            String platform,
+            String authorizationCode,
+            String rawNonce
+    ) {
+        if ("google".equals(provider) && (authorizationCode != null || rawNonce != null)) {
+            throw new IllegalArgumentException("Validation failed.");
+        }
+        if ("apple".equals(provider)
+                && (!"ios".equals(platform) || isBlank(authorizationCode) || isBlank(rawNonce))) {
+            throw new IllegalArgumentException("Validation failed.");
+        }
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
 }

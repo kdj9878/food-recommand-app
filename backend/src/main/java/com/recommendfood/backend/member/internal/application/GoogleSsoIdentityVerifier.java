@@ -28,7 +28,7 @@ import com.recommendfood.backend.member.internal.records.SsoAccount;
  * </p>
  */
 @Component
-class GoogleSsoIdentityVerifier implements SsoIdentityVerifier {
+class GoogleSsoIdentityVerifier implements SsoProviderIdentityVerifier {
     private static final String GOOGLE = "google";
     private final GoogleIdTokenVerifier verifier;
 
@@ -45,25 +45,24 @@ class GoogleSsoIdentityVerifier implements SsoIdentityVerifier {
     }
 
     /**
-     * 주어진 SSO 제공자와 ID Token을 검증한 후 유효한 계정 정보를 반환한다.
+     * 주어진 Google ID Token을 검증한 후 유효한 계정 정보를 반환한다.
      * <p>
-     * 이 메서드는 Google SSO ID Token만 처리하며, 유효하지 않거나 지원되지 않는
-     * SSO 제공자인 경우 예외를 발생시킨다. 검증 과정에서 토큰이 유효하지 않거나
-     * 필수값이 누락된 경우에도 예외를 발생시킨다.
+     * 검증 과정에서 토큰이 유효하지 않거나 필수값이 누락된 경우 예외를 발생시킨다.
      * </p>
      *
-     * @param provider SSO 제공자의 이름 (예: "google")
-     * @param idToken 인증을 위해 제공된 SSO ID Token
+     * @param credentials Google ID Token을 포함한 credential
      * @return 검증된 정보를 포함하는 {@link SsoAccount} 객체
-     * @throws ApiAuthenticationException 유효하지 않은 SSO 제공자거나 ID Token이 유효하지 않을 때 발생
+     * @throws ApiAuthenticationException ID Token이 유효하지 않을 때 발생
      */
     @Override
-    public SsoAccount verify(String provider, String idToken) {
-        if (!GOOGLE.equals(provider)) {
-            throw new ApiAuthenticationException("지원하지 않는 SSO 제공자입니다.");
-        }
+    public String provider() {
+        return GOOGLE;
+    }
+
+    @Override
+    public SsoAccount verify(SsoCredentials credentials) {
         try {
-            GoogleIdToken token = verifier.verify(idToken);
+            GoogleIdToken token = verifier.verify(credentials.idToken());
             if (token == null) {
                 // 서명·발급자·대상·만료 검증에 실패한 토큰 거부
                 throw invalidToken();

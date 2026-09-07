@@ -15,6 +15,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.common.ApiForbiddenException;
+import com.recommendfood.backend.common.ExternalServiceUnavailableException;
 
 class GlobalExceptionHandlerTest {
 
@@ -50,6 +51,19 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode().value()).isEqualTo(403);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().message()).isEqualTo("중요 약관 재동의가 필요합니다.");
+        assertThat(response.getBody().fields()).isEmpty();
+    }
+
+    @DisplayName("외부 서비스 장애 예외를 503 응답으로 변환한다")
+    @Test
+    void handleExternalServiceUnavailableReturnsServiceUnavailable() {
+        ResponseEntity<ApiErrorResponse> response = exceptionHandler.handleExternalServiceUnavailable(
+                new ExternalServiceUnavailableException("Apple 로그인 서비스에 연결할 수 없습니다.")
+        );
+
+        assertThat(response.getStatusCode().value()).isEqualTo(503);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().message()).isEqualTo("Apple 로그인 서비스에 연결할 수 없습니다.");
         assertThat(response.getBody().fields()).isEmpty();
     }
 

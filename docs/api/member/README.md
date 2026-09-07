@@ -1,6 +1,7 @@
 # 회원 및 인증 API
 
-현재 SSO 제공자는 `google`만 지원한다.
+Backend의 SSO 요청과 ID Token 검증은 `google`, `apple`을 지원한다. Apple의 authorization
+code 교환과 refresh token 저장·철회가 구현될 때까지 앱에서는 Apple 로그인을 노출하지 않는다.
 
 | Method | Path | 문서 |
 | --- | --- | --- |

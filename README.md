@@ -31,6 +31,7 @@
 - 음식 이름, 요리 유형, 카테고리, 태그 기반 검색
 - 음식 상세, AI 레시피, 먹방 영상 조회
 - Google SSO 로그인/회원가입
+- Apple 로그인/회원가입 (도입 예정, iOS App Store 출시 전)
 - 음식 좋아요와 좋아요 음식 룰렛
 - 회원 프로필과 추천 조건 변경, 회원 탈퇴
 - 최초 진입과 주요 기능별 온보딩
@@ -90,10 +91,11 @@ Debug/Profile 빌드는 로컬 HTTP 주소를 사용할 수 있습니다. Releas
 
 ## 실행
 
-백엔드는 Google ID Token의 audience 검증을 위해 앱의 서버 클라이언트 ID와 같은 값을 사용합니다.
+백엔드는 Google과 Apple ID Token의 audience 검증을 위해 제공자별 클라이언트 ID를 사용합니다.
 
 ```properties
 GOOGLE_SERVER_CLIENT_ID=...
+APPLE_CLIENT_ID=...
 ```
 
 백엔드를 먼저 실행합니다.

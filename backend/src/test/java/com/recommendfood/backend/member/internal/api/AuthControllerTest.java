@@ -27,6 +27,7 @@ import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.member.internal.application.AuthSessionService;
 import com.recommendfood.backend.member.internal.application.RefreshTokenService;
 import com.recommendfood.backend.member.internal.application.SsoIdentityVerifier;
+import com.recommendfood.backend.member.internal.application.SsoCredentials;
 import com.recommendfood.backend.member.internal.records.AuthTokenPair;
 import com.recommendfood.backend.member.internal.records.AuthSessionResult;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
@@ -49,7 +50,7 @@ class AuthControllerTest {
 
     @BeforeEach
     void setUpIdentityVerifier() {
-        given(ssoIdentityVerifier.verify(eq("google"), any()))
+        given(ssoIdentityVerifier.verify(eq("google"), any(SsoCredentials.class)))
                 .willReturn(new SsoAccount("verified-subject"));
     }
 
@@ -108,7 +109,10 @@ class AuthControllerTest {
     @DisplayName("검증되지 않은 SSO ID Token으로는 로그인 토큰을 발급하지 않는다")
     @Test
     void loginRejectsInvalidIdToken() throws Exception {
-        given(ssoIdentityVerifier.verify("google", "invalid-token"))
+        given(ssoIdentityVerifier.verify(
+                eq("google"),
+                eq(new SsoCredentials("invalid-token", null, null))
+        ))
                 .willThrow(new ApiAuthenticationException("SSO ID Token이 올바르지 않습니다."));
 
         mockMvc.perform(post("/api/auth/sso/google/login")
@@ -171,6 +175,155 @@ class AuthControllerTest {
                                 }
                                 """))
                 .andExpect(status().isBadRequest());
+    }
+
+    @DisplayName("Apple 로그인은 authorization code와 raw nonce를 요구한다")
+    @Test
+    void appleLoginRejectsMissingCredentials() throws Exception {
+        mockMvc.perform(post("/api/auth/sso/apple/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idToken": "id-token",
+                                  "deviceId": "device-1",
+                                  "platform": "ios"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Validation failed."));
+
+        verifyNoInteractions(authSessionService);
+    }
+
+    @DisplayName("Apple 로그인은 iOS 플랫폼만 허용한다")
+    @Test
+    void appleLoginRejectsAndroidPlatform() throws Exception {
+        mockMvc.perform(post("/api/auth/sso/apple/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idToken": "id-token",
+                                  "authorizationCode": "authorization-code",
+                                  "rawNonce": "0123456789abcdef0123456789abcdef",
+                                  "deviceId": "device-1",
+                                  "platform": "android"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Validation failed."));
+
+        verifyNoInteractions(authSessionService);
+    }
+
+    @DisplayName("유효한 Apple credential은 검증기와 로그인 서비스에 전달한다")
+    @Test
+    void appleLoginPassesProviderCredentials() throws Exception {
+        SsoCredentials credentials = new SsoCredentials(
+                "apple-id-token",
+                "authorization-code",
+                "0123456789abcdef0123456789abcdef"
+        );
+        given(ssoIdentityVerifier.verify("apple", credentials))
+                .willReturn(new SsoAccount("apple-subject"));
+        given(authSessionService.login(eq("apple"), eq("apple-subject"), any()))
+                .willReturn(Optional.empty());
+
+        mockMvc.perform(post("/api/auth/sso/apple/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idToken": "apple-id-token",
+                                  "authorizationCode": "authorization-code",
+                                  "rawNonce": "0123456789abcdef0123456789abcdef",
+                                  "deviceId": "device-1",
+                                  "platform": "ios"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registered").value(false));
+
+        verify(ssoIdentityVerifier).verify("apple", credentials);
+    }
+
+    @DisplayName("Apple 로그인은 raw nonce 누락을 거부한다")
+    @Test
+    void appleLoginRejectsMissingRawNonce() throws Exception {
+        mockMvc.perform(post("/api/auth/sso/apple/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idToken": "id-token",
+                                  "authorizationCode": "authorization-code",
+                                  "deviceId": "device-1",
+                                  "platform": "ios"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Validation failed."));
+
+        verifyNoInteractions(authSessionService);
+    }
+
+    @DisplayName("Google 로그인은 Apple 전용 credential을 허용하지 않는다")
+    @Test
+    void googleLoginRejectsAppleCredentials() throws Exception {
+        mockMvc.perform(post("/api/auth/sso/google/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idToken": "id-token",
+                                  "authorizationCode": "authorization-code",
+                                  "rawNonce": "0123456789abcdef0123456789abcdef",
+                                  "deviceId": "device-1",
+                                  "platform": "ios"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Validation failed."));
+
+        verifyNoInteractions(authSessionService);
+    }
+
+    @DisplayName("Google 로그인은 raw nonce만 포함된 요청도 거부한다")
+    @Test
+    void googleLoginRejectsRawNonce() throws Exception {
+        mockMvc.perform(post("/api/auth/sso/google/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idToken": "id-token",
+                                  "rawNonce": "0123456789abcdef0123456789abcdef",
+                                  "deviceId": "device-1",
+                                  "platform": "ios"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Validation failed."));
+
+        verifyNoInteractions(authSessionService);
+    }
+
+    @DisplayName("등록되지 않은 provider는 401을 반환한다")
+    @Test
+    void loginRejectsUnknownProvider() throws Exception {
+        given(ssoIdentityVerifier.verify(
+                eq("unknown"),
+                eq(new SsoCredentials("id-token", null, null))
+        )).willThrow(new ApiAuthenticationException("지원하지 않는 SSO 제공자입니다."));
+
+        mockMvc.perform(post("/api/auth/sso/unknown/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idToken": "id-token",
+                                  "deviceId": "device-1",
+                                  "platform": "ios"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("지원하지 않는 SSO 제공자입니다."));
+
+        verifyNoInteractions(authSessionService);
     }
 
     @DisplayName("유효하지 않은 Refresh Token 갱신은 401을 반환한다")
