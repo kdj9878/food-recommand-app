@@ -33,7 +33,9 @@ Content-Type: application/json
 | `400 Bad Request` | 현재 필수 문서 누락, 구버전 또는 알 수 없는 문서 ID 포함 | `현재 필수 확인 문서가 누락되었거나 유효하지 않습니다.` |
 | `401 Unauthorized` | 지원하지 않는 SSO 제공자 | `지원하지 않는 SSO 제공자입니다.` |
 | `401 Unauthorized` | ID token 검증 실패 | `SSO ID Token이 올바르지 않습니다.` |
+| `401 Unauthorized` | Apple authorization code 만료·재사용·교환 거부 | `Apple 인증 정보가 만료되었습니다. 다시 로그인해 주세요.` |
 | `503 Service Unavailable` | Apple 공개키 조회 일시 장애 | `Apple 로그인 서비스에 연결할 수 없습니다.` |
+| `503 Service Unavailable` | Apple token API 연결·서버·응답 오류 | `Apple 로그인 서비스에 연결할 수 없습니다.` |
 | `500 Internal Server Error` | 서버에 현재 시행 중인 필수 문서가 설정되지 않음 | `Internal server error.` |
 | `500 Internal Server Error` | 이미 가입된 활성 회원 또는 처리되지 않은 가입 오류 | `Internal server error.` |
 

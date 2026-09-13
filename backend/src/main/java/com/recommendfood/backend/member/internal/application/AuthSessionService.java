@@ -28,6 +28,18 @@ public class AuthSessionService {
     private final RequiredConsentService requiredConsentService;
 
     /**
+     * 서비스 토큰을 발급하지 않고 활성 SSO 회원의 등록 여부를 확인한다.
+     *
+     * @param provider SSO 제공자 코드
+     * @param externalId 검증된 제공자 계정 식별자
+     * @return 로그인 가능한 활성 회원의 존재 여부
+     */
+    @Transactional(readOnly = true)
+    public boolean isRegistered(String provider, String externalId) {
+        return authService.findMember(provider, externalId).isPresent();
+    }
+
+    /**
      * 사용자의 로그인 처리를 수행하는 메서드.
      * <p>
      * 주어진 SSO 제공자 및 외부 계정 ID를 사용하여 회원 정보를 조회한 후,

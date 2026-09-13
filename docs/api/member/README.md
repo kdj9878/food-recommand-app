@@ -1,7 +1,7 @@
 # 회원 및 인증 API
 
-Backend의 SSO 요청과 ID Token 검증은 `google`, `apple`을 지원한다. Apple의 authorization
-code 교환과 refresh token 저장·철회가 구현될 때까지 앱에서는 Apple 로그인을 노출하지 않는다.
+Backend의 SSO 요청, ID Token 검증과 authorization code 교환은 `google`, `apple`을 지원한다.
+Apple refresh token 저장·철회가 구현될 때까지 앱에서는 Apple 로그인을 노출하지 않는다.
 
 | Method | Path | 문서 |
 | --- | --- | --- |

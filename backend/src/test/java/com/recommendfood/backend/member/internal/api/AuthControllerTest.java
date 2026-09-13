@@ -24,6 +24,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.recommendfood.backend.common.ApiAuthenticationException;
+import com.recommendfood.backend.member.internal.application.AppleAuthorizationCodeExchanger;
+import com.recommendfood.backend.member.internal.application.AppleAuthorizationGrant;
 import com.recommendfood.backend.member.internal.application.AuthSessionService;
 import com.recommendfood.backend.member.internal.application.RefreshTokenService;
 import com.recommendfood.backend.member.internal.application.SsoIdentityVerifier;
@@ -47,6 +49,9 @@ class AuthControllerTest {
 
     @MockitoBean
     private SsoIdentityVerifier ssoIdentityVerifier;
+
+    @MockitoBean
+    private AppleAuthorizationCodeExchanger appleAuthorizationCodeExchanger;
 
     @BeforeEach
     void setUpIdentityVerifier() {
@@ -215,9 +220,9 @@ class AuthControllerTest {
         verifyNoInteractions(authSessionService);
     }
 
-    @DisplayName("유효한 Apple credential은 검증기와 로그인 서비스에 전달한다")
+    @DisplayName("미가입 Apple 계정 확인은 authorization code를 소비하지 않는다")
     @Test
-    void appleLoginPassesProviderCredentials() throws Exception {
+    void appleLoginDoesNotExchangeCodeForUnregisteredAccount() throws Exception {
         SsoCredentials credentials = new SsoCredentials(
                 "apple-id-token",
                 "authorization-code",
@@ -225,8 +230,7 @@ class AuthControllerTest {
         );
         given(ssoIdentityVerifier.verify("apple", credentials))
                 .willReturn(new SsoAccount("apple-subject"));
-        given(authSessionService.login(eq("apple"), eq("apple-subject"), any()))
-                .willReturn(Optional.empty());
+        given(authSessionService.isRegistered("apple", "apple-subject")).willReturn(false);
 
         mockMvc.perform(post("/api/auth/sso/apple/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -243,6 +247,45 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.registered").value(false));
 
         verify(ssoIdentityVerifier).verify("apple", credentials);
+        verifyNoInteractions(appleAuthorizationCodeExchanger);
+    }
+
+    @DisplayName("등록된 Apple 계정은 authorization code 검증 후 로그인 토큰을 발급한다")
+    @Test
+    void appleLoginExchangesCodeBeforeIssuingSession() throws Exception {
+        SsoCredentials credentials = new SsoCredentials(
+                "apple-id-token",
+                "authorization-code",
+                "0123456789abcdef0123456789abcdef"
+        );
+        SsoAccount account = new SsoAccount("apple-subject");
+        MemberProfile profile = MemberProfile.create("apple", "apple-subject", null, null);
+        given(ssoIdentityVerifier.verify("apple", credentials)).willReturn(account);
+        given(authSessionService.isRegistered("apple", "apple-subject")).willReturn(true);
+        given(appleAuthorizationCodeExchanger.exchange(credentials, account))
+                .willReturn(new AppleAuthorizationGrant(account, "apple-refresh-token"));
+        given(authSessionService.login(eq("apple"), eq("apple-subject"), any()))
+                .willReturn(Optional.of(new AuthSessionResult(
+                        profile,
+                        new AuthTokenPair("access-token", "refresh-token", 1800, 2592000)
+                )));
+
+        mockMvc.perform(post("/api/auth/sso/apple/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idToken": "apple-id-token",
+                                  "authorizationCode": "authorization-code",
+                                  "rawNonce": "0123456789abcdef0123456789abcdef",
+                                  "deviceId": "device-1",
+                                  "platform": "ios"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registered").value(true))
+                .andExpect(jsonPath("$.accessToken").value("access-token"));
+
+        verify(appleAuthorizationCodeExchanger).exchange(credentials, account);
     }
 
     @DisplayName("Apple 로그인은 raw nonce 누락을 거부한다")
@@ -388,6 +431,85 @@ class AuthControllerTest {
         org.assertj.core.api.Assertions.assertThat(consentIdsCaptor.getValue()).containsExactly(
                 UUID.fromString("11111111-1111-1111-1111-111111111111")
         );
+    }
+
+    @DisplayName("Apple 회원가입은 authorization code 검증 후 회원을 생성한다")
+    @Test
+    void appleSignUpExchangesCodeBeforeCreatingMember() throws Exception {
+        SsoCredentials credentials = new SsoCredentials(
+                "apple-id-token",
+                "authorization-code",
+                "0123456789abcdef0123456789abcdef"
+        );
+        SsoAccount account = new SsoAccount("apple-subject");
+        MemberProfile profile = MemberProfile.create("apple", "apple-subject", null, null);
+        given(ssoIdentityVerifier.verify("apple", credentials)).willReturn(account);
+        given(appleAuthorizationCodeExchanger.exchange(credentials, account))
+                .willReturn(new AppleAuthorizationGrant(account, "apple-refresh-token"));
+        given(authSessionService.signUp(eq("apple"), eq(account), any(), any()))
+                .willReturn(new AuthSessionResult(
+                        profile,
+                        new AuthTokenPair("access-token", "refresh-token", 1800, 2592000)
+                ));
+
+        mockMvc.perform(post("/api/auth/sso/apple/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idToken": "apple-id-token",
+                                  "authorizationCode": "authorization-code",
+                                  "rawNonce": "0123456789abcdef0123456789abcdef",
+                                  "deviceId": "device-1",
+                                  "platform": "ios",
+                                  "requiredConsentDocumentIds": [
+                                    "11111111-1111-1111-1111-111111111111"
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("access-token"));
+
+        verify(appleAuthorizationCodeExchanger).exchange(credentials, account);
+        verify(authSessionService).signUp(eq("apple"), eq(account), any(), any());
+    }
+
+    @DisplayName("Apple 회원가입은 authorization code에서 검증한 계정으로 처리한다")
+    @Test
+    void appleSignUpExchangesAuthorizationCode() throws Exception {
+        SsoCredentials credentials = new SsoCredentials(
+                "apple-id-token",
+                "authorization-code",
+                "0123456789abcdef0123456789abcdef"
+        );
+        SsoAccount account = new SsoAccount("apple-subject");
+        MemberProfile profile = MemberProfile.create("apple", "apple-subject", null, null);
+        given(ssoIdentityVerifier.verify("apple", credentials)).willReturn(account);
+        given(appleAuthorizationCodeExchanger.exchange(credentials, account))
+                .willReturn(new AppleAuthorizationGrant(account, "apple-refresh-token"));
+        given(authSessionService.signUp(eq("apple"), eq(account), any(), any()))
+                .willReturn(new AuthSessionResult(
+                        profile,
+                        new AuthTokenPair("access-token", "refresh-token", 1800, 2592000)
+                ));
+
+        mockMvc.perform(post("/api/auth/sso/apple/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "idToken": "apple-id-token",
+                                  "authorizationCode": "authorization-code",
+                                  "rawNonce": "0123456789abcdef0123456789abcdef",
+                                  "deviceId": "device-1",
+                                  "platform": "ios",
+                                  "requiredConsentDocumentIds": [
+                                    "11111111-1111-1111-1111-111111111111"
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("access-token"));
+
+        verify(appleAuthorizationCodeExchanger).exchange(credentials, account);
     }
 
     @DisplayName("SSO 회원가입 필수 문서 ID가 누락되면 400을 반환한다")

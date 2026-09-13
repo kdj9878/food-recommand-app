@@ -2,8 +2,9 @@
 
 ## 상태와 목적
 
-이 문서는 App Store 심사 지침 4.8 대응을 위한 구현 전 확정 설계다. 현재 배포 코드에는
-Google 로그인만 있으며, 아래 계약은 Apple 로그인 구현과 함께 적용한다.
+이 문서는 App Store 심사 지침 4.8 대응을 위한 확정 설계다. Backend에는 provider별 요청 검증,
+Apple ID Token 검증과 authorization code 교환이 구현되어 있다. refresh token 저장·철회와
+Flutter 연동이 완료될 때까지 앱에서는 Apple 로그인을 노출하지 않는다.
 
 ## 확정 범위와 계정 정책
 

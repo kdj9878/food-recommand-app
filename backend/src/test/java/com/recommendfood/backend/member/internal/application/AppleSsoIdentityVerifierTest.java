@@ -52,7 +52,7 @@ class AppleSsoIdentityVerifierTest {
     @Test
     void createsVerifierFromProperties() throws Exception {
         var productionVerifier = new AppleSsoIdentityVerifier(
-                new SsoProperties("google-client", CLIENT_ID)
+                new SsoProperties("google-client", CLIENT_ID, "", "", "")
         );
 
         assertThat(productionVerifier.provider()).isEqualTo("apple");
@@ -104,8 +104,11 @@ class AppleSsoIdentityVerifierTest {
     @Test
     void rejectsTokenWithInvalidSignature() throws Exception {
         String idToken = token("apple-subject", CLIENT_ID, hash(RAW_NONCE), NOW.plusSeconds(300));
-        char replacement = idToken.endsWith("a") ? 'b' : 'a';
-        String tamperedToken = idToken.substring(0, idToken.length() - 1) + replacement;
+        String[] parts = idToken.split("\\.");
+        byte[] signature = Base64.getUrlDecoder().decode(parts[2]);
+        signature[0] ^= 1;
+        String tamperedToken = parts[0] + "." + parts[1] + "."
+                + Base64.getUrlEncoder().withoutPadding().encodeToString(signature);
 
         assertInvalid(tamperedToken, RAW_NONCE);
     }

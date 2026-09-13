@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.recommendfood.backend.member.internal.application.AuthSessionService;
+import com.recommendfood.backend.member.internal.application.AppleAuthorizationCodeExchanger;
 import com.recommendfood.backend.member.internal.application.RefreshTokenService;
 import com.recommendfood.backend.member.internal.application.SsoIdentityVerifier;
 import com.recommendfood.backend.member.internal.application.SsoCredentials;
@@ -36,12 +37,15 @@ class AuthController {
     private final AuthSessionService authSessionService;
     private final RefreshTokenService refreshTokenService;
     private final SsoIdentityVerifier ssoIdentityVerifier;
+    private final AppleAuthorizationCodeExchanger appleAuthorizationCodeExchanger;
 
     AuthController(AuthSessionService authSessionService, RefreshTokenService refreshTokenService,
-                   SsoIdentityVerifier ssoIdentityVerifier) {
+                   SsoIdentityVerifier ssoIdentityVerifier,
+                   AppleAuthorizationCodeExchanger appleAuthorizationCodeExchanger) {
         this.authSessionService = authSessionService;
         this.refreshTokenService = refreshTokenService;
         this.ssoIdentityVerifier = ssoIdentityVerifier;
+        this.appleAuthorizationCodeExchanger = appleAuthorizationCodeExchanger;
     }
 
     /**
@@ -56,7 +60,17 @@ class AuthController {
      */
     @PostMapping("/{provider}/login")
     SsoLoginResponse login(@PathVariable String provider, @Valid @RequestBody SsoLoginRequest request) {
-        var verifiedAccount = ssoIdentityVerifier.verify(provider, request.credentials(provider));
+        SsoCredentials credentials = request.credentials(provider);
+        var verifiedAccount = ssoIdentityVerifier.verify(provider, credentials);
+        if ("apple".equals(provider)) {
+            // 미가입 확인 단계에서 일회용 authorization code 소비 방지
+            if (!authSessionService.isRegistered(provider, verifiedAccount.externalId())) {
+                return unregisteredResponse();
+            }
+            verifiedAccount = appleAuthorizationCodeExchanger
+                    .exchange(credentials, verifiedAccount)
+                    .account();
+        }
         return authSessionService.login(provider, verifiedAccount.externalId(), request.device())
                 .map(session -> {
                     MemberProfile member = session.member();
@@ -68,7 +82,7 @@ class AuthController {
                         tokens.accessToken(), tokens.refreshToken(), tokens.accessTokenExpiresIn(), tokens.refreshTokenExpiresIn()
                     );
                 })
-                .orElseGet(() -> new SsoLoginResponse(false, null, null, null, null, 0, 0));
+                .orElseGet(AuthController::unregisteredResponse);
     }
 
     /**
@@ -83,7 +97,13 @@ class AuthController {
      */
     @PostMapping("/{provider}/signup")
     SsoProfileResponse signUp(@PathVariable String provider, @Valid @RequestBody SsoSignUpRequest request) {
-        var verifiedAccount = ssoIdentityVerifier.verify(provider, request.credentials(provider));
+        SsoCredentials credentials = request.credentials(provider);
+        var verifiedAccount = ssoIdentityVerifier.verify(provider, credentials);
+        if ("apple".equals(provider)) {
+            verifiedAccount = appleAuthorizationCodeExchanger
+                    .exchange(credentials, verifiedAccount)
+                    .account();
+        }
         var session = authSessionService.signUp(
                 provider,
                 verifiedAccount,
@@ -182,6 +202,10 @@ class AuthController {
     }
 
     record RefreshRequest(@NotBlank String refreshToken) {}
+
+    private static SsoLoginResponse unregisteredResponse() {
+        return new SsoLoginResponse(false, null, null, null, null, 0, 0);
+    }
 
     private static void validateProviderFields(
             String provider,

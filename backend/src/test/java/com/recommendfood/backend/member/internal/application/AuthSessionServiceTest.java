@@ -25,6 +25,23 @@ class AuthSessionServiceTest {
     @Mock RefreshTokenService refreshTokenService;
     @Mock RequiredConsentService requiredConsentService;
 
+    @DisplayName("활성 SSO 회원의 등록 여부를 서비스 토큰 발급 없이 확인한다")
+    @Test
+    void checksRegisteredMemberWithoutIssuingTokens() {
+        AuthSessionService service = new AuthSessionService(
+                authService,
+                refreshTokenService,
+                requiredConsentService
+        );
+        given(authService.findMember("apple", "external")).willReturn(Optional.of(member()));
+
+        boolean registered = service.isRegistered("apple", "external");
+
+        assertThat(registered).isTrue();
+        verify(authService).findMember("apple", "external");
+        org.mockito.Mockito.verifyNoInteractions(refreshTokenService);
+    }
+
     @DisplayName("로그인은 회원 조회와 토큰 발급을 하나의 유스케이스로 처리한다")
     @Test
     void loginFindsMemberAndIssuesTokensInOneUseCase() {

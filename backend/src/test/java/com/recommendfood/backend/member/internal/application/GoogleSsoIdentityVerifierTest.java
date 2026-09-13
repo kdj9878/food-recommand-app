@@ -20,7 +20,9 @@ class GoogleSsoIdentityVerifierTest {
     @Test
     void createsVerifierFromSpringContext() {
         try (var context = new AnnotationConfigApplicationContext()) {
-            context.registerBean(SsoProperties.class, () -> new SsoProperties("client-id", "apple-client-id"));
+            context.registerBean(SsoProperties.class, () -> new SsoProperties(
+                    "client-id", "apple-client-id", "", "", ""
+            ));
             context.register(GoogleSsoIdentityVerifier.class);
 
             context.refresh();
