@@ -14,6 +14,11 @@ Spring Batch 메타데이터 테이블을 생성한다. 새 스키마 변경은
 `2026-08-31 15:00:00 UTC`로 보정한다. V2가 이미 적용된 환경도 같은 시각에 문서가
 활성화되도록 기존 V2 파일을 수정하지 않고 별도 마이그레이션으로 적용한다.
 
+`V4__create_member_apple_credentials.sql`은 Apple authorization code 교환으로 발급된
+refresh token의 AEAD 암호문을 회원별 한 건 저장할 `member_apple_credentials` 테이블을
+추가한다. GCM authentication tag는 암호문에 포함하고 96-bit IV와 암호화 키 버전을 별도
+컬럼에 저장한다. 회원 tombstone이 물리 삭제되면 남아 있는 credential도 함께 삭제된다.
+
 기존 데이터가 있는 운영 DB에서는 첫 Backend 기동 시 `baseline-on-migrate`가
 현재 스키마를 버전 `1`로 등록하고 V1 실행을 건너뛴다. 빈 DB에서는 V1을 적용한
 후 Hibernate `ddl-auto=validate`로 엔티티 매핑과 스키마의 일치 여부를 검증한다.
