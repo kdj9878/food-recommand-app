@@ -1,5 +1,6 @@
 package com.recommendfood.backend.member.internal.api;
 
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -21,6 +22,7 @@ import com.recommendfood.backend.member.internal.application.RefreshTokenService
 import com.recommendfood.backend.member.internal.application.SsoIdentityVerifier;
 import com.recommendfood.backend.member.internal.application.SsoCredentials;
 import com.recommendfood.backend.member.internal.records.AuthTokenPair;
+import com.recommendfood.backend.member.internal.records.AuthSessionResult;
 import com.recommendfood.backend.member.internal.records.DeviceSessionInfo;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 
@@ -62,19 +64,21 @@ class AuthController {
     SsoLoginResponse login(@PathVariable String provider, @Valid @RequestBody SsoLoginRequest request) {
         SsoCredentials credentials = request.credentials(provider);
         var verifiedAccount = ssoIdentityVerifier.verify(provider, credentials);
+        Optional<AuthSessionResult> session;
         if ("apple".equals(provider)) {
             // 미가입 확인 단계에서 일회용 authorization code 소비 방지
             if (!authSessionService.isRegistered(provider, verifiedAccount.externalId())) {
                 return unregisteredResponse();
             }
-            verifiedAccount = appleAuthorizationCodeExchanger
-                    .exchange(credentials, verifiedAccount)
-                    .account();
+            var grant = appleAuthorizationCodeExchanger.exchange(credentials, verifiedAccount);
+            session = authSessionService.loginWithAppleCredential(grant, request.device());
+        } else {
+            session = authSessionService.login(provider, verifiedAccount.externalId(), request.device());
         }
-        return authSessionService.login(provider, verifiedAccount.externalId(), request.device())
-                .map(session -> {
-                    MemberProfile member = session.member();
-                    AuthTokenPair tokens = session.tokens();
+        return session
+                .map(authSession -> {
+                    MemberProfile member = authSession.member();
+                    AuthTokenPair tokens = authSession.tokens();
                     return new SsoLoginResponse(
                         true,
                         member.getGender(),
@@ -99,17 +103,22 @@ class AuthController {
     SsoProfileResponse signUp(@PathVariable String provider, @Valid @RequestBody SsoSignUpRequest request) {
         SsoCredentials credentials = request.credentials(provider);
         var verifiedAccount = ssoIdentityVerifier.verify(provider, credentials);
+        AuthSessionResult session;
         if ("apple".equals(provider)) {
-            verifiedAccount = appleAuthorizationCodeExchanger
-                    .exchange(credentials, verifiedAccount)
-                    .account();
+            var grant = appleAuthorizationCodeExchanger.exchange(credentials, verifiedAccount);
+            session = authSessionService.signUpWithAppleCredential(
+                    grant,
+                    request.device(),
+                    request.requiredConsentDocumentIds()
+            );
+        } else {
+            session = authSessionService.signUp(
+                    provider,
+                    verifiedAccount,
+                    request.device(),
+                    request.requiredConsentDocumentIds()
+            );
         }
-        var session = authSessionService.signUp(
-                provider,
-                verifiedAccount,
-                request.device(),
-                request.requiredConsentDocumentIds()
-        );
         MemberProfile profile = session.member();
         AuthTokenPair tokens = session.tokens();
         return new SsoProfileResponse(

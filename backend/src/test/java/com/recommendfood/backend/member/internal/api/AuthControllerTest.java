@@ -259,12 +259,13 @@ class AuthControllerTest {
                 "0123456789abcdef0123456789abcdef"
         );
         SsoAccount account = new SsoAccount("apple-subject");
+        AppleAuthorizationGrant grant = new AppleAuthorizationGrant(account, "apple-refresh-token");
         MemberProfile profile = MemberProfile.create("apple", "apple-subject", null, null);
         given(ssoIdentityVerifier.verify("apple", credentials)).willReturn(account);
         given(authSessionService.isRegistered("apple", "apple-subject")).willReturn(true);
         given(appleAuthorizationCodeExchanger.exchange(credentials, account))
-                .willReturn(new AppleAuthorizationGrant(account, "apple-refresh-token"));
-        given(authSessionService.login(eq("apple"), eq("apple-subject"), any()))
+                .willReturn(grant);
+        given(authSessionService.loginWithAppleCredential(eq(grant), any()))
                 .willReturn(Optional.of(new AuthSessionResult(
                         profile,
                         new AuthTokenPair("access-token", "refresh-token", 1800, 2592000)
@@ -286,6 +287,7 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.accessToken").value("access-token"));
 
         verify(appleAuthorizationCodeExchanger).exchange(credentials, account);
+        verify(authSessionService).loginWithAppleCredential(eq(grant), any());
     }
 
     @DisplayName("Apple 로그인은 raw nonce 누락을 거부한다")
@@ -442,11 +444,12 @@ class AuthControllerTest {
                 "0123456789abcdef0123456789abcdef"
         );
         SsoAccount account = new SsoAccount("apple-subject");
+        AppleAuthorizationGrant grant = new AppleAuthorizationGrant(account, "apple-refresh-token");
         MemberProfile profile = MemberProfile.create("apple", "apple-subject", null, null);
         given(ssoIdentityVerifier.verify("apple", credentials)).willReturn(account);
         given(appleAuthorizationCodeExchanger.exchange(credentials, account))
-                .willReturn(new AppleAuthorizationGrant(account, "apple-refresh-token"));
-        given(authSessionService.signUp(eq("apple"), eq(account), any(), any()))
+                .willReturn(grant);
+        given(authSessionService.signUpWithAppleCredential(eq(grant), any(), any()))
                 .willReturn(new AuthSessionResult(
                         profile,
                         new AuthTokenPair("access-token", "refresh-token", 1800, 2592000)
@@ -470,7 +473,7 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.accessToken").value("access-token"));
 
         verify(appleAuthorizationCodeExchanger).exchange(credentials, account);
-        verify(authSessionService).signUp(eq("apple"), eq(account), any(), any());
+        verify(authSessionService).signUpWithAppleCredential(eq(grant), any(), any());
     }
 
     @DisplayName("Apple 회원가입은 authorization code에서 검증한 계정으로 처리한다")
@@ -482,11 +485,12 @@ class AuthControllerTest {
                 "0123456789abcdef0123456789abcdef"
         );
         SsoAccount account = new SsoAccount("apple-subject");
+        AppleAuthorizationGrant grant = new AppleAuthorizationGrant(account, "apple-refresh-token");
         MemberProfile profile = MemberProfile.create("apple", "apple-subject", null, null);
         given(ssoIdentityVerifier.verify("apple", credentials)).willReturn(account);
         given(appleAuthorizationCodeExchanger.exchange(credentials, account))
-                .willReturn(new AppleAuthorizationGrant(account, "apple-refresh-token"));
-        given(authSessionService.signUp(eq("apple"), eq(account), any(), any()))
+                .willReturn(grant);
+        given(authSessionService.signUpWithAppleCredential(eq(grant), any(), any()))
                 .willReturn(new AuthSessionResult(
                         profile,
                         new AuthTokenPair("access-token", "refresh-token", 1800, 2592000)

@@ -3,8 +3,8 @@
 ## 상태와 목적
 
 이 문서는 App Store 심사 지침 4.8 대응을 위한 확정 설계다. Backend에는 provider별 요청 검증,
-Apple ID Token 검증과 authorization code 교환이 구현되어 있다. refresh token 저장·철회와
-Flutter 연동이 완료될 때까지 앱에서는 Apple 로그인을 노출하지 않는다.
+Apple ID Token 검증, authorization code 교환과 refresh token 암호화 저장이 구현되어 있다.
+탈퇴 시 token 철회와 Flutter 연동이 완료될 때까지 앱에서는 Apple 로그인을 노출하지 않는다.
 
 ## 확정 범위와 계정 정책
 

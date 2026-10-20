@@ -26,6 +26,7 @@ public class AuthSessionService {
     private final AuthService authService;
     private final RefreshTokenService refreshTokenService;
     private final RequiredConsentService requiredConsentService;
+    private final AppleCredentialService appleCredentialService;
 
     /**
      * 서비스 토큰을 발급하지 않고 활성 SSO 회원의 등록 여부를 확인한다.
@@ -59,6 +60,25 @@ public class AuthSessionService {
     }
 
     /**
+     * 검증과 code 교환이 끝난 Apple 계정으로 로그인하고 최신 refresh token을 저장한다.
+     *
+     * @param grant 검증된 Apple 계정과 refresh token
+     * @param device 사용자 디바이스 정보
+     * @return 활성 회원이 존재하면 credential이 갱신된 인증 세션
+     */
+    @Transactional
+    public Optional<AuthSessionResult> loginWithAppleCredential(
+            AppleAuthorizationGrant grant,
+            DeviceSessionInfo device
+    ) {
+        return authService.findMember("apple", grant.account().externalId())
+                .map(member -> {
+                    appleCredentialService.store(member, grant.refreshToken());
+                    return new AuthSessionResult(member, refreshTokenService.issue(member, device));
+                });
+    }
+
+    /**
      * 새로운 사용자를 회원가입 처리하는 메서드.
      * <p>
      * 주어진 SSO 제공자와 계정 식별자를 사용하여 회원 프로필을 생성하거나
@@ -80,6 +100,26 @@ public class AuthSessionService {
     ) {
         var member = authService.signUp(provider, account);
         requiredConsentService.recordRequiredDecisions(member, requiredConsentDocumentIds);
+        return new AuthSessionResult(member, refreshTokenService.issue(member, device));
+    }
+
+    /**
+     * Apple 회원 생성, 필수 동의, credential 저장과 자체 세션 발급을 함께 처리한다.
+     *
+     * @param grant 검증된 Apple 계정과 refresh token
+     * @param device 사용자 디바이스 정보
+     * @param requiredConsentDocumentIds 회원이 확인하거나 동의한 현재 필수 문서 ID 집합
+     * @return 생성된 Apple 회원의 인증 세션
+     */
+    @Transactional
+    public AuthSessionResult signUpWithAppleCredential(
+            AppleAuthorizationGrant grant,
+            DeviceSessionInfo device,
+            Set<UUID> requiredConsentDocumentIds
+    ) {
+        var member = authService.signUp("apple", grant.account());
+        requiredConsentService.recordRequiredDecisions(member, requiredConsentDocumentIds);
+        appleCredentialService.store(member, grant.refreshToken());
         return new AuthSessionResult(member, refreshTokenService.issue(member, device));
     }
 }
