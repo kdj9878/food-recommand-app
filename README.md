@@ -99,11 +99,14 @@ APPLE_CLIENT_ID=...
 APPLE_TEAM_ID=...
 APPLE_KEY_ID=...
 APPLE_PRIVATE_KEY=...
+APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v1
+APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
 ```
 
 `APPLE_PRIVATE_KEY`에는 Sign in with Apple `.p8` private key를 주입합니다. 실제 키는
 저장소에 기록하지 않고 배포 환경의 secret으로 관리합니다. 한 줄 환경변수에서는 줄바꿈을
-`\\n`으로 표현할 수 있습니다.
+`\\n`으로 표현할 수 있습니다. Apple credential 암호화 키도 secret으로 관리하며, 키 교체
+중에는 `v1=<이전 키>,v2=<현재 키>`처럼 이전 키를 키 링에 유지하고 활성 버전만 변경합니다.
 
 백엔드를 먼저 실행합니다.
 

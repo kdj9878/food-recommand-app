@@ -22,6 +22,8 @@ DB_URL=jdbc:mysql://localhost:3306/food-recommend-service?serverTimezone=Asia/Se
 DB_USERNAME=root
 DB_PASSWORD=
 JWT_SECRET=...
+APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v1
+APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
 FOOD_IMAGES_DIRECTORY=../assets/images/foods
 REDIS_HOST=localhost
 REDIS_PORT=6379
@@ -30,6 +32,10 @@ FOOD_SEARCH_DUPLICATE_TTL=5m
 HISTORY_USAGE_CONSENT_POLICY_VERSION=2026-09-01
 SPRING_PROFILES_ACTIVE=local
 ```
+
+`APPLE_CREDENTIAL_ENCRYPTION_KEYS`는 쉼표로 구분한 `version=base64Key` 형식이며 각 키는
+Base64 디코딩 결과가 정확히 32바이트여야 합니다. 키 교체 시 이전 버전을 즉시 제거하지 말고
+기존 credential을 새 키로 다시 암호화한 뒤 제거합니다.
 
 공통 설정은 `application.yml`, 로컬 개발 설정은 `application-local.yml`,
 운영 설정은 `application-prod.yml`에 분리되어 있습니다. 환경별 설정이

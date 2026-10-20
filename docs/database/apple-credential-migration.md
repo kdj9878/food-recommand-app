@@ -24,6 +24,22 @@ AEAD 암호문으로 보관하기 위한 스키마를 추가한다. 실제 암�
 대체하지 않는다. tombstone 보존기간이 지난 회원을 물리 삭제할 때 예외적으로 남은 credential이
 참조 무결성 때문에 삭제를 막지 않도록 하는 최종 정리 규칙이다.
 
+## 애플리케이션 암호화 설정
+
+Backend는 `AES/GCM/NoPadding`과 256-bit 키를 사용하며, 암호화할 때마다 96-bit nonce를 새로
+생성한다. 회원 ID와 키 버전을 additional authenticated data로 인증하므로 암호문을 다른 회원
+행으로 옮기거나 키 버전을 변경하면 복호화에 실패한다. 128-bit authentication tag는
+`encrypted_refresh_token` 끝에 포함된다.
+
+```dotenv
+APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v1
+APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
+```
+
+키 링은 쉼표로 구분한 `version=base64Key` 목록이다. 새 키를 배포할 때는 이전 키도 함께 두고
+활성 버전을 변경한다. 기존 credential을 새 활성 키로 다시 암호화한 사실을 확인한 뒤에만 이전
+키를 제거한다. 실제 키는 DB, 저장소와 로그에 기록하지 않고 secret manager에서 주입한다.
+
 ## 배포 순서
 
 1. Backend 배포 과정에서 Flyway V4를 적용한다.

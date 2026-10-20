@@ -48,10 +48,15 @@ manager 또는 배포 환경변수로 주입한다.
 | `APPLE_TEAM_ID` | Apple Developer Team ID | 일반 설정 |
 | `APPLE_KEY_ID` | Sign in with Apple private key ID | 일반 설정 |
 | `APPLE_PRIVATE_KEY` | `.p8` private key 내용 | secret, 저장소와 로그에 기록 금지 |
+| `APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION` | 새 credential에 사용할 AES 키 버전 | 일반 설정 |
+| `APPLE_CREDENTIAL_ENCRYPTION_KEYS` | `version=base64Key` 형식의 AES-256 키 링 | secret, DB·저장소와 로그에 기록 금지 |
 
 서버는 위 값으로 ES256 client secret을 생성한다. client secret은 장기 고정 문자열로 저장하지
 않고 짧은 유효기간으로 생성하거나 안전하게 캐시한다. 키 교체 시 새 키 배포와 검증을 마친 뒤
 기존 키를 폐기한다.
+
+credential 키 링에는 복호화가 필요한 모든 버전을 유지한다. 새 키는 활성 버전으로 지정하고
+기존 credential 재암호화를 마친 뒤 이전 버전을 제거한다.
 
 ## iOS 인증 요청
 
