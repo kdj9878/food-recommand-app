@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +24,7 @@ class AppleCredentialMigrationMySqlIntegrationTest {
             DockerImageName.parse("mysql:8.4")
     ).withDatabaseName("apple_credential_migration_test");
 
-    @DisplayName("Flyway V4는 Apple credential 스키마와 회원 삭제 cascade를 생성한다")
+    @DisplayName("Flyway V4와 V5는 Apple credential 및 token 철회 outbox 스키마를 생성한다")
     @Test
     void createsAppleCredentialSchema() {
         var dataSource = new DriverManagerDataSource(
@@ -39,10 +40,26 @@ class AppleCredentialMigrationMySqlIntegrationTest {
                 .migrate();
         JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
 
-        assertThat(columnType(jdbcTemplate, "member_id")).isEqualTo("binary(16)");
-        assertThat(columnType(jdbcTemplate, "encrypted_refresh_token")).isEqualTo("varbinary(2048)");
-        assertThat(columnType(jdbcTemplate, "encryption_iv")).isEqualTo("binary(12)");
-        assertThat(columnType(jdbcTemplate, "key_version")).isEqualTo("varchar(50)");
+        assertThat(columnType(jdbcTemplate, "member_apple_credentials", "member_id"))
+                .isEqualTo("binary(16)");
+        assertThat(columnType(jdbcTemplate, "member_apple_credentials", "encrypted_refresh_token"))
+                .isEqualTo("varbinary(2048)");
+        assertThat(columnType(jdbcTemplate, "member_apple_credentials", "encryption_iv"))
+                .isEqualTo("binary(12)");
+        assertThat(columnType(jdbcTemplate, "member_apple_credentials", "key_version"))
+                .isEqualTo("varchar(50)");
+        assertThat(columnType(jdbcTemplate, "apple_token_revocation_jobs", "member_id"))
+                .isEqualTo("binary(16)");
+        assertThat(columnType(jdbcTemplate, "apple_token_revocation_jobs", "encrypted_refresh_token"))
+                .isEqualTo("varbinary(2048)");
+        assertThat(columnType(jdbcTemplate, "apple_token_revocation_jobs", "next_attempt_at"))
+                .isEqualTo("datetime(6)");
+        assertThat(indexColumns(
+                jdbcTemplate,
+                "apple_token_revocation_jobs",
+                "idx_apple_token_revocation_due"
+        )).containsExactly("status", "next_attempt_at", "id");
+        assertThat(referencedColumnCount(jdbcTemplate, "apple_token_revocation_jobs")).isZero();
 
         byte[] memberId = new byte[16];
         memberId[15] = 1;
@@ -77,17 +94,48 @@ class AppleCredentialMigrationMySqlIntegrationTest {
         assertThat(credentialCount).isZero();
     }
 
-    private String columnType(JdbcTemplate jdbcTemplate, String columnName) {
+    private String columnType(JdbcTemplate jdbcTemplate, String tableName, String columnName) {
         return jdbcTemplate.queryForObject(
                 """
                 select column_type
                 from information_schema.columns
                 where table_schema = database()
-                  and table_name = 'member_apple_credentials'
+                  and table_name = ?
                   and column_name = ?
                 """,
                 String.class,
+                tableName,
                 columnName
+        );
+    }
+
+    private List<String> indexColumns(JdbcTemplate jdbcTemplate, String tableName, String indexName) {
+        return jdbcTemplate.queryForList(
+                """
+                select column_name
+                from information_schema.statistics
+                where table_schema = database()
+                  and table_name = ?
+                  and index_name = ?
+                order by seq_in_index
+                """,
+                String.class,
+                tableName,
+                indexName
+        );
+    }
+
+    private int referencedColumnCount(JdbcTemplate jdbcTemplate, String tableName) {
+        return jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from information_schema.key_column_usage
+                where table_schema = database()
+                  and table_name = ?
+                  and referenced_table_name is not null
+                """,
+                Integer.class,
+                tableName
         );
     }
 }

@@ -19,6 +19,12 @@ refresh token의 AEAD 암호문을 회원별 한 건 저장할 `member_apple_cre
 추가한다. GCM authentication tag는 암호문에 포함하고 96-bit IV와 암호화 키 버전을 별도
 컬럼에 저장한다. 회원 tombstone이 물리 삭제되면 남아 있는 credential도 함께 삭제된다.
 
+`V5__create_apple_token_revocation_jobs.sql`은 Apple 회원 탈퇴 시 refresh token 철회를
+비동기로 재시도할 `apple_token_revocation_jobs` outbox를 추가한다. 회원 탈퇴 트랜잭션에서
+credential 암호문을 이 테이블로 옮기며, 성공한 작업은 즉시 삭제하고 재시도 횟수를 소진한
+작업은 운영 조사를 위해 `EXHAUSTED` 상태로 보존한다. 탈퇴 후 회원 tombstone이 삭제되어도
+철회 작업이 유지되어야 하므로 `member_profiles` 외래 키는 두지 않는다.
+
 기존 데이터가 있는 운영 DB에서는 첫 Backend 기동 시 `baseline-on-migrate`가
 현재 스키마를 버전 `1`로 등록하고 V1 실행을 건너뛴다. 빈 DB에서는 V1을 적용한
 후 Hibernate `ddl-auto=validate`로 엔티티 매핑과 스키마의 일치 여부를 검증한다.

@@ -15,8 +15,8 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
+import com.recommendfood.backend.member.internal.repository.AppleTokenRevocationJobRepository;
 import com.recommendfood.backend.member.internal.repository.MemberAppleCredentialRepository;
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
 
@@ -25,6 +25,7 @@ import jakarta.persistence.EntityManager;
 @DataJpaTest
 @Import({
         AppleCredentialService.class,
+        AppleTokenRevocationService.class,
         AppleRefreshTokenCipher.class,
         AppleCredentialServiceIntegrationTest.Config.class
 })
@@ -39,6 +40,12 @@ class AppleCredentialServiceIntegrationTest {
 
     @Autowired
     private MemberProfileRepository memberRepository;
+
+    @Autowired
+    private AppleTokenRevocationJobRepository revocationJobRepository;
+
+    @Autowired
+    private AppleTokenRevocationService revocationService;
 
     @Autowired
     private EntityManager entityManager;
@@ -80,6 +87,26 @@ class AppleCredentialServiceIntegrationTest {
         assertThat(credentialRepository.count()).isOne();
         assertThat(credentialService.findRefreshToken(member.getId()))
                 .contains("second-refresh-token");
+    }
+
+    @DisplayName("회원 탈퇴 준비는 credential을 제거하고 동일 암호문을 철회 outbox로 이동한다")
+    @Test
+    void movesCredentialToRevocationOutbox() {
+        MemberProfile member = memberRepository.saveAndFlush(
+                MemberProfile.create("apple", "withdrawn-subject", null, null)
+        );
+        credentialService.store(member, "apple-refresh-token");
+
+        revocationService.scheduleForMember(member.getId());
+        credentialRepository.flush();
+        revocationJobRepository.flush();
+        entityManager.clear();
+
+        assertThat(credentialRepository.findById(member.getId())).isEmpty();
+        var job = revocationJobRepository.findAll().getFirst();
+        assertThat(job.getMemberId()).isEqualTo(member.getId());
+        assertThat(job.getAttemptCount()).isZero();
+        assertThat(job.getNextAttemptAt()).isEqualTo(NOW);
     }
 
     @TestConfiguration

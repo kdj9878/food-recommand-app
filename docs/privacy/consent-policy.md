@@ -252,6 +252,11 @@ Apple App Privacy와 Google Play Data Safety 신고는 실제 SDK 설정과 일�
 - 검색·선택·추천 노출 원본 이력
 - 회원별 검색 선호도 집계와 Redis 캐시
 
+Apple 회원의 refresh token 암호문은 탈퇴 트랜잭션에서 credential 저장소로부터 철회 outbox로
+이동한다. Apple 철회 API가 성공하면 즉시 삭제하며, 일시 장애에는 제한된 횟수로 재시도한다.
+재시도를 소진한 암호문은 운영자가 철회 실패를 조사하고 처리할 때까지만 보호된 상태로 보관하며
+로그와 metric에는 token 원문 또는 암호문을 기록하지 않는다.
+
 회원 프로필은 탈퇴 시 SSO 제공자·외부 식별자, 성별과 출생연도를
 삭제한다. tombstone에는 내부 회원 UUID, `WITHDRAWN` 상태, 생성·수정·탈퇴 시각만 남겨
 참조 무결성과 탈퇴 상태를 식별하고 탈퇴일로부터 90일 후 물리 삭제한다. 동일한 SSO 계정으로

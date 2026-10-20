@@ -3,8 +3,9 @@
 ## 상태와 목적
 
 이 문서는 App Store 심사 지침 4.8 대응을 위한 확정 설계다. Backend에는 provider별 요청 검증,
-Apple ID Token 검증, authorization code 교환과 refresh token 암호화 저장이 구현되어 있다.
-탈퇴 시 token 철회와 Flutter 연동이 완료될 때까지 앱에서는 Apple 로그인을 노출하지 않는다.
+Apple ID Token 검증, authorization code 교환, refresh token 암호화 저장과 탈퇴 시 비동기
+token 철회가 구현되어 있다. Flutter 연동과 운영 환경 검증이 완료될 때까지 앱에서는 Apple
+로그인을 노출하지 않는다.
 
 ## 확정 범위와 계정 정책
 
@@ -162,7 +163,13 @@ refresh token을 회원 credential에서 제거하고, 같은 토큰을 담은 �
 회원 탈퇴를 완료한다. 철회 작업은 Apple `/auth/revoke`에 `token_type_hint=refresh_token`으로
 요청하며 성공할 때까지 제한된 backoff로 재시도한다. 작업 레코드에는 외부 ID나 이메일을 넣지
 않고 성공 시 token 암호문을 즉시 삭제한다. 일정 횟수 이상 실패하면 운영 경보를 발생시키되
-작업을 삭제하지 않는다. 재시도 간격과 운영 경보 기준은 구현 시 운영 정책에 맞춰 확정한다.
+작업을 삭제하지 않는다. 기본 정책은 1분부터 최대 6시간까지 지수 backoff를 적용해 10회
+시도하며, `recommend_food_apple_token_revocation_total{result="exhausted"}` 증가를 운영
+경보 대상으로 삼는다.
+
+Backend는 탈퇴 트랜잭션과 outbox 생성만 담당한다. Batch의 전용 Scheduler가
+`appleTokenRevocationJob`을 실행하고, Job은 작업별 독립 트랜잭션과 행 잠금으로 Apple API 호출,
+재시도 예약과 성공 작업 삭제를 수행한다. Backend 애플리케이션에서는 스케줄링을 활성화하지 않는다.
 
 Apple API 장애 때문에 사용자의 서비스 회원 탈퇴를 막지 않는다. 자체 회원 탈퇴와 철회 작업
 생성을 하나의 DB 트랜잭션으로 묶어 토큰 철회 요청이 유실되지 않게 한다.
@@ -171,8 +178,8 @@ Apple API 장애 때문에 사용자의 서비스 회원 탈퇴를 막지 않는
 
 1. Apple Developer App ID, private key와 배포 secret을 설정한다.
 2. Backend에 provider별 요청 검증, Apple ID Token 검증과 authorization code 교환을 추가한다.
-3. Apple credential 암호화 저장과 비동기 철회 작업을 위한 새 Flyway migration을 추가한다.
-4. 회원 탈퇴 흐름에 철회 작업 생성과 재시도 처리를 연결한다.
+3. [완료] Apple credential 암호화 저장과 비동기 철회 작업을 위한 Flyway migration을 추가한다.
+4. [완료] Backend 탈퇴 흐름에 철회 작업 생성을, Batch Job에 철회와 재시도를 연결한다.
 5. Flutter에 Apple authenticator, nonce 생성과 공식 스타일 로그인 버튼을 추가한다.
 6. API·개인정보 문서와 App Store App Privacy 신고 내용을 실제 구현에 맞게 갱신한다.
 7. 개발 계정, 이메일 가리기 계정과 운영 TestFlight에서 가입·재로그인·탈퇴를 검증한다.

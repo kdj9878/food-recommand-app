@@ -26,6 +26,8 @@
 | 회원 동의 결정 이력 | 회원, 정확한 문서 버전, 동의·거부 결정, 서버 결정 시각 | 사용자·서버 | 동의 증적과 변경 이력 | `member_consents` | 회원 이용 중 append-only 저장, 탈퇴 시 삭제 | 구현 |
 | 이력 활용 동의 현재 상태 | 회원 UUID, 상태, 정책 버전, 동의·철회·변경 시각 | 사용자·서버 | 개인화 요청의 빠른 현재 상태 판정 | `member_history_usage_consents` | 철회 상태 유지, 회원 탈퇴 시 삭제 | 구현 |
 | 로그인 세션 | 회원, Refresh Token 해시, family ID, 기기 ID, 플랫폼, 생성·사용·만료·폐기 시각과 사유 | 앱·서버 | 세션 복원, rotation, 재사용 탐지, 로그아웃 | `member_refresh_tokens` | 사용할 수 없게 된 뒤 90일 보관 후 family 단위 보호 조건을 적용해 배치 삭제, 탈퇴 회원 레코드는 tombstone과 함께 삭제 | 구현 |
+| Apple credential | 회원 UUID, Apple refresh token AEAD 암호문, IV, 키 버전 | Apple token API·서버 | 로그인 연동 해제와 회원 탈퇴 시 token 철회 | `member_apple_credentials` | 회원 이용 중 최신 token 한 건 유지, 탈퇴 시 철회 outbox로 이동 | 구현 |
+| Apple token 철회 작업 | 내부 회원 UUID, Apple refresh token AEAD 암호문, IV, 키 버전, 시도 횟수와 시각 | 서버 | 탈퇴 뒤 Apple 계정 연결 token 비동기 철회 | `apple_token_revocation_jobs` | 철회 성공 시 즉시 삭제, 최대 시도 소진 시 운영 조사와 수동 처리 완료까지 보호 보관 | 구현 |
 | 확정 검색 | 회원 UUID, 검색어·정규화 검색어, 검색 조건, 결과 수, 검색 시각 | 사용자 | 검색 선호도 집계와 개인화 | `food_search_sessions` | 현재 정책 동의 회원만 저장, 기본 90일 후 물리 삭제, 철회·탈퇴 시 즉시 삭제 | 구현 |
 | 검색 선택 | 회원 UUID, 검색 세션, 음식·위치, 이벤트 ID, 발생 시각 | 사용자 | 행동 가중치와 최근 선택 반영 | `food_selection_events` | 현재 정책 동의 회원만 저장, 기본 90일 후 물리 삭제, 철회·탈퇴 시 즉시 삭제 | 구현 |
 | 추천 노출·선택 | 회원 UUID, 노출 ID, 음식·위치, 정책 버전, 추천 유형, 노출·선택 시각 | 앱·서버 | 개인화 및 추천 품질 측정 | `food_recommendation_exposure_events` | 현재 정책 동의 범위의 개인화 이벤트, 기본 90일 후 물리 삭제, 철회·탈퇴 시 삭제 | 구현 |

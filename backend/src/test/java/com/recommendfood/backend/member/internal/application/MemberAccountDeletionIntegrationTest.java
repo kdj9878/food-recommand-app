@@ -103,6 +103,9 @@ class MemberAccountDeletionIntegrationTest {
     @MockitoBean
     private FoodSearchDuplicateCache duplicateCache;
 
+    @MockitoBean
+    private AppleTokenRevocationService appleTokenRevocationService;
+
     @DisplayName("회원 탈퇴는 토큰을 폐기하고 모든 회원 연관 데이터를 삭제한다")
     @Test
     void deleteAccountRevokesRefreshTokenAndDeletesMemberData() {

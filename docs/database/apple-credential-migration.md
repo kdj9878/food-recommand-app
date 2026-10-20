@@ -4,7 +4,7 @@
 
 Apple authorization code 교환으로 발급된 refresh token을 평문으로 저장하지 않고 회원별
 AEAD 암호문으로 보관하기 위한 스키마를 추가한다. 로그인과 회원가입에서 실제 암호화 저장을
-수행하며, 회원 탈퇴 시 철회 작업 연결은 후속 애플리케이션 변경에서 수행한다.
+수행하며, 회원 탈퇴 시 암호문을 비동기 철회 outbox로 옮겨 Apple API 장애와 분리한다.
 
 ## 스키마
 
@@ -24,6 +24,24 @@ AEAD 암호문으로 보관하기 위한 스키마를 추가한다. 로그인과
 대체하지 않는다. tombstone 보존기간이 지난 회원을 물리 삭제할 때 예외적으로 남은 credential이
 참조 무결성 때문에 삭제를 막지 않도록 하는 최종 정리 규칙이다.
 
+`V5__create_apple_token_revocation_jobs.sql`은 다음 철회 outbox를 생성한다.
+
+| 컬럼 | 타입 | 계약 |
+| --- | --- | --- |
+| `id` | `BINARY(16)` | 철회 작업 기본키 |
+| `member_id` | `BINARY(16)` | 운영 추적용 내부 회원 UUID, 회원 테이블 FK 없음 |
+| `encrypted_refresh_token` | `VARBINARY(2048)` | credential에서 이동한 GCM 암호문 |
+| `encryption_iv` | `BINARY(12)` | 복호화에 사용할 96-bit GCM nonce |
+| `key_version` | `VARCHAR(50)` | 복호화 키 버전 |
+| `status` | `VARCHAR(20)` | 처리 대기 `PENDING` 또는 재시도 소진 `EXHAUSTED` |
+| `attempt_count` | `INT` | 완료된 실패 횟수 |
+| `next_attempt_at` | `DATETIME(6)` | 다음 실행 시각, 소진 상태에서는 `NULL` |
+| `last_attempt_at` | `DATETIME(6)` | 마지막 실행 시각 |
+| `created_at`, `updated_at` | `DATETIME(6)` | UTC 기준 생성·변경 시각 |
+
+`(status, next_attempt_at, id)` 인덱스는 실행 가능한 작업의 제한 조회와 안정적인 순서를
+지원한다. `member_id` unique key는 한 탈퇴 회원에 철회 작업이 중복 생성되는 것을 막는다.
+
 ## 애플리케이션 암호화 설정
 
 Backend는 `AES/GCM/NoPadding`과 256-bit 키를 사용하며, 암호화할 때마다 96-bit nonce를 새로
@@ -42,15 +60,18 @@ APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
 
 ## 배포 순서
 
-1. Backend 배포 과정에서 Flyway V4를 적용한다.
-2. 테이블과 FK가 생성됐는지 확인한다.
-3. Apple credential 암호화 저장 애플리케이션을 배포한다.
-4. 탈퇴 철회 처리가 완료되기 전에는 앱의 Apple 로그인 UI를 노출하지 않는다.
+1. Backend 배포 과정에서 Flyway V4와 V5를 차례로 적용한다.
+2. credential 테이블, FK와 철회 outbox 인덱스가 생성됐는지 확인한다.
+3. 암호화 키 링을 주입한 Backend를 배포해 탈퇴 outbox 생성을 활성화한다.
+4. 동일한 복호화 키 링과 Apple 자격 증명, 철회 재시도 설정을 주입한 Batch를 배포한다.
+5. Batch의 `exhausted` 철회 지표에 운영 경보를 연결한다.
+6. Flutter 연동과 실제 Apple 개발·운영 계정 검증 전에는 앱의 Apple 로그인 UI를 노출하지 않는다.
 
 확인 쿼리:
 
 ```sql
 SHOW CREATE TABLE member_apple_credentials;
+SHOW CREATE TABLE apple_token_revocation_jobs;
 
 SELECT
     column_name,
@@ -59,17 +80,19 @@ SELECT
     column_key
 FROM information_schema.columns
 WHERE table_schema = DATABASE()
-  AND table_name = 'member_apple_credentials'
+  AND table_name IN ('member_apple_credentials', 'apple_token_revocation_jobs')
 ORDER BY ordinal_position;
 ```
 
 ## 롤백
 
 이 migration을 적용한 애플리케이션을 이전 버전으로 되돌리는 것만으로 기존 기능에는 영향이
-없다. 테이블 삭제가 필요한 경우 저장 애플리케이션이 실행되지 않는지와 철회되지 않은 Apple
-refresh token이 없는지 먼저 확인한 뒤 수동으로 수행한다.
+없다. 테이블 삭제가 필요한 경우 저장·철회 애플리케이션이 실행되지 않는지와 철회되지 않은 Apple
+refresh token이 없는지 먼저 확인한 뒤 수동으로 수행한다. 철회 outbox를 credential 테이블보다
+먼저 확인하며, 남은 작업을 삭제하면 Apple 계정 연결 해제가 유실될 수 있다.
 
 ```sql
+DROP TABLE apple_token_revocation_jobs;
 DROP TABLE member_apple_credentials;
 ```
 

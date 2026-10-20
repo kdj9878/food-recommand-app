@@ -24,6 +24,7 @@ YouTube 먹방 영상 수집과 검색 결과 정리를 API 서버와 분리한 
 - 회원별 음식 검색 이력 최근성 점수 집계
 - 탈퇴 후 90일이 지난 회원 tombstone과 폐기 Refresh Token 물리 삭제
 - 사용할 수 없게 된 뒤 90일이 지난 Refresh Token 감사 레코드 물리 삭제
+- 탈퇴한 Apple 회원의 refresh token 철회와 실패 재시도
 - 실행 1회당 YouTube quota를 설정값 이하로 제한
 
 ## 설정
@@ -41,6 +42,17 @@ YOUTUBE_API_KEY=...
 MUKBANG_COLLECTION_ENABLED=true
 MUKBANG_SEARCH_RESULT_RETENTION_ENABLED=true
 MEMBER_TOMBSTONE_RETENTION_ENABLED=true
+APPLE_TOKEN_REVOCATION_ENABLED=true
+APPLE_TOKEN_REVOCATION_CRON=0 * * * * *
+APPLE_TOKEN_REVOCATION_BATCH_SIZE=20
+APPLE_TOKEN_REVOCATION_MAX_ATTEMPTS=10
+APPLE_TOKEN_REVOCATION_INITIAL_BACKOFF=1m
+APPLE_TOKEN_REVOCATION_MAX_BACKOFF=6h
+APPLE_CLIENT_ID=<IOS_BUNDLE_ID>
+APPLE_TEAM_ID=<APPLE_DEVELOPER_TEAM_ID>
+APPLE_KEY_ID=<APPLE_SIGN_IN_KEY_ID>
+APPLE_PRIVATE_KEY=<APPLE_SIGN_IN_PRIVATE_KEY_PEM>
+APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
 FOOD_SEARCH_HISTORY_RETENTION_ENABLED=true
 FOOD_SEARCH_PREFERENCE_AGGREGATION_ENABLED=true
 FOOD_RECOMMENDATION_QUALITY_AGGREGATION_ENABLED=true
@@ -59,6 +71,28 @@ SPRING_PROFILES_ACTIVE=local
 각 Job은 대응하는 `*_ENABLED` 값을 `false`로 설정하면 애플리케이션은 유지한 채
 해당 cron 실행만 비활성화할 수 있습니다. 값이 없을 때는 기존 동작을 유지하도록
 모든 Job이 기본적으로 활성화됩니다.
+
+Backend와 Batch에는 같은 `APPLE_CREDENTIAL_ENCRYPTION_KEYS` 키 링을 배포해야 합니다.
+Backend가 활성 키로 저장한 credential을 Batch가 복호화할 수 있도록 기존 키 버전도 철회 outbox가
+모두 처리될 때까지 유지합니다.
+
+## Apple token 철회 배치
+
+`appleTokenRevocationJob`은 Backend가 회원 탈퇴 트랜잭션에서 생성한
+`apple_token_revocation_jobs` outbox를 처리합니다.
+
+- Job: `appleTokenRevocationJob`
+- Step: `appleTokenRevocationStep`
+- Launcher: `AppleTokenRevocationJobLauncher`
+- Scheduler: `AppleTokenRevocationScheduler`
+- 기본 실행: UTC 기준 매분
+- 처리 단위: 작업별 `REQUIRES_NEW` 트랜잭션과 행 잠금
+- 성공: outbox 암호문 즉시 삭제
+- 실패: 1분부터 최대 6시간까지 지수 backoff, 기본 10회 시도
+- 소진: `EXHAUSTED` 상태로 보존하고 운영 조치 대기
+
+Prometheus의 `recommend_food_apple_token_revocation_total`에서 `success`, `retry`,
+`exhausted`, `execution_failure` 결과를 확인합니다. `exhausted` 증가에는 운영 경보를 설정합니다.
 
 공통 설정은 `application.yml`, 로컬 개발 설정은 `application-local.yml`,
 운영 설정은 `application-prod.yml`에 분리되어 있습니다. 환경별 설정이

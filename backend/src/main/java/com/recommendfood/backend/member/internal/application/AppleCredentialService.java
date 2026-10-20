@@ -75,4 +75,21 @@ class AppleCredentialService {
                         )
                 ));
     }
+
+    /** credential 행을 삭제하고 동일 암호문을 철회 outbox 생성용 자료로 반환한다. */
+    @Transactional
+    Optional<AppleCredentialForRevocation> takeForRevocation(UUID memberId) {
+        return credentialRepository.findById(memberId)
+                .map(credential -> {
+                    var material = new AppleCredentialForRevocation(
+                            memberId,
+                            credential.getEncryptedRefreshToken(),
+                            credential.getEncryptionIv(),
+                            credential.getKeyVersion()
+                    );
+                    credentialRepository.delete(credential);
+                    return material;
+                });
+    }
+
 }
