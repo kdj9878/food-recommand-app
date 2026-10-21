@@ -187,8 +187,9 @@ Apple API 장애 때문에 사용자의 서비스 회원 탈퇴를 막지 않는
 3. [완료] Apple credential 암호화 저장과 비동기 철회 작업을 위한 Flyway migration을 추가한다.
 4. [완료] Backend 탈퇴 흐름에 철회 작업 생성을, Batch Job에 철회와 재시도를 연결한다.
 5. [완료] Flutter에 Apple authenticator, nonce 생성과 공식 스타일 로그인 버튼을 추가한다.
-6. [진행 중] API와 저장소 내부 운영 문서를 실제 구현에 맞게 갱신했다. 새 대외 이용약관·개인정보
-   처리방침 버전과 App Store Connect App Privacy 신고는 출시 전에 확정한다.
+6. [진행 중] API와 저장소 내부 운영 문서, 새 대외 이용약관·개인정보 처리방침 버전과 App Privacy
+   신고 후보를 실제 구현에 맞게 갱신했다. 배포 서명된 archive의 통합 Privacy Report와 App Store
+   Connect 최종 신고는 출시 전에 확정한다.
 7. 개발 계정, 이메일 가리기 계정과 운영 TestFlight에서 가입·재로그인·탈퇴를 검증한다.
 
 ### 출시 전 문서 전환
@@ -200,8 +201,9 @@ Apple API 장애 때문에 사용자의 서비스 회원 탈퇴를 막지 않는
    `2026-11-21` 시행 약관과 개인정보 처리방침 버전을 작성한다.
 2. [완료] 새 시행일 URL과 content hash를 등록하는 Flyway migration을 작성한다.
 3. 기존 회원의 중요 필수 문서 재확인 흐름과 신규 회원 가입 문서가 새 버전을 표시하는지 확인한다.
-4. `docs/privacy/store-data-disclosure.md`의 App Privacy 후보와 실제 제출 archive의 통합 Privacy
-   Report를 대조한 뒤 App Store Connect 신고를 갱신한다.
+4. [진행 중] `docs/privacy/store-data-disclosure.md`의 App Privacy 후보에 Apple 로그인 데이터
+   흐름을 반영했다. 실제 제출 archive의 통합 Privacy Report와 대조한 뒤 App Store Connect
+   신고를 갱신한다.
 
 ## 이번 범위 밖 후속 항목
 
