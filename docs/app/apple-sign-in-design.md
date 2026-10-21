@@ -196,9 +196,9 @@ Apple API 장애 때문에 사용자의 서비스 회원 탈퇴를 막지 않는
 현재 게시된 `2026-09-01` 이용약관과 개인정보 처리방침 원문은 Google 로그인만 반영한 버전이며
 게시 이력 보존을 위해 덮어쓰지 않는다. Apple 로그인을 운영 배포하기 전에 다음 절차를 완료한다.
 
-1. Apple 계정 식별자, 암호화 refresh token, 외부 인증 처리와 국외 처리 내용을 반영한 새 약관과
-   개인정보 처리방침 버전을 작성한다.
-2. 새 시행일 URL과 content hash로 `consent_documents`에 새 필수 문서를 등록한다.
+1. [완료] Apple 계정 식별자, 암호화 refresh token, 외부 인증 처리와 국외 처리 내용을 반영한
+   `2026-11-21` 시행 약관과 개인정보 처리방침 버전을 작성한다.
+2. [완료] 새 시행일 URL과 content hash를 등록하는 Flyway migration을 작성한다.
 3. 기존 회원의 중요 필수 문서 재확인 흐름과 신규 회원 가입 문서가 새 버전을 표시하는지 확인한다.
 4. `docs/privacy/store-data-disclosure.md`의 App Privacy 후보와 실제 제출 archive의 통합 Privacy
    Report를 대조한 뒤 App Store Connect 신고를 갱신한다.

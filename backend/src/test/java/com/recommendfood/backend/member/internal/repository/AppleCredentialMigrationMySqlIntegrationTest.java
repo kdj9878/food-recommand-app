@@ -24,7 +24,7 @@ class AppleCredentialMigrationMySqlIntegrationTest {
             DockerImageName.parse("mysql:8.4")
     ).withDatabaseName("apple_credential_migration_test");
 
-    @DisplayName("Flyway V4와 V5는 Apple credential 및 token 철회 outbox 스키마를 생성한다")
+    @DisplayName("Flyway는 Apple credential 스키마와 새 필수 문서 버전을 생성한다")
     @Test
     void createsAppleCredentialSchema() {
         var dataSource = new DriverManagerDataSource(
@@ -60,6 +60,42 @@ class AppleCredentialMigrationMySqlIntegrationTest {
                 "idx_apple_token_revocation_due"
         )).containsExactly("status", "next_attempt_at", "id");
         assertThat(referencedColumnCount(jdbcTemplate, "apple_token_revocation_jobs")).isZero();
+        assertThat(jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from consent_documents
+                where document_version = '2026-11-21'
+                  and consent_type in ('SERVICE_TERMS', 'PRIVACY_PROCESSING')
+                """,
+                Integer.class
+        )).isEqualTo(2);
+        assertThat(jdbcTemplate.queryForObject(
+                """
+                select date_format(effective_at, '%Y-%m-%d %H:%i:%s.%f')
+                from consent_documents
+                where consent_type = 'SERVICE_TERMS'
+                  and document_version = '2026-11-21'
+                """,
+                String.class
+        )).isEqualTo("2026-11-20 15:00:00.000000");
+        assertThat(jdbcTemplate.queryForObject(
+                """
+                select existing_member_confirmation_version
+                from consent_documents
+                where consent_type = 'SERVICE_TERMS'
+                  and document_version = '2026-11-21'
+                """,
+                String.class
+        )).isEqualTo("2026-11-21");
+        assertThat(jdbcTemplate.queryForObject(
+                """
+                select content_hash
+                from consent_documents
+                where consent_type = 'PRIVACY_PROCESSING'
+                  and document_version = '2026-11-21'
+                """,
+                String.class
+        )).isEqualTo("362212c61b31982d1cae339d16b56bb89fccf244450fbce82ca4a2871c6c8eb8");
 
         byte[] memberId = new byte[16];
         memberId[15] = 1;

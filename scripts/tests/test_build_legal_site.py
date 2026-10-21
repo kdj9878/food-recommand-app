@@ -17,7 +17,7 @@ class BuildLegalSiteTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "legal"
             manifest = build_legal_site.build(output)
-            self.assertEqual(6, len(manifest["documents"]))
+            self.assertEqual(8, len(manifest["documents"]))
             for document in manifest["documents"]:
                 source = build_legal_site.ROOT / document["source"]
                 self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), document["sha256"])
@@ -41,6 +41,31 @@ class BuildLegalSiteTest(unittest.TestCase):
             self.assertNotIn("시행일", support)
             parsed = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(1, parsed["schemaVersion"])
+
+    def test_current_aliases_preserve_effective_documents_before_transition(self):
+        """대표 URL은 시행 중인 문서를 유지하고 새 필수 문서는 버전 URL로 생성."""
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "legal"
+            manifest = build_legal_site.build(output)
+
+            self.assertEqual(
+                (output / "terms/2026-09-01/index.html").read_bytes(),
+                (output / "terms/index.html").read_bytes(),
+            )
+            self.assertEqual(
+                (output / "privacy/2026-09-01/index.html").read_bytes(),
+                (output / "privacy/index.html").read_bytes(),
+            )
+            self.assertEqual(
+                (output / "consents/history-usage/2026-09-01/index.html").read_bytes(),
+                (output / "consents/history-usage/index.html").read_bytes(),
+            )
+            versions = {(item["type"], item["version"]) for item in manifest["documents"]}
+            self.assertTrue((output / "terms/2026-11-21/index.html").is_file())
+            self.assertTrue((output / "privacy/2026-11-21/index.html").is_file())
+            self.assertIn(("SERVICE_TERMS", "2026-09-01"), versions)
+            self.assertIn(("SERVICE_TERMS", "2026-11-21"), versions)
+            self.assertNotIn(("HISTORY_USAGE", "2026-11-21"), versions)
 
     def test_rejects_replacing_versioned_document(self):
         """이미 생성된 날짜 버전의 다른 내용 덮어쓰기 거부."""

@@ -83,16 +83,24 @@ def render_markdown(source: str) -> tuple[str, list[tuple[str, str]]]:
     return "\n".join(output), toc
 
 
-def page(title: str, body: str, toc: list[tuple[str, str]], canonical: str, effective: str) -> str:
+def page(
+    title: str,
+    body: str,
+    toc: list[tuple[str, str]],
+    canonical: str,
+    version: str,
+    effective: str,
+) -> str:
     """독립 실행 가능한 접근성 중심 HTML 문서 구성."""
     toc_html = "".join(f'<li><a href="#{anchor}">{inline(label)}</a></li>' for anchor, label in toc)
     nav = f'<nav aria-label="문서 목차"><strong>목차</strong><ol>{toc_html}</ol></nav>' if toc else ""
+    year, month, day = (int(part) for part in version.split("-"))
     return f'''<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)} | 메추리</title><link rel="canonical" href="https://meochuri.xyz{canonical}">
 <link rel="stylesheet" href="/legal/assets/legal.css"></head><body>
 <header><a href="/legal/">메추리 법적 문서</a></header><main><article><h1>{html.escape(title)}</h1>
-<p class="effective">시행일 2026년 9월 1일 · 기준 시각 {html.escape(effective)}</p>{nav}{body}</article></main>
+<p class="effective">시행일 {year}년 {month}월 {day}일 · 기준 시각 {html.escape(effective)}</p>{nav}{body}</article></main>
 <footer><a href="/legal/terms">이용약관</a><a href="/legal/privacy">개인정보 처리방침</a><a href="/legal/consents">선택 동의 문서</a></footer></body></html>'''
 
 
@@ -119,24 +127,30 @@ def build(destination: Path) -> dict:
     (destination / "assets/legal.css").write_text(CSS, encoding="utf-8")
     entries = []
     for document in config["documents"]:
+        version = document.get("version", config["version"])
+        effective = document.get("effectiveAt", config["effectiveAt"])
         raw = (ROOT / document["source"]).read_bytes()
         body, toc = render_markdown(raw.decode("utf-8"))
-        relative = f'{document["path"]}/{config["version"]}'
+        relative = f'{document["path"]}/{version}'
         version_path = f"/legal/{relative}"
-        content = page(document["title"], body, toc, version_path, config["effectiveAt"])
+        content = page(document["title"], body, toc, version_path, version, effective)
         version_target = destination / relative / "index.html"
         if version_target.exists() and version_target.read_text(encoding="utf-8") != content:
             raise ValueError(f"게시된 버전 원문 변경 금지: {version_target}")
-        for target in (version_target, destination / document["path"] / "index.html"):
+        targets = [version_target]
+        if document.get("current", True):
+            targets.append(destination / document["path"] / "index.html")
+        for target in targets:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
-        entries.append({"type": document["type"], "version": config["version"], "effectiveAt": config["effectiveAt"],
+        entries.append({"type": document["type"], "version": version, "effectiveAt": effective,
                         "source": document["source"], "sha256": hashlib.sha256(raw).hexdigest(),
                         "url": f'https://meochuri.xyz/legal/{document["path"]}', "versionUrl": f'https://meochuri.xyz{version_path}'})
     manifest = {"schemaVersion": 1, "documents": entries}
     (destination / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    _write_index(destination, config, config["documents"], "약관 및 개인정보 문서", "/legal/")
-    _write_index(destination / "consents", config, [d for d in config["documents"] if d["path"].startswith("consents/")], "선택 동의 문서", "/legal/consents")
+    current_documents = [document for document in config["documents"] if document.get("current", True)]
+    _write_index(destination, config, current_documents, "약관 및 개인정보 문서", "/legal/")
+    _write_index(destination / "consents", config, [d for d in current_documents if d["path"].startswith("consents/")], "선택 동의 문서", "/legal/consents")
     support_body, support_toc = render_markdown(SUPPORT_SOURCE.read_text(encoding="utf-8"))
     support_target = destination / "support/index.html"
     support_target.parent.mkdir(parents=True, exist_ok=True)
@@ -148,7 +162,10 @@ def _write_index(destination: Path, config: dict, documents: list[dict], title: 
     """대표 문서 목록 페이지 생성."""
     destination.mkdir(parents=True, exist_ok=True)
     links = "".join(f'<li><a href="/legal/{d["path"]}">{html.escape(d["title"])}</a></li>' for d in documents)
-    (destination / "index.html").write_text(page(title, f"<ul>{links}</ul>", [], canonical, config["effectiveAt"]), encoding="utf-8")
+    (destination / "index.html").write_text(
+        page(title, f"<ul>{links}</ul>", [], canonical, config["version"], config["effectiveAt"]),
+        encoding="utf-8",
+    )
 
 
 def _same_tree(left: Path, right: Path) -> bool:

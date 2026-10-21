@@ -26,3 +26,5 @@ python3 -m unittest scripts.tests.test_build_legal_site
 - `tls.sh`에서 `api.meochuri.xyz`와 `meochuri.xyz`를 포함하는 SAN 인증서 발급·갱신
 
 원문을 변경하면 새 버전과 URL을 `documents.json`에 등록한다. 이미 게시한 날짜 URL의 내용을 바꾸지 않고 새 날짜 URL을 생성한다.
+시행 예정 문서는 `current: false`로 등록해 날짜가 포함된 URL만 생성한다. 시행일 배포에서 이전
+문서를 `current: false`로, 새 문서를 `current: true`로 바꿔 날짜 없는 대표 URL을 전환한다.

@@ -11,6 +11,15 @@
       "versionUrl": "https://meochuri.xyz/legal/terms/2026-09-01"
     },
     {
+      "type": "SERVICE_TERMS",
+      "version": "2026-11-21",
+      "effectiveAt": "2026-11-20T15:00:00Z",
+      "source": "docs/privacy/versions/service-terms-2026-11-21.md",
+      "sha256": "18230b3d40ea0270ea23f09ebb6f0dae762026ecee9b97cf442b30903e717922",
+      "url": "https://meochuri.xyz/legal/terms",
+      "versionUrl": "https://meochuri.xyz/legal/terms/2026-11-21"
+    },
+    {
       "type": "PRIVACY_POLICY",
       "version": "2026-09-01",
       "effectiveAt": "2026-08-31T15:00:00Z",
@@ -18,6 +27,15 @@
       "sha256": "43583d69da04d6c7020a043ab3da66ad9e7ccaf1d4e652a5e6445e9d968b8243",
       "url": "https://meochuri.xyz/legal/privacy",
       "versionUrl": "https://meochuri.xyz/legal/privacy/2026-09-01"
+    },
+    {
+      "type": "PRIVACY_POLICY",
+      "version": "2026-11-21",
+      "effectiveAt": "2026-11-20T15:00:00Z",
+      "source": "docs/privacy/versions/privacy-policy-2026-11-21.md",
+      "sha256": "362212c61b31982d1cae339d16b56bb89fccf244450fbce82ca4a2871c6c8eb8",
+      "url": "https://meochuri.xyz/legal/privacy",
+      "versionUrl": "https://meochuri.xyz/legal/privacy/2026-11-21"
     },
     {
       "type": "HISTORY_USAGE",
