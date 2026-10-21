@@ -2,6 +2,7 @@ package com.recommendfood.batch.client;
 
 import java.time.Duration;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -22,6 +23,7 @@ public class AppleTokenRevocationClient {
     private final RestClient restClient;
 
     /** 운영 제한 시간이 적용된 Apple 철회 클라이언트를 생성한다. */
+    @Autowired
     public AppleTokenRevocationClient(
             AppleTokenRevocationProperties properties,
             AppleClientSecretGenerator clientSecretGenerator
