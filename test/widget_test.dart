@@ -214,7 +214,7 @@ void main() {
     await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();
 
-    expect(find.text('프로필'), findsOneWidget);
+    expect(find.text('메뉴'), findsOneWidget);
     expect(find.text('설정 버튼을 눌러주세요'), findsNothing);
   });
 
