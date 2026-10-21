@@ -122,6 +122,12 @@ flutter pub get
 flutter run
 ```
 
+iOS에서는 Debug Bundle ID `xyz.meochuri.app.dev`와 Release Bundle ID `xyz.meochuri.app`에
+각각 Sign in with Apple capability가 필요합니다. Personal Team은 이 capability가 포함된
+provisioning profile을 만들 수 없으므로 Apple 로그인 실기기 테스트에는 Apple Developer
+Program 팀과 해당 팀에 등록한 App ID가 필요합니다. Xcode의 `Runner` target에서 실제 팀을
+선택한 뒤 capability가 포함된 profile로 서명합니다.
+
 VS Code를 사용하는 경우 `.vscode/launch.json`의 실행 구성을 사용할 수 있습니다.
 
 - `Flutter Release - Device`

@@ -65,7 +65,8 @@ APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
 3. 암호화 키 링을 주입한 Backend를 배포해 탈퇴 outbox 생성을 활성화한다.
 4. 동일한 복호화 키 링과 Apple 자격 증명, 철회 재시도 설정을 주입한 Batch를 배포한다.
 5. Batch의 `exhausted` 철회 지표에 운영 경보를 연결한다.
-6. Flutter 연동과 실제 Apple 개발·운영 계정 검증 전에는 앱의 Apple 로그인 UI를 노출하지 않는다.
+6. Apple Developer Program 팀의 App ID capability와 provisioning profile을 준비한 뒤 개발
+   실기기에서 가입·재로그인·탈퇴를 검증하고, 운영 TestFlight에서 같은 시나리오를 재검증한다.
 
 확인 쿼리:
 

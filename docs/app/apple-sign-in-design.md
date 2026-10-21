@@ -16,7 +16,8 @@ token 철회, Flutter iOS 인증 연동이 구현되어 있다. 실제 Apple 개
 - 계정 연결 기능은 이번 범위에 포함하지 않는다.
 - Apple의 이메일 가리기를 허용하고 이메일과 이름을 가입 필수 정보로 사용하지 않는다.
 - Apple이 이름을 다시 제공하지 않는 경우에도 로그인과 가입이 가능해야 한다.
-- 로그인 제공자에 따른 기능, 필수 문서 확인과 선택 동의의 차이를 두지 않는다.
+- 로그인 제공자와 관계없이 기본 기능과 필수 문서 확인 절차를 동일하게 적용한다. 제공자 전용
+  선택 동의인 `GOOGLE_PROFILE`은 Google 회원에게만 표시하고 Apple 회원에게는 적용하지 않는다.
 - 로그아웃은 앱과 서버 세션만 종료하며 Apple 계정 연결을 해제하지 않는다.
 - Apple 회원 탈퇴 시 서비스 데이터 삭제와 Apple refresh token 철회를 함께 요청한다.
 - Apple 회원은 이번 범위에서 Android 로그인을 지원하지 않는다.
@@ -37,6 +38,10 @@ token 철회, Flutter iOS 인증 연동이 구현되어 있다. 실제 Apple 개
 각 App ID의 capability 변경 뒤 provisioning profile을 다시 생성하거나 Xcode 자동 서명이
 갱신하도록 한다. Runner target에는 `Sign in with Apple` capability를 추가하고 entitlement의
 `com.apple.developer.applesignin` 값을 `Default`로 설정한다.
+
+Sign in with Apple capability를 포함한 실기기 서명은 Apple Developer Program 팀이 필요하다.
+Personal Team은 해당 capability의 provisioning profile을 만들 수 없으므로 Debug와 Release 모두
+실기기 검증이 불가능하며, 유료 팀 등록과 App ID 설정을 마친 뒤 검증한다.
 
 ### 서버 키
 
@@ -176,13 +181,27 @@ Apple API 장애 때문에 사용자의 서비스 회원 탈퇴를 막지 않는
 
 ## 구현 단위
 
-1. Apple Developer App ID, private key와 배포 secret을 설정한다.
-2. Backend에 provider별 요청 검증, Apple ID Token 검증과 authorization code 교환을 추가한다.
+1. Apple Developer App ID, private key와 배포 secret을 설정한다. 현재 유료 팀 설정과 실기기
+   provisioning은 대기 중이다.
+2. [완료] Backend에 provider별 요청 검증, Apple ID Token 검증과 authorization code 교환을 추가한다.
 3. [완료] Apple credential 암호화 저장과 비동기 철회 작업을 위한 Flyway migration을 추가한다.
 4. [완료] Backend 탈퇴 흐름에 철회 작업 생성을, Batch Job에 철회와 재시도를 연결한다.
 5. [완료] Flutter에 Apple authenticator, nonce 생성과 공식 스타일 로그인 버튼을 추가한다.
-6. API·개인정보 문서와 App Store App Privacy 신고 내용을 실제 구현에 맞게 갱신한다.
+6. [진행 중] API와 저장소 내부 운영 문서를 실제 구현에 맞게 갱신했다. 새 대외 이용약관·개인정보
+   처리방침 버전과 App Store Connect App Privacy 신고는 출시 전에 확정한다.
 7. 개발 계정, 이메일 가리기 계정과 운영 TestFlight에서 가입·재로그인·탈퇴를 검증한다.
+
+### 출시 전 문서 전환
+
+현재 게시된 `2026-09-01` 이용약관과 개인정보 처리방침 원문은 Google 로그인만 반영한 버전이며
+게시 이력 보존을 위해 덮어쓰지 않는다. Apple 로그인을 운영 배포하기 전에 다음 절차를 완료한다.
+
+1. Apple 계정 식별자, 암호화 refresh token, 외부 인증 처리와 국외 처리 내용을 반영한 새 약관과
+   개인정보 처리방침 버전을 작성한다.
+2. 새 시행일 URL과 content hash로 `consent_documents`에 새 필수 문서를 등록한다.
+3. 기존 회원의 중요 필수 문서 재확인 흐름과 신규 회원 가입 문서가 새 버전을 표시하는지 확인한다.
+4. `docs/privacy/store-data-disclosure.md`의 App Privacy 후보와 실제 제출 archive의 통합 Privacy
+   Report를 대조한 뒤 App Store Connect 신고를 갱신한다.
 
 ## 이번 범위 밖 후속 항목
 
