@@ -41,6 +41,10 @@ SPRING_PROFILES_ACTIVE=local
 Base64 디코딩 결과가 정확히 32바이트여야 합니다. 키 교체 시 이전 버전을 즉시 제거하지 말고
 기존 credential을 새 키로 다시 암호화한 뒤 제거합니다.
 
+Apple 로그인을 잘못 구성한 상태로 인증 요청을 받지 않도록 `APPLE_CLIENT_ID`,
+`APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`가 비어 있으면 Backend 기동에 실패하며
+콘솔과 애플리케이션 로그에 누락된 설정 이름을 표시합니다.
+
 Apple 회원 탈퇴 시 Backend는 credential 암호문을 같은 트랜잭션에서 철회 outbox로 옮깁니다.
 Apple API 호출과 재시도는 Batch의 `appleTokenRevocationJob`이 담당합니다.
 

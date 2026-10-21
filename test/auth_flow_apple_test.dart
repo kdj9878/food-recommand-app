@@ -56,6 +56,7 @@ void main() {
   });
 
   testWidgets('Apple 인증 취소는 오류 메시지 없이 로그인 화면에 머무름', (tester) async {
+    final diagnosticEvents = <String>[];
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
@@ -64,6 +65,9 @@ void main() {
               onPressed: () => AuthFlow(
                 authRepository: _CanceledAppleAuthRepository(),
                 foodRepository: const TestFoodRepository(),
+                logDiagnostic: (event, error, stackTrace) {
+                  diagnosticEvents.add(event);
+                },
               ).signInWithProvider(context, AuthProvider.apple),
               child: const Text('Apple 인증 시작'),
             ),
@@ -77,6 +81,7 @@ void main() {
 
     expect(find.byType(SnackBar), findsNothing);
     expect(find.text('Apple 인증 시작'), findsOneWidget);
+    expect(diagnosticEvents, isEmpty);
   });
 
   testWidgets('Apple 신규 가입 동의 화면에서 이탈하면 SSO 상태를 정리', (tester) async {
@@ -171,6 +176,7 @@ void main() {
 
   testWidgets('Apple 로그인 서버 오류 후 모달에서 다시 시도 가능', (tester) async {
     final repository = _FailingAppleAuthRepository();
+    final diagnosticEvents = <String>[];
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData(platform: TargetPlatform.iOS),
@@ -182,6 +188,9 @@ void main() {
                 AuthFlow(
                   authRepository: repository,
                   foodRepository: const TestFoodRepository(),
+                  logDiagnostic: (event, error, stackTrace) {
+                    diagnosticEvents.add('$event:$error');
+                  },
                 ).signInWithProvider(
                   tester.element(find.byType(LoginPromptSheet)),
                   provider,
@@ -197,12 +206,16 @@ void main() {
     expect(find.text('인증 서버에 연결할 수 없습니다.'), findsOneWidget);
     expect(find.text('Apple로 로그인'), findsOneWidget);
     expect(repository.signInCount, 1);
+    expect(diagnosticEvents, [
+      'authentication_failed:apple:인증 서버에 연결할 수 없습니다.',
+    ]);
 
     await tester.tap(find.byKey(const ValueKey('appleLoginButton')));
     await tester.pumpAndSettle();
 
     expect(repository.signInCount, 2);
     expect(find.text('Apple로 로그인'), findsOneWidget);
+    expect(diagnosticEvents, hasLength(2));
   });
 }
 

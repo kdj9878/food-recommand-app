@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 
 import '../models/auth_provider.dart';
@@ -13,16 +15,27 @@ import '../screens/privacy_consent_screen.dart';
 import '../screens/required_reconsent_screen.dart';
 import '../navigation/slide_page_route.dart';
 
+/// 인증 실패의 민감하지 않은 진단 정보를 기록하는 함수.
+typedef AuthDiagnosticLogger =
+    void Function(String event, Object error, StackTrace stackTrace);
+
 /// SSO 로그인, 신규 회원가입, 에러 표시를 포함한 인증 화면 흐름을 실행.
 class AuthFlow {
   /// 인증 화면 흐름을 생성
-  const AuthFlow({required this.authRepository, required this.foodRepository});
+  const AuthFlow({
+    required this.authRepository,
+    required this.foodRepository,
+    this.logDiagnostic,
+  });
 
   /// 인증 기능을 제공하는 저장소.
   final AuthRepository authRepository;
 
   /// 추천 음식 옵션을 제공하는 저장소.
   final FoodRepository foodRepository;
+
+  /// 테스트 또는 별도 관측 경계에서 사용할 인증 진단 기록 함수.
+  final AuthDiagnosticLogger? logDiagnostic;
 
   /// [provider] 로그인 결과에 따라 [context]에서 로그인 또는 회원가입을 진행.
   ///
@@ -91,7 +104,12 @@ class AuthFlow {
       return updatedProfile;
     } on AuthCanceledException {
       return null;
-    } on AuthException catch (error) {
+    } on AuthException catch (error, stackTrace) {
+      (logDiagnostic ?? _defaultLogDiagnostic)(
+        'authentication_failed:${provider.id}',
+        error,
+        stackTrace,
+      );
       if (context.mounted) {
         ScaffoldMessenger.of(
           context,
@@ -99,6 +117,20 @@ class AuthFlow {
       }
       return null;
     }
+  }
+
+  static void _defaultLogDiagnostic(
+    String event,
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    developer.log(
+      event,
+      name: 'auth.flow',
+      level: 900,
+      error: error,
+      stackTrace: stackTrace,
+    );
   }
 
   /// 기존 회원의 중요 필수 재동의를 확인한 뒤 선택 동의를 로컬 SDK에 반영
