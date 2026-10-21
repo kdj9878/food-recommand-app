@@ -181,8 +181,8 @@ Apple API 장애 때문에 사용자의 서비스 회원 탈퇴를 막지 않는
 
 ## 구현 단위
 
-1. Apple Developer App ID, private key와 배포 secret을 설정한다. 현재 유료 팀 설정과 실기기
-   provisioning은 대기 중이다.
+1. [진행 중] 운영 env 예제와 배포 전 검증기에 Apple private key와 credential 암호화 키 설정을
+   반영했다. 실제 운영 secret 주입, 유료 팀 설정과 실기기 provisioning은 대기 중이다.
 2. [완료] Backend에 provider별 요청 검증, Apple ID Token 검증과 authorization code 교환을 추가한다.
 3. [완료] Apple credential 암호화 저장과 비동기 철회 작업을 위한 Flyway migration을 추가한다.
 4. [완료] Backend 탈퇴 흐름에 철회 작업 생성을, Batch Job에 철회와 재시도를 연결한다.

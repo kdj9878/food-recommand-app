@@ -251,13 +251,14 @@ GitHub Actions는 배포할 때 다음 공개 파일을 Base64로 인코딩해 S
 ```text
 deploy/compose.yml                 -> /opt/recommend-food/app/compose.yml
 deploy/deploy.sh                   -> /opt/recommend-food/app/deploy.sh
+deploy/validate-env.sh             -> /opt/recommend-food/app/validate-env.sh
 deploy/tls.sh                      -> /opt/recommend-food/app/tls.sh
 deploy/nginx/conf.d/default.conf   -> /opt/recommend-food/app/nginx/conf.d/default.conf
 ```
 
 EC2에서는 임시 파일로 복원한 뒤 운영 경로에 설치하므로 수동 전달과 private
 GitHub credential이 필요하지 않다. 워크플로는 `compose.yml`과 Nginx 설정에
-`600`, `deploy.sh`와 `tls.sh`에 `700` 권한을 적용한다.
+`600`, `deploy.sh`와 `validate-env.sh`, `tls.sh`에 `700` 권한을 적용한다.
 
 환경변수 파일은 자동 전송 대상이 아니다. 첫 배포 전에 직접 생성하고 권한을
 제한해야 한다.
@@ -299,7 +300,7 @@ APPLE_KEY_ID=<APPLE_SIGN_IN_KEY_ID>
 APPLE_PRIVATE_KEY=<APPLE_SIGN_IN_PRIVATE_KEY_PEM>
 APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v1
 APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
-HISTORY_USAGE_CONSENT_POLICY_VERSION=privacy-v1
+HISTORY_USAGE_CONSENT_POLICY_VERSION=2026-09-01
 ```
 
 `batch.env` 필수 항목:
@@ -321,7 +322,7 @@ APPLE_TOKEN_REVOCATION_BATCH_SIZE=20
 APPLE_TOKEN_REVOCATION_MAX_ATTEMPTS=10
 APPLE_TOKEN_REVOCATION_INITIAL_BACKOFF=1m
 APPLE_TOKEN_REVOCATION_MAX_BACKOFF=6h
-HISTORY_USAGE_CONSENT_POLICY_VERSION=privacy-v1
+HISTORY_USAGE_CONSENT_POLICY_VERSION=2026-09-01
 MUKBANG_COLLECTION_ENABLED=true
 MUKBANG_SEARCH_RESULT_RETENTION_ENABLED=true
 ```
@@ -331,6 +332,16 @@ Backend와 Batch의 `HISTORY_USAGE_CONSENT_POLICY_VERSION`은 반드시 같은 �
 미처리 철회 작업의 모든 키 버전을 복호화할 수 있을 때만 이전 키를 제거한다. 값이 없는 상태로
 `docker compose config`를 실행하면 secret이 출력될
 수 있으므로 운영 화면과 로그에 전체 구성을 출력하지 않는다.
+
+배포 시작 시 `validate-env.sh`가 두 파일의 Apple 필수 설정 존재 여부와 중복 항목을 확인한다.
+또한 두 모듈의 Apple client ID, credential 암호화 키 링과 개인정보 동의 정책 버전이 같은지,
+Backend의 활성 암호화 키 버전이 키 링에 포함되어 있는지 검증한다. 오류에는 설정 이름만
+표시하고 실제 값은 출력하지 않는다. 수동으로 사전 점검할 때도 같은 검증기를 사용한다.
+
+```bash
+cd /opt/recommend-food/app
+./validate-env.sh backend.env batch.env
+```
 
 ## 7. 기존 MySQL 백업 및 Flyway 기준선 준비
 
