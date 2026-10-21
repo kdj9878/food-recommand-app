@@ -65,7 +65,7 @@ class _ProfileMenuScreenState extends State<ProfileMenuScreen> {
           backgroundColor: AppColors.background,
           elevation: 0,
           title: const Text(
-            '프로필',
+            '메뉴',
             style: TextStyle(fontWeight: FontWeight.w900),
           ),
         ),
