@@ -1,4 +1,4 @@
-package com.recommendfood.backend.member.internal.application;
+package com.recommendfood.common.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -11,15 +11,18 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Base64;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.crypto.ECDSAVerifier;
 import com.nimbusds.jwt.SignedJWT;
-import com.recommendfood.backend.common.SsoProperties;
 
 class AppleClientSecretGeneratorTest {
     private static final Instant NOW = Instant.parse("2026-09-13T00:00:00Z");
@@ -32,20 +35,15 @@ class AppleClientSecretGeneratorTest {
         generator.initialize(new ECGenParameterSpec("secp256r1"));
         keyPair = generator.generateKeyPair();
         privateKeyPem = "-----BEGIN PRIVATE KEY-----\n"
-                + Base64.getMimeEncoder(64, new byte[]{'\n'}).encodeToString(keyPair.getPrivate().getEncoded())
+                + Base64.getMimeEncoder(64, new byte[]{'\n'})
+                        .encodeToString(keyPair.getPrivate().getEncoded())
                 + "\n-----END PRIVATE KEY-----";
     }
 
     @DisplayName("Apple client secret은 설정값과 5분 만료 시각을 담은 ES256 JWT다")
     @Test
     void generatesSignedClientSecret() throws Exception {
-        AppleClientSecretGenerator generator = new AppleClientSecretGenerator(
-                "xyz.meochuri.app",
-                "TEAM123456",
-                "KEY1234567",
-                privateKeyPem,
-                Clock.fixed(NOW, ZoneOffset.UTC)
-        );
+        AppleClientSecretGenerator generator = generator(privateKeyPem, "TEAM123456");
 
         SignedJWT jwt = SignedJWT.parse(generator.generate());
 
@@ -62,63 +60,77 @@ class AppleClientSecretGeneratorTest {
     @DisplayName("환경변수에서 이스케이프된 줄바꿈을 포함한 private key도 처리한다")
     @Test
     void supportsEscapedPemNewlines() {
-        AppleClientSecretGenerator generator = new AppleClientSecretGenerator(
-                "xyz.meochuri.app",
-                "TEAM123456",
-                "KEY1234567",
+        AppleClientSecretGenerator generator = generator(
                 privateKeyPem.replace("\n", "\\n"),
-                Clock.fixed(NOW, ZoneOffset.UTC)
+                "TEAM123456"
         );
 
         assertThat(generator.generate()).isNotBlank();
     }
 
-    @DisplayName("운영 생성자는 SSO 설정으로 client secret을 생성한다")
+    @DisplayName("기본 생성자는 UTC 현재 시각으로 client secret을 생성한다")
     @Test
-    void createsGeneratorFromProperties() throws Exception {
-        AppleClientSecretGenerator generator = new AppleClientSecretGenerator(new SsoProperties(
-                "google-client",
+    void usesUtcClockByDefault() {
+        AppleClientSecretGenerator generator = new AppleClientSecretGenerator(
                 "xyz.meochuri.app",
                 "TEAM123456",
                 "KEY1234567",
                 privateKeyPem
-        ));
+        );
 
-        SignedJWT jwt = SignedJWT.parse(generator.generate());
-
-        assertThat(jwt.getJWTClaimsSet().getSubject()).isEqualTo("xyz.meochuri.app");
+        assertThat(generator.generate()).isNotBlank();
     }
 
-    @DisplayName("Apple client secret 필수 설정이 누락되면 생성하지 않는다")
-    @Test
-    void rejectsMissingConfiguration() {
+    @DisplayName("필수 설정이 누락되면 client secret을 생성하지 않는다")
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("missingConfigurations")
+    void rejectsMissingConfiguration(
+            String description,
+            String clientId,
+            String teamId,
+            String keyId,
+            String privateKey
+    ) {
         AppleClientSecretGenerator generator = new AppleClientSecretGenerator(
-                "xyz.meochuri.app",
-                "",
-                "KEY1234567",
-                privateKeyPem,
+                clientId,
+                teamId,
+                keyId,
+                privateKey,
                 Clock.fixed(NOW, ZoneOffset.UTC)
         );
 
         assertThatThrownBy(generator::generate)
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Apple 로그인 서버 설정이 누락되었습니다.");
+                .hasMessage("Apple client secret 설정이 누락되었습니다.");
     }
 
-    @DisplayName("Apple private key가 올바른 PKCS#8 EC key가 아니면 생성하지 않는다")
+    private static Stream<Arguments> missingConfigurations() {
+        return Stream.of(
+                Arguments.of("client ID 누락", "", "TEAM123456", "KEY1234567", privateKeyPem),
+                Arguments.of("team ID 누락", "xyz.meochuri.app", "", "KEY1234567", privateKeyPem),
+                Arguments.of("key ID 누락", "xyz.meochuri.app", "TEAM123456", "", privateKeyPem),
+                Arguments.of("private key 누락", "xyz.meochuri.app", "TEAM123456", "KEY1234567", "")
+        );
+    }
+
+    @DisplayName("private key가 올바른 PKCS#8 EC key가 아니면 생성하지 않는다")
     @Test
     void rejectsMalformedPrivateKey() {
-        AppleClientSecretGenerator generator = new AppleClientSecretGenerator(
-                "xyz.meochuri.app",
-                "TEAM123456",
-                "KEY1234567",
-                "not-a-private-key",
-                Clock.fixed(NOW, ZoneOffset.UTC)
-        );
+        AppleClientSecretGenerator generator = generator("not-a-private-key", "TEAM123456");
 
         assertThatThrownBy(generator::generate)
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Apple 로그인 서버 설정이 올바르지 않습니다.")
+                .hasMessage("Apple client secret 설정이 올바르지 않습니다.")
                 .hasCauseInstanceOf(IllegalArgumentException.class);
+    }
+
+    private AppleClientSecretGenerator generator(String privateKey, String teamId) {
+        return new AppleClientSecretGenerator(
+                "xyz.meochuri.app",
+                teamId,
+                "KEY1234567",
+                privateKey,
+                Clock.fixed(NOW, ZoneOffset.UTC)
+        );
     }
 }

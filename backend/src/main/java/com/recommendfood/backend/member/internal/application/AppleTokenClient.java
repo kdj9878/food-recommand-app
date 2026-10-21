@@ -17,6 +17,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.common.ExternalServiceUnavailableException;
 import com.recommendfood.backend.common.SsoProperties;
+import com.recommendfood.common.security.AppleClientSecretGenerator;
 
 /** Apple authorization code를 token API에서 검증하고 사용자 token으로 교환하는 클라이언트. */
 @Component

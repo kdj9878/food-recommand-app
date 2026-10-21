@@ -24,6 +24,7 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.web.client.RestClient;
 
 import com.recommendfood.batch.config.AppleTokenRevocationProperties;
+import com.recommendfood.common.security.AppleClientSecretGenerator;
 
 class AppleTokenRevocationClientTest {
     private MockRestServiceServer server;

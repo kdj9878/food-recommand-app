@@ -1,4 +1,4 @@
-package com.recommendfood.backend.member.internal.application;
+package com.recommendfood.common.security;
 
 import static com.recommendfood.common.utils.TextUtils.isBlank;
 
@@ -11,19 +11,14 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
-
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.ECDSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
-import com.recommendfood.backend.common.SsoProperties;
 
 /** Apple token API의 client authentication에 사용할 단기 ES256 JWT 생성기. */
-@Component
-class AppleClientSecretGenerator {
+public class AppleClientSecretGenerator {
     private static final String AUDIENCE = "https://appleid.apple.com";
     private static final Duration VALIDITY = Duration.ofMinutes(5);
 
@@ -33,18 +28,33 @@ class AppleClientSecretGenerator {
     private final String privateKey;
     private final Clock clock;
 
-    @Autowired
-    AppleClientSecretGenerator(SsoProperties properties) {
-        this(
-                properties.appleClientId(),
-                properties.appleTeamId(),
-                properties.appleKeyId(),
-                properties.applePrivateKey(),
-                Clock.systemUTC()
-        );
+    /**
+     * 설정된 Apple 자격 증명과 UTC 시계를 사용하는 생성기를 만든다.
+     *
+     * @param clientId Apple App ID 또는 Services ID
+     * @param teamId Apple Developer Team ID
+     * @param keyId Sign in with Apple private key ID
+     * @param privateKey PKCS#8 형식의 private key PEM
+     */
+    public AppleClientSecretGenerator(
+            String clientId,
+            String teamId,
+            String keyId,
+            String privateKey
+    ) {
+        this(clientId, teamId, keyId, privateKey, Clock.systemUTC());
     }
 
-    AppleClientSecretGenerator(
+    /**
+     * 설정된 Apple 자격 증명과 시계를 사용하는 생성기를 만든다.
+     *
+     * @param clientId Apple App ID 또는 Services ID
+     * @param teamId Apple Developer Team ID
+     * @param keyId Sign in with Apple private key ID
+     * @param privateKey PKCS#8 형식의 private key PEM
+     * @param clock JWT 발급·만료 시각에 사용할 시계
+     */
+    public AppleClientSecretGenerator(
             String clientId,
             String teamId,
             String keyId,
@@ -64,9 +74,9 @@ class AppleClientSecretGenerator {
      * @return 현재 시각부터 5분 동안 유효한 ES256 JWT
      * @throws IllegalStateException 필수 설정이나 private key가 올바르지 않은 경우
      */
-    String generate() {
+    public String generate() {
         if (isBlank(clientId) || isBlank(teamId) || isBlank(keyId) || isBlank(privateKey)) {
-            throw new IllegalStateException("Apple 로그인 서버 설정이 누락되었습니다.");
+            throw new IllegalStateException("Apple client secret 설정이 누락되었습니다.");
         }
 
         try {
@@ -85,7 +95,7 @@ class AppleClientSecretGenerator {
             clientSecret.sign(new ECDSASigner(parsePrivateKey(privateKey)));
             return clientSecret.serialize();
         } catch (Exception exception) {
-            throw new IllegalStateException("Apple 로그인 서버 설정이 올바르지 않습니다.", exception);
+            throw new IllegalStateException("Apple client secret 설정이 올바르지 않습니다.", exception);
         }
     }
 

@@ -10,6 +10,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import com.recommendfood.batch.config.AppleTokenRevocationProperties;
+import com.recommendfood.common.security.AppleClientSecretGenerator;
 
 /** Apple refresh token 철회 API 클라이언트. */
 @Component
