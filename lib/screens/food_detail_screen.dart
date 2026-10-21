@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
 import '../controllers/food_detail_controller.dart';
-import '../models/auth_provider.dart';
 import '../models/food_item.dart';
 import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
@@ -306,35 +305,29 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   }
 
   /// SSO 로그인 버튼을 포함한 로그인 안내 모달을 열기
-  void _openLoginPrompt() {
-    showModalBottomSheet<void>(
+  Future<void> _openLoginPrompt() async {
+    var didRegister = false;
+    final profile = await showModalBottomSheet<UserProfile>(
       context: context,
       showDragHandle: true,
-      builder: (context) {
+      builder: (sheetContext) {
         return LoginPromptSheet(
           consentRepository: widget.authRepository,
-          onProviderPressed: _handleAuthProviderPressed,
+          onProviderPressed: (provider) =>
+              AuthFlow(
+                authRepository: widget.authRepository,
+                foodRepository: widget.foodRepository,
+              ).signInWithProvider(
+                context,
+                provider,
+                onRegistrationCompleted: () async {
+                  didRegister = true;
+                  await widget.onRegistrationCompleted?.call();
+                },
+              ),
         );
       },
     );
-  }
-
-  Future<void> _handleAuthProviderPressed(AuthProvider provider) async {
-    Navigator.of(context).pop();
-
-    var didRegister = false;
-    final profile =
-        await AuthFlow(
-          authRepository: widget.authRepository,
-          foodRepository: widget.foodRepository,
-        ).signInWithProvider(
-          context,
-          provider,
-          onRegistrationCompleted: () async {
-            didRegister = true;
-            await widget.onRegistrationCompleted?.call();
-          },
-        );
     if (!mounted || profile == null) {
       return;
     }

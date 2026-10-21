@@ -38,9 +38,11 @@ void main() {
   });
 
   test('사용자가 Apple 인증 화면을 취소하면 계정 없이 종료', () async {
+    final diagnostics = <String>[];
     final authenticator = AppleSignInAuthenticator(
       checkAvailability: () async => true,
       generateRawNonce: () => rawNonce,
+      logDiagnostic: diagnostics.add,
       requestCredential: (_) =>
           throw const SignInWithAppleAuthorizationException(
             code: AuthorizationErrorCode.canceled,
@@ -49,6 +51,34 @@ void main() {
     );
 
     expect(await authenticator.authenticate(AuthProvider.apple), isNull);
+    expect(diagnostics, ['authorization_canceled']);
+  });
+
+  test('Apple SDK 오류 코드를 사용자 메시지와 민감하지 않은 진단 정보로 변환', () async {
+    final diagnostics = <String>[];
+    final authenticator = AppleSignInAuthenticator(
+      checkAvailability: () async => true,
+      generateRawNonce: () => rawNonce,
+      logDiagnostic: diagnostics.add,
+      requestCredential: (_) =>
+          throw const SignInWithAppleAuthorizationException(
+            code: AuthorizationErrorCode.invalidResponse,
+            message: 'identity-token-value',
+          ),
+    );
+
+    await expectLater(
+      authenticator.authenticate(AuthProvider.apple),
+      throwsA(
+        isA<AuthException>().having(
+          (error) => error.message,
+          'message',
+          'Apple 로그인 응답을 확인하지 못했습니다. 다시 시도해 주세요.',
+        ),
+      ),
+    );
+    expect(diagnostics, ['authorization_failed:invalidResponse']);
+    expect(diagnostics.single, isNot(contains('identity-token-value')));
   });
 
   test('identity token이 없으면 불완전한 Apple 응답을 거부', () async {

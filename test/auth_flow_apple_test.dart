@@ -8,6 +8,7 @@ import 'package:recommend_food_app/models/sign_up_profile.dart';
 import 'package:recommend_food_app/models/sso_account.dart';
 import 'package:recommend_food_app/models/user_profile.dart';
 import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
+import 'package:recommend_food_app/repositories/auth_repository.dart';
 import 'package:recommend_food_app/services/auth_flow.dart';
 
 import 'helpers/test_food_repository.dart';
@@ -51,6 +52,37 @@ void main() {
     );
     expect(repository.googleProfileConsentCount, 0);
   });
+
+  testWidgets('Apple 인증 취소는 오류 메시지 없이 로그인 화면에 머무름', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: FilledButton(
+              onPressed: () => AuthFlow(
+                authRepository: _CanceledAppleAuthRepository(),
+                foodRepository: const TestFoodRepository(),
+              ).signInWithProvider(context, AuthProvider.apple),
+              child: const Text('Apple 인증 시작'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Apple 인증 시작'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('Apple 인증 시작'), findsOneWidget);
+  });
+}
+
+class _CanceledAppleAuthRepository extends MockAuthRepository {
+  @override
+  Future<AuthSession> signInWithProvider(AuthProvider provider) {
+    throw const AuthCanceledException();
+  }
 }
 
 class _AppleNewMemberAuthRepository extends MockAuthRepository {

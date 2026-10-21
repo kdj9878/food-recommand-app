@@ -89,6 +89,8 @@ class AuthFlow {
       );
       await onRegistrationCompleted?.call();
       return updatedProfile;
+    } on AuthCanceledException {
+      return null;
     } on AuthException catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(

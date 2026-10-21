@@ -336,32 +336,17 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   }
 
   /// SSO 로그인 안내 모달을 열기
-  void _handleLoginPressed() {
-    showModalBottomSheet<void>(
+  Future<void> _handleLoginPressed() async {
+    final profile = await showModalBottomSheet<UserProfile>(
       context: context,
       showDragHandle: true,
-      builder: (context) {
+      builder: (sheetContext) {
         return LoginPromptSheet(
           consentRepository: widget.authRepository,
           onProviderPressed: _handleAuthProviderPressed,
         );
       },
     );
-  }
-
-  /// SSO 로그인 결과에 따라 기존 회원은 로그인 처리하고 신규 회원은 회원가입 화면을 열기
-  Future<void> _handleAuthProviderPressed(AuthProvider provider) async {
-    Navigator.of(context).pop();
-
-    final profile =
-        await AuthFlow(
-          authRepository: widget.authRepository,
-          foodRepository: widget.foodRepository,
-        ).signInWithProvider(
-          context,
-          provider,
-          onRegistrationCompleted: widget.onRegistrationCompleted,
-        );
     if (!mounted || profile == null) {
       return;
     }
@@ -369,6 +354,18 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       _userProfile = profile;
     });
     _loadRecommendedFoods();
+  }
+
+  /// SSO 로그인 결과에 따라 기존 회원은 로그인 처리하고 신규 회원은 회원가입 화면을 열기
+  Future<UserProfile?> _handleAuthProviderPressed(AuthProvider provider) {
+    return AuthFlow(
+      authRepository: widget.authRepository,
+      foodRepository: widget.foodRepository,
+    ).signInWithProvider(
+      context,
+      provider,
+      onRegistrationCompleted: widget.onRegistrationCompleted,
+    );
   }
 
   /// 프로필 메뉴를 새 화면으로 표시.

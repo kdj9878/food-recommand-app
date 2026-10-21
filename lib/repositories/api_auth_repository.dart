@@ -102,7 +102,7 @@ class ApiAuthRepository
     final account = await _authenticator.authenticate(provider);
     if (account == null) {
       // 사용자가 SSO 화면을 닫은 경우 서버 요청이나 세션 변경을 수행하지 않음
-      throw const AuthException('로그인이 취소되었습니다.');
+      throw const AuthCanceledException();
     }
 
     final response = await _postJson(
@@ -147,7 +147,7 @@ class ApiAuthRepository
         AuthProvider.apple,
       );
       if (refreshedAccount == null) {
-        throw const AuthException('Apple 로그인이 취소되었습니다.');
+        throw const AuthCanceledException();
       }
       account = refreshedAccount;
       response = await _signUp(account, profile.requiredConsentDocumentIds);

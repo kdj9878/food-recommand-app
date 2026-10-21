@@ -7,11 +7,12 @@ import '../app/app_constants.dart';
 import '../models/auth_provider.dart';
 import '../models/consent_document.dart';
 import '../models/consent_type.dart';
+import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/privacy_consent_repository.dart';
 
 /// 로그인이 필요한 기능을 눌렀을 때 표시하는 로그인 안내 모달.
-class LoginPromptSheet extends StatelessWidget {
+class LoginPromptSheet extends StatefulWidget {
   /// SSO 로그인 버튼 동작을 받는 로그인 안내 모달을 생성
   const LoginPromptSheet({
     required this.onProviderPressed,
@@ -24,8 +25,10 @@ class LoginPromptSheet extends StatelessWidget {
   /// 표시할 SSO 인증 제공자 목록.
   final List<AuthProvider>? providers;
 
-  /// SSO 로그인 버튼을 눌렀을 때 실행할 동작.
-  final ValueChanged<AuthProvider> onProviderPressed;
+  /// SSO 로그인 버튼을 눌렀을 때 실행할 인증 동작.
+  ///
+  /// 로그인이 완료되면 회원 프로필, 취소되거나 실패하면 `null`을 반환.
+  final Future<UserProfile?> Function(AuthProvider provider) onProviderPressed;
 
   /// 현재 동의 문서를 조회할 저장소.
   final PrivacyConsentRepository consentRepository;
@@ -34,69 +37,130 @@ class LoginPromptSheet extends StatelessWidget {
   final Future<bool> Function(Uri uri)? openDocument;
 
   @override
+  State<LoginPromptSheet> createState() => _LoginPromptSheetState();
+}
+
+class _LoginPromptSheetState extends State<LoginPromptSheet> {
+  AuthProvider? _activeProvider;
+
+  @override
   Widget build(BuildContext context) {
     final availableProviders =
-        providers ?? AuthProvider.availableFor(Theme.of(context).platform);
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              '로그인이 필요합니다',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 8),
-            InkWell(
-              key: const ValueKey('loginConsentDocumentsButton'),
-              onTap: () => _showConsentDocuments(context),
-              child: Text.rich(
-                TextSpan(
+        widget.providers ??
+        AuthProvider.availableFor(Theme.of(context).platform);
+    return PopScope(
+      canPop: _activeProvider == null,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                '로그인이 필요합니다',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 8),
+              InkWell(
+                key: const ValueKey('loginConsentDocumentsButton'),
+                onTap: _activeProvider == null
+                    ? () => _showConsentDocuments(context)
+                    : null,
+                child: Text.rich(
+                  TextSpan(
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 13,
+                      height: 1.45,
+                    ),
+                    children: [
+                      const TextSpan(text: '로그인하면 '),
+                      TextSpan(
+                        text: '메추리 이용약관',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                      const TextSpan(text: '에 동의하고 '),
+                      TextSpan(
+                        text: '개인정보 처리방침',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                      const TextSpan(text: '을 확인한 것으로 봅니다.'),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              if (_activeProvider case final provider?) ...[
+                const LinearProgressIndicator(
+                  key: ValueKey('loginProgressIndicator'),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  '${provider.label} 로그인 처리 중입니다.',
+                  key: const ValueKey('loginProgressMessage'),
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: AppColors.muted,
                     fontSize: 13,
-                    height: 1.45,
+                    fontWeight: FontWeight.w700,
                   ),
-                  children: [
-                    const TextSpan(text: '로그인하면 '),
-                    TextSpan(
-                      text: '메추리 이용약관',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                    const TextSpan(text: '에 동의하고 '),
-                    TextSpan(
-                      text: '개인정보 처리방침',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                    const TextSpan(text: '을 확인한 것으로 봅니다.'),
-                  ],
                 ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            for (final provider in availableProviders) ...[
-              _ProviderLoginButton(
-                provider: provider,
-                onPressed: () => onProviderPressed(provider),
-              ),
-              const SizedBox(height: 10),
+                const SizedBox(height: 14),
+              ],
+              for (final provider in availableProviders) ...[
+                IgnorePointer(
+                  ignoring: _activeProvider != null,
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 150),
+                    opacity: _activeProvider == null ? 1 : 0.55,
+                    child: _ProviderLoginButton(
+                      provider: provider,
+                      onPressed: () => _handleProviderPressed(provider),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
   }
 
+  Future<void> _handleProviderPressed(AuthProvider provider) async {
+    if (_activeProvider != null) {
+      return;
+    }
+    setState(() => _activeProvider = provider);
+
+    UserProfile? profile;
+    try {
+      profile = await widget.onProviderPressed(provider);
+    } finally {
+      if (mounted && profile == null) {
+        setState(() => _activeProvider = null);
+      }
+    }
+    if (!mounted) {
+      return;
+    }
+    if (profile != null) {
+      setState(() => _activeProvider = null);
+      Navigator.of(context).pop(profile);
+      return;
+    }
+  }
+
   Future<void> _showConsentDocuments(BuildContext context) async {
     try {
-      final documents = (await consentRepository.getConsentDocuments())
+      final documents = (await widget.consentRepository.getConsentDocuments())
           .where((document) => document.required)
           .toList(growable: false);
       final documentTypes = documents.map((document) => document.type).toSet();
@@ -187,7 +251,7 @@ class LoginPromptSheet extends StatelessWidget {
   ) async {
     final bool opened;
     try {
-      final opener = openDocument;
+      final opener = widget.openDocument;
       opened = opener == null
           ? await launchUrl(document.contentUrl)
           : await opener(document.contentUrl);
