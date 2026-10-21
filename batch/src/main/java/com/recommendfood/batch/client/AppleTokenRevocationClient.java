@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import com.recommendfood.batch.config.AppleTokenRevocationProperties;
 import com.recommendfood.common.security.AppleClientSecretGenerator;
@@ -45,13 +46,24 @@ public class AppleTokenRevocationClient {
      * Apple refresh token을 철회한다.
      *
      * @param refreshToken 철회할 token 원문
-     * @throws AppleTokenRevocationException Apple API 연결 또는 응답 처리 실패
+     * @throws AppleTokenRevocationException client secret 생성, Apple API 연결 또는 응답 처리 실패
      */
     public void revoke(String refreshToken) {
+        final String clientSecret;
+        try {
+            clientSecret = clientSecretGenerator.generate();
+        } catch (IllegalStateException | IllegalArgumentException exception) {
+            throw new AppleTokenRevocationException(
+                    AppleTokenRevocationFailureType.CLIENT_SECRET_GENERATION,
+                    "Apple client secret을 생성할 수 없습니다.",
+                    exception
+            );
+        }
+
         try {
             var form = new LinkedMultiValueMap<String, String>();
             form.add("client_id", properties.clientId());
-            form.add("client_secret", clientSecretGenerator.generate());
+            form.add("client_secret", clientSecret);
             form.add("token", refreshToken);
             form.add("token_type_hint", "refresh_token");
             restClient.post()
@@ -60,8 +72,18 @@ public class AppleTokenRevocationClient {
                     .body(form)
                     .retrieve()
                     .toBodilessEntity();
+        } catch (RestClientResponseException exception) {
+            throw new AppleTokenRevocationException(
+                    AppleTokenRevocationFailureType.APPLE_API_RESPONSE,
+                    "Apple token 철회 API가 오류로 응답했습니다.",
+                    exception
+            );
         } catch (RestClientException exception) {
-            throw new AppleTokenRevocationException("Apple token을 철회할 수 없습니다.");
+            throw new AppleTokenRevocationException(
+                    AppleTokenRevocationFailureType.APPLE_API_CONNECTION,
+                    "Apple token 철회 API에 연결할 수 없습니다.",
+                    exception
+            );
         }
     }
 

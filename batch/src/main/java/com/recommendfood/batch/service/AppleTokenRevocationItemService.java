@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.recommendfood.batch.client.AppleTokenRevocationClient;
 import com.recommendfood.batch.client.AppleTokenRevocationException;
+import com.recommendfood.batch.client.AppleTokenRevocationFailureType;
 import com.recommendfood.batch.config.AppleTokenRevocationProperties;
 import com.recommendfood.batch.records.AppleTokenRevocationTask;
 import com.recommendfood.batch.repository.AppleTokenRevocationRepository;
@@ -71,22 +72,41 @@ public class AppleTokenRevocationItemService {
             return;
         }
 
+        final String refreshToken;
         try {
-            String refreshToken = new AppleCredentialCipher("", properties.encryptionKeys())
-                    .decrypt(task.memberId(), new EncryptedAppleCredential(
-                            task.ciphertext(),
-                            task.iv(),
-                            task.keyVersion()
-                    ));
+            refreshToken = new AppleCredentialCipher("", properties.encryptionKeys())
+                    .decrypt(task.memberId(), encryptedCredential(task));
+        } catch (IllegalStateException | IllegalArgumentException exception) {
+            recordFailure(
+                    task,
+                    attemptedAt,
+                    AppleTokenRevocationFailureType.CREDENTIAL_DECRYPTION
+            );
+            return;
+        }
+
+        try {
             client.revoke(refreshToken);
             repository.deleteById(task.id());
             metrics.success();
-        } catch (AppleTokenRevocationException | IllegalStateException | IllegalArgumentException exception) {
-            recordFailure(task, attemptedAt);
+        } catch (AppleTokenRevocationException exception) {
+            recordFailure(task, attemptedAt, exception.failureType());
         }
     }
 
-    private void recordFailure(AppleTokenRevocationTask task, Instant attemptedAt) {
+    private EncryptedAppleCredential encryptedCredential(AppleTokenRevocationTask task) {
+        return new EncryptedAppleCredential(
+                task.ciphertext(),
+                task.iv(),
+                task.keyVersion()
+        );
+    }
+
+    private void recordFailure(
+            AppleTokenRevocationTask task,
+            Instant attemptedAt,
+            AppleTokenRevocationFailureType failureType
+    ) {
         int completedAttempts = task.attemptCount() + 1;
         if (completedAttempts >= properties.maxAttempts()) {
             repository.recordFailure(
@@ -94,9 +114,10 @@ public class AppleTokenRevocationItemService {
             );
             metrics.exhausted();
             log.error(
-                    "Apple token 철회 재시도를 소진했습니다. jobId={}, attempts={}",
+                    "Apple token 철회 재시도를 소진했습니다. jobId={}, attempts={}, failureType={}",
                     task.id(),
-                    completedAttempts
+                    completedAttempts,
+                    failureType.logValue()
             );
             return;
         }
@@ -107,10 +128,11 @@ public class AppleTokenRevocationItemService {
         );
         metrics.retry();
         log.warn(
-                "Apple token 철회를 재시도합니다. jobId={}, attempt={}, nextAttemptAt={}",
+                "Apple token 철회를 재시도합니다. jobId={}, attempt={}, nextAttemptAt={}, failureType={}",
                 task.id(),
                 completedAttempts,
-                nextAttemptAt
+                nextAttemptAt,
+                failureType.logValue()
         );
     }
 }

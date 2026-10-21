@@ -1,5 +1,6 @@
 package com.recommendfood.batch.client;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -22,6 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.ResourceAccessException;
 
 import com.recommendfood.batch.config.AppleTokenRevocationProperties;
 import com.recommendfood.common.security.AppleClientSecretGenerator;
@@ -29,6 +31,7 @@ import com.recommendfood.common.security.AppleClientSecretGenerator;
 class AppleTokenRevocationClientTest {
     private MockRestServiceServer server;
     private AppleTokenRevocationClient client;
+    private AppleClientSecretGenerator generator;
 
     @BeforeEach
     void setUp() {
@@ -37,7 +40,7 @@ class AppleTokenRevocationClientTest {
                 Duration.ofMinutes(1), Duration.ofHours(6),
                 "xyz.meochuri.app", "team", "key", "private", "keys"
         );
-        AppleClientSecretGenerator generator = mock(AppleClientSecretGenerator.class);
+        generator = mock(AppleClientSecretGenerator.class);
         when(generator.generate()).thenReturn("client-secret");
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
@@ -70,7 +73,43 @@ class AppleTokenRevocationClientTest {
                 .andRespond(withServerError());
 
         assertThatThrownBy(() -> client.revoke("apple-refresh-token"))
-                .isInstanceOf(AppleTokenRevocationException.class)
-                .hasMessage("Apple token을 철회할 수 없습니다.");
+                .isInstanceOfSatisfying(
+                        AppleTokenRevocationException.class,
+                        exception -> assertThat(exception.failureType())
+                                .isEqualTo(AppleTokenRevocationFailureType.APPLE_API_RESPONSE)
+                )
+                .hasMessage("Apple token 철회 API가 오류로 응답했습니다.");
+    }
+
+    @DisplayName("Apple API 연결 장애를 응답 오류와 구분한다")
+    @Test
+    void classifiesConnectionFailure() {
+        server.expect(requestTo("https://appleid.apple.com/auth/revoke"))
+                .andRespond(request -> {
+                    throw new ResourceAccessException("connection failed");
+                });
+
+        assertThatThrownBy(() -> client.revoke("apple-refresh-token"))
+                .isInstanceOfSatisfying(
+                        AppleTokenRevocationException.class,
+                        exception -> assertThat(exception.failureType())
+                                .isEqualTo(AppleTokenRevocationFailureType.APPLE_API_CONNECTION)
+                );
+    }
+
+    @DisplayName("client secret 생성 실패를 Apple API 장애와 구분한다")
+    @Test
+    void classifiesClientSecretFailure() {
+        when(generator.generate()).thenThrow(new IllegalStateException("invalid private key"));
+
+        assertThatThrownBy(() -> client.revoke("apple-refresh-token"))
+                .isInstanceOfSatisfying(
+                        AppleTokenRevocationException.class,
+                        exception -> assertThat(exception.failureType())
+                                .isEqualTo(
+                                        AppleTokenRevocationFailureType.CLIENT_SECRET_GENERATION
+                                )
+                )
+                .hasMessage("Apple client secret을 생성할 수 없습니다.");
     }
 }

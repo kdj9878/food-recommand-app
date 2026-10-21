@@ -429,8 +429,21 @@ ON food_recommendation_quality_aggregates (aggregation_date, policy_version, id)
 
 `APPLE_CLIENT_ID`는 해당 refresh token을 발급할 때 사용한 iOS Bundle ID와 일치해야 합니다.
 Apple API 호출마다 5분 동안 유효한 client secret을 생성하므로 `APPLE_TEAM_ID`,
-`APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`도 함께 필요합니다. 설정 누락, private key 오류,
-credential 복호화 실패와 Apple API 오류는 작업 실패로 기록되어 같은 재시도 정책을 따릅니다.
+`APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`도 함께 필요합니다. private key 오류, credential 복호화 실패와
+Apple API 오류는 작업 실패로 기록되어 같은 재시도 정책을 따릅니다.
+
+철회 기능이 활성화되어 있으면 기동 시 `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`,
+`APPLE_PRIVATE_KEY`, `APPLE_CREDENTIAL_ENCRYPTION_KEYS`의 누락 여부를 검증합니다. 필수 설정이
+비어 있으면 처리 시점까지 미루지 않고 Batch 기동을 실패시킵니다. 재시도와 소진 로그의
+`failureType`은 다음 값으로 원인을 구분하며 refresh token, private key와 암호문은 기록하지
+않습니다.
+
+| `failureType` | 의미 |
+| --- | --- |
+| `credential_decryption` | credential 키 누락·불일치 또는 암호문 검증 실패 |
+| `client_secret_generation` | Team ID, Key ID 또는 private key로 client secret 생성 실패 |
+| `apple_api_connection` | Apple 철회 API 연결 또는 제한 시간 실패 |
+| `apple_api_response` | Apple 철회 API가 오류 상태로 응답 |
 
 `APPLE_TOKEN_REVOCATION_ENABLED=false`는 cron 실행만 중지하며 기존 outbox를 삭제하거나
 상태를 변경하지 않습니다. Scheduler는 `PENDING` 작업만 자동 처리하므로 `EXHAUSTED` 작업은

@@ -44,6 +44,21 @@ public record AppleTokenRevocationProperties(
             throw new IllegalArgumentException("Apple token 철회 재시도 설정이 올바르지 않습니다.");
         }
         cron = cron.strip();
+        if (enabled) {
+            requireSetting(clientId, "APPLE_CLIENT_ID");
+            requireSetting(teamId, "APPLE_TEAM_ID");
+            requireSetting(keyId, "APPLE_KEY_ID");
+            requireSetting(privateKey, "APPLE_PRIVATE_KEY");
+            requireSetting(encryptionKeys, "APPLE_CREDENTIAL_ENCRYPTION_KEYS");
+        }
+    }
+
+    private static void requireSetting(String value, String environmentVariable) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Apple token 철회 활성화에는 " + environmentVariable + " 설정이 필요합니다."
+            );
+        }
     }
 
     /**

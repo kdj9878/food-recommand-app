@@ -21,15 +21,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import com.recommendfood.batch.client.AppleTokenRevocationClient;
 import com.recommendfood.batch.client.AppleTokenRevocationException;
+import com.recommendfood.batch.client.AppleTokenRevocationFailureType;
 import com.recommendfood.batch.config.AppleTokenRevocationProperties;
 import com.recommendfood.batch.records.AppleTokenRevocationTask;
 import com.recommendfood.batch.repository.AppleTokenRevocationRepository;
 import com.recommendfood.common.security.AppleCredentialCipher;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class AppleTokenRevocationItemServiceTest {
     private static final Instant NOW = Instant.parse("2026-10-20T00:00:00Z");
     private static final UUID JOB_ID =
@@ -63,9 +66,13 @@ class AppleTokenRevocationItemServiceTest {
 
     @DisplayName("Apple API 장애는 지수 backoff 다음 실행 시각을 기록한다")
     @Test
-    void schedulesRetry() {
+    void schedulesRetry(CapturedOutput output) {
         given(repository.findByIdForUpdate(JOB_ID)).willReturn(Optional.of(task(0, NOW)));
-        willThrow(new AppleTokenRevocationException("Apple 장애"))
+        willThrow(new AppleTokenRevocationException(
+                AppleTokenRevocationFailureType.APPLE_API_RESPONSE,
+                "Apple 장애",
+                null
+        ))
                 .given(client).revoke("apple-refresh-token");
 
         service.process(JOB_ID);
@@ -79,6 +86,8 @@ class AppleTokenRevocationItemServiceTest {
         );
         verify(repository, never()).deleteById(any());
         verify(metrics).retry();
+        assertThat(output).contains("failureType=apple_api_response");
+        assertThat(output).doesNotContain("apple-refresh-token");
     }
 
     @DisplayName("최대 시도 횟수를 소진하면 작업을 보존하고 소진 상태로 전환한다")
@@ -86,7 +95,11 @@ class AppleTokenRevocationItemServiceTest {
     void exhaustsRetries() {
         service = service(1);
         given(repository.findByIdForUpdate(JOB_ID)).willReturn(Optional.of(task(0, NOW)));
-        willThrow(new AppleTokenRevocationException("Apple 장애"))
+        willThrow(new AppleTokenRevocationException(
+                AppleTokenRevocationFailureType.APPLE_API_CONNECTION,
+                "Apple 장애",
+                null
+        ))
                 .given(client).revoke("apple-refresh-token");
 
         service.process(JOB_ID);
@@ -95,11 +108,65 @@ class AppleTokenRevocationItemServiceTest {
         verify(metrics).exhausted();
     }
 
+    @DisplayName("credential 복호화 실패는 원인을 분류하고 Apple API를 호출하지 않는다")
+    @Test
+    void classifiesCredentialDecryptionFailure(CapturedOutput output) {
+        given(repository.findByIdForUpdate(JOB_ID))
+                .willReturn(Optional.of(task(0, NOW, "retired")));
+
+        service.process(JOB_ID);
+
+        verify(client, never()).revoke(any());
+        verify(repository).recordFailure(
+                JOB_ID,
+                1,
+                "PENDING",
+                NOW,
+                NOW.plus(Duration.ofMinutes(1))
+        );
+        assertThat(output).contains("failureType=credential_decryption");
+    }
+
     @DisplayName("다음 실행 시각 전인 작업은 Apple API를 호출하지 않는다")
     @Test
     void skipsJobBeforeNextAttempt() {
         given(repository.findByIdForUpdate(JOB_ID))
                 .willReturn(Optional.of(task(0, NOW.plusSeconds(1))));
+
+        service.process(JOB_ID);
+
+        verify(client, never()).revoke(any());
+        verify(repository, never()).deleteById(any());
+    }
+
+    @DisplayName("삭제되었거나 다른 실행자가 처리한 작업은 건너뛴다")
+    @Test
+    void skipsMissingJob() {
+        given(repository.findByIdForUpdate(JOB_ID)).willReturn(Optional.empty());
+
+        service.process(JOB_ID);
+
+        verify(client, never()).revoke(any());
+        verify(repository, never()).deleteById(any());
+    }
+
+    @DisplayName("대기 상태가 아닌 작업은 건너뛴다")
+    @Test
+    void skipsNonPendingJob() {
+        given(repository.findByIdForUpdate(JOB_ID))
+                .willReturn(Optional.of(task(0, NOW, "v1", "EXHAUSTED")));
+
+        service.process(JOB_ID);
+
+        verify(client, never()).revoke(any());
+        verify(repository, never()).deleteById(any());
+    }
+
+    @DisplayName("다음 실행 시각이 없는 작업은 건너뛴다")
+    @Test
+    void skipsJobWithoutNextAttempt() {
+        given(repository.findByIdForUpdate(JOB_ID))
+                .willReturn(Optional.of(task(0, null)));
 
         service.process(JOB_ID);
 
@@ -118,6 +185,23 @@ class AppleTokenRevocationItemServiceTest {
     }
 
     private AppleTokenRevocationTask task(int attemptCount, Instant nextAttemptAt) {
+        return task(attemptCount, nextAttemptAt, "v1");
+    }
+
+    private AppleTokenRevocationTask task(
+            int attemptCount,
+            Instant nextAttemptAt,
+            String keyVersion
+    ) {
+        return task(attemptCount, nextAttemptAt, keyVersion, "PENDING");
+    }
+
+    private AppleTokenRevocationTask task(
+            int attemptCount,
+            Instant nextAttemptAt,
+            String keyVersion,
+            String status
+    ) {
         var encrypted = new AppleCredentialCipher("v1", "v1=" + ENCODED_KEY)
                 .encrypt(MEMBER_ID, "apple-refresh-token");
         assertThat(encrypted.keyVersion()).isEqualTo("v1");
@@ -126,8 +210,8 @@ class AppleTokenRevocationItemServiceTest {
                 MEMBER_ID,
                 encrypted.ciphertext(),
                 encrypted.iv(),
-                encrypted.keyVersion(),
-                "PENDING",
+                keyVersion,
+                status,
                 attemptCount,
                 nextAttemptAt
         );
