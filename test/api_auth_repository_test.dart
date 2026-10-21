@@ -57,6 +57,48 @@ void main() {
     });
   });
 
+  test('기존 Apple 회원 로그인은 프로필과 세션 토큰을 함께 저장한다', () async {
+    final store = MemoryAuthSessionStore();
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      await utf8.decoder.bind(request).join();
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode({
+          'registered': true,
+          'gender': 'F',
+          'birthYear': 1995,
+          'accessToken': 'access-token',
+          'refreshToken': 'refresh-token',
+        }),
+      );
+      await request.response.close();
+    });
+    final repository = ApiAuthRepository(
+      authenticator: _TestAuthenticator(
+        account: const SsoAccount(
+          provider: AuthProvider.apple,
+          idToken: 'apple-id-token',
+          authorizationCode: 'apple-authorization-code',
+          rawNonce: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        ),
+      ),
+      deviceId: 'device-1',
+      platform: 'ios',
+      apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
+      sessionStore: store,
+    );
+
+    final session = await repository.signInWithProvider(AuthProvider.apple);
+
+    expect(session.isRegistered, isTrue);
+    expect(session.userProfile?.gender, 'F');
+    expect(session.userProfile?.birthYear, 1995);
+    expect(store.accessToken, 'access-token');
+    expect(await store.readRefreshToken(), 'refresh-token');
+  });
+
   test('회원가입 요청에 사용자가 확인하거나 동의한 현재 필수 문서 ID를 전달한다', () async {
     final store = MemoryAuthSessionStore();
     Map<String, Object?>? requestBody;
@@ -160,6 +202,93 @@ void main() {
     expect(requestBodies.first['authorizationCode'], 'expired-code');
     expect(requestBodies.last['authorizationCode'], 'fresh-code');
     expect(requestBodies.last['rawNonce'], 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
+  });
+
+  test('Apple 가입 재인증을 취소하면 가입 요청을 반복하지 않는다', () async {
+    var requestCount = 0;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      requestCount += 1;
+      await utf8.decoder.bind(request).join();
+      request.response.statusCode = HttpStatus.unauthorized;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode({'message': 'Apple 인증 정보가 만료되었습니다.'}));
+      await request.response.close();
+    });
+    final authenticator = _NullAuthenticator();
+    final repository = ApiAuthRepository(
+      authenticator: authenticator,
+      deviceId: 'device-1',
+      platform: 'ios',
+      apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
+      sessionStore: MemoryAuthSessionStore(),
+    );
+
+    await expectLater(
+      repository.signUp(
+        SignUpProfile(
+          account: const SsoAccount(
+            provider: AuthProvider.apple,
+            idToken: 'expired-id-token',
+            authorizationCode: 'expired-code',
+            rawNonce: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+          ),
+          requiredConsentDocumentIds: const ['terms'],
+        ),
+      ),
+      throwsA(isA<AuthCanceledException>()),
+    );
+
+    expect(requestCount, 1);
+    expect(authenticator.authenticateCount, 1);
+  });
+
+  test('Apple 가입 재인증 정보도 거부되면 두 번째 요청에서 종료한다', () async {
+    var requestCount = 0;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      requestCount += 1;
+      await utf8.decoder.bind(request).join();
+      request.response.statusCode = HttpStatus.unauthorized;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode({'message': 'Apple 인증 정보가 만료되었습니다.'}));
+      await request.response.close();
+    });
+    final authenticator = _CountingAuthenticator(
+      account: const SsoAccount(
+        provider: AuthProvider.apple,
+        idToken: 'fresh-id-token',
+        authorizationCode: 'fresh-code',
+        rawNonce: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      ),
+    );
+    final repository = ApiAuthRepository(
+      authenticator: authenticator,
+      deviceId: 'device-1',
+      platform: 'ios',
+      apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
+      sessionStore: MemoryAuthSessionStore(),
+    );
+
+    await expectLater(
+      repository.signUp(
+        SignUpProfile(
+          account: const SsoAccount(
+            provider: AuthProvider.apple,
+            idToken: 'expired-id-token',
+            authorizationCode: 'expired-code',
+            rawNonce: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+          ),
+          requiredConsentDocumentIds: const ['terms'],
+        ),
+      ),
+      throwsA(isA<AuthException>()),
+    );
+
+    expect(requestCount, 2);
+    expect(authenticator.authenticateCount, 1);
   });
 
   test('Refresh Token이 없으면 게스트 상태로 복원한다', () async {
@@ -761,4 +890,34 @@ class _TestAuthenticator implements SsoAuthenticator {
       throw StateError('SSO sign-out failed');
     }
   }
+}
+
+class _CountingAuthenticator extends _TestAuthenticator {
+  _CountingAuthenticator({required SsoAccount account})
+    : super(account: account);
+
+  int authenticateCount = 0;
+
+  @override
+  Future<SsoAccount?> authenticate(AuthProvider provider) {
+    authenticateCount += 1;
+    return super.authenticate(provider);
+  }
+}
+
+class _NullAuthenticator implements SsoAuthenticator {
+  int authenticateCount = 0;
+
+  @override
+  Future<SsoAccount?> authenticate(AuthProvider provider) async {
+    authenticateCount += 1;
+    return null;
+  }
+
+  @override
+  Future<GoogleProfileData> requestGoogleProfileData() async =>
+      throw UnsupportedError('이 테스트에서는 Google 프로필을 사용하지 않습니다.');
+
+  @override
+  Future<void> signOut() async {}
 }

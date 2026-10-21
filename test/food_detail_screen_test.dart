@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/app/recommend_food_app.dart';
 import 'package:recommend_food_app/models/food_item.dart';
 import 'package:recommend_food_app/models/sort_option.dart';
+import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
 
 import 'helpers/deferred_food_repository.dart';
@@ -36,6 +37,28 @@ void main() {
 
     expect(find.text('로그인이 필요합니다'), findsOneWidget);
     expect(find.text('Google로 로그인'), findsOneWidget);
+  });
+
+  testWidgets('상세 화면에서 기존 회원 로그인 후 요청한 좋아요를 완료', (tester) async {
+    final foodRepository = _CountingLikeFoodRepository();
+    await tester.pumpWidget(
+      RecommendFoodApp(
+        authRepository: const MockAuthRepository(isRegistered: true),
+        foodRepository: foodRepository,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FoodHeroCard));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('음식 좋아요'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Google로 로그인'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('로그인이 필요합니다'), findsNothing);
+    expect(foodRepository.addLikeCount, 1);
+    expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
   });
 
   testWidgets('선택한 음식의 상세 정보를 불러와 상세 화면을 표시', (tester) async {
@@ -129,5 +152,17 @@ class _CountingDetailFoodRepository extends TestFoodRepository {
       videos: food.videos,
       aiRecipe: food.aiRecipe,
     );
+  }
+}
+
+class _CountingLikeFoodRepository extends TestFoodRepository {
+  int addLikeCount = 0;
+
+  @override
+  Future<List<FoodItem>> getLikedFoods() async => const [];
+
+  @override
+  Future<void> addLikedFood(FoodItem food) async {
+    addLikeCount += 1;
   }
 }

@@ -227,6 +227,34 @@ void main() {
     expect(find.text('문서 전문을 열 수 없습니다.'), findsOneWidget);
   });
 
+  testWidgets('문서 열기 결과가 false이면 오류를 안내하고 목록을 닫을 수 있음', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LoginPromptSheet(
+            consentRepository: _CountingConsentRepository(),
+            onProviderPressed: (_) async => null,
+            openDocument: (_) async => false,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('loginConsentDocumentsButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('loginConsentDocument-mock-service-terms-v1')),
+    );
+    await tester.pump();
+
+    expect(find.text('문서 전문을 열 수 없습니다.'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, '닫기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('약관 및 개인정보 문서'), findsNothing);
+  });
+
   testWidgets('작은 화면에서 동의 문서 목록을 스크롤해 마지막 문서까지 표시', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));

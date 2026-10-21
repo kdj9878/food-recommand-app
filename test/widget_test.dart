@@ -292,6 +292,22 @@ void main() {
     expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
   });
 
+  testWidgets('중요 약관 재동의를 거부하면 로그인 세션을 종료', (tester) async {
+    final authRepository = _RequiredReconsentAuthRepository();
+    await tester.pumpWidget(RecommendFoodApp(authRepository: authRepository));
+
+    await tester.tap(find.text('로그인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google로 로그인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('logout-without-reconsent')));
+    await tester.pumpAndSettle();
+
+    expect(authRepository.signOutCount, 1);
+    expect(find.text('중요 약관 변경 안내'), findsNothing);
+    expect(find.text('로그인'), findsOneWidget);
+  });
+
   testWidgets('신규 회원은 직접 선택한 필수 문서 ID로만 가입', (tester) async {
     final authRepository = _NewMemberConsentAuthRepository();
     await tester.pumpWidget(RecommendFoodApp(authRepository: authRepository));
@@ -1065,6 +1081,7 @@ class _RequiredReconsentAuthRepository extends MockAuthRepository {
 
   List<String>? agreedDocumentIds;
   bool _pending = true;
+  int signOutCount = 0;
 
   @override
   Future<List<ConsentDocument>> getPendingRequiredConsents() async => _pending
@@ -1087,6 +1104,11 @@ class _RequiredReconsentAuthRepository extends MockAuthRepository {
   Future<void> agreeToRequiredConsents(Iterable<String> documentIds) async {
     agreedDocumentIds = documentIds.toList(growable: false);
     _pending = false;
+  }
+
+  @override
+  Future<void> signOut() async {
+    signOutCount += 1;
   }
 }
 
