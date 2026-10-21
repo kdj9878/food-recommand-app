@@ -313,18 +313,34 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
       builder: (sheetContext) {
         return LoginPromptSheet(
           consentRepository: widget.authRepository,
-          onProviderPressed: (provider) =>
-              AuthFlow(
-                authRepository: widget.authRepository,
-                foodRepository: widget.foodRepository,
-              ).signInWithProvider(
-                context,
-                provider,
-                onRegistrationCompleted: () async {
-                  didRegister = true;
-                  await widget.onRegistrationCompleted?.call();
-                },
-              ),
+          onProviderPressed: (provider) async {
+            var dismissedForRegistration = false;
+            final profile =
+                await AuthFlow(
+                  authRepository: widget.authRepository,
+                  foodRepository: widget.foodRepository,
+                ).signInWithProvider(
+                  context,
+                  provider,
+                  onRegistrationRequired: () async {
+                    if (sheetContext.mounted) {
+                      final sheetRoute = ModalRoute.of(sheetContext);
+                      dismissedForRegistration = true;
+                      Navigator.of(sheetContext).pop();
+                      await sheetRoute?.completed;
+                    }
+                  },
+                  onRegistrationCompleted: () async {
+                    didRegister = true;
+                    await widget.onRegistrationCompleted?.call();
+                  },
+                );
+            if (!mounted || profile == null || !dismissedForRegistration) {
+              return profile;
+            }
+            Navigator.of(context).pop<UserProfile?>(profile);
+            return null;
+          },
         );
       },
     );

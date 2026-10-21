@@ -343,10 +343,12 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       builder: (sheetContext) {
         return LoginPromptSheet(
           consentRepository: widget.authRepository,
-          onProviderPressed: _handleAuthProviderPressed,
+          onProviderPressed: (provider) =>
+              _handleAuthProviderPressed(sheetContext, provider),
         );
       },
     );
+    // 로그인 또는 회원가입 후 프로필이 null이면 로그인 실패로 간주하고 아무 작업도 하지 않음
     if (!mounted || profile == null) {
       return;
     }
@@ -357,15 +359,37 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   }
 
   /// SSO 로그인 결과에 따라 기존 회원은 로그인 처리하고 신규 회원은 회원가입 화면을 열기
-  Future<UserProfile?> _handleAuthProviderPressed(AuthProvider provider) {
-    return AuthFlow(
-      authRepository: widget.authRepository,
-      foodRepository: widget.foodRepository,
-    ).signInWithProvider(
-      context,
-      provider,
-      onRegistrationCompleted: widget.onRegistrationCompleted,
-    );
+  Future<UserProfile?> _handleAuthProviderPressed(
+    BuildContext sheetContext,
+    AuthProvider provider,
+  ) async {
+    var dismissedForRegistration = false;
+    final profile =
+        await AuthFlow(
+          authRepository: widget.authRepository,
+          foodRepository: widget.foodRepository,
+        ).signInWithProvider(
+          context,
+          provider,
+          onRegistrationRequired: () async {
+            if (sheetContext.mounted) {
+              final sheetRoute = ModalRoute.of(sheetContext);
+              dismissedForRegistration = true;
+              Navigator.of(sheetContext).pop();
+              await sheetRoute?.completed;
+            }
+          },
+          onRegistrationCompleted: widget.onRegistrationCompleted,
+        );
+    // 로그인 또는 회원가입 후 프로필이 null이면 로그인 실패로 간주하고 아무 작업도 하지 않음
+    if (!mounted || profile == null || !dismissedForRegistration) {
+      return profile;
+    }
+    setState(() {
+      _userProfile = profile;
+    });
+    _loadRecommendedFoods();
+    return null;
   }
 
   /// 프로필 메뉴를 새 화면으로 표시.

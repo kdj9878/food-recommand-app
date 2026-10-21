@@ -55,6 +55,53 @@ void main() {
     expect(repository.googleProfileConsentCount, 0);
   });
 
+  testWidgets('Apple 미가입 응답은 로그인 모달을 닫고 가입 동의 화면으로 이동', (tester) async {
+    final repository = _AppleNewMemberAuthRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: Builder(
+          builder: (pageContext) => Scaffold(
+            body: FilledButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: pageContext,
+                builder: (sheetContext) => LoginPromptSheet(
+                  consentRepository: repository,
+                  providers: const [AuthProvider.apple],
+                  onProviderPressed: (provider) =>
+                      AuthFlow(
+                        authRepository: repository,
+                        foodRepository: const TestFoodRepository(),
+                      ).signInWithProvider(
+                        pageContext,
+                        provider,
+                        onRegistrationRequired: () async {
+                          if (sheetContext.mounted) {
+                            final sheetRoute = ModalRoute.of(sheetContext);
+                            Navigator.of(sheetContext).pop();
+                            await sheetRoute?.completed;
+                          }
+                        },
+                      ),
+                ),
+              ),
+              child: const Text('로그인 열기'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('로그인 열기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('appleLoginButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('로그인이 필요합니다'), findsNothing);
+    expect(find.text('[필수 동의] 서비스 이용약관'), findsOneWidget);
+    expect(find.text('[필수 확인] 개인정보 처리방침'), findsOneWidget);
+  });
+
   testWidgets('Apple 인증 취소는 오류 메시지 없이 로그인 화면에 머무름', (tester) async {
     final diagnosticEvents = <String>[];
     await tester.pumpWidget(

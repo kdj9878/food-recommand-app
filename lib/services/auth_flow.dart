@@ -41,10 +41,12 @@ class AuthFlow {
   ///
   /// 로그인·가입이 완료되면 회원 프로필을 반환. 취소, 인증 오류 또는 화면이
   /// dispose된 경우 `null`을 반환하며, 신규 가입 완료 후에만
-  /// [onRegistrationCompleted]를 호출.
+  /// [onRegistrationCompleted]를 호출. 미가입 계정이면 동의 문서를 조회하기 전
+  /// [onRegistrationRequired]를 호출해 로그인 안내 UI를 정리할 기회를 제공.
   Future<UserProfile?> signInWithProvider(
     BuildContext context,
     AuthProvider provider, {
+    Future<void> Function()? onRegistrationRequired,
     Future<void> Function()? onRegistrationCompleted,
   }) async {
     try {
@@ -56,6 +58,11 @@ class AuthFlow {
       if (session.isRegistered) {
         final profile = session.userProfile ?? const UserProfile.signedIn();
         return await _completeRegisteredLogin(context, profile);
+      }
+
+      await onRegistrationRequired?.call();
+      if (!context.mounted) {
+        return null;
       }
 
       final documents = _documentsForProvider(
