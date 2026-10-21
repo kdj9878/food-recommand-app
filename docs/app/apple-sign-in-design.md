@@ -4,8 +4,8 @@
 
 이 문서는 App Store 심사 지침 4.8 대응을 위한 확정 설계다. Backend에는 provider별 요청 검증,
 Apple ID Token 검증, authorization code 교환, refresh token 암호화 저장과 탈퇴 시 비동기
-token 철회가 구현되어 있다. Flutter 연동과 운영 환경 검증이 완료될 때까지 앱에서는 Apple
-로그인을 노출하지 않는다.
+token 철회, Flutter iOS 인증 연동이 구현되어 있다. 실제 Apple 개발 계정과 운영 TestFlight
+검증은 별도 운영 단계로 남아 있다.
 
 ## 확정 범위와 계정 정책
 
@@ -180,7 +180,7 @@ Apple API 장애 때문에 사용자의 서비스 회원 탈퇴를 막지 않는
 2. Backend에 provider별 요청 검증, Apple ID Token 검증과 authorization code 교환을 추가한다.
 3. [완료] Apple credential 암호화 저장과 비동기 철회 작업을 위한 Flyway migration을 추가한다.
 4. [완료] Backend 탈퇴 흐름에 철회 작업 생성을, Batch Job에 철회와 재시도를 연결한다.
-5. Flutter에 Apple authenticator, nonce 생성과 공식 스타일 로그인 버튼을 추가한다.
+5. [완료] Flutter에 Apple authenticator, nonce 생성과 공식 스타일 로그인 버튼을 추가한다.
 6. API·개인정보 문서와 App Store App Privacy 신고 내용을 실제 구현에 맞게 갱신한다.
 7. 개발 계정, 이메일 가리기 계정과 운영 TestFlight에서 가입·재로그인·탈퇴를 검증한다.
 

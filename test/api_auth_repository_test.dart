@@ -16,6 +16,47 @@ import 'package:recommend_food_app/repositories/auth_token_refresh_service.dart'
 import 'package:recommend_food_app/repositories/sso_authenticator.dart';
 
 void main() {
+  test('Apple 로그인 요청에 authorization code와 원문 nonce를 전달한다', () async {
+    Map<String, Object?>? requestBody;
+    String? requestPath;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      requestPath = request.uri.path;
+      requestBody =
+          jsonDecode(await utf8.decoder.bind(request).join())
+              as Map<String, Object?>;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode({'registered': false}));
+      await request.response.close();
+    });
+    final repository = ApiAuthRepository(
+      authenticator: _TestAuthenticator(
+        account: const SsoAccount(
+          provider: AuthProvider.apple,
+          idToken: 'apple-id-token',
+          authorizationCode: 'apple-authorization-code',
+          rawNonce: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        ),
+      ),
+      deviceId: 'device-1',
+      platform: 'ios',
+      apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
+      sessionStore: MemoryAuthSessionStore(),
+    );
+
+    await repository.signInWithProvider(AuthProvider.apple);
+
+    expect(requestPath, '/api/auth/sso/apple/login');
+    expect(requestBody, {
+      'idToken': 'apple-id-token',
+      'authorizationCode': 'apple-authorization-code',
+      'rawNonce': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'deviceId': 'device-1',
+      'platform': 'ios',
+    });
+  });
+
   test('회원가입 요청에 사용자가 확인하거나 동의한 현재 필수 문서 ID를 전달한다', () async {
     final store = MemoryAuthSessionStore();
     Map<String, Object?>? requestBody;
@@ -59,6 +100,66 @@ void main() {
     expect(requestBody, isNot(contains('email')));
     expect(requestBody, isNot(contains('displayName')));
     expect(requestBody, isNot(contains('name')));
+  });
+
+  test('Apple 가입 code가 만료되면 새 Apple 인증으로 한 번 재시도한다', () async {
+    final requestBodies = <Map<String, Object?>>[];
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      requestBodies.add(
+        jsonDecode(await utf8.decoder.bind(request).join())
+            as Map<String, Object?>,
+      );
+      request.response.headers.contentType = ContentType.json;
+      if (requestBodies.length == 1) {
+        request.response.statusCode = HttpStatus.unauthorized;
+        request.response.write(
+          jsonEncode({'message': 'Apple 인증 정보가 만료되었습니다.'}),
+        );
+      } else {
+        request.response.write(
+          jsonEncode({
+            'gender': null,
+            'birthYear': null,
+            'accessToken': 'access-token',
+            'refreshToken': 'refresh-token',
+          }),
+        );
+      }
+      await request.response.close();
+    });
+    final repository = ApiAuthRepository(
+      authenticator: _TestAuthenticator(
+        account: const SsoAccount(
+          provider: AuthProvider.apple,
+          idToken: 'fresh-id-token',
+          authorizationCode: 'fresh-code',
+          rawNonce: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+        ),
+      ),
+      deviceId: 'device-1',
+      platform: 'ios',
+      apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
+      sessionStore: MemoryAuthSessionStore(),
+    );
+
+    await repository.signUp(
+      SignUpProfile(
+        account: const SsoAccount(
+          provider: AuthProvider.apple,
+          idToken: 'expired-id-token',
+          authorizationCode: 'expired-code',
+          rawNonce: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        ),
+        requiredConsentDocumentIds: const ['terms'],
+      ),
+    );
+
+    expect(requestBodies, hasLength(2));
+    expect(requestBodies.first['authorizationCode'], 'expired-code');
+    expect(requestBodies.last['authorizationCode'], 'fresh-code');
+    expect(requestBodies.last['rawNonce'], 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
   });
 
   test('Refresh Token이 없으면 게스트 상태로 복원한다', () async {

@@ -16,6 +16,23 @@ class AuthProvider {
     icon: _GoogleLogo(),
   );
 
+  /// Apple 로그인 제공자.
+  static const apple = AuthProvider(
+    id: 'apple',
+    label: 'Apple',
+    icon: Icon(Icons.apple, size: 20),
+  );
+
+  /// [platform]에서 노출할 인증 제공자 목록.
+  ///
+  /// iOS에서는 Google과 Apple을 함께 제공하고 나머지 플랫폼에서는 Google만 제공.
+  static List<AuthProvider> availableFor(TargetPlatform platform) {
+    if (platform == TargetPlatform.iOS) {
+      return const [google, apple];
+    }
+    return const [google];
+  }
+
   /// 인증 제공자 식별자.
   final String id;
 

@@ -1,12 +1,53 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recommend_food_app/models/auth_provider.dart';
 import 'package:recommend_food_app/models/consent_document.dart';
 import 'package:recommend_food_app/models/consent_type.dart';
 import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
 import 'package:recommend_food_app/widgets/login_prompt_sheet.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 void main() {
+  testWidgets('iOS에서는 Google과 공식 스타일 Apple 로그인 버튼을 함께 표시', (tester) async {
+    AuthProvider? selectedProvider;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: Scaffold(
+          body: LoginPromptSheet(
+            consentRepository: _CountingConsentRepository(),
+            onProviderPressed: (provider) => selectedProvider = provider,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Google로 로그인'), findsOneWidget);
+    expect(find.text('Apple로 로그인'), findsOneWidget);
+    expect(find.byType(SignInWithAppleButton), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('appleLoginButton')));
+    expect(selectedProvider, same(AuthProvider.apple));
+  });
+
+  testWidgets('Android에서는 Google 로그인만 표시', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.android),
+        home: Scaffold(
+          body: LoginPromptSheet(
+            consentRepository: _CountingConsentRepository(),
+            onProviderPressed: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Google로 로그인'), findsOneWidget);
+    expect(find.text('Apple로 로그인'), findsNothing);
+  });
+
   testWidgets('로그인 안내에서 요청할 때만 동의 문서 목록을 표시', (tester) async {
     final repository = _CountingConsentRepository();
     Uri? openedUri;

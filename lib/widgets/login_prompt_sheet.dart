@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/app_constants.dart';
@@ -15,13 +16,13 @@ class LoginPromptSheet extends StatelessWidget {
   const LoginPromptSheet({
     required this.onProviderPressed,
     required this.consentRepository,
-    this.providers = const [AuthProvider.google],
+    this.providers,
     this.openDocument,
     super.key,
   });
 
   /// 표시할 SSO 인증 제공자 목록.
-  final List<AuthProvider> providers;
+  final List<AuthProvider>? providers;
 
   /// SSO 로그인 버튼을 눌렀을 때 실행할 동작.
   final ValueChanged<AuthProvider> onProviderPressed;
@@ -34,6 +35,8 @@ class LoginPromptSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final availableProviders =
+        providers ?? AuthProvider.availableFor(Theme.of(context).platform);
     return SafeArea(
       top: false,
       child: Padding(
@@ -78,22 +81,10 @@ class LoginPromptSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            for (final provider in providers) ...[
-              OutlinedButton.icon(
+            for (final provider in availableProviders) ...[
+              _ProviderLoginButton(
+                provider: provider,
                 onPressed: () => onProviderPressed(provider),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.ink,
-                  side: const BorderSide(color: AppColors.border),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                icon: provider.icon,
-                label: Text(
-                  '${provider.label}로 로그인',
-                  style: const TextStyle(fontWeight: FontWeight.w900),
-                ),
               ),
               const SizedBox(height: 10),
             ],
@@ -219,5 +210,41 @@ class LoginPromptSheet extends StatelessWidget {
   String _formattedEffectiveAt(ConsentDocument document) {
     final date = document.effectiveAt.toLocal();
     return '최종 개정일 ${date.year}. ${date.month}. ${date.day}.';
+  }
+}
+
+class _ProviderLoginButton extends StatelessWidget {
+  const _ProviderLoginButton({required this.provider, required this.onPressed});
+
+  final AuthProvider provider;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    if (provider.id == AuthProvider.apple.id) {
+      return SignInWithAppleButton(
+        key: const ValueKey('appleLoginButton'),
+        onPressed: onPressed,
+        text: 'Apple로 로그인',
+        height: 48,
+        style: SignInWithAppleButtonStyle.whiteOutlined,
+        borderRadius: const BorderRadius.all(Radius.circular(8)),
+      );
+    }
+    return OutlinedButton.icon(
+      key: ValueKey('${provider.id}LoginButton'),
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.ink,
+        side: const BorderSide(color: AppColors.border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+      ),
+      icon: provider.icon,
+      label: Text(
+        '${provider.label}로 로그인',
+        style: const TextStyle(fontWeight: FontWeight.w900),
+      ),
+    );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/auth_provider.dart';
+import '../models/consent_document.dart';
 import '../models/consent_type.dart';
 import '../models/privacy_consent_selection.dart';
 import '../models/sign_up_profile.dart';
@@ -44,7 +45,10 @@ class AuthFlow {
         return await _completeRegisteredLogin(context, profile);
       }
 
-      final documents = await authRepository.getConsentDocuments();
+      final documents = _documentsForProvider(
+        await authRepository.getConsentDocuments(),
+        provider,
+      );
       if (!documents.any((document) => document.required)) {
         throw const AuthException('현재 필수 확인 문서를 불러올 수 없습니다.');
       }
@@ -81,6 +85,7 @@ class AuthFlow {
         context,
         consentSelection,
         profile,
+        provider,
       );
       await onRegistrationCompleted?.call();
       return updatedProfile;
@@ -146,6 +151,7 @@ class AuthFlow {
     BuildContext context,
     PrivacyConsentSelection selection,
     UserProfile profile,
+    AuthProvider provider,
   ) async {
     var currentProfile = profile;
     try {
@@ -158,7 +164,8 @@ class AuthFlow {
           updated.type,
           updated.agreed,
         );
-        if (updated.type == ConsentType.googleProfile) {
+        if (updated.type == ConsentType.googleProfile &&
+            provider.id == AuthProvider.google.id) {
           try {
             currentProfile = await authRepository.applyGoogleProfileConsent(
               currentProfile: currentProfile,
@@ -186,5 +193,18 @@ class AuthFlow {
       }
     }
     return currentProfile;
+  }
+
+  List<ConsentDocument> _documentsForProvider(
+    List<ConsentDocument> documents,
+    AuthProvider provider,
+  ) {
+    if (provider.id == AuthProvider.google.id) {
+      return documents;
+    }
+    // Google 계정 접근 동의는 다른 SSO 제공자의 가입 결정에서 제외
+    return documents
+        .where((document) => document.type != ConsentType.googleProfile)
+        .toList(growable: false);
   }
 }

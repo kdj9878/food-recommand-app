@@ -5,6 +5,8 @@
 | 구성요소 | 책임 |
 | --- | --- |
 | `GoogleSignInAuthenticator` | Google SDK 인증과 SSO 로그아웃 |
+| `AppleSignInAuthenticator` | Apple SDK 인증, nonce 생성과 인증 결과 변환 |
+| `ProviderSsoAuthenticator` | provider별 인증기 선택과 공통 로그아웃 연결 |
 | `ApiAuthRepository` | 로그인, 회원가입, 프로필, 로그아웃 API 연결 |
 | `AuthTokenRefreshService` | Refresh Token 회전과 동시 갱신 직렬화 |
 | `AuthenticatedRequestExecutor` | 인증 요청의 401 처리와 한 번의 재시도 |
@@ -27,7 +29,7 @@ AppBootstrap
 
 ## 로그인과 회원가입
 
-1. Google SSO 인증을 실행한다.
+1. Android에서는 Google SSO를, iOS에서는 사용자가 선택한 Google 또는 Apple SSO를 실행한다.
 2. 사용자가 인증 화면을 취소하면 서버 요청 없이 종료한다.
 3. 서버 로그인 응답의 `registered` 값을 확인한다.
 4. 기존 회원이면 Access Token과 Refresh Token을 저장하고 추천 화면으로 이동한다.
@@ -35,6 +37,12 @@ AppBootstrap
 6. 회원가입 완료 후 토큰 쌍과 회원 프로필을 저장한다.
 
 토큰 쌍 중 하나라도 없거나 형식이 잘못되면 불완전한 세션을 저장하지 않는다.
+
+Apple 인증은 매 시도마다 32자의 암호학적 난수 nonce를 만들고 SHA-256 값을 Apple SDK에
+전달한다. 앱은 원문 nonce, ID Token과 authorization code를 인증 흐름 메모리에서만 유지해
+Backend로 전송한다. Apple 가입 전에 authorization code가 만료되어 401이 반환되면 Apple
+인증을 다시 실행하고 새 credential로 가입을 한 번만 재시도한다. Apple 회원에게는 Google
+프로필 선택 동의를 표시하거나 적용하지 않는다.
 
 ## 인증 요청과 토큰 갱신
 

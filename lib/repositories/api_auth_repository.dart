@@ -133,20 +133,41 @@ class ApiAuthRepository
 
   @override
   Future<UserProfile> signUp(SignUpProfile profile) async {
-    final body = <String, Object?>{
-      ..._accountJson(profile.account),
-      'requiredConsentDocumentIds': profile.requiredConsentDocumentIds,
-    };
-    final response = await _postJson(
-      '/api/auth/sso/${profile.account.provider.id}/signup',
-      body,
-    );
+    var account = profile.account;
+    Map<String, Object?> response;
+    try {
+      response = await _signUp(account, profile.requiredConsentDocumentIds);
+    } on _ApiResponseAuthException catch (error) {
+      if (account.provider.id != AuthProvider.apple.id ||
+          error.statusCode != HttpStatus.unauthorized) {
+        rethrow;
+      }
+      // Apple authorization code 만료 시 새 인증 결과로 가입을 한 번만 재시도
+      final refreshedAccount = await _authenticator.authenticate(
+        AuthProvider.apple,
+      );
+      if (refreshedAccount == null) {
+        throw const AuthException('Apple 로그인이 취소되었습니다.');
+      }
+      account = refreshedAccount;
+      response = await _signUp(account, profile.requiredConsentDocumentIds);
+    }
     await _saveSessionTokens(
       accessToken: _accessTokenFromJson(response),
       refreshToken: _refreshTokenFromJson(response),
     );
 
     return _userProfileFromJson(response);
+  }
+
+  Future<Map<String, Object?>> _signUp(
+    SsoAccount account,
+    List<String> requiredConsentDocumentIds,
+  ) {
+    return _postJson('/api/auth/sso/${account.provider.id}/signup', {
+      ..._accountJson(account),
+      'requiredConsentDocumentIds': requiredConsentDocumentIds,
+    });
   }
 
   @override
@@ -383,11 +404,20 @@ class ApiAuthRepository
   }
 
   Map<String, Object?> _accountJson(SsoAccount account) {
-    return {
+    final body = <String, Object?>{
       'idToken': account.idToken,
       'deviceId': _deviceId,
       'platform': platform,
     };
+    final authorizationCode = account.authorizationCode;
+    if (authorizationCode != null) {
+      body['authorizationCode'] = authorizationCode;
+    }
+    final rawNonce = account.rawNonce;
+    if (rawNonce != null) {
+      body['rawNonce'] = rawNonce;
+    }
+    return body;
   }
 
   Map<String, Object?> _profileJson(UpdateUserProfile profile) {
@@ -555,7 +585,7 @@ class ApiAuthRepository
         final message = responseBody.trim().isEmpty
             ? '$failureMessage (${response.statusCode})'
             : '$failureMessage (${response.statusCode}) $responseBody';
-        throw AuthException(message);
+        throw _ApiResponseAuthException(response.statusCode, message);
       }
       return responseBody;
     } on ApiConnectionException {
@@ -735,4 +765,10 @@ class ApiAuthRepository
       throw const AuthException('로그인 정보를 안전하게 저장할 수 없습니다.');
     }
   }
+}
+
+class _ApiResponseAuthException extends AuthException {
+  const _ApiResponseAuthException(this.statusCode, super.message);
+
+  final int statusCode;
 }
