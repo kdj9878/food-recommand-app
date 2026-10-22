@@ -39,7 +39,7 @@ void main() {
     await tester.tap(find.byTooltip('음식 좋아요'));
     await tester.pumpAndSettle();
     expect(progressStore.likeTutorialCompleted, isTrue);
-    expect(find.text('Google로 로그인'), findsOneWidget);
+    expect(find.text('Google로 계속하기'), findsOneWidget);
 
     await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();

@@ -87,7 +87,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('음식 좋아요'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Google로 로그인'));
+    await tester.tap(find.text('Google로 계속하기'));
     await tester.pumpAndSettle();
 
     expect(find.text('서비스 이용 문서 확인'), findsOneWidget);
@@ -118,7 +118,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('로그인이 필요합니다'), findsOneWidget);
-    expect(find.text('Google로 로그인'), findsOneWidget);
+    expect(find.text('Google로 계속하기'), findsOneWidget);
     expect(find.byIcon(Icons.menu_rounded), findsNothing);
   });
 
@@ -133,7 +133,7 @@ void main() {
 
     await tester.tap(find.text('로그인'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Google로 로그인'));
+    await tester.tap(find.text('Google로 계속하기'));
     await tester.pumpAndSettle();
 
     expect(find.text('회원가입'), findsNothing);
@@ -241,7 +241,7 @@ void main() {
 
     await tester.tap(find.text('로그인'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Google로 로그인'));
+    await tester.tap(find.text('Google로 계속하기'));
     await tester.pumpAndSettle();
 
     expect(find.text('서비스 이용 문서 확인'), findsNothing);
@@ -260,7 +260,7 @@ void main() {
 
     await tester.tap(find.text('로그인'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Google로 로그인'));
+    await tester.tap(find.text('Google로 계속하기'));
     await tester.pumpAndSettle();
 
     expect(find.text('서비스 이용 문서 확인'), findsNothing);
@@ -274,7 +274,7 @@ void main() {
 
     await tester.tap(find.text('로그인'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Google로 로그인'));
+    await tester.tap(find.text('Google로 계속하기'));
     await tester.pumpAndSettle();
 
     expect(find.text('중요 약관 변경 안내'), findsOneWidget);
@@ -298,7 +298,7 @@ void main() {
 
     await tester.tap(find.text('로그인'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Google로 로그인'));
+    await tester.tap(find.text('Google로 계속하기'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('logout-without-reconsent')));
     await tester.pumpAndSettle();
@@ -314,7 +314,7 @@ void main() {
 
     await tester.tap(find.text('로그인'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Google로 로그인'));
+    await tester.tap(find.text('Google로 계속하기'));
     await tester.pumpAndSettle();
 
     expect(find.text('서비스 이용 문서 확인'), findsOneWidget);
