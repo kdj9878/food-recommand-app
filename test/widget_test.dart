@@ -214,7 +214,7 @@ void main() {
     await tester.tap(find.byTooltip('프로필 메뉴'));
     await tester.pumpAndSettle();
 
-    expect(find.text('프로필'), findsOneWidget);
+    expect(find.text('메뉴'), findsOneWidget);
     expect(find.text('설정 버튼을 눌러주세요'), findsNothing);
   });
 
@@ -290,6 +290,22 @@ void main() {
     expect(authRepository.agreedDocumentIds, ['important-terms']);
     expect(find.text('중요 약관 변경 안내'), findsNothing);
     expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+  });
+
+  testWidgets('중요 약관 재동의를 거부하면 로그인 세션을 종료', (tester) async {
+    final authRepository = _RequiredReconsentAuthRepository();
+    await tester.pumpWidget(RecommendFoodApp(authRepository: authRepository));
+
+    await tester.tap(find.text('로그인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google로 로그인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('logout-without-reconsent')));
+    await tester.pumpAndSettle();
+
+    expect(authRepository.signOutCount, 1);
+    expect(find.text('중요 약관 변경 안내'), findsNothing);
+    expect(find.text('로그인'), findsOneWidget);
   });
 
   testWidgets('신규 회원은 직접 선택한 필수 문서 ID로만 가입', (tester) async {
@@ -371,6 +387,33 @@ void main() {
     expect(completionCount, 1);
     expect(find.text('검색 이력 활용 여부를 선택해 주세요'), findsNothing);
     expect(find.text('추천 음식 리스트 설정'), findsNothing);
+  });
+
+  testWidgets('일반 추천 설정 변경은 온보딩 완료 콜백을 실행하지 않음', (tester) async {
+    var completionCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsScreen(
+          foodRepository: _RecommendationOptionsFoodRepository(),
+          authRepository: const MockAuthRepository(isRegistered: true),
+          userProfile: const UserProfile.signedIn(),
+          onRecommendationSettingsSaved: () async {
+            completionCount += 1;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('추천 음식 리스트 설정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('중식'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '저장'));
+    await tester.pumpAndSettle();
+
+    expect(completionCount, 0);
+    expect(find.text('설정'), findsOneWidget);
   });
 
   testWidgets('추천 설정을 선택하고 돌아가면 온보딩을 완료', (tester) async {
@@ -1038,6 +1081,7 @@ class _RequiredReconsentAuthRepository extends MockAuthRepository {
 
   List<String>? agreedDocumentIds;
   bool _pending = true;
+  int signOutCount = 0;
 
   @override
   Future<List<ConsentDocument>> getPendingRequiredConsents() async => _pending
@@ -1060,6 +1104,11 @@ class _RequiredReconsentAuthRepository extends MockAuthRepository {
   Future<void> agreeToRequiredConsents(Iterable<String> documentIds) async {
     agreedDocumentIds = documentIds.toList(growable: false);
     _pending = false;
+  }
+
+  @override
+  Future<void> signOut() async {
+    signOutCount += 1;
   }
 }
 

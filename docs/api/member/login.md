@@ -1,7 +1,7 @@
 # SSO 로그인
 
 ```http
-POST /api/auth/sso/google/login
+POST /api/auth/sso/{provider}/login
 Content-Type: application/json
 ```
 
@@ -17,9 +17,16 @@ Content-Type: application/json
 
 | 필드 | 타입 | 필수 | 제약 |
 | --- | --- | --- | --- |
-| `idToken` | string | 예 | 공백 불가, SSO 제공자를 통해 검증 |
+| `idToken` | string | 예 | 공백 불가, 최대 8 KiB, SSO 제공자를 통해 검증 |
+| `authorizationCode` | string | Apple만 예 | 최대 2 KiB, Google 요청에는 포함하지 않음 |
+| `rawNonce` | string | Apple만 예 | 32~128자, Google 요청에는 포함하지 않음 |
 | `deviceId` | string | 예 | 공백 불가, 최대 100자 |
-| `platform` | string | 예 | `android` 또는 `ios` |
+| `platform` | string | 예 | Google은 `android` 또는 `ios`, Apple은 `ios` |
+
+Apple 요청은 `authorizationCode`와 Apple 인증 요청에서 SHA-256으로 해시하기 전의
+`rawNonce`를 함께 전달한다. 서버는 ID Token의 nonce claim과 `SHA-256(rawNonce)`를 비교한다.
+미가입 여부를 확인하는 첫 로그인 요청은 authorization code를 소비하지 않는다. 등록 회원은
+Apple token API에서 code 교환과 교환된 ID Token의 동일 계정 검증까지 성공해야 로그인된다.
 
 계정 식별자는 검증된 `idToken`의 `sub` claim만 사용한다. 이메일과 표시 이름은
 요청하거나 서버에 저장하지 않는다.
@@ -60,8 +67,12 @@ Content-Type: application/json
 | `400 Bad Request` | `idToken` 또는 `deviceId`가 공백·누락됨 | `Validation failed.` |
 | `400 Bad Request` | `deviceId`가 100자를 초과함 | `Validation failed.` |
 | `400 Bad Request` | `platform`이 `android`, `ios`가 아님 | `Validation failed.` |
+| `400 Bad Request` | Apple 필수 credential 누락, Apple의 Android 요청 또는 Google에 Apple 필드 포함 | `Validation failed.` |
 | `401 Unauthorized` | 지원하지 않는 SSO 제공자 | `지원하지 않는 SSO 제공자입니다.` |
 | `401 Unauthorized` | ID token 검증 실패 | `SSO ID Token이 올바르지 않습니다.` |
+| `401 Unauthorized` | Apple authorization code 만료·재사용·교환 거부 | `Apple 인증 정보가 만료되었습니다. 다시 로그인해 주세요.` |
+| `503 Service Unavailable` | Apple 공개키 조회 일시 장애 | `Apple 로그인 서비스에 연결할 수 없습니다.` |
+| `503 Service Unavailable` | Apple token API 연결·서버·응답 오류 | `Apple 로그인 서비스에 연결할 수 없습니다.` |
 | `500 Internal Server Error` | 토큰 발급 등 처리되지 않은 서버 오류 | `Internal server error.` |
 
 필드 검증 실패의 상세 필드는 공통 오류 응답의 `fields`에 포함된다.

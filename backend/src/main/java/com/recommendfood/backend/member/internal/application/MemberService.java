@@ -36,6 +36,7 @@ public class MemberService {
     private final MemberConsentRepository memberConsentRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final RefreshTokenService refreshTokenService;
+    private final AppleTokenRevocationService appleTokenRevocationService;
     private final Clock clock;
 
     /**
@@ -141,6 +142,7 @@ public class MemberService {
      * <p>
      * 회원 계정 탈퇴 시 다음 작업을 수행한다:
      * <ul>
+     *   <li>Apple credential이 있으면 비동기 철회 작업으로 옮긴다.</li>
      *   <li>회원 프로필을 탈퇴 처리한다.</li>
      *   <li>개인정보 동의 결정 이력을 삭제한다.</li>
      *   <li>검색·행동 이력 활용 동의 설정을 삭제한다.</li>
@@ -152,6 +154,7 @@ public class MemberService {
      * @param member 탈퇴 처리할 회원의 프로필 객체
      */
     private void withdraw(MemberProfile member) {
+        appleTokenRevocationService.scheduleForMember(member.getId());
         member.withdraw(Instant.now(clock));
         memberConsentRepository.deleteAllByMemberId(member.getId());
         historyUsageConsentRepository.deleteById(member.getId());

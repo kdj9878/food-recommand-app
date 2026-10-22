@@ -51,6 +51,24 @@ management:
       application: ${spring.application.name}
 
 member:
+  apple-credential-reencryption:
+    enabled: ${APPLE_CREDENTIAL_REENCRYPTION_ENABLED:false}
+    cron: ${APPLE_CREDENTIAL_REENCRYPTION_CRON:0 */5 * * * *}
+    batch-size: ${APPLE_CREDENTIAL_REENCRYPTION_BATCH_SIZE:100}
+    active-key-version: ${APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION:}
+    encryption-keys: ${APPLE_CREDENTIAL_ENCRYPTION_KEYS:}
+  apple-token-revocation:
+    enabled: ${APPLE_TOKEN_REVOCATION_ENABLED:true}
+    cron: ${APPLE_TOKEN_REVOCATION_CRON:0 * * * * *}
+    batch-size: ${APPLE_TOKEN_REVOCATION_BATCH_SIZE:20}
+    max-attempts: ${APPLE_TOKEN_REVOCATION_MAX_ATTEMPTS:10}
+    initial-backoff: ${APPLE_TOKEN_REVOCATION_INITIAL_BACKOFF:1m}
+    max-backoff: ${APPLE_TOKEN_REVOCATION_MAX_BACKOFF:6h}
+    client-id: ${APPLE_CLIENT_ID:}
+    team-id: ${APPLE_TEAM_ID:}
+    key-id: ${APPLE_KEY_ID:}
+    private-key: ${APPLE_PRIVATE_KEY:}
+    encryption-keys: ${APPLE_CREDENTIAL_ENCRYPTION_KEYS:}
   tombstone-retention:
     enabled: ${MEMBER_TOMBSTONE_RETENTION_ENABLED:true}
     cron: ${MEMBER_TOMBSTONE_RETENTION_CRON:0 0 7 * * *}

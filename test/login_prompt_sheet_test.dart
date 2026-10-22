@@ -1,12 +1,130 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recommend_food_app/models/auth_provider.dart';
 import 'package:recommend_food_app/models/consent_document.dart';
 import 'package:recommend_food_app/models/consent_type.dart';
+import 'package:recommend_food_app/models/user_profile.dart';
 import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
 import 'package:recommend_food_app/widgets/login_prompt_sheet.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 void main() {
+  testWidgets('iOS에서는 Google과 공식 스타일 Apple 로그인 버튼을 함께 표시', (tester) async {
+    AuthProvider? selectedProvider;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: Scaffold(
+          body: LoginPromptSheet(
+            consentRepository: _CountingConsentRepository(),
+            onProviderPressed: (provider) async {
+              selectedProvider = provider;
+              return null;
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Google로 로그인'), findsOneWidget);
+    expect(find.text('Apple로 로그인'), findsOneWidget);
+    expect(find.byType(SignInWithAppleButton), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('appleLoginButton')));
+    expect(selectedProvider, same(AuthProvider.apple));
+  });
+
+  testWidgets('Android에서는 Google 로그인만 표시', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.android),
+        home: Scaffold(
+          body: LoginPromptSheet(
+            consentRepository: _CountingConsentRepository(),
+            onProviderPressed: (_) async => null,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Google로 로그인'), findsOneWidget);
+    expect(find.text('Apple로 로그인'), findsNothing);
+  });
+
+  testWidgets('인증 처리 중 진행 상태를 표시하고 중복 요청을 차단', (tester) async {
+    final authentication = Completer<UserProfile?>();
+    var requestCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: Scaffold(
+          body: LoginPromptSheet(
+            consentRepository: _CountingConsentRepository(),
+            onProviderPressed: (_) {
+              requestCount += 1;
+              return authentication.future;
+            },
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('appleLoginButton')));
+    await tester.tap(find.byKey(const ValueKey('appleLoginButton')));
+    await tester.pump();
+
+    expect(requestCount, 1);
+    expect(
+      find.byKey(const ValueKey('loginProgressIndicator')),
+      findsOneWidget,
+    );
+    expect(find.text('Apple 로그인 처리 중입니다.'), findsOneWidget);
+
+    authentication.complete(null);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('loginProgressIndicator')), findsNothing);
+    expect(find.text('Apple로 로그인'), findsOneWidget);
+  });
+
+  testWidgets('인증 성공 후 로그인 모달을 회원 프로필과 함께 닫음', (tester) async {
+    UserProfile? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => FilledButton(
+              onPressed: () async {
+                result = await showModalBottomSheet<UserProfile>(
+                  context: context,
+                  builder: (_) => LoginPromptSheet(
+                    consentRepository: _CountingConsentRepository(),
+                    providers: const [AuthProvider.apple],
+                    onProviderPressed: (_) async =>
+                        const UserProfile.signedIn(),
+                  ),
+                );
+              },
+              child: const Text('로그인 열기'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('로그인 열기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('appleLoginButton')));
+    await tester.pumpAndSettle();
+
+    expect(result?.isLoggedIn, isTrue);
+    expect(find.text('Apple로 로그인'), findsNothing);
+  });
+
   testWidgets('로그인 안내에서 요청할 때만 동의 문서 목록을 표시', (tester) async {
     final repository = _CountingConsentRepository();
     Uri? openedUri;
@@ -15,7 +133,7 @@ void main() {
         home: Scaffold(
           body: LoginPromptSheet(
             consentRepository: repository,
-            onProviderPressed: (_) {},
+            onProviderPressed: (_) async => null,
             openDocument: (uri) async {
               openedUri = uri;
               return true;
@@ -70,7 +188,7 @@ void main() {
         home: Scaffold(
           body: LoginPromptSheet(
             consentRepository: _MissingPrivacyDocumentRepository(),
-            onProviderPressed: (_) {},
+            onProviderPressed: (_) async => null,
           ),
         ),
       ),
@@ -92,7 +210,7 @@ void main() {
         home: Scaffold(
           body: LoginPromptSheet(
             consentRepository: _CountingConsentRepository(),
-            onProviderPressed: (_) {},
+            onProviderPressed: (_) async => null,
             openDocument: (_) => throw PlatformException(code: 'unavailable'),
           ),
         ),
@@ -109,6 +227,34 @@ void main() {
     expect(find.text('문서 전문을 열 수 없습니다.'), findsOneWidget);
   });
 
+  testWidgets('문서 열기 결과가 false이면 오류를 안내하고 목록을 닫을 수 있음', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LoginPromptSheet(
+            consentRepository: _CountingConsentRepository(),
+            onProviderPressed: (_) async => null,
+            openDocument: (_) async => false,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('loginConsentDocumentsButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('loginConsentDocument-mock-service-terms-v1')),
+    );
+    await tester.pump();
+
+    expect(find.text('문서 전문을 열 수 없습니다.'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, '닫기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('약관 및 개인정보 문서'), findsNothing);
+  });
+
   testWidgets('작은 화면에서 동의 문서 목록을 스크롤해 마지막 문서까지 표시', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -118,7 +264,7 @@ void main() {
         home: Scaffold(
           body: LoginPromptSheet(
             consentRepository: _LongConsentRepository(),
-            onProviderPressed: (_) {},
+            onProviderPressed: (_) async => null,
             openDocument: (_) async => true,
           ),
         ),

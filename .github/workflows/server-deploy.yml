@@ -89,12 +89,14 @@ jobs:
         run: |
           compose_base64=$(base64 --wrap=0 deploy/compose.yml)
           deploy_base64=$(base64 --wrap=0 deploy/deploy.sh)
+          validate_env_base64=$(base64 --wrap=0 deploy/validate-env.sh)
           tls_base64=$(base64 --wrap=0 deploy/tls.sh)
           nginx_base64=$(base64 --wrap=0 deploy/nginx/conf.d/default.conf)
 
           parameters=$(jq -n \
             --arg compose "$compose_base64" \
             --arg deploy "$deploy_base64" \
+            --arg validate_env "$validate_env_base64" \
             --arg tls "$tls_base64" \
             --arg nginx "$nginx_base64" \
             --arg tls_email "${{ vars.TLS_EMAIL }}" \
@@ -108,13 +110,15 @@ jobs:
               "install -d -m 755 /opt/recommend-food/app/certbot/www",
               ("printf %s " + ($compose | @sh) + " | base64 -d > /opt/recommend-food/app/compose.yml.tmp"),
               ("printf %s " + ($deploy | @sh) + " | base64 -d > /opt/recommend-food/app/deploy.sh.tmp"),
+              ("printf %s " + ($validate_env | @sh) + " | base64 -d > /opt/recommend-food/app/validate-env.sh.tmp"),
               ("printf %s " + ($tls | @sh) + " | base64 -d > /opt/recommend-food/app/tls.sh.tmp"),
               ("printf %s " + ($nginx | @sh) + " | base64 -d > /opt/recommend-food/app/nginx/conf.d/default.conf.tmp"),
               "install -m 600 /opt/recommend-food/app/compose.yml.tmp /opt/recommend-food/app/compose.yml",
               "install -m 700 /opt/recommend-food/app/deploy.sh.tmp /opt/recommend-food/app/deploy.sh",
+              "install -m 700 /opt/recommend-food/app/validate-env.sh.tmp /opt/recommend-food/app/validate-env.sh",
               "install -m 700 /opt/recommend-food/app/tls.sh.tmp /opt/recommend-food/app/tls.sh",
               "install -m 600 /opt/recommend-food/app/nginx/conf.d/default.conf.tmp /opt/recommend-food/app/nginx/conf.d/default.conf",
-              "rm -f /opt/recommend-food/app/compose.yml.tmp /opt/recommend-food/app/deploy.sh.tmp /opt/recommend-food/app/tls.sh.tmp /opt/recommend-food/app/nginx/conf.d/default.conf.tmp",
+              "rm -f /opt/recommend-food/app/compose.yml.tmp /opt/recommend-food/app/deploy.sh.tmp /opt/recommend-food/app/validate-env.sh.tmp /opt/recommend-food/app/tls.sh.tmp /opt/recommend-food/app/nginx/conf.d/default.conf.tmp",
               "test -s /opt/recommend-food/app/backend.env",
               "test -s /opt/recommend-food/app/batch.env",
               "test \"$(stat -c %a /opt/recommend-food/app/backend.env)\" = 600",

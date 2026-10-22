@@ -221,13 +221,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _reportRecommendationSettingsCompletion() async {
-    if (widget.showRecommendationSettingsTutorial &&
+    if (!widget.showRecommendationSettingsTutorial ||
         _recommendationSettingsTutorialCompletionReported) {
       return;
     }
-    if (widget.showRecommendationSettingsTutorial) {
-      _recommendationSettingsTutorialCompletionReported = true;
-    }
+    _recommendationSettingsTutorialCompletionReported = true;
     await widget.onRecommendationSettingsSaved?.call();
   }
 

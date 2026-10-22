@@ -1,11 +1,21 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/config/api_constants.dart';
 import 'package:recommend_food_app/repositories/api_client.dart';
 
 void main() {
+  test('기본 타임아웃은 Debug에서 Backend 중단 시간을 허용', () {
+    expect(
+      const IoApiClient().timeout,
+      kDebugMode ? IoApiClient.debugTimeout : IoApiClient.productionTimeout,
+    );
+    expect(IoApiClient.debugTimeout, const Duration(minutes: 10));
+    expect(IoApiClient.productionTimeout, const Duration(seconds: 5));
+  });
+
   test('HTTP 메서드와 Bearer 인증 헤더를 전송', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));

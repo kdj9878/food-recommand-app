@@ -9,6 +9,7 @@ import static org.mockito.BDDMockito.willThrow;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Base64;
 import java.util.Set;
 import java.util.UUID;
 
@@ -28,9 +29,9 @@ import com.recommendfood.backend.member.internal.domain.ConsentDocument;
 import com.recommendfood.backend.member.internal.domain.ConsentType;
 import com.recommendfood.backend.member.internal.records.AuthTokenPair;
 import com.recommendfood.backend.member.internal.records.DeviceSessionInfo;
-import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
 import com.recommendfood.backend.member.internal.records.SsoAccount;
 import com.recommendfood.backend.member.internal.repository.ConsentDocumentRepository;
+import com.recommendfood.backend.member.internal.repository.MemberAppleCredentialRepository;
 import com.recommendfood.backend.member.internal.repository.MemberConsentRepository;
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
 
@@ -39,6 +40,8 @@ import com.recommendfood.backend.member.internal.repository.MemberProfileReposit
 @Import({
         AuthService.class,
         AuthSessionService.class,
+        AppleCredentialService.class,
+        AppleRefreshTokenCipher.class,
         ConsentDocumentQueryService.class,
         RequiredConsentService.class,
         AuthRequiredConsentIntegrationTest.ClockConfig.class
@@ -59,12 +62,16 @@ class AuthRequiredConsentIntegrationTest {
     @Autowired
     private MemberProfileRepository memberProfileRepository;
 
+    @Autowired
+    private MemberAppleCredentialRepository appleCredentialRepository;
+
     @MockitoBean
     private RefreshTokenService refreshTokenService;
 
     @BeforeEach
     void clearConsentFixtures() {
         memberConsentRepository.deleteAll();
+        appleCredentialRepository.deleteAll();
         memberProfileRepository.deleteAll();
         consentDocumentRepository.deleteAll();
     }
@@ -214,6 +221,30 @@ class AuthRequiredConsentIntegrationTest {
         assertNoMemberOrConsent("token-failure");
     }
 
+    @DisplayName("Apple 자체 토큰 발급 실패 시 회원, 동의와 암호화 credential을 함께 롤백한다")
+    @Test
+    void appleSignUpRollsBackCredentialWhenTokenIssuanceFails() {
+        ConsentDocument required = consentDocumentRepository.save(document("apple-token-failure"));
+        willThrow(new IllegalStateException("토큰 발급 실패"))
+                .given(refreshTokenService)
+                .issue(any(), any());
+
+        assertThatThrownBy(() -> authSessionService.signUpWithAppleCredential(
+                new AppleAuthorizationGrant(account("apple-rollback"), "apple-refresh-token"),
+                new DeviceSessionInfo("device", "ios"),
+                Set.of(required.getId())
+        ))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("토큰 발급 실패");
+
+        assertThat(memberProfileRepository.findBySsoProviderAndSsoExternalId(
+                "apple",
+                "apple-rollback"
+        )).isEmpty();
+        assertThat(memberConsentRepository.count()).isZero();
+        assertThat(appleCredentialRepository.count()).isZero();
+    }
+
     /** 회원과 동의 이력이 함께 롤백됐는지 확인한다. */
     private void assertNoMemberOrConsent(String externalId) {
         assertThat(memberProfileRepository.findBySsoProviderAndSsoExternalId(
@@ -265,6 +296,14 @@ class AuthRequiredConsentIntegrationTest {
         @Bean
         Clock clock() {
             return Clock.fixed(NOW, ZoneOffset.UTC);
+        }
+
+        @Bean
+        AppleCredentialEncryptionProperties appleCredentialEncryptionProperties() {
+            return new AppleCredentialEncryptionProperties(
+                    "v1",
+                    "v1=" + Base64.getEncoder().encodeToString(new byte[32])
+            );
         }
     }
 }

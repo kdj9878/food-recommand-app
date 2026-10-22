@@ -20,7 +20,9 @@ class GoogleSsoIdentityVerifierTest {
     @Test
     void createsVerifierFromSpringContext() {
         try (var context = new AnnotationConfigApplicationContext()) {
-            context.registerBean(SsoProperties.class, () -> new SsoProperties("client-id"));
+            context.registerBean(SsoProperties.class, () -> new SsoProperties(
+                    "client-id", "apple-client-id", "", "", ""
+            ));
             context.register(GoogleSsoIdentityVerifier.class);
 
             context.refresh();
@@ -40,10 +42,23 @@ class GoogleSsoIdentityVerifierTest {
         when(tokenVerifier.verify("id-token")).thenReturn(token);
         when(token.getPayload()).thenReturn(payload);
 
-        var account = new GoogleSsoIdentityVerifier(tokenVerifier)
-                .verify("google", "id-token");
+        var verifier = new GoogleSsoIdentityVerifier(tokenVerifier);
+        var account = verifier.verify(new SsoCredentials("id-token", null, null));
 
+        assertThat(verifier.provider()).isEqualTo("google");
         assertThat(account.externalId()).isEqualTo("google-subject");
+    }
+
+    @DisplayName("Google 검증기가 null 토큰을 반환하면 인증을 거부한다")
+    @Test
+    void rejectsInvalidToken() throws Exception {
+        GoogleIdTokenVerifier tokenVerifier = mock(GoogleIdTokenVerifier.class);
+        when(tokenVerifier.verify("invalid-token")).thenReturn(null);
+
+        assertThatThrownBy(() -> new GoogleSsoIdentityVerifier(tokenVerifier)
+                .verify(new SsoCredentials("invalid-token", null, null)))
+                .isInstanceOf(ApiAuthenticationException.class)
+                .hasMessage("SSO ID Token이 올바르지 않습니다.");
     }
 
     @DisplayName("검증된 ID Token에 subject가 없으면 인증을 거부한다")
@@ -55,7 +70,7 @@ class GoogleSsoIdentityVerifierTest {
         when(token.getPayload()).thenReturn(new GoogleIdToken.Payload());
 
         assertThatThrownBy(() -> new GoogleSsoIdentityVerifier(tokenVerifier)
-                .verify("google", "id-token"))
+                .verify(new SsoCredentials("id-token", null, null)))
                 .isInstanceOf(ApiAuthenticationException.class)
                 .hasMessage("SSO ID Token이 올바르지 않습니다.");
     }

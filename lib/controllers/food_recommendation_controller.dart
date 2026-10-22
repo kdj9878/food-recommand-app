@@ -94,7 +94,10 @@ class FoodRecommendationController extends ChangeNotifier {
     }
   }
 
-  /// 인증 및 이력 활용 동의 상태에 따라 추천 조회 경로를 선택
+  /// 인증 상태와 회원이 명시적으로 저장한 추천 조건에 따라 조회 경로를 선택
+  ///
+  /// 추천 음식 리스트 설정은 검색 이력 기반 개인화 동의와 무관하게 항상 우선
+  /// 적용. 이력 활용 동의는 서버의 개인화 점수 적용 및 이벤트 기록 여부만 결정.
   Future<FoodRecommendationResult> _loadRecommendations({
     required bool isLoggedIn,
   }) async {
@@ -105,29 +108,22 @@ class FoodRecommendationController extends ChangeNotifier {
         foods: await _foodRepository.getRecommendedFoods(),
       );
     }
+    final preferences = await _authRepository.getRecommendationPreferences();
+    final filter = RecommendationFilter(
+      cuisineTypes: preferences.cuisineTypeCodes,
+      categories: preferences.categoryCodes,
+    );
     if (consentRepository is! HistoryUsageConsentRepository) {
       // 동의 확장 계약이 없는 테스트·대체 저장소는 기존 회원 추천 계약을 유지
       _historyUsageConsented = true;
-      return _loadMemberRecommendations();
+      return _loadAuthenticatedRecommendations(filter: filter);
     }
     final historyUsageConsentRepository =
         consentRepository as HistoryUsageConsentRepository;
     final consent = await historyUsageConsentRepository
         .getHistoryUsageConsent();
     _historyUsageConsented = consent.consented;
-    if (!consent.consented) {
-      // 서버가 회원 동의를 판정하도록 인증은 유지하되 회원 선호도 조회는 생략
-      return _loadAuthenticatedRecommendations();
-    }
-    return _loadMemberRecommendations();
-  }
-
-  Future<FoodRecommendationResult> _loadMemberRecommendations() async {
-    final preferences = await _authRepository.getRecommendationPreferences();
-    final filter = RecommendationFilter(
-      cuisineTypes: preferences.cuisineTypeCodes,
-      categories: preferences.categoryCodes,
-    );
+    // 서버가 동의를 판정하되 회원이 직접 저장한 추천 조건은 항상 전달
     return _loadAuthenticatedRecommendations(filter: filter);
   }
 

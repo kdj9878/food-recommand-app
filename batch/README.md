@@ -22,8 +22,11 @@ YouTube 먹방 영상 수집과 검색 결과 정리를 API 서버와 분리한 
 - `foods`, `food_ai_recipes`, `mukbang_videos`, 검색 이력, cursor 테이블 upsert
 - `mukbang_search_results` 검색 이력 retention 정리
 - 회원별 음식 검색 이력 최근성 점수 집계
+- 보존 기간이 지난 개인화 추천 품질 집계 정리
 - 탈퇴 후 90일이 지난 회원 tombstone과 폐기 Refresh Token 물리 삭제
 - 사용할 수 없게 된 뒤 90일이 지난 Refresh Token 감사 레코드 물리 삭제
+- 탈퇴한 Apple 회원의 refresh token 철회와 실패 재시도
+- 기존 Apple credential의 활성 키 재암호화
 - 실행 1회당 YouTube quota를 설정값 이하로 제한
 
 ## 설정
@@ -37,14 +40,46 @@ DB_PASSWORD=
 REDIS_HOST=localhost
 REDIS_PORT=6379
 REDIS_PASSWORD=
+REDIS_CONNECT_TIMEOUT=1s
+REDIS_TIMEOUT=1s
 YOUTUBE_API_KEY=...
 MUKBANG_COLLECTION_ENABLED=true
 MUKBANG_SEARCH_RESULT_RETENTION_ENABLED=true
 MEMBER_TOMBSTONE_RETENTION_ENABLED=true
+MEMBER_TOMBSTONE_RETENTION_CRON=0 0 7 * * *
+MEMBER_TOMBSTONE_RETENTION_PERIOD=90d
+MEMBER_TOMBSTONE_RETENTION_DELETE_CHUNK_SIZE=100
+MEMBER_REFRESH_TOKEN_RETENTION_ENABLED=true
+MEMBER_REFRESH_TOKEN_RETENTION_CRON=0 30 7 * * *
+MEMBER_REFRESH_TOKEN_RETENTION_PERIOD=90d
+MEMBER_REFRESH_TOKEN_RETENTION_DELETE_CHUNK_SIZE=1000
+APPLE_TOKEN_REVOCATION_ENABLED=true
+APPLE_TOKEN_REVOCATION_CRON=0 * * * * *
+APPLE_TOKEN_REVOCATION_BATCH_SIZE=20
+APPLE_TOKEN_REVOCATION_MAX_ATTEMPTS=10
+APPLE_TOKEN_REVOCATION_INITIAL_BACKOFF=1m
+APPLE_TOKEN_REVOCATION_MAX_BACKOFF=6h
+APPLE_CLIENT_ID=<IOS_BUNDLE_ID>
+APPLE_TEAM_ID=<APPLE_DEVELOPER_TEAM_ID>
+APPLE_KEY_ID=<APPLE_SIGN_IN_KEY_ID>
+APPLE_PRIVATE_KEY=<APPLE_SIGN_IN_PRIVATE_KEY_PEM>
+APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v1
+APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
+APPLE_CREDENTIAL_REENCRYPTION_ENABLED=false
+APPLE_CREDENTIAL_REENCRYPTION_CRON=0 */5 * * * *
+APPLE_CREDENTIAL_REENCRYPTION_BATCH_SIZE=100
 FOOD_SEARCH_HISTORY_RETENTION_ENABLED=true
+FOOD_SEARCH_HISTORY_RETENTION_CRON=0 0 6 * * *
+FOOD_SEARCH_HISTORY_RETENTION_PERIOD=90d
+FOOD_SEARCH_HISTORY_RETENTION_DELETE_CHUNK_SIZE=1000
 FOOD_SEARCH_PREFERENCE_AGGREGATION_ENABLED=true
 FOOD_RECOMMENDATION_QUALITY_AGGREGATION_ENABLED=true
+FOOD_RECOMMENDATION_QUALITY_AGGREGATION_CRON=0 30 5 * * *
 FOOD_RECOMMENDATION_QUALITY_RETENTION_ENABLED=true
+FOOD_RECOMMENDATION_QUALITY_RETENTION_CRON=0 30 6 * * *
+FOOD_RECOMMENDATION_QUALITY_RETENTION_PERIOD=P24M
+FOOD_RECOMMENDATION_QUALITY_RETENTION_DELETE_CHUNK_SIZE=1000
+FOOD_RECOMMENDATION_QUALITY_PROTECTED_POLICY_VERSIONS=
 FOOD_SEARCH_FOOD_BASE_SCORE=4.0
 FOOD_SEARCH_CUISINE_TYPE_BASE_SCORE=3.0
 FOOD_SEARCH_CATEGORY_BASE_SCORE=2.0
@@ -52,13 +87,37 @@ FOOD_SEARCH_TAG_BASE_SCORE=1.0
 FOOD_SEARCH_SCORE_HALF_LIFE=30d
 FOOD_SEARCH_SCORE_LOOKBACK_PERIOD=90d
 FOOD_SEARCH_SCORE_POLICY_VERSION=v1
+FOOD_SEARCH_REPEAT_DECAY_WINDOW=1d
+FOOD_SEARCH_REPEAT_DECAY_RATE=0.5
+FOOD_SEARCH_SELECTION_BEHAVIOR_WEIGHT=6.0
+FOOD_RECOMMENDATION_SELECTION_BEHAVIOR_WEIGHT=8.0
+FOOD_SEARCH_AGGREGATION_QUALITY_ENABLED=true
+FOOD_SEARCH_AGGREGATION_MINIMUM_MEMBER_COVERAGE=0.9
+FOOD_SEARCH_AGGREGATION_FAIL_ON_QUALITY_VIOLATION=false
 HISTORY_USAGE_CONSENT_POLICY_VERSION=2026-09-01
 SPRING_PROFILES_ACTIVE=local
 ```
 
-각 Job은 대응하는 `*_ENABLED` 값을 `false`로 설정하면 애플리케이션은 유지한 채
-해당 cron 실행만 비활성화할 수 있습니다. 값이 없을 때는 기존 동작을 유지하도록
-모든 Job이 기본적으로 활성화됩니다.
+위 블록은 로컬 설정 템플릿입니다. 실제 비밀번호, API key, Apple private key와 암호화
+키는 저장소에 커밋하지 않습니다. `APPLE_PRIVATE_KEY`는 `.p8` 전체 내용을 설정하며,
+환경변수에서는 실제 줄바꿈 또는 `\n`으로 이스케이프한 줄바꿈을 사용할 수 있습니다.
+properties 형식의 `.env`에는 줄바꿈을 `\n`으로 기록합니다.
+
+각 Job은 대응하는 `*_ENABLED` 값으로 애플리케이션은 유지한 채 cron 실행 여부를 제어합니다.
+일반 Job은 기존 동작을 유지하도록 기본적으로 활성화되지만, 운영 키 교체 때만 사용하는
+Apple credential 재암호화 Job은 기본값이 `false`입니다.
+
+Backend와 Batch에는 같은 `APPLE_CREDENTIAL_ENCRYPTION_KEYS` 키 링을 배포해야 합니다.
+Backend가 활성 키로 저장한 credential을 Batch가 복호화할 수 있도록 기존 키 버전도 철회 outbox가
+모두 처리될 때까지 유지합니다. 철회 Job은 outbox 행의 `key_version`으로 복호화 키를 선택합니다.
+`APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION`은 재암호화 Job을 활성화할 때만 Batch에서
+필요합니다.
+
+Apple credential 스키마와 키 교체 절차는
+[Apple credential 마이그레이션 가이드](../docs/database/apple-credential-migration.md)를 따릅니다.
+
+Apple 철회와 credential 재암호화 Scheduler는 UTC를 명시합니다. 별도로 UTC가 명시되지 않은
+Scheduler의 cron은 JVM 기본 시간대를 따르므로 배포 환경의 시간대 설정과 함께 확인합니다.
 
 공통 설정은 `application.yml`, 로컬 개발 설정은 `application-local.yml`,
 운영 설정은 `application-prod.yml`에 분리되어 있습니다. 환경별 설정이
@@ -73,8 +132,10 @@ SPRING_PROFILES_ACTIVE=local
 
 따라서 운영 배포 전에 엔티티용 스키마와 Spring Batch 메타데이터 테이블을 별도
 마이그레이션으로 준비해야 합니다. 로컬 개발은
-`SPRING_PROFILES_ACTIVE=local`로 실행하며, Hibernate 스키마 업데이트,
-Spring Batch 메타데이터 테이블 초기화와 DEBUG 로그를 활성화합니다.
+`SPRING_PROFILES_ACTIVE=local`로 실행하며, Hibernate 스키마 업데이트와
+Spring Batch 메타데이터 테이블 초기화를 활성화합니다. 기본 애플리케이션 로그는 `INFO`,
+Hibernate SQL과 바인딩 로그는 `OFF`입니다. SQL 진단이 필요할 때만 `sql-debug` 프로필을
+추가합니다.
 검색 이력 스키마와 배치 활성화 순서는
 [`docs/database/search-history-migration-deployment.md`](../docs/database/search-history-migration-deployment.md)를 따릅니다.
 
@@ -327,6 +388,104 @@ food-search:
 - 공통 추천과 개인화 추천을 별도 결과 행으로 저장
 - 기본 스케줄: 매일 05:30
 
+## 개인화 추천 품질 보존 배치
+
+`foodRecommendationQualityRetentionJob`은 보존 기간이 지난
+`food_recommendation_quality_aggregates`를 chunk 단위로 삭제합니다.
+
+- Job: `foodRecommendationQualityRetentionJob`
+- Step: `foodRecommendationQualityRetentionStep`
+- Launcher: `FoodRecommendationQualityRetentionJobLauncher`
+- Scheduler: `FoodRecommendationQualityRetentionScheduler`
+- 기본 cron: 매일 06:30
+- 기준 일자: Job 실행 시점의 UTC 날짜
+- 기본 보존 기간: 24개월(`P24M`)
+- 기본 삭제 chunk: 1,000건
+- 기준 일자에서 보존 기간을 뺀 날짜와 같은 집계는 보존하고 그보다 오래된 집계만 삭제
+- 현재 `FOOD_SEARCH_SCORE_POLICY_VERSION`과
+  `FOOD_RECOMMENDATION_QUALITY_PROTECTED_POLICY_VERSIONS`에 지정한 롤백 정책은 기간과 관계없이 보존
+- 각 삭제 chunk는 `REQUIRES_NEW` 트랜잭션으로 독립 커밋
+
+대상 조회에는 다음 인덱스를 사용합니다.
+
+```sql
+CREATE INDEX idx_food_recommendation_quality_retention
+ON food_recommendation_quality_aggregates (aggregation_date, policy_version, id);
+```
+
+삭제 수, 실패, 처리 시간, 마지막 성공 시각, 연속 실패와 backlog는
+`recommend_food_data_lifecycle_*` Prometheus 지표에서
+`operation="recommendation_quality_retention"` 또는
+`data_type="recommendation_quality_aggregate"` 태그로 확인합니다.
+
+## Apple token 철회 배치
+
+`appleTokenRevocationJob`은 Backend가 회원 탈퇴 트랜잭션에서 생성한
+`apple_token_revocation_jobs` outbox를 처리합니다.
+
+- Job: `appleTokenRevocationJob`
+- Step: `appleTokenRevocationStep`
+- Launcher: `AppleTokenRevocationJobLauncher`
+- Scheduler: `AppleTokenRevocationScheduler`
+- 기본 실행: UTC 기준 매분
+- 처리 단위: 작업별 `REQUIRES_NEW` 트랜잭션과 행 잠금
+- 성공: outbox 암호문 즉시 삭제
+- 실패: 1분부터 최대 6시간까지 지수 backoff, 기본 10회 시도
+- 소진: `EXHAUSTED` 상태로 보존하고 운영 조치 대기
+
+`APPLE_CLIENT_ID`는 해당 refresh token을 발급할 때 사용한 iOS Bundle ID와 일치해야 합니다.
+Apple API 호출마다 5분 동안 유효한 client secret을 생성하므로 `APPLE_TEAM_ID`,
+`APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`도 함께 필요합니다. private key 오류, credential 복호화 실패와
+Apple API 오류는 작업 실패로 기록되어 같은 재시도 정책을 따릅니다.
+
+철회 기능이 활성화되어 있으면 기동 시 `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`,
+`APPLE_PRIVATE_KEY`, `APPLE_CREDENTIAL_ENCRYPTION_KEYS`의 누락 여부를 검증합니다. 필수 설정이
+비어 있으면 처리 시점까지 미루지 않고 Batch 기동을 실패시킵니다. 재시도와 소진 로그의
+`failureType`은 다음 값으로 원인을 구분하며 refresh token, private key와 암호문은 기록하지
+않습니다.
+
+| `failureType` | 의미 |
+| --- | --- |
+| `credential_decryption` | credential 키 누락·불일치 또는 암호문 검증 실패 |
+| `client_secret_generation` | Team ID, Key ID 또는 private key로 client secret 생성 실패 |
+| `apple_api_connection` | Apple 철회 API 연결 또는 제한 시간 실패 |
+| `apple_api_response` | Apple 철회 API가 오류 상태로 응답 |
+
+`APPLE_TOKEN_REVOCATION_ENABLED=false`는 cron 실행만 중지하며 기존 outbox를 삭제하거나
+상태를 변경하지 않습니다. Scheduler는 `PENDING` 작업만 자동 처리하므로 `EXHAUSTED` 작업은
+자동 재시도되지 않습니다. 원인을 해결한 뒤 별도로 검토된 운영 절차로 작업을 다시
+`PENDING` 상태로 전환해야 하며, 암호문을 임의로 삭제하지 않습니다.
+
+Prometheus의 `recommend_food_apple_token_revocation_total`에서 `success`, `retry`,
+`exhausted`, `execution_failure` 결과를 확인합니다. `exhausted` 증가에는 운영 경보를 설정합니다.
+
+## Apple credential 재암호화 배치
+
+`appleCredentialReencryptionJob`은 활성 키 버전과 다른 `member_apple_credentials` 행을
+실행당 최대 설정 개수만큼 다시 암호화합니다.
+
+- Job: `appleCredentialReencryptionJob`
+- Step: `appleCredentialReencryptionStep`
+- Launcher: `AppleCredentialReencryptionJobLauncher`
+- Scheduler: `AppleCredentialReencryptionScheduler`
+- 기본 실행: 비활성화, 활성화 시 UTC 기준 5분마다
+- 처리 단위: credential별 `REQUIRES_NEW` 트랜잭션과 행 잠금
+- 동시 로그인·탈퇴: 잠금 이후 행이 없거나 이미 활성 키이면 건너뜀
+- 실패: 같은 실행의 나머지 행을 처리한 뒤 Job을 실패로 기록
+
+키 교체 기간에만 두 키를 모두 포함한 키 링과 새 활성 버전을 설정하고 Batch를 재기동합니다.
+
+```properties
+APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v2
+APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<OLD_BASE64_KEY>,v2=<NEW_BASE64_KEY>
+APPLE_CREDENTIAL_REENCRYPTION_ENABLED=true
+```
+
+이전 버전의 credential 수가 0이 될 때까지 완료 로그의 `candidateCount`와 `updatedCount`,
+키 버전별 DB 집계를 확인합니다. 완료 후 `APPLE_CREDENTIAL_REENCRYPTION_ENABLED=false`로
+되돌리고 Batch를 재기동합니다. 철회 outbox에 이전 키 행이 남아 있으면 이전 키는 제거하지
+않습니다.
+
 ## 실행
 
 개발 중에는 Gradle `bootRun`으로 실행합니다.
@@ -343,14 +502,14 @@ SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
 JAR를 빌드합니다.
 
 ```bash
-cd /Users/dongjun/recommand-food-app/batch
+cd batch
 ./gradlew bootJar
 ```
 
 빌드 결과 JAR를 백그라운드에서 실행합니다. 작업 디렉터리를 `batch`로 두어야 `../seed/...`와 `../logs/...` 경로가 정상 해석됩니다.
 
 ```bash
-cd /Users/dongjun/recommand-food-app/batch
+cd batch
 mkdir -p ../logs/batch
 SPRING_PROFILES_ACTIVE=local nohup java -jar build/libs/recommend-food-batch-0.0.1-SNAPSHOT.jar > /dev/null 2>&1 &
 ```
@@ -364,7 +523,7 @@ SPRING_PROFILES_ACTIVE=prod nohup java -jar build/libs/recommend-food-batch-0.0.
 로그 확인:
 
 ```bash
-tail -f /Users/dongjun/recommand-food-app/logs/batch/recommend-food-batch.log
+tail -f ../logs/batch/recommend-food-batch.log
 ```
 
 프로세스 확인:

@@ -1,6 +1,9 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 
 import '../models/auth_provider.dart';
+import '../models/consent_document.dart';
 import '../models/consent_type.dart';
 import '../models/privacy_consent_selection.dart';
 import '../models/sign_up_profile.dart';
@@ -12,10 +15,18 @@ import '../screens/privacy_consent_screen.dart';
 import '../screens/required_reconsent_screen.dart';
 import '../navigation/slide_page_route.dart';
 
+/// 인증 실패의 민감하지 않은 진단 정보를 기록하는 함수.
+typedef AuthDiagnosticLogger =
+    void Function(String event, Object error, StackTrace stackTrace);
+
 /// SSO 로그인, 신규 회원가입, 에러 표시를 포함한 인증 화면 흐름을 실행.
 class AuthFlow {
   /// 인증 화면 흐름을 생성
-  const AuthFlow({required this.authRepository, required this.foodRepository});
+  const AuthFlow({
+    required this.authRepository,
+    required this.foodRepository,
+    this.logDiagnostic,
+  });
 
   /// 인증 기능을 제공하는 저장소.
   final AuthRepository authRepository;
@@ -23,14 +34,19 @@ class AuthFlow {
   /// 추천 음식 옵션을 제공하는 저장소.
   final FoodRepository foodRepository;
 
+  /// 테스트 또는 별도 관측 경계에서 사용할 인증 진단 기록 함수.
+  final AuthDiagnosticLogger? logDiagnostic;
+
   /// [provider] 로그인 결과에 따라 [context]에서 로그인 또는 회원가입을 진행.
   ///
   /// 로그인·가입이 완료되면 회원 프로필을 반환. 취소, 인증 오류 또는 화면이
   /// dispose된 경우 `null`을 반환하며, 신규 가입 완료 후에만
-  /// [onRegistrationCompleted]를 호출.
+  /// [onRegistrationCompleted]를 호출. 미가입 계정이면 동의 문서를 조회하기 전
+  /// [onRegistrationRequired]를 호출해 로그인 안내 UI를 정리할 기회를 제공.
   Future<UserProfile?> signInWithProvider(
     BuildContext context,
     AuthProvider provider, {
+    Future<void> Function()? onRegistrationRequired,
     Future<void> Function()? onRegistrationCompleted,
   }) async {
     try {
@@ -44,7 +60,15 @@ class AuthFlow {
         return await _completeRegisteredLogin(context, profile);
       }
 
-      final documents = await authRepository.getConsentDocuments();
+      await onRegistrationRequired?.call();
+      if (!context.mounted) {
+        return null;
+      }
+
+      final documents = _documentsForProvider(
+        await authRepository.getConsentDocuments(),
+        provider,
+      );
       if (!documents.any((document) => document.required)) {
         throw const AuthException('현재 필수 확인 문서를 불러올 수 없습니다.');
       }
@@ -81,10 +105,18 @@ class AuthFlow {
         context,
         consentSelection,
         profile,
+        provider,
       );
       await onRegistrationCompleted?.call();
       return updatedProfile;
-    } on AuthException catch (error) {
+    } on AuthCanceledException {
+      return null;
+    } on AuthException catch (error, stackTrace) {
+      (logDiagnostic ?? _defaultLogDiagnostic)(
+        'authentication_failed:${provider.id}',
+        error,
+        stackTrace,
+      );
       if (context.mounted) {
         ScaffoldMessenger.of(
           context,
@@ -92,6 +124,20 @@ class AuthFlow {
       }
       return null;
     }
+  }
+
+  static void _defaultLogDiagnostic(
+    String event,
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    developer.log(
+      event,
+      name: 'auth.flow',
+      level: 900,
+      error: error,
+      stackTrace: stackTrace,
+    );
   }
 
   /// 기존 회원의 중요 필수 재동의를 확인한 뒤 선택 동의를 로컬 SDK에 반영
@@ -146,6 +192,7 @@ class AuthFlow {
     BuildContext context,
     PrivacyConsentSelection selection,
     UserProfile profile,
+    AuthProvider provider,
   ) async {
     var currentProfile = profile;
     try {
@@ -158,7 +205,8 @@ class AuthFlow {
           updated.type,
           updated.agreed,
         );
-        if (updated.type == ConsentType.googleProfile) {
+        if (updated.type == ConsentType.googleProfile &&
+            provider.id == AuthProvider.google.id) {
           try {
             currentProfile = await authRepository.applyGoogleProfileConsent(
               currentProfile: currentProfile,
@@ -186,5 +234,18 @@ class AuthFlow {
       }
     }
     return currentProfile;
+  }
+
+  List<ConsentDocument> _documentsForProvider(
+    List<ConsentDocument> documents,
+    AuthProvider provider,
+  ) {
+    if (provider.id == AuthProvider.google.id) {
+      return documents;
+    }
+    // Google 계정 접근 동의는 다른 SSO 제공자의 가입 결정에서 제외
+    return documents
+        .where((document) => document.type != ConsentType.googleProfile)
+        .toList(growable: false);
   }
 }

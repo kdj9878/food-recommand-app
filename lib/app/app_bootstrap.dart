@@ -9,6 +9,7 @@ import '../config/api_config.dart';
 import '../config/app_env.dart';
 import '../models/user_profile.dart';
 import '../repositories/api_auth_repository.dart';
+import '../repositories/apple_sign_in_authenticator.dart';
 import '../repositories/api_food_repository.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/auth_session_store.dart';
@@ -16,6 +17,7 @@ import '../repositories/auth_token_refresh_service.dart';
 import '../repositories/authenticated_request_executor.dart';
 import '../repositories/google_sign_in_authenticator.dart';
 import '../repositories/history_usage_consent_repository.dart';
+import '../repositories/provider_sso_authenticator.dart';
 import '../screens/app_configuration_failure_screen.dart';
 import '../screens/session_restore_failure_screen.dart';
 import '../screens/required_reconsent_screen.dart';
@@ -159,9 +161,12 @@ class _AppBootstrapState extends State<AppBootstrap> {
       tokenRefresher: tokenRefresher,
       deviceId: await sessionStore.getOrCreateDeviceId(),
       platform: Platform.operatingSystem,
-      authenticator: GoogleSignInAuthenticator(
-        clientId: env.googleClientId,
-        serverClientId: env.googleServerClientId,
+      authenticator: ProviderSsoAuthenticator(
+        googleAuthenticator: GoogleSignInAuthenticator(
+          clientId: env.googleClientId,
+          serverClientId: env.googleServerClientId,
+        ),
+        appleAuthenticator: AppleSignInAuthenticator(),
       ),
       clearPendingBehaviorEvents: foodRepository.clearPendingBehaviorEvents,
     );

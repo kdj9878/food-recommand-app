@@ -20,6 +20,8 @@ if [ ! -s backend.env ] || [ ! -s batch.env ]; then
   exit 1
 fi
 
+"$DEPLOY_DIR/validate-env.sh" backend.env batch.env
+
 aws ecr get-login-password --region "$AWS_REGION" \
   | docker login --username AWS --password-stdin "$ECR_REGISTRY"
 

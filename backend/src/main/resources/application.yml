@@ -58,6 +58,13 @@ app:
     refresh-token-expire-time: ${REFRESH_TOKEN_EXPIRE_TIME:30d}
   sso:
     google-client-id: ${GOOGLE_SERVER_CLIENT_ID}
+    apple-client-id: ${APPLE_CLIENT_ID:}
+    apple-team-id: ${APPLE_TEAM_ID:}
+    apple-key-id: ${APPLE_KEY_ID:}
+    apple-private-key: ${APPLE_PRIVATE_KEY:}
+    apple-credential-encryption:
+      active-key-version: ${APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION:}
+      keys: ${APPLE_CREDENTIAL_ENCRYPTION_KEYS:}
   assets:
     food-images-directory: ${FOOD_IMAGES_DIRECTORY:assets/images/foods}
     food-images-url-path: /assets/images/foods/

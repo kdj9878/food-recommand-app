@@ -1,15 +1,14 @@
 # 회원 및 인증 API
 
-현재 SSO 제공자는 `google`만 지원한다.
+Backend의 SSO 요청, ID Token 검증과 authorization code 교환은 `google`, `apple`을 지원한다.
+Apple refresh token 암호화 저장과 탈퇴 시 비동기 token 철회도 구현되어 있다. Flutter 앱은
+iOS에서 Google과 Apple 로그인을 함께 표시하며, Android에서는 Google 로그인만 표시한다.
 
 | Method | Path | 문서 |
 | --- | --- | --- |
 | `GET` | `/api/privacy/consent-documents` | [현재 개인정보 동의 문서 조회](get-consent-documents.md) |
 | `GET` | `/api/me/privacy/required-consents` | [기존 회원 중요 필수 문서 재동의 대상 조회](get-required-consents.md) |
 | `PUT` | `/api/me/privacy/required-consents` | [기존 회원 중요 필수 문서 재동의 저장](update-required-consents.md) |
-
-중요 필수 문서 재동의가 남은 회원의 API 접근 제한과 예외 경로는
-[재동의 미완료 회원 API 접근 제한](required-reconsent-access-control.md)을 따른다.
 | `POST` | `/api/auth/sso/{provider}/login` | [SSO 로그인](login.md) |
 | `POST` | `/api/auth/sso/{provider}/signup` | [SSO 회원 가입](signup.md) |
 | `POST` | `/api/auth/sso/token/refresh` | [토큰 갱신](refresh-token.md) |
@@ -23,6 +22,9 @@
 | `GET` | `/api/me/privacy/optional-consents` | [개인정보 선택 동의 조회](get-optional-consents.md) |
 | `PUT` | `/api/me/privacy/optional-consents/{documentId}` | [개인정보 선택 동의 변경](update-optional-consent.md) |
 | `DELETE` | `/api/me` | [회원 탈퇴](delete-member.md) |
+
+중요 필수 문서 재동의가 남은 회원의 API 접근 제한과 예외 경로는
+[재동의 미완료 회원 API 접근 제한](required-reconsent-access-control.md)을 따른다.
 
 회원가입 필수 문서 중 `SERVICE_TERMS`는 이용약관 동의, `PRIVACY_PROCESSING`은 개인정보
 처리방침 확인을 의미한다. `PRIVACY_PROCESSING` 결정 기록은 계정·기본 서비스 개인정보 처리의

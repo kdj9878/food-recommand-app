@@ -77,6 +77,12 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
+/// 사용자가 SSO 인증 화면을 직접 닫아 흐름이 종료된 예외.
+class AuthCanceledException extends AuthException {
+  /// 사용자 안내 없이 인증 화면으로 돌아가기 위한 취소 예외 생성
+  const AuthCanceledException() : super('로그인이 취소되었습니다.');
+}
+
 /// 인증 세션 만료를 사용자 흐름에 전달하는 예외
 class SessionExpiredAuthException extends AuthException {
   /// 고정된 세션 만료 메시지를 사용하는 인증 예외 생성

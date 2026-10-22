@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -51,6 +52,9 @@ class MemberServiceTest {
 
     @Mock
     private RefreshTokenService refreshTokenService;
+
+    @Mock
+    private AppleTokenRevocationService appleTokenRevocationService;
 
     @Mock
     private Clock clock;
@@ -141,6 +145,7 @@ class MemberServiceTest {
         verify(memberConsentRepository).deleteAllByMemberId(member.getId());
         verify(historyUsageConsentRepository).deleteById(member.getId());
         verify(refreshTokenService).revokeAllForMember(member.getId(), RefreshTokenRevocationReason.ACCOUNT_DELETED);
+        verify(appleTokenRevocationService).scheduleForMember(member.getId());
         ArgumentCaptor<MemberDeletedEvent> eventCaptor = ArgumentCaptor.forClass(MemberDeletedEvent.class);
         verify(eventPublisher).publishEvent(eventCaptor.capture());
         assertThat(eventCaptor.getValue().memberId()).isEqualTo(member.getId());
@@ -158,6 +163,26 @@ class MemberServiceTest {
         verify(memberProfileRepository, never()).delete(any());
         verify(memberConsentRepository, never()).deleteAllByMemberId(any());
         verify(historyUsageConsentRepository, never()).deleteById(any());
+        verify(appleTokenRevocationService, never()).scheduleForMember(any());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @DisplayName("Apple 철회 작업 생성에 실패하면 회원 탈퇴 처리를 시작하지 않는다")
+    @Test
+    void deleteAccountStopsWhenAppleRevocationSchedulingFails() {
+        MemberProfile member = memberProfile();
+        given(memberProfileRepository.findById(MEMBER_ID)).willReturn(Optional.of(member));
+        willThrow(new IllegalStateException("철회 작업 저장 실패"))
+                .given(appleTokenRevocationService).scheduleForMember(any());
+
+        assertThatThrownBy(() -> memberService.deleteAccount(MEMBER_ID))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("철회 작업 저장 실패");
+
+        assertThat(member.getStatus()).isEqualTo(MemberStatus.ACTIVE);
+        verify(memberConsentRepository, never()).deleteAllByMemberId(any());
+        verify(historyUsageConsentRepository, never()).deleteById(any());
+        verify(refreshTokenService, never()).revokeAllForMember(any(), any());
         verify(eventPublisher, never()).publishEvent(any());
     }
 

@@ -1,7 +1,7 @@
 # SSO 회원 가입
 
 ```http
-POST /api/auth/sso/google/signup
+POST /api/auth/sso/{provider}/signup
 Content-Type: application/json
 ```
 
@@ -33,6 +33,9 @@ Content-Type: application/json
 | `400 Bad Request` | 현재 필수 문서 누락, 구버전 또는 알 수 없는 문서 ID 포함 | `현재 필수 확인 문서가 누락되었거나 유효하지 않습니다.` |
 | `401 Unauthorized` | 지원하지 않는 SSO 제공자 | `지원하지 않는 SSO 제공자입니다.` |
 | `401 Unauthorized` | ID token 검증 실패 | `SSO ID Token이 올바르지 않습니다.` |
+| `401 Unauthorized` | Apple authorization code 만료·재사용·교환 거부 | `Apple 인증 정보가 만료되었습니다. 다시 로그인해 주세요.` |
+| `503 Service Unavailable` | Apple 공개키 조회 일시 장애 | `Apple 로그인 서비스에 연결할 수 없습니다.` |
+| `503 Service Unavailable` | Apple token API 연결·서버·응답 오류 | `Apple 로그인 서비스에 연결할 수 없습니다.` |
 | `500 Internal Server Error` | 서버에 현재 시행 중인 필수 문서가 설정되지 않음 | `Internal server error.` |
 | `500 Internal Server Error` | 이미 가입된 활성 회원 또는 처리되지 않은 가입 오류 | `Internal server error.` |
 
@@ -40,9 +43,11 @@ Content-Type: application/json
 
 | 필드 | 타입 | 필수 | 제약 |
 | --- | --- | --- | --- |
-| `idToken` | string | 예 | 공백 불가 |
+| `idToken` | string | 예 | 공백 불가, 최대 8 KiB |
+| `authorizationCode` | string | Apple만 예 | 최대 2 KiB, Google 요청에는 포함하지 않음 |
+| `rawNonce` | string | Apple만 예 | 32~128자, Google 요청에는 포함하지 않음 |
 | `deviceId` | string | 예 | 공백 불가, 최대 100자 |
-| `platform` | string | 예 | `android` 또는 `ios` |
+| `platform` | string | 예 | Google은 `android` 또는 `ios`, Apple은 `ios` |
 | `requiredConsentDocumentIds` | UUID[] | 예 | 현재 필수 문서 ID 전체, `null` 원소 불가 |
 
 ## 성공 응답
@@ -60,8 +65,9 @@ Content-Type: application/json
 }
 ```
 
-앱은 별도 회원 정보 입력 없이 검증된 Google `sub`로 가입한다. 가입 후 `GOOGLE_PROFILE`
-선택 동의가 저장되면 Google People API 추가 권한을 요청하고 프로필 수정 API로 동기화한다.
+앱은 별도 회원 정보 입력 없이 검증된 provider `sub`로 가입한다. Google 가입 후
+`GOOGLE_PROFILE` 선택 동의가 저장되면 Google People API 추가 권한을 요청하고 프로필 수정
+API로 동기화한다. Apple 가입에는 `GOOGLE_PROFILE` 동의를 적용하지 않는다.
 
 회원 프로필, 필수 문서별 `AGREED` 결정 이력과 Refresh Token은 하나의 트랜잭션에서 저장된다.
 `PRIVACY_PROCESSING`의 `AGREED`는 개인정보 처리방침 확인 기록이며 개인정보 처리의 포괄 동의를

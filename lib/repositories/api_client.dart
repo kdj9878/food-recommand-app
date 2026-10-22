@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import '../config/api_constants.dart';
 
 /// 공통 HTTP 클라이언트에 전달하는 API 요청
@@ -60,8 +62,20 @@ abstract interface class ApiClient {
 
 /// `HttpClient` 기반 API 요청 전송 구현
 class IoApiClient implements ApiClient {
-  /// 모든 네트워크 단계에 [timeout]을 적용하는 HTTP 클라이언트 생성
-  const IoApiClient({this.timeout = const Duration(seconds: 5)});
+  /// Backend 디버깅 중 브레이크포인트 대기를 허용하는 Debug 제한 시간.
+  static const debugTimeout = Duration(minutes: 10);
+
+  /// 사용자 요청이 장시간 멈추지 않도록 적용하는 운영 제한 시간.
+  static const productionTimeout = Duration(seconds: 5);
+
+  /// 현재 빌드 모드에 적용할 기본 제한 시간.
+  static const defaultTimeout = kDebugMode ? debugTimeout : productionTimeout;
+
+  /// 모든 네트워크 단계에 [timeout]을 적용하는 HTTP 클라이언트 생성.
+  ///
+  /// Debug 빌드는 Backend 브레이크포인트 대기를 위해 10분, Profile과
+  /// Release 빌드는 사용자 요청 보호를 위해 5초를 기본값으로 사용.
+  const IoApiClient({this.timeout = defaultTimeout});
 
   /// 연결, 응답, 본문 수신에 공통 적용하는 제한 시간
   final Duration timeout;

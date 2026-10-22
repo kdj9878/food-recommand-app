@@ -47,6 +47,7 @@ deploy/nginx/certs/**
 **/.gradle/
 **/target/
 **/build/
+**/bin/
 
 # Symbolication related
 app.*.symbols

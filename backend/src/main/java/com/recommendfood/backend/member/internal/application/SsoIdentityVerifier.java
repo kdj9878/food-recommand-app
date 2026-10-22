@@ -12,9 +12,9 @@ public interface SsoIdentityVerifier {
      * 계정 정보만 회원 조회와 가입에 사용해야 합니다.</p>
      *
      * @param provider ID Token을 발급한 SSO 제공자 코드
-     * @param idToken 검증할 SSO ID Token 원문
+     * @param credentials 검증할 provider credential
      * @return 검증된 토큰 claim에서 추출한 계정 정보
      * @throws com.recommendfood.backend.common.ApiAuthenticationException 제공자를 지원하지 않거나 토큰 검증에 실패한 경우
      */
-    SsoAccount verify(String provider, String idToken);
+    SsoAccount verify(String provider, SsoCredentials credentials);
 }

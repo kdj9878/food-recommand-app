@@ -26,6 +26,19 @@ public class AuthSessionService {
     private final AuthService authService;
     private final RefreshTokenService refreshTokenService;
     private final RequiredConsentService requiredConsentService;
+    private final AppleCredentialService appleCredentialService;
+
+    /**
+     * 서비스 토큰을 발급하지 않고 활성 SSO 회원의 등록 여부를 확인한다.
+     *
+     * @param provider SSO 제공자 코드
+     * @param externalId 검증된 제공자 계정 식별자
+     * @return 로그인 가능한 활성 회원의 존재 여부
+     */
+    @Transactional(readOnly = true)
+    public boolean isRegistered(String provider, String externalId) {
+        return authService.findMember(provider, externalId).isPresent();
+    }
 
     /**
      * 사용자의 로그인 처리를 수행하는 메서드.
@@ -44,6 +57,25 @@ public class AuthSessionService {
     public Optional<AuthSessionResult> login(String provider, String externalId, DeviceSessionInfo device) {
         return authService.findMember(provider, externalId)
                 .map(member -> new AuthSessionResult(member, refreshTokenService.issue(member, device)));
+    }
+
+    /**
+     * 검증과 code 교환이 끝난 Apple 계정으로 로그인하고 최신 refresh token을 저장한다.
+     *
+     * @param grant 검증된 Apple 계정과 refresh token
+     * @param device 사용자 디바이스 정보
+     * @return 활성 회원이 존재하면 credential이 갱신된 인증 세션
+     */
+    @Transactional
+    public Optional<AuthSessionResult> loginWithAppleCredential(
+            AppleAuthorizationGrant grant,
+            DeviceSessionInfo device
+    ) {
+        return authService.findMember("apple", grant.account().externalId())
+                .map(member -> {
+                    appleCredentialService.store(member, grant.refreshToken());
+                    return new AuthSessionResult(member, refreshTokenService.issue(member, device));
+                });
     }
 
     /**
@@ -68,6 +100,26 @@ public class AuthSessionService {
     ) {
         var member = authService.signUp(provider, account);
         requiredConsentService.recordRequiredDecisions(member, requiredConsentDocumentIds);
+        return new AuthSessionResult(member, refreshTokenService.issue(member, device));
+    }
+
+    /**
+     * Apple 회원 생성, 필수 동의, credential 저장과 자체 세션 발급을 함께 처리한다.
+     *
+     * @param grant 검증된 Apple 계정과 refresh token
+     * @param device 사용자 디바이스 정보
+     * @param requiredConsentDocumentIds 회원이 확인하거나 동의한 현재 필수 문서 ID 집합
+     * @return 생성된 Apple 회원의 인증 세션
+     */
+    @Transactional
+    public AuthSessionResult signUpWithAppleCredential(
+            AppleAuthorizationGrant grant,
+            DeviceSessionInfo device,
+            Set<UUID> requiredConsentDocumentIds
+    ) {
+        var member = authService.signUp("apple", grant.account());
+        requiredConsentService.recordRequiredDecisions(member, requiredConsentDocumentIds);
+        appleCredentialService.store(member, grant.refreshToken());
         return new AuthSessionResult(member, refreshTokenService.issue(member, device));
     }
 }

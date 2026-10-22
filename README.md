@@ -31,6 +31,7 @@
 - 음식 이름, 요리 유형, 카테고리, 태그 기반 검색
 - 음식 상세, AI 레시피, 먹방 영상 조회
 - Google SSO 로그인/회원가입
+- Apple 로그인/회원가입 (iOS)
 - 음식 좋아요와 좋아요 음식 룰렛
 - 회원 프로필과 추천 조건 변경, 회원 탈퇴
 - 최초 진입과 주요 기능별 온보딩
@@ -90,11 +91,22 @@ Debug/Profile 빌드는 로컬 HTTP 주소를 사용할 수 있습니다. Releas
 
 ## 실행
 
-백엔드는 Google ID Token의 audience 검증을 위해 앱의 서버 클라이언트 ID와 같은 값을 사용합니다.
+백엔드는 Google과 Apple ID Token의 audience 검증을 위해 제공자별 클라이언트 ID를 사용합니다.
 
 ```properties
 GOOGLE_SERVER_CLIENT_ID=...
+APPLE_CLIENT_ID=...
+APPLE_TEAM_ID=...
+APPLE_KEY_ID=...
+APPLE_PRIVATE_KEY=...
+APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v1
+APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
 ```
+
+`APPLE_PRIVATE_KEY`에는 Sign in with Apple `.p8` private key를 주입합니다. 실제 키는
+저장소에 기록하지 않고 배포 환경의 secret으로 관리합니다. 한 줄 환경변수에서는 줄바꿈을
+`\\n`으로 표현할 수 있습니다. Apple credential 암호화 키도 secret으로 관리하며, 키 교체
+중에는 `v1=<이전 키>,v2=<현재 키>`처럼 이전 키를 키 링에 유지하고 활성 버전만 변경합니다.
 
 백엔드를 먼저 실행합니다.
 
@@ -109,6 +121,12 @@ cd backend
 flutter pub get
 flutter run
 ```
+
+iOS에서는 Debug Bundle ID `xyz.meochuri.app.dev`와 Release Bundle ID `xyz.meochuri.app`에
+각각 Sign in with Apple capability가 필요합니다. Personal Team은 이 capability가 포함된
+provisioning profile을 만들 수 없으므로 Apple 로그인 실기기 테스트에는 Apple Developer
+Program 팀과 해당 팀에 등록한 App ID가 필요합니다. Xcode의 `Runner` target에서 실제 팀을
+선택한 뒤 capability가 포함된 profile로 서명합니다.
 
 VS Code를 사용하는 경우 `.vscode/launch.json`의 실행 구성을 사용할 수 있습니다.
 

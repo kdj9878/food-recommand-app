@@ -66,7 +66,7 @@ void main() {
     controller.dispose();
   });
 
-  test('미동의 회원은 개인화 추천과 선택 이벤트를 사용하지 않음', () async {
+  test('미동의 회원도 저장한 추천 음식 리스트 설정을 최우선 조건으로 사용', () async {
     final repository = _PersonalizedFoodRepository(exposureId: null);
     final controller = FoodRecommendationController(
       foodRepository: repository,
@@ -81,6 +81,8 @@ void main() {
     expect(repository.personalizedCallCount, 1);
     expect(repository.commonCallCount, 0);
     expect(repository.selectionCallCount, 0);
+    expect(repository.lastPersonalizedFilter?.cuisineTypes, ['KR']);
+    expect(repository.lastPersonalizedFilter?.categories, ['SOUP']);
     controller.dispose();
   });
 
@@ -115,6 +117,7 @@ class _PersonalizedFoodRepository extends TestFoodRepository
   final List<String> selectionEventIds = [];
   int personalizedCallCount = 0;
   int commonCallCount = 0;
+  RecommendationFilter? lastPersonalizedFilter;
 
   @override
   Future<List<FoodItem>> getRecommendedFoods({
@@ -129,6 +132,7 @@ class _PersonalizedFoodRepository extends TestFoodRepository
     RecommendationFilter filter = const RecommendationFilter(),
   }) async {
     personalizedCallCount += 1;
+    lastPersonalizedFilter = filter;
     return FoodRecommendationResult(foods: mockFoods, exposureId: exposureId);
   }
 

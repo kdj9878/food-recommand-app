@@ -22,6 +22,12 @@ DB_URL=jdbc:mysql://localhost:3306/food-recommend-service?serverTimezone=Asia/Se
 DB_USERNAME=root
 DB_PASSWORD=
 JWT_SECRET=...
+APPLE_CLIENT_ID=<IOS_BUNDLE_ID>
+APPLE_TEAM_ID=<APPLE_DEVELOPER_TEAM_ID>
+APPLE_KEY_ID=<APPLE_SIGN_IN_KEY_ID>
+APPLE_PRIVATE_KEY=<APPLE_SIGN_IN_PRIVATE_KEY_PEM>
+APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v1
+APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
 FOOD_IMAGES_DIRECTORY=../assets/images/foods
 REDIS_HOST=localhost
 REDIS_PORT=6379
@@ -30,6 +36,17 @@ FOOD_SEARCH_DUPLICATE_TTL=5m
 HISTORY_USAGE_CONSENT_POLICY_VERSION=2026-09-01
 SPRING_PROFILES_ACTIVE=local
 ```
+
+`APPLE_CREDENTIAL_ENCRYPTION_KEYS`는 쉼표로 구분한 `version=base64Key` 형식이며 각 키는
+Base64 디코딩 결과가 정확히 32바이트여야 합니다. 키 교체 시 이전 버전을 즉시 제거하지 말고
+기존 credential을 새 키로 다시 암호화한 뒤 제거합니다.
+
+Apple 로그인을 잘못 구성한 상태로 인증 요청을 받지 않도록 `APPLE_CLIENT_ID`,
+`APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`가 비어 있으면 Backend 기동에 실패하며
+콘솔과 애플리케이션 로그에 누락된 설정 이름을 표시합니다.
+
+Apple 회원 탈퇴 시 Backend는 credential 암호문을 같은 트랜잭션에서 철회 outbox로 옮깁니다.
+Apple API 호출과 재시도는 Batch의 `appleTokenRevocationJob`이 담당합니다.
 
 공통 설정은 `application.yml`, 로컬 개발 설정은 `application-local.yml`,
 운영 설정은 `application-prod.yml`에 분리되어 있습니다. 환경별 설정이
@@ -227,12 +244,13 @@ app:
 
 `member` 모듈은 인증 세션과 회원 정보를 관리합니다.
 
-- Google SSO 신원 검증을 이용한 로그인 및 회원 가입
+- Google·Apple SSO 신원 검증을 이용한 로그인 및 회원 가입
 - JWT 액세스 토큰과 회전 방식의 리프레시 토큰 발급
 - 리프레시 토큰 갱신, 로그아웃, 재사용 탐지 및 토큰 계보 폐기
 - 회원 프로필 조회 및 수정
 - 추천받을 요리 유형과 카테고리 선호 조건 관리
 - 회원 탈퇴와 전체 리프레시 토큰 폐기
+- Apple refresh token 암호화 저장과 탈퇴 시 철회 outbox 생성
 - 다른 모듈이 탈퇴 후 데이터를 정리할 수 있도록 `MemberDeletedEvent` 발행
 
 `MemberDeletedEvent`는 회원 모듈의 공개 이벤트이며, 다른 모듈은 회원 내부 엔티티에 직접 의존하지 않고 이 이벤트를 통해 탈퇴 후속 작업을 수행합니다.

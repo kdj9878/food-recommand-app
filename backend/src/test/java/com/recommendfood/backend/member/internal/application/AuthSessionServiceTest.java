@@ -15,7 +15,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 import com.recommendfood.backend.member.internal.records.AuthTokenPair;
 import com.recommendfood.backend.member.internal.records.DeviceSessionInfo;
-import com.recommendfood.backend.member.internal.records.MemberProfileCommand;
 import com.recommendfood.backend.member.internal.records.SsoAccount;
 
 @ExtendWith(MockitoExtension.class)
@@ -24,6 +23,25 @@ class AuthSessionServiceTest {
     @Mock AuthService authService;
     @Mock RefreshTokenService refreshTokenService;
     @Mock RequiredConsentService requiredConsentService;
+    @Mock AppleCredentialService appleCredentialService;
+
+    @DisplayName("활성 SSO 회원의 등록 여부를 서비스 토큰 발급 없이 확인한다")
+    @Test
+    void checksRegisteredMemberWithoutIssuingTokens() {
+        AuthSessionService service = new AuthSessionService(
+                authService,
+                refreshTokenService,
+                requiredConsentService,
+                appleCredentialService
+        );
+        given(authService.findMember("apple", "external")).willReturn(Optional.of(member()));
+
+        boolean registered = service.isRegistered("apple", "external");
+
+        assertThat(registered).isTrue();
+        verify(authService).findMember("apple", "external");
+        org.mockito.Mockito.verifyNoInteractions(refreshTokenService);
+    }
 
     @DisplayName("로그인은 회원 조회와 토큰 발급을 하나의 유스케이스로 처리한다")
     @Test
@@ -31,7 +49,8 @@ class AuthSessionServiceTest {
         AuthSessionService service = new AuthSessionService(
                 authService,
                 refreshTokenService,
-                requiredConsentService
+                requiredConsentService,
+                appleCredentialService
         );
         MemberProfile member = member();
         DeviceSessionInfo device = new DeviceSessionInfo("device", "android");
@@ -52,7 +71,8 @@ class AuthSessionServiceTest {
         AuthSessionService service = new AuthSessionService(
                 authService,
                 refreshTokenService,
-                requiredConsentService
+                requiredConsentService,
+                appleCredentialService
         );
         MemberProfile member = member();
         SsoAccount account = new SsoAccount("external");
@@ -77,6 +97,59 @@ class AuthSessionServiceTest {
                 member,
                 requiredConsentDocumentIds
         );
+        verify(refreshTokenService).issue(member, device);
+    }
+
+    @DisplayName("Apple 로그인은 최신 refresh token을 저장한 뒤 자체 토큰을 발급한다")
+    @Test
+    void appleLoginStoresCredentialBeforeIssuingTokens() {
+        AuthSessionService service = new AuthSessionService(
+                authService,
+                refreshTokenService,
+                requiredConsentService,
+                appleCredentialService
+        );
+        MemberProfile member = MemberProfile.create("apple", "apple-subject", null, null);
+        AppleAuthorizationGrant grant = new AppleAuthorizationGrant(
+                new SsoAccount("apple-subject"),
+                "apple-refresh-token"
+        );
+        DeviceSessionInfo device = new DeviceSessionInfo("device", "ios");
+        AuthTokenPair tokens = new AuthTokenPair("access", "refresh", 1800, 2592000);
+        given(authService.findMember("apple", "apple-subject")).willReturn(Optional.of(member));
+        given(refreshTokenService.issue(member, device)).willReturn(tokens);
+
+        var result = service.loginWithAppleCredential(grant, device);
+
+        assertThat(result).isPresent();
+        verify(appleCredentialService).store(member, "apple-refresh-token");
+        verify(refreshTokenService).issue(member, device);
+    }
+
+    @DisplayName("Apple 회원가입은 회원과 동의 저장 후 refresh token을 암호화 저장한다")
+    @Test
+    void appleSignUpStoresCredential() {
+        AuthSessionService service = new AuthSessionService(
+                authService,
+                refreshTokenService,
+                requiredConsentService,
+                appleCredentialService
+        );
+        MemberProfile member = MemberProfile.create("apple", "apple-subject", null, null);
+        AppleAuthorizationGrant grant = new AppleAuthorizationGrant(
+                new SsoAccount("apple-subject"),
+                "apple-refresh-token"
+        );
+        DeviceSessionInfo device = new DeviceSessionInfo("device", "ios");
+        Set<UUID> consentIds = Set.of(UUID.fromString("11111111-1111-1111-1111-111111111111"));
+        given(authService.signUp("apple", grant.account())).willReturn(member);
+        given(refreshTokenService.issue(member, device))
+                .willReturn(new AuthTokenPair("access", "refresh", 1800, 2592000));
+
+        service.signUpWithAppleCredential(grant, device, consentIds);
+
+        verify(requiredConsentService).recordRequiredDecisions(member, consentIds);
+        verify(appleCredentialService).store(member, "apple-refresh-token");
         verify(refreshTokenService).issue(member, device);
     }
 
