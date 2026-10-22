@@ -127,6 +127,17 @@ class _LoginPromptSheetState extends State<LoginPromptSheet> {
                 ),
                 const SizedBox(height: 10),
               ],
+              TextButton(
+                key: const ValueKey('guestContinueButton'),
+                onPressed: _activeProvider == null
+                    ? () => Navigator.of(context).pop()
+                    : null,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.muted,
+                  textStyle: const TextStyle(fontSize: 13),
+                ),
+                child: const Text('게스트로 계속하기'),
+              ),
             ],
           ),
         ),
@@ -285,29 +296,37 @@ class _ProviderLoginButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (provider.id == AuthProvider.apple.id) {
-      return SignInWithAppleButton(
-        key: const ValueKey('appleLoginButton'),
-        onPressed: onPressed,
-        text: 'Apple로 로그인',
-        height: 48,
-        style: SignInWithAppleButtonStyle.whiteOutlined,
-        borderRadius: const BorderRadius.all(Radius.circular(8)),
-      );
-    }
-    return OutlinedButton.icon(
+    return TextButton(
       key: ValueKey('${provider.id}LoginButton'),
       onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.ink,
-        side: const BorderSide(color: AppColors.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        padding: const EdgeInsets.symmetric(vertical: 14),
+      style: TextButton.styleFrom(
+        foregroundColor: Colors.black,
+        backgroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(50),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
       ),
-      icon: provider.icon,
-      label: Text(
-        '${provider.label}로 로그인',
-        style: const TextStyle(fontWeight: FontWeight.w900),
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: SizedBox(
+              width: 20,
+              height: 20,
+              child: provider.id == AuthProvider.apple.id
+                  ? CustomPaint(painter: AppleLogoPainter(color: Colors.black))
+                  : Center(child: provider.icon),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              '${provider.label}로 계속하기',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+            ),
+          ),
+          const SizedBox(width: 32),
+        ],
       ),
     );
   }

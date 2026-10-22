@@ -36,7 +36,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('로그인이 필요합니다'), findsOneWidget);
-    expect(find.text('Google로 로그인'), findsOneWidget);
+    expect(find.text('Google로 계속하기'), findsOneWidget);
   });
 
   testWidgets('상세 화면에서 기존 회원 로그인 후 요청한 좋아요를 완료', (tester) async {
@@ -53,7 +53,7 @@ void main() {
     await tester.tap(find.byTooltip('음식 좋아요'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Google로 로그인'));
+    await tester.tap(find.text('Google로 계속하기'));
     await tester.pumpAndSettle();
 
     expect(find.text('로그인이 필요합니다'), findsNothing);

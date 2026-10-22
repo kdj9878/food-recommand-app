@@ -9,10 +9,9 @@ import 'package:recommend_food_app/models/consent_type.dart';
 import 'package:recommend_food_app/models/user_profile.dart';
 import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
 import 'package:recommend_food_app/widgets/login_prompt_sheet.dart';
-import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 void main() {
-  testWidgets('iOS에서는 Google과 공식 스타일 Apple 로그인 버튼을 함께 표시', (tester) async {
+  testWidgets('iOS에서는 Google과 Apple 로그인 버튼을 함께 표시', (tester) async {
     AuthProvider? selectedProvider;
     await tester.pumpWidget(
       MaterialApp(
@@ -29,9 +28,21 @@ void main() {
       ),
     );
 
-    expect(find.text('Google로 로그인'), findsOneWidget);
-    expect(find.text('Apple로 로그인'), findsOneWidget);
-    expect(find.byType(SignInWithAppleButton), findsOneWidget);
+    expect(find.text('Google로 계속하기'), findsOneWidget);
+    expect(find.text('Apple로 계속하기'), findsOneWidget);
+
+    for (final provider in ['google', 'apple']) {
+      final button = find.byKey(ValueKey('${provider}LoginButton'));
+      final label = find.text(
+        '${provider == 'google' ? 'Google' : 'Apple'}로 계속하기',
+      );
+      expect(tester.getSize(button).height, 50);
+      expect(tester.getCenter(label).dx, tester.getCenter(button).dx);
+      expect(
+        tester.widget<TextButton>(button).style!.backgroundColor!.resolve({}),
+        Colors.white,
+      );
+    }
 
     await tester.tap(find.byKey(const ValueKey('appleLoginButton')));
     expect(selectedProvider, same(AuthProvider.apple));
@@ -50,8 +61,8 @@ void main() {
       ),
     );
 
-    expect(find.text('Google로 로그인'), findsOneWidget);
-    expect(find.text('Apple로 로그인'), findsNothing);
+    expect(find.text('Google로 계속하기'), findsOneWidget);
+    expect(find.text('Apple로 계속하기'), findsNothing);
   });
 
   testWidgets('인증 처리 중 진행 상태를 표시하고 중복 요청을 차단', (tester) async {
@@ -82,12 +93,18 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Apple 로그인 처리 중입니다.'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextButton>(find.byKey(const ValueKey('guestContinueButton')))
+          .onPressed,
+      isNull,
+    );
 
     authentication.complete(null);
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('loginProgressIndicator')), findsNothing);
-    expect(find.text('Apple로 로그인'), findsOneWidget);
+    expect(find.text('Apple로 계속하기'), findsOneWidget);
   });
 
   testWidgets('인증 성공 후 로그인 모달을 회원 프로필과 함께 닫음', (tester) async {
@@ -122,7 +139,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(result?.isLoggedIn, isTrue);
-    expect(find.text('Apple로 로그인'), findsNothing);
+    expect(find.text('Apple로 계속하기'), findsNothing);
+  });
+
+  testWidgets('게스트로 계속하면 인증 요청 없이 로그인 창을 닫음', (tester) async {
+    var requestCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showModalBottomSheet<UserProfile>(
+                context: context,
+                builder: (_) => LoginPromptSheet(
+                  consentRepository: _CountingConsentRepository(),
+                  onProviderPressed: (_) async {
+                    requestCount += 1;
+                    return null;
+                  },
+                ),
+              ),
+              child: const Text('로그인 열기'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('로그인 열기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('게스트로 계속하기'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginPromptSheet), findsNothing);
+    expect(requestCount, 0);
   });
 
   testWidgets('로그인 안내에서 요청할 때만 동의 문서 목록을 표시', (tester) async {

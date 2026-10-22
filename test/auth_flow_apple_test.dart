@@ -251,7 +251,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('인증 서버에 연결할 수 없습니다.'), findsOneWidget);
-    expect(find.text('Apple로 로그인'), findsOneWidget);
+    expect(find.text('Apple로 계속하기'), findsOneWidget);
     expect(repository.signInCount, 1);
     expect(diagnosticEvents, [
       'authentication_failed:apple:인증 서버에 연결할 수 없습니다.',
@@ -261,7 +261,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.signInCount, 2);
-    expect(find.text('Apple로 로그인'), findsOneWidget);
+    expect(find.text('Apple로 계속하기'), findsOneWidget);
     expect(diagnosticEvents, hasLength(2));
   });
 }
