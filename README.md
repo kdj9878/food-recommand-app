@@ -3,8 +3,9 @@
 음식 추천 Flutter 앱입니다. Spring Boot 백엔드와 Spring Batch 수집 서버를 함께 사용합니다.
 
 음식 이미지 저장소 이전은 [S3·CloudFront 저장·제공 설계](docs/food-image-storage-design.md)를
-기준으로 진행합니다. 개발 인프라 생성과 설정 검증을 마쳤으며 기존 로컬 이미지 제공을 유지합니다.
+기준으로 진행합니다. 개발 인프라 생성과 이미지 62개 업로드·해시 검증을 마쳤으며 기존 로컬 이미지 제공을 유지합니다.
 실제 AWS 구성 절차는 [음식 이미지 인프라 구성](docs/food-image-infrastructure.md)을 참고합니다.
+개발 이미지 전송과 검증 결과는 [개발 음식 이미지 업로드](docs/food-image-upload.md)에 기록합니다.
 
 ## 구성
 

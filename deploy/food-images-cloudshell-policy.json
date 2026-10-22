@@ -1,0 +1,29 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CreateSeoulPublicCloudShell",
+      "Effect": "Allow",
+      "Action": "cloudshell:CreateEnvironment",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {"aws:RequestedRegion": "ap-northeast-2"},
+        "Null": {"cloudshell:VpcIds": "true"}
+      }
+    },
+    {
+      "Sid": "UseSeoulCloudShellForImageUpload",
+      "Effect": "Allow",
+      "Action": [
+        "cloudshell:CreateSession",
+        "cloudshell:GetEnvironmentStatus",
+        "cloudshell:DescribeEnvironments",
+        "cloudshell:StartEnvironment",
+        "cloudshell:PutCredentials",
+        "cloudshell:GetFileUploadUrls"
+      ],
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "ap-northeast-2"}}
+    }
+  ]
+}

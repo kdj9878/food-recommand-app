@@ -26,6 +26,11 @@ placeholder를 사용한다.
 운영 정책은 생성 전이다. 환경별 CloudFormation 출력의 ARN을 사용한다.
 환경별 생성과 역할 연결은 [음식 이미지 인프라 구성](food-image-infrastructure.md)을 따른다.
 
+음식 이미지 업로드 작업용 CloudShell 권한은
+[`deploy/food-images-cloudshell-policy.json`](../deploy/food-images-cloudshell-policy.json)이다.
+2026-10-22 사용자 승인 후 업로드 작업용 IAM 사용자에 별도 inline 정책으로 추가하고 재조회 검증했다.
+[개발 이미지 업로드 절차](food-image-upload.md)에서 대상과 실행 범위를 확인한다.
+
 ## 1. RecommendFoodEcrBootstrap
 
 관리 작업용 IAM 사용자가 AWS CloudShell을 열고 지정된 ECR 저장소만 생성·조회할

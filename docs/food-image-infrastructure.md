@@ -41,6 +41,11 @@ S3 직접 접근 차단, 원본과 다운로드 파일의 해시 일치는 4단�
 Batch 역할의 HeadObject 성공·누락 404와 업로드 역할의 동작도 역할 연결 이후 검증해야 한다.
 운영 스택 생성, 역할 연결, 이미지 업로드와 Backend URL 전환은 이번 root 예외 범위에서 수행하지 않았다.
 
+이후 같은 날 별도 사용자 승인을 받아 업로드 작업용 IAM 사용자에 CloudShell 정책을 추가하고,
+IAM 사용자로 개발 이미지 62개를 업로드했다. S3 체크섬과 CloudFront 다운로드 해시를 모두 검증했으며,
+실제 이미지 경로에서 익명 S3 403·CloudFront HTTPS 200·HTTP 301을 확인했다.
+상세 결과는 [개발 음식 이미지 업로드](food-image-upload.md)를 따른다.
+
 ## 구성 대상
 
 소스는 [`deploy/food-images-stack.json`](../deploy/food-images-stack.json)이다.
@@ -204,6 +209,7 @@ Web 지원 시 CORS도 실제 허용 origin에서 별도 검증한다.
 개발 검증 후 `FOOD_IMAGE_ENV=prod`, `FOOD_IMAGE_STACK=recommend-food-images-prod`로 바꾸고
 운영 계정·역할을 확인한 뒤 같은 순서를 반복한다. 개발 버킷·배포를 운영으로 재사용하지 않는다.
 이후 4단계에서 이전 목록의 SHA-256이 현재 파일과 같은지 확인하고 PNG를 업로드한다.
+개발 환경 업로드 도구와 권한·검증 절차는 [개발 음식 이미지 업로드](food-image-upload.md)를 따른다.
 Backend URL 전환은 애플리케이션 구현과 운영 이미지 검증 이후에 진행한다.
 
 ## 검증 범위
