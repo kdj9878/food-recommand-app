@@ -26,6 +26,7 @@ YouTube 먹방 영상 수집과 검색 결과 정리를 API 서버와 분리한 
 - 탈퇴 후 90일이 지난 회원 tombstone과 폐기 Refresh Token 물리 삭제
 - 사용할 수 없게 된 뒤 90일이 지난 Refresh Token 감사 레코드 물리 삭제
 - 탈퇴한 Apple 회원의 refresh token 철회와 실패 재시도
+- 기존 Apple credential의 활성 키 재암호화
 - 실행 1회당 YouTube quota를 설정값 이하로 제한
 
 ## 설정
@@ -62,7 +63,11 @@ APPLE_CLIENT_ID=<IOS_BUNDLE_ID>
 APPLE_TEAM_ID=<APPLE_DEVELOPER_TEAM_ID>
 APPLE_KEY_ID=<APPLE_SIGN_IN_KEY_ID>
 APPLE_PRIVATE_KEY=<APPLE_SIGN_IN_PRIVATE_KEY_PEM>
+APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v1
 APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
+APPLE_CREDENTIAL_REENCRYPTION_ENABLED=false
+APPLE_CREDENTIAL_REENCRYPTION_CRON=0 */5 * * * *
+APPLE_CREDENTIAL_REENCRYPTION_BATCH_SIZE=100
 FOOD_SEARCH_HISTORY_RETENTION_ENABLED=true
 FOOD_SEARCH_HISTORY_RETENTION_CRON=0 0 6 * * *
 FOOD_SEARCH_HISTORY_RETENTION_PERIOD=90d
@@ -98,20 +103,21 @@ SPRING_PROFILES_ACTIVE=local
 환경변수에서는 실제 줄바꿈 또는 `\n`으로 이스케이프한 줄바꿈을 사용할 수 있습니다.
 properties 형식의 `.env`에는 줄바꿈을 `\n`으로 기록합니다.
 
-각 Job은 대응하는 `*_ENABLED` 값을 `false`로 설정하면 애플리케이션은 유지한 채
-해당 cron 실행만 비활성화할 수 있습니다. 값이 없을 때는 기존 동작을 유지하도록
-모든 Job이 기본적으로 활성화됩니다.
+각 Job은 대응하는 `*_ENABLED` 값으로 애플리케이션은 유지한 채 cron 실행 여부를 제어합니다.
+일반 Job은 기존 동작을 유지하도록 기본적으로 활성화되지만, 운영 키 교체 때만 사용하는
+Apple credential 재암호화 Job은 기본값이 `false`입니다.
 
 Backend와 Batch에는 같은 `APPLE_CREDENTIAL_ENCRYPTION_KEYS` 키 링을 배포해야 합니다.
 Backend가 활성 키로 저장한 credential을 Batch가 복호화할 수 있도록 기존 키 버전도 철회 outbox가
-모두 처리될 때까지 유지합니다. Batch는 outbox 행의 `key_version`으로 복호화 키를 선택하므로
-`APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION`은 사용하지 않습니다.
+모두 처리될 때까지 유지합니다. 철회 Job은 outbox 행의 `key_version`으로 복호화 키를 선택합니다.
+`APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION`은 재암호화 Job을 활성화할 때만 Batch에서
+필요합니다.
 
 Apple credential 스키마와 키 교체 절차는
 [Apple credential 마이그레이션 가이드](../docs/database/apple-credential-migration.md)를 따릅니다.
 
-Apple 철회 Scheduler만 UTC를 명시합니다. 별도로 UTC가 명시되지 않은 Scheduler의 cron은
-JVM 기본 시간대를 따르므로 배포 환경의 시간대 설정과 함께 확인합니다.
+Apple 철회와 credential 재암호화 Scheduler는 UTC를 명시합니다. 별도로 UTC가 명시되지 않은
+Scheduler의 cron은 JVM 기본 시간대를 따르므로 배포 환경의 시간대 설정과 함께 확인합니다.
 
 공통 설정은 `application.yml`, 로컬 개발 설정은 `application-local.yml`,
 운영 설정은 `application-prod.yml`에 분리되어 있습니다. 환경별 설정이
@@ -452,6 +458,33 @@ Apple API 오류는 작업 실패로 기록되어 같은 재시도 정책을 따
 
 Prometheus의 `recommend_food_apple_token_revocation_total`에서 `success`, `retry`,
 `exhausted`, `execution_failure` 결과를 확인합니다. `exhausted` 증가에는 운영 경보를 설정합니다.
+
+## Apple credential 재암호화 배치
+
+`appleCredentialReencryptionJob`은 활성 키 버전과 다른 `member_apple_credentials` 행을
+실행당 최대 설정 개수만큼 다시 암호화합니다.
+
+- Job: `appleCredentialReencryptionJob`
+- Step: `appleCredentialReencryptionStep`
+- Launcher: `AppleCredentialReencryptionJobLauncher`
+- Scheduler: `AppleCredentialReencryptionScheduler`
+- 기본 실행: 비활성화, 활성화 시 UTC 기준 5분마다
+- 처리 단위: credential별 `REQUIRES_NEW` 트랜잭션과 행 잠금
+- 동시 로그인·탈퇴: 잠금 이후 행이 없거나 이미 활성 키이면 건너뜀
+- 실패: 같은 실행의 나머지 행을 처리한 뒤 Job을 실패로 기록
+
+키 교체 기간에만 두 키를 모두 포함한 키 링과 새 활성 버전을 설정하고 Batch를 재기동합니다.
+
+```properties
+APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v2
+APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<OLD_BASE64_KEY>,v2=<NEW_BASE64_KEY>
+APPLE_CREDENTIAL_REENCRYPTION_ENABLED=true
+```
+
+이전 버전의 credential 수가 0이 될 때까지 완료 로그의 `candidateCount`와 `updatedCount`,
+키 버전별 DB 집계를 확인합니다. 완료 후 `APPLE_CREDENTIAL_REENCRYPTION_ENABLED=false`로
+되돌리고 Batch를 재기동합니다. 철회 outbox에 이전 키 행이 남아 있으면 이전 키는 제거하지
+않습니다.
 
 ## 실행
 

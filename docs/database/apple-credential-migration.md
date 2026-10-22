@@ -68,10 +68,15 @@ APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
 2. Batch에 `v1=<이전 키>,v2=<새 키>` 키 링을 먼저 배포하고 정상 기동을 확인한다.
 3. Backend에도 같은 키 링을 배포하되 활성 버전은 아직 `v1`으로 유지한다.
 4. 두 서버가 기존 `v1` credential을 계속 처리하는지 확인한다.
-5. Backend의 `APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION`을 `v2`로 변경해 배포한다.
+5. Backend의 `APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION`을 `v2`로 변경하고 서버를
+   재기동한다.
 6. Apple 재로그인 후 해당 credential의 `key_version`이 `v2`이고 `updated_at`이 증가했는지
    확인한다.
-7. 두 테이블에서 `v1` 행이 모두 사라지고 철회 backlog도 비어 있는지 확인한 뒤에만 두 서버의
+7. Batch에도 활성 버전 `v2`를 설정하고 `APPLE_CREDENTIAL_REENCRYPTION_ENABLED=true`로
+   변경한 뒤 재기동한다. 재암호화 Job이 기존 credential을 제한된 개수씩 처리한다.
+8. `member_apple_credentials`의 `v1` 행이 0건이면 재암호화 Job을 다시 비활성화하고 Batch를
+   재기동한다.
+9. 두 테이블에서 `v1` 행이 모두 사라지고 철회 backlog도 비어 있는지 확인한 뒤에만 두 서버의
    키 링에서 `v1`을 제거한다.
 
 키 버전별 잔존 자료는 원문이나 암호문을 출력하지 않고 다음 쿼리로 확인한다.
@@ -87,14 +92,14 @@ GROUP BY key_version
 ORDER BY source, key_version;
 ```
 
-현재는 기존 credential을 일괄 재암호화하는 운영 Job이 없다. Apple 재로그인으로 갱신되지 않은
-`v1` credential이 한 건이라도 남아 있으면 Backend와 Batch에서 `v1` 키를 계속 유지한다.
-철회 outbox만 비어 있다는 이유로 이전 키를 제거하면 로그인하지 않은 기존 회원의 탈퇴 처리가
-실패할 수 있다. 키 값이나 암호문 지문은 점검 로그와 작업 문서에 남기지 않는다.
+재암호화 Job은 `member_apple_credentials`만 처리한다. 탈퇴 과정에서 outbox로 이동한 암호문은
+Apple token 철회 Job이 처리할 때까지 기존 키가 필요하다. 따라서 credential 재암호화가 끝나도
+`apple_token_revocation_jobs`에 `v1` 행이 한 건이라도 남아 있으면 Backend와 Batch에서 `v1`
+키를 계속 유지한다. 키 값이나 암호문 지문은 점검 로그와 작업 문서에 남기지 않는다.
 
 ## 배포 순서
 
-1. Backend 배포 과정에서 Flyway V4와 V5를 차례로 적용한다.
+1. Backend 배포 과정에서 Flyway V4, V5와 V7을 적용한다.
 2. credential 테이블, FK와 철회 outbox 인덱스가 생성됐는지 확인한다.
 3. 암호화 키 링을 주입한 Backend를 배포해 탈퇴 outbox 생성을 활성화한다.
 4. 동일한 복호화 키 링과 Apple 자격 증명, 철회 재시도 설정을 주입한 Batch를 배포한다.

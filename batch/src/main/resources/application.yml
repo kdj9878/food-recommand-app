@@ -51,6 +51,12 @@ management:
       application: ${spring.application.name}
 
 member:
+  apple-credential-reencryption:
+    enabled: ${APPLE_CREDENTIAL_REENCRYPTION_ENABLED:false}
+    cron: ${APPLE_CREDENTIAL_REENCRYPTION_CRON:0 */5 * * * *}
+    batch-size: ${APPLE_CREDENTIAL_REENCRYPTION_BATCH_SIZE:100}
+    active-key-version: ${APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION:}
+    encryption-keys: ${APPLE_CREDENTIAL_ENCRYPTION_KEYS:}
   apple-token-revocation:
     enabled: ${APPLE_TOKEN_REVOCATION_ENABLED:true}
     cron: ${APPLE_TOKEN_REVOCATION_CRON:0 * * * * *}

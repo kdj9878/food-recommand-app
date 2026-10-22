@@ -24,7 +24,7 @@ class AppleCredentialMigrationMySqlIntegrationTest {
             DockerImageName.parse("mysql:8.4")
     ).withDatabaseName("apple_credential_migration_test");
 
-    @DisplayName("Flyway는 Apple credential 스키마와 새 필수 문서 버전을 생성한다")
+    @DisplayName("Flyway는 Apple credential 스키마, 재암호화 인덱스와 새 필수 문서를 생성한다")
     @Test
     void createsAppleCredentialSchema() {
         var dataSource = new DriverManagerDataSource(
@@ -48,6 +48,11 @@ class AppleCredentialMigrationMySqlIntegrationTest {
                 .isEqualTo("binary(12)");
         assertThat(columnType(jdbcTemplate, "member_apple_credentials", "key_version"))
                 .isEqualTo("varchar(50)");
+        assertThat(indexColumns(
+                jdbcTemplate,
+                "member_apple_credentials",
+                "idx_member_apple_credential_key_version"
+        )).containsExactly("key_version", "member_id");
         assertThat(columnType(jdbcTemplate, "apple_token_revocation_jobs", "member_id"))
                 .isEqualTo("binary(16)");
         assertThat(columnType(jdbcTemplate, "apple_token_revocation_jobs", "encrypted_refresh_token"))

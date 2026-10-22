@@ -11,6 +11,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
@@ -20,7 +21,13 @@ import lombok.NoArgsConstructor;
 
 /** 회원별 Apple refresh token 암호문과 복호화 메타데이터. */
 @Entity
-@Table(name = "member_apple_credentials")
+@Table(
+        name = "member_apple_credentials",
+        indexes = @Index(
+                name = "idx_member_apple_credential_key_version",
+                columnList = "key_version, member_id"
+        )
+)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class MemberAppleCredential {
 

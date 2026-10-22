@@ -31,6 +31,9 @@ credential 암호문을 이 테이블로 옮기며, 성공한 작업은 즉시 �
 기존 회원 확인 정책 버전도 갱신하고 개인정보 처리방침은 확인 문서이므로 차단형 재동의를
 요구하지 않는다. 선택 동의 네 종류의 `2026-09-01` 버전은 내용이 바뀌지 않아 재등록하지 않는다.
 
+`V7__add_apple_credential_key_version_index.sql`은 재암호화 배치가 활성 키와 다른 credential을
+키 버전과 회원 ID 순서로 제한 조회하도록 `(key_version, member_id)` 인덱스를 추가한다.
+
 기존 데이터가 있는 운영 DB에서는 첫 Backend 기동 시 `baseline-on-migrate`가
 현재 스키마를 버전 `1`로 등록하고 V1 실행을 건너뛴다. 빈 DB에서는 V1을 적용한
 후 Hibernate `ddl-auto=validate`로 엔티티 매핑과 스키마의 일치 여부를 검증한다.

@@ -81,6 +81,11 @@ require_value "$BATCH_ENV" APPLE_KEY_ID batch.env >/dev/null
 require_value "$BATCH_ENV" APPLE_PRIVATE_KEY batch.env >/dev/null
 batch_encryption_keys=$(require_value \
   "$BATCH_ENV" APPLE_CREDENTIAL_ENCRYPTION_KEYS batch.env)
+batch_reencryption_enabled=$(require_value \
+  "$BATCH_ENV" APPLE_CREDENTIAL_REENCRYPTION_ENABLED batch.env)
+require_value "$BATCH_ENV" APPLE_CREDENTIAL_REENCRYPTION_CRON batch.env >/dev/null
+batch_reencryption_batch_size=$(require_value \
+  "$BATCH_ENV" APPLE_CREDENTIAL_REENCRYPTION_BATCH_SIZE batch.env)
 batch_policy_version=$(require_value \
   "$BATCH_ENV" HISTORY_USAGE_CONSENT_POLICY_VERSION batch.env)
 
@@ -94,6 +99,25 @@ batch_policy_version=$(require_value \
 case ",$backend_encryption_keys," in
   *",$active_key_version="*) ;;
   *) fail "APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION is absent from the key ring" ;;
+esac
+
+case "$batch_reencryption_enabled" in
+  true)
+    batch_active_key_version=$(require_value \
+      "$BATCH_ENV" APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION batch.env)
+    [ "$batch_active_key_version" = "$active_key_version" ] \
+      || fail "APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION differs between backend.env and batch.env"
+    case ",$batch_encryption_keys," in
+      *",$batch_active_key_version="*) ;;
+      *) fail "batch APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION is absent from the key ring" ;;
+    esac
+    ;;
+  false) ;;
+  *) fail "batch.env has invalid APPLE_CREDENTIAL_REENCRYPTION_ENABLED" ;;
+esac
+
+case "$batch_reencryption_batch_size" in
+  ""|*[!0-9]*|0) fail "batch.env has invalid APPLE_CREDENTIAL_REENCRYPTION_BATCH_SIZE" ;;
 esac
 
 echo "deployment environment validation passed"
