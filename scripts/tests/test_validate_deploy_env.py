@@ -37,7 +37,15 @@ class ValidateDeployEnvTest(unittest.TestCase):
             encoding="utf-8",
         )
         self.batch_env.write_text(
-            "\n".join(f"{key}={value}" for key, value in shared.items()) + "\n",
+            "\n".join(
+                [f"{key}={value}" for key, value in shared.items()]
+                + [
+                    "APPLE_CREDENTIAL_REENCRYPTION_ENABLED=false",
+                    "APPLE_CREDENTIAL_REENCRYPTION_CRON=0 */5 * * * *",
+                    "APPLE_CREDENTIAL_REENCRYPTION_BATCH_SIZE=100",
+                ]
+            )
+            + "\n",
             encoding="utf-8",
         )
 
@@ -190,6 +198,53 @@ class ValidateDeployEnvTest(unittest.TestCase):
 
         self.assertNotEqual(0, result.returncode)
         self.assertIn("duplicate APPLE_CLIENT_ID entries", result.stderr)
+
+    def test_accepts_enabled_reencryption_with_matching_active_key(self):
+        self.write_valid_files()
+        self.replace_batch_value("APPLE_CREDENTIAL_REENCRYPTION_ENABLED", "true")
+        with self.batch_env.open("a", encoding="utf-8") as file:
+            file.write("APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v2\n")
+
+        result = self.run_validator()
+
+        self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_rejects_enabled_reencryption_without_active_key(self):
+        self.write_valid_files()
+        self.replace_batch_value("APPLE_CREDENTIAL_REENCRYPTION_ENABLED", "true")
+
+        result = self.run_validator()
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn(
+            "batch.env is missing APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION",
+            result.stderr,
+        )
+
+    def test_rejects_invalid_reencryption_enabled_value(self):
+        self.write_valid_files()
+        self.replace_batch_value("APPLE_CREDENTIAL_REENCRYPTION_ENABLED", "yes")
+
+        result = self.run_validator()
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("invalid APPLE_CREDENTIAL_REENCRYPTION_ENABLED", result.stderr)
+
+    def test_rejects_invalid_reencryption_batch_size(self):
+        for value in ("0", "not-a-number"):
+            with self.subTest(value=value):
+                self.write_valid_files()
+                self.replace_batch_value(
+                    "APPLE_CREDENTIAL_REENCRYPTION_BATCH_SIZE", value
+                )
+
+                result = self.run_validator()
+
+                self.assertNotEqual(0, result.returncode)
+                self.assertIn(
+                    "invalid APPLE_CREDENTIAL_REENCRYPTION_BATCH_SIZE",
+                    result.stderr,
+                )
 
 
 if __name__ == "__main__":

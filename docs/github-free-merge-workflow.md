@@ -25,7 +25,9 @@ develop에 변경 push
 1. [`server-ci.yml`](../.github/workflows/server-ci.yml)이 PR에서 서버 모듈을
    검증한다.
 2. [`server-deploy.yml`](../.github/workflows/server-deploy.yml)의
-   `build-and-deploy` Job은 `verify` Job이 성공해야만 실행된다.
+   `build-images` Job은 `verify` Job이 성공해야만 실행되고, `deploy` Job은 이미지 준비가
+   완료된 뒤에만 실행된다. 이미지 준비와 배포가 분리되어 배포만 실패하면 실패한
+   `deploy` Job만 재실행할 수 있다.
 
 Ruleset이 없어 잘못된 변경이 `main`에 들어가는 것까지 GitHub가 막아주지는
 않지만, 서버 검증 실패 시 운영 EC2 배포는 중단된다.

@@ -98,8 +98,14 @@ aws ecr create-repository \
 - 두 저장소 모두 immutable tag와 push scan 사용
 
 동일 commit의 실패한 워크플로를 재실행하면 immutable tag가 이미 존재할 수 있다.
-이 경우 기존 이미지를 재사용하는 별도 처리를 추가하거나 새 commit으로 다시
-실행한다.
+`build-images` Job은 `ecr:BatchGetImage`로 Backend와 Batch 태그를 각각 확인하고,
+이미 존재하는 이미지는 다시 push하지 않고 재사용한다. 이미지 조회 자체가 실패하거나
+예상하지 못한 개수의 이미지가 반환되면 빌드를 진행하지 않고 실패한다.
+
+이미지 준비와 EC2 배포는 `build-images`, `deploy` Job으로 분리한다. 최초 실행에서
+이미지 push 후 EC2 배포만 실패한 경우 GitHub Actions의 `Re-run failed jobs`는 성공한
+이미지 Job을 반복하지 않고 `deploy` Job부터 다시 실행한다. 전체 Job을 재실행하더라도
+기존 SHA 태그 확인으로 immutable tag 충돌을 방지한다.
 
 ## 3. GitHub Actions용 AWS OIDC 구성
 
@@ -316,6 +322,9 @@ APPLE_TEAM_ID=<APPLE_DEVELOPER_TEAM_ID>
 APPLE_KEY_ID=<APPLE_SIGN_IN_KEY_ID>
 APPLE_PRIVATE_KEY=<APPLE_SIGN_IN_PRIVATE_KEY_PEM>
 APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
+APPLE_CREDENTIAL_REENCRYPTION_ENABLED=false
+APPLE_CREDENTIAL_REENCRYPTION_CRON=0 */5 * * * *
+APPLE_CREDENTIAL_REENCRYPTION_BATCH_SIZE=100
 APPLE_TOKEN_REVOCATION_ENABLED=true
 APPLE_TOKEN_REVOCATION_CRON=0 * * * * *
 APPLE_TOKEN_REVOCATION_BATCH_SIZE=20
@@ -449,7 +458,7 @@ GitHub Actions의 `Server deploy` workflow dispatch로 실행한다.
 1. common-module `check`, `javadoc`
 2. Backend `test`, `javadoc`
 3. Batch `test`, `javadoc`
-4. 두 Docker 이미지 빌드와 ECR push
+4. 현재 commit SHA 이미지 존재 여부 확인 후 없는 Docker 이미지만 빌드와 ECR push
 5. 공개 배포 파일을 Base64로 인코딩해 SSM으로 EC2에 동기화
 6. 환경변수 파일 존재 여부와 `600` 권한 검증
 7. SSM `AWS-RunShellScript`로 `/opt/recommend-food/app/deploy.sh` 실행
