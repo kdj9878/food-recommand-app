@@ -12,6 +12,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.time.Duration;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
@@ -38,7 +39,8 @@ class AppleTokenRevocationClientTest {
         AppleTokenRevocationProperties properties = new AppleTokenRevocationProperties(
                 true, "0 * * * * *", 20, 10,
                 Duration.ofMinutes(1), Duration.ofHours(6),
-                "xyz.meochuri.app", "team", "key", "private", "keys"
+                "xyz.meochuri.app", "team", "key", "private",
+                "v1=" + Base64.getEncoder().encodeToString(new byte[32])
         );
         generator = mock(AppleClientSecretGenerator.class);
         when(generator.generate()).thenReturn("client-secret");

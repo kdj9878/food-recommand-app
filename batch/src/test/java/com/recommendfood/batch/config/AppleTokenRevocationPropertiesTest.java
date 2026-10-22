@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
+import java.util.Base64;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
@@ -13,6 +14,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class AppleTokenRevocationPropertiesTest {
+    private static final String VALID_KEYS =
+            "v1=" + Base64.getEncoder().encodeToString(new byte[32]);
 
     @DisplayName("철회 재시도 간격은 지수 증가하고 설정된 상한을 넘지 않는다")
     @Test
@@ -56,6 +59,22 @@ class AppleTokenRevocationPropertiesTest {
         assertThat(properties(false, 10, "", "", "", "", "")).isNotNull();
     }
 
+    @DisplayName("철회 기능이 활성화되면 키 링 전체의 AES-256 형식을 검증한다")
+    @Test
+    void rejectsMalformedEncryptionKeyRing() {
+        assertThatThrownBy(() -> properties(
+                true,
+                10,
+                "client",
+                "team",
+                "key",
+                "private",
+                VALID_KEYS + ",v2=not-base64!"
+        ))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Apple credential 암호화 키 형식이 올바르지 않습니다.");
+    }
+
     static AppleTokenRevocationProperties properties(boolean enabled, int maxAttempts) {
         return properties(
                 enabled,
@@ -64,7 +83,7 @@ class AppleTokenRevocationPropertiesTest {
                 "team-id",
                 "key-id",
                 "private-key",
-                "v1=" + java.util.Base64.getEncoder().encodeToString(new byte[32])
+                VALID_KEYS
         );
     }
 
@@ -94,10 +113,10 @@ class AppleTokenRevocationPropertiesTest {
 
     private static Stream<Arguments> missingRequiredSettings() {
         return Stream.of(
-                Arguments.of("APPLE_CLIENT_ID", " ", "team", "key", "private", "keys"),
-                Arguments.of("APPLE_TEAM_ID", "client", null, "key", "private", "keys"),
-                Arguments.of("APPLE_KEY_ID", "client", "team", "", "private", "keys"),
-                Arguments.of("APPLE_PRIVATE_KEY", "client", "team", "key", " ", "keys"),
+                Arguments.of("APPLE_CLIENT_ID", " ", "team", "key", "private", VALID_KEYS),
+                Arguments.of("APPLE_TEAM_ID", "client", null, "key", "private", VALID_KEYS),
+                Arguments.of("APPLE_KEY_ID", "client", "team", "", "private", VALID_KEYS),
+                Arguments.of("APPLE_PRIVATE_KEY", "client", "team", "key", " ", VALID_KEYS),
                 Arguments.of(
                         "APPLE_CREDENTIAL_ENCRYPTION_KEYS",
                         "client", "team", "key", "private", null

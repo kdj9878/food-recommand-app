@@ -54,6 +54,14 @@ class AppleRefreshTokenCipherTest {
         assertThat(rotatedCipher.encrypt(MEMBER_ID, "new-token").keyVersion()).isEqualTo("v2");
     }
 
+    @DisplayName("활성 키 버전이 키 링에 없으면 구성 요소 생성을 거부한다")
+    @Test
+    void rejectsMissingActiveKeyVersionAtStartup() {
+        assertThatThrownBy(() -> cipher("v2", "v1=" + V1_KEY))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Apple credential 암호화 키를 찾을 수 없습니다.");
+    }
+
     @DisplayName("암호문을 다른 회원 credential로 옮기면 GCM 인증에 실패한다")
     @Test
     void rejectsCiphertextBoundToAnotherMember() {
@@ -132,9 +140,8 @@ class AppleRefreshTokenCipherTest {
     @Test
     void rejectsNonAes256Key() {
         String shortKey = Base64.getEncoder().encodeToString(new byte[16]);
-        AppleRefreshTokenCipher cipher = cipher("v1", "v1=" + shortKey);
 
-        assertThatThrownBy(() -> cipher.encrypt(MEMBER_ID, "apple-refresh-token"))
+        assertThatThrownBy(() -> cipher("v1", "v1=" + shortKey))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Apple credential 암호화 키는 256-bit여야 합니다.");
     }
@@ -142,9 +149,7 @@ class AppleRefreshTokenCipherTest {
     @DisplayName("Base64가 아닌 키 설정은 거부한다")
     @Test
     void rejectsMalformedBase64Key() {
-        AppleRefreshTokenCipher cipher = cipher("v1", "v1=not-base64!");
-
-        assertThatThrownBy(() -> cipher.encrypt(MEMBER_ID, "apple-refresh-token"))
+        assertThatThrownBy(() -> cipher("v1", "v1=not-base64!"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Apple credential 암호화 키 형식이 올바르지 않습니다.");
     }
@@ -152,11 +157,9 @@ class AppleRefreshTokenCipherTest {
     @DisplayName("암호화 키 설정이 누락되면 token을 처리하지 않는다")
     @Test
     void rejectsMissingKeyRing() {
-        AppleRefreshTokenCipher cipher = new AppleRefreshTokenCipher(
+        assertThatThrownBy(() -> new AppleRefreshTokenCipher(
                 new AppleCredentialEncryptionProperties("v1", "")
-        );
-
-        assertThatThrownBy(() -> cipher.encrypt(MEMBER_ID, "apple-refresh-token"))
+        ))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Apple credential 암호화 설정이 누락되었습니다.");
     }
@@ -164,9 +167,7 @@ class AppleRefreshTokenCipherTest {
     @DisplayName("중복 버전이 있는 키 링은 거부한다")
     @Test
     void rejectsDuplicateKeyVersion() {
-        AppleRefreshTokenCipher cipher = cipher("v1", "v1=" + V1_KEY + ",v1=" + V2_KEY);
-
-        assertThatThrownBy(() -> cipher.encrypt(MEMBER_ID, "apple-refresh-token"))
+        assertThatThrownBy(() -> cipher("v1", "v1=" + V1_KEY + ",v1=" + V2_KEY))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Apple credential 암호화 키 링 형식이 올바르지 않습니다.");
     }

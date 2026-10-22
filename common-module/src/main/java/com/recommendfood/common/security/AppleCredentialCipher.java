@@ -57,6 +57,26 @@ public final class AppleCredentialCipher {
     }
 
     /**
+     * 새 credential 저장에 사용할 활성 키와 키 링 전체 형식을 검증한다.
+     *
+     * @throws IllegalStateException 활성 버전이 키 링에 없거나 키 형식이 올바르지 않은 경우
+     */
+    public void validateEncryptionConfiguration() {
+        Map<String, String> keyRing = parseKeyRing();
+        resolveKey(activeKeyVersion, keyRing);
+        keyRing.values().forEach(this::decodeKey);
+    }
+
+    /**
+     * 저장된 credential 복호화에 사용할 키 링 전체 형식을 검증한다.
+     *
+     * @throws IllegalStateException 키 링이 비어 있거나 키 형식이 올바르지 않은 경우
+     */
+    public void validateDecryptionConfiguration() {
+        parseKeyRing().values().forEach(this::decodeKey);
+    }
+
+    /**
      * Apple refresh token을 활성 키로 암호화한다.
      *
      * @param memberId credential 소유 회원 ID
@@ -109,12 +129,20 @@ public final class AppleCredentialCipher {
     }
 
     private SecretKey resolveKey(String keyVersion) {
+        return resolveKey(keyVersion, parseKeyRing());
+    }
+
+    private SecretKey resolveKey(String keyVersion, Map<String, String> keyRing) {
         validateKeyVersion(keyVersion);
-        String encodedKey = parseKeyRing().get(keyVersion);
-        if (encodedKey == null || encodedKey.isBlank()) {
+        String encodedKey = keyRing.get(keyVersion);
+        if (encodedKey == null) {
             throw new IllegalStateException("Apple credential 암호화 키를 찾을 수 없습니다.");
         }
 
+        return decodeKey(encodedKey);
+    }
+
+    private SecretKey decodeKey(String encodedKey) {
         final byte[] keyBytes;
         try {
             keyBytes = Base64.getDecoder().decode(encodedKey);

@@ -58,6 +58,40 @@ APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
 활성 버전을 변경한다. 기존 credential을 새 활성 키로 다시 암호화한 사실을 확인한 뒤에만 이전
 키를 제거한다. 실제 키는 DB, 저장소와 로그에 기록하지 않고 secret manager에서 주입한다.
 
+## 암호화 키 교체 절차
+
+예를 들어 `v1`에서 `v2`로 교체할 때 다음 순서를 지킨다. Backend는 활성 키가 키 링에 없거나
+키 링의 어느 키라도 Base64 디코딩 결과가 32바이트가 아니면 기동하지 않는다. Batch도 철회
+기능이 활성화된 경우 키 링 전체를 기동 시 검증한다.
+
+1. 새로운 32바이트 키를 생성해 secret manager에 `v2`로 등록한다.
+2. Batch에 `v1=<이전 키>,v2=<새 키>` 키 링을 먼저 배포하고 정상 기동을 확인한다.
+3. Backend에도 같은 키 링을 배포하되 활성 버전은 아직 `v1`으로 유지한다.
+4. 두 서버가 기존 `v1` credential을 계속 처리하는지 확인한다.
+5. Backend의 `APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION`을 `v2`로 변경해 배포한다.
+6. Apple 재로그인 후 해당 credential의 `key_version`이 `v2`이고 `updated_at`이 증가했는지
+   확인한다.
+7. 두 테이블에서 `v1` 행이 모두 사라지고 철회 backlog도 비어 있는지 확인한 뒤에만 두 서버의
+   키 링에서 `v1`을 제거한다.
+
+키 버전별 잔존 자료는 원문이나 암호문을 출력하지 않고 다음 쿼리로 확인한다.
+
+```sql
+SELECT 'credential' AS source, key_version, COUNT(*) AS row_count
+FROM member_apple_credentials
+GROUP BY key_version
+UNION ALL
+SELECT 'revocation_job' AS source, key_version, COUNT(*) AS row_count
+FROM apple_token_revocation_jobs
+GROUP BY key_version
+ORDER BY source, key_version;
+```
+
+현재는 기존 credential을 일괄 재암호화하는 운영 Job이 없다. Apple 재로그인으로 갱신되지 않은
+`v1` credential이 한 건이라도 남아 있으면 Backend와 Batch에서 `v1` 키를 계속 유지한다.
+철회 outbox만 비어 있다는 이유로 이전 키를 제거하면 로그인하지 않은 기존 회원의 탈퇴 처리가
+실패할 수 있다. 키 값이나 암호문 지문은 점검 로그와 작업 문서에 남기지 않는다.
+
 ## 배포 순서
 
 1. Backend 배포 과정에서 Flyway V4와 V5를 차례로 적용한다.

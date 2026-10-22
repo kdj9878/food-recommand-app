@@ -20,7 +20,7 @@ class AppleCredentialCipherTest {
     @DisplayName("refresh token을 AES-256-GCM으로 암호화하고 원문으로 복호화한다")
     @Test
     void encryptsAndDecryptsRefreshToken() {
-        AppleCredentialCipher cipher = cipher("v1", "v1=" + V1_KEY);
+        AppleCredentialCipher cipher = new AppleCredentialCipher("v1", "v1=" + V1_KEY);
 
         EncryptedAppleCredential encrypted = cipher.encrypt(MEMBER_ID, "apple-refresh-token");
 
@@ -39,8 +39,30 @@ class AppleCredentialCipherTest {
                 .encrypt(MEMBER_ID, "apple-refresh-token");
         AppleCredentialCipher rotated = cipher("v2", "v1=" + V1_KEY + ",v2=" + V2_KEY);
 
+        rotated.validateEncryptionConfiguration();
+        rotated.validateDecryptionConfiguration();
         assertThat(rotated.decrypt(MEMBER_ID, encrypted)).isEqualTo("apple-refresh-token");
         assertThat(rotated.encrypt(MEMBER_ID, "new-token").keyVersion()).isEqualTo("v2");
+    }
+
+    @DisplayName("활성 키 버전이 키 링에 없으면 배포 설정을 거부한다")
+    @Test
+    void rejectsMissingActiveKeyVersion() {
+        AppleCredentialCipher cipher = cipher("v2", "v1=" + V1_KEY);
+
+        assertThatThrownBy(cipher::validateEncryptionConfiguration)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Apple credential 암호화 키를 찾을 수 없습니다.");
+    }
+
+    @DisplayName("복호화 전용 키 링도 모든 키의 AES-256 형식을 검증한다")
+    @Test
+    void rejectsMalformedInactiveKeyDuringDecryptionValidation() {
+        AppleCredentialCipher cipher = cipher("", "v1=" + V1_KEY + ",v2=not-base64!");
+
+        assertThatThrownBy(cipher::validateDecryptionConfiguration)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Apple credential 암호화 키 형식이 올바르지 않습니다.");
     }
 
     @DisplayName("회원 ID, 암호문, nonce 또는 키 버전 변경을 GCM 인증으로 거부한다")
@@ -66,6 +88,8 @@ class AppleCredentialCipherTest {
     void rejectsInvalidConfigurationAndCiphertext() {
         assertThatThrownBy(() -> cipher("v1", "").encrypt(MEMBER_ID, "token"))
                 .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> cipher("v1", null).encrypt(MEMBER_ID, "token"))
+                .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> cipher("v1", "v1=not-base64!").encrypt(MEMBER_ID, "token"))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> cipher("v1", "v1=" + Base64.getEncoder().encodeToString(new byte[16]))
@@ -75,6 +99,46 @@ class AppleCredentialCipherTest {
                 MEMBER_ID,
                 new EncryptedAppleCredential(new byte[16], new byte[8], "v1")
         )).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @DisplayName("키 링의 구분자, 빈 키와 중복 버전을 거부한다")
+    @Test
+    void rejectsInvalidKeyRingStructure() {
+        assertThatThrownBy(() -> cipher("v1", "v1").validateEncryptionConfiguration())
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> cipher("v1", "=" + V1_KEY).validateEncryptionConfiguration())
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> cipher("v1", "v1=").validateEncryptionConfiguration())
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> cipher(
+                "v1", "v1=" + V1_KEY + ",v1=" + V2_KEY
+        ).validateEncryptionConfiguration()).isInstanceOf(IllegalStateException.class);
+    }
+
+    @DisplayName("복호화 입력의 회원, 암호문과 nonce 경계를 검증한다")
+    @Test
+    void rejectsInvalidEncryptedInput() {
+        AppleCredentialCipher cipher = cipher("v1", "v1=" + V1_KEY);
+        EncryptedAppleCredential valid = cipher.encrypt(MEMBER_ID, "token");
+
+        assertThatThrownBy(() -> cipher.decrypt(null, valid))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> cipher.decrypt(MEMBER_ID, null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> cipher.decrypt(MEMBER_ID, new EncryptedAppleCredential(
+                new byte[15], new byte[12], "v1"
+        ))).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @DisplayName("키 버전의 누락과 허용되지 않은 문자를 거부한다")
+    @Test
+    void rejectsInvalidKeyVersion() {
+        assertThatThrownBy(() -> cipher(null, "v1=" + V1_KEY).validateEncryptionConfiguration())
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> cipher(" ", "v1=" + V1_KEY).validateEncryptionConfiguration())
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> cipher("v1!", "v1=" + V1_KEY).validateEncryptionConfiguration())
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @DisplayName("입력과 저장 용량 경계를 검증하고 반환 배열을 보호한다")
@@ -90,6 +154,10 @@ class AppleCredentialCipherTest {
 
         assertThat(encrypted.ciphertext()).hasSize(2048);
         assertThat(cipher.decrypt(MEMBER_ID, encrypted)).isEqualTo(maximumToken);
+        assertThatThrownBy(() -> cipher.encrypt(null, "token"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> cipher.encrypt(MEMBER_ID, null))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> cipher.encrypt(MEMBER_ID, " "))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> cipher.encrypt(MEMBER_ID, maximumToken + "a"))

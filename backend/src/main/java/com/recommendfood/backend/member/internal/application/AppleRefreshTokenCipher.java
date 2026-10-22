@@ -25,6 +25,7 @@ class AppleRefreshTokenCipher {
                 properties.keys(),
                 secureRandom
         );
+        this.cipher.validateEncryptionConfiguration();
     }
 
     /**

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import java.time.Duration;
+import java.util.Base64;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,7 +44,7 @@ class AppleTokenRevocationClientContextTest {
                 "team",
                 "key",
                 "private",
-                "keys"
+                "v1=" + Base64.getEncoder().encodeToString(new byte[32])
         );
     }
 }

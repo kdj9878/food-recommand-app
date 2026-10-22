@@ -6,8 +6,9 @@ import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 
-import java.time.Instant;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 
@@ -46,7 +47,7 @@ class AppleTokenRevocationServiceTest {
                 "team",
                 "key",
                 "private",
-                "keys"
+                "v1=" + Base64.getEncoder().encodeToString(new byte[32])
         );
         var service = new AppleTokenRevocationService(
                 repository, itemService, properties, metrics

@@ -4,6 +4,8 @@ import java.time.Duration;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import com.recommendfood.common.security.AppleCredentialCipher;
+
 /**
  * Apple refresh token 철회 Job 설정.
  *
@@ -50,6 +52,7 @@ public record AppleTokenRevocationProperties(
             requireSetting(keyId, "APPLE_KEY_ID");
             requireSetting(privateKey, "APPLE_PRIVATE_KEY");
             requireSetting(encryptionKeys, "APPLE_CREDENTIAL_ENCRYPTION_KEYS");
+            new AppleCredentialCipher("", encryptionKeys).validateDecryptionConfiguration();
         }
     }
 
