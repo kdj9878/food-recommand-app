@@ -165,4 +165,6 @@ Backend와 Batch 구현은 운영 URL 전환 전에 모두 완료한다.
 
 관련 문서: [서버 배포](server-deployment-pipeline.md),
 [시드 반영 흐름](food-category-seed-processing-flow.md),
-[이미지 생성 운영](automation/food-image-generation-automation.md).
+[이미지 생성 운영](automation/food-image-generation-automation.md),
+[2단계 이전 전 점검 결과](food-image-migration-audit.md),
+[3단계 AWS 인프라 구성](food-image-infrastructure.md).

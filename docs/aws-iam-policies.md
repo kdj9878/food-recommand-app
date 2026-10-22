@@ -20,6 +20,12 @@ placeholder를 사용한다.
 | `RecommendFoodGitHubDeploy` | 고객 관리형 | `RecommendFoodGitHubDeployRole` | 정책 생성 완료, Role 연결 예정 | GitHub Actions의 ECR push와 SSM 배포 |
 | `AmazonSSMManagedInstanceCore` | AWS 관리형 | `recommend-food-ec2-role` | 기존 연결 유지 | EC2를 Systems Manager managed node로 운영 |
 
+음식 이미지용 Batch 읽기·업로드·캐시 무효화 정책 3개는
+[`deploy/food-images-stack.json`](../deploy/food-images-stack.json)에 정의되어 있다.
+개발 스택의 정책 3개는 2026-10-22 생성했으며 역할 연결은 아직 수행하지 않았다.
+운영 정책은 생성 전이다. 환경별 CloudFormation 출력의 ARN을 사용한다.
+환경별 생성과 역할 연결은 [음식 이미지 인프라 구성](food-image-infrastructure.md)을 따른다.
+
 ## 1. RecommendFoodEcrBootstrap
 
 관리 작업용 IAM 사용자가 AWS CloudShell을 열고 지정된 ECR 저장소만 생성·조회할
