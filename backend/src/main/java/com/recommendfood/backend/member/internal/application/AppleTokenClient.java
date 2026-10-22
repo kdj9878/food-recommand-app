@@ -3,6 +3,7 @@ package com.recommendfood.backend.member.internal.application;
 import static com.recommendfood.common.utils.TextUtils.isBlank;
 
 import java.time.Duration;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -12,6 +13,8 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import lombok.extern.slf4j.Slf4j;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.recommendfood.backend.common.ApiAuthenticationException;
@@ -21,8 +24,14 @@ import com.recommendfood.common.security.AppleClientSecretGenerator;
 
 /** Apple authorization code를 token API에서 검증하고 사용자 token으로 교환하는 클라이언트. */
 @Component
+@Slf4j
 class AppleTokenClient {
     private static final String TOKEN_ENDPOINT = "https://appleid.apple.com/auth/token";
+    private static final Set<String> SAFE_ERROR_CODES = Set.of(
+            "invalid_request", "invalid_client", "invalid_grant", "unauthorized_client",
+            "unsupported_grant_type", "invalid_scope", "server_error", "temporarily_unavailable"
+    );
+    private static final ObjectMapper ERROR_MAPPER = new ObjectMapper();
 
     private final String clientId;
     private final AppleClientSecretGenerator clientSecretGenerator;
@@ -66,16 +75,31 @@ class AppleTokenClient {
                     .retrieve()
                     .body(AppleTokenResponse.class);
             if (response == null || isBlank(response.idToken()) || isBlank(response.refreshToken())) {
+                log.warn("Apple authentication failed. stage=code_exchange, reason=incomplete_token_response");
                 throw unavailable();
             }
             return response;
         } catch (RestClientResponseException exception) {
+            log.warn("Apple authentication failed. stage=code_exchange, status={}, appleError={}",
+                    exception.getStatusCode().value(), safeErrorCode(exception));
             if (exception.getStatusCode().is4xxClientError()) {
                 throw expiredAuthorization();
             }
             throw unavailable();
         } catch (RestClientException exception) {
+            log.warn("Apple authentication failed. stage=code_exchange, reason=connection_or_response_failure");
             throw unavailable();
+        }
+    }
+
+    private String safeErrorCode(RestClientResponseException exception) {
+        try {
+            String code = ERROR_MAPPER.readTree(exception.getResponseBodyAsString())
+                    .path("error").asText();
+            return SAFE_ERROR_CODES.contains(code) ? code : "unknown";
+        } catch (java.io.IOException | RuntimeException ignored) {
+            // 외부 응답 본문과 오류 설명 대신 허용된 코드만 기록
+            return "unknown";
         }
     }
 

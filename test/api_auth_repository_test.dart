@@ -16,6 +16,47 @@ import 'package:recommend_food_app/repositories/auth_token_refresh_service.dart'
 import 'package:recommend_food_app/repositories/sso_authenticator.dart';
 
 void main() {
+  for (final status in [400, 401, 403, 429, 500, 502, 503]) {
+    test('인증 서버 $status 응답은 내부 사유 대신 안전한 안내만 표시', () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((request) async {
+        await utf8.decoder.bind(request).join();
+        request.response.statusCode = status;
+        request.response.write('{"message":"internal-sensitive-reason"}');
+        await request.response.close();
+      });
+      final store = MemoryAuthSessionStore();
+      final repository = ApiAuthRepository(
+        authenticator: _TestAuthenticator(
+          account: const SsoAccount(
+            provider: AuthProvider.google,
+            idToken: 'id-token',
+          ),
+        ),
+        deviceId: 'device-1',
+        platform: 'ios',
+        apiConfig: ApiConfig(baseUrl: 'http://127.0.0.1:${server.port}'),
+        sessionStore: store,
+      );
+
+      await expectLater(
+        repository.signInWithProvider(AuthProvider.google),
+        throwsA(
+          isA<AuthException>().having(
+            (error) => error.message,
+            'message',
+            status >= 500
+                ? '서버에 일시적인 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.'
+                : '인증 서버 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+          ),
+        ),
+      );
+      expect(store.accessToken, isNull);
+      expect(await store.readRefreshToken(), isNull);
+    });
+  }
+
   test('Apple 로그인 요청에 authorization code와 원문 nonce를 전달한다', () async {
     Map<String, Object?>? requestBody;
     String? requestPath;

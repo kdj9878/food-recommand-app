@@ -22,12 +22,19 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.common.ExternalServiceUnavailableException;
 import com.recommendfood.common.security.AppleClientSecretGenerator;
 
 @ExtendWith(MockitoExtension.class)
+@ExtendWith(OutputCaptureExtension.class)
 class AppleTokenClientTest {
     @Mock AppleClientSecretGenerator clientSecretGenerator;
 
@@ -98,6 +105,32 @@ class AppleTokenClientTest {
                 .hasMessage("Apple 인증 정보가 만료되었습니다. 다시 로그인해 주세요.");
     }
 
+    @ParameterizedTest
+    @MethodSource("appleErrorResponses")
+    void logsOnlyAllowedAppleErrorCodes(String body, String expectedCode, CapturedOutput output) {
+        server.expect(requestTo("https://appleid.apple.com/auth/token"))
+                .andRespond(withBadRequest().body(body));
+
+        assertThatThrownBy(() -> client.exchange("secret-authorization-code"))
+                .isInstanceOf(ApiAuthenticationException.class);
+
+        assertThat(output.getOut()).contains("stage=code_exchange, status=400, appleError=" + expectedCode)
+                .doesNotContain("secret-authorization-code", "private-diagnostic", "client-secret");
+        server.verify();
+    }
+
+    private static java.util.stream.Stream<Arguments> appleErrorResponses() {
+        return java.util.stream.Stream.of(
+                Arguments.of("{\"error\":\"invalid_client\",\"error_description\":\"private-diagnostic\"}", "invalid_client"),
+                Arguments.of("{\"error\":\"invalid_grant\"}", "invalid_grant"),
+                Arguments.of("{\"error\":\"private-diagnostic\"}", "unknown"),
+                Arguments.of("{\"error_description\":\"private-diagnostic\"}", "unknown"),
+                Arguments.of("private-diagnostic", "unknown"),
+                Arguments.of("null", "unknown"),
+                Arguments.of("", "unknown")
+        );
+    }
+
     @DisplayName("Apple token API 서버 오류는 일시 장애로 변환한다")
     @Test
     void mapsServerErrorToUnavailable() {
@@ -140,5 +173,16 @@ class AppleTokenClientTest {
         assertThatThrownBy(() -> client.exchange("authorization-code"))
                 .isInstanceOf(ExternalServiceUnavailableException.class)
                 .hasMessage("Apple 로그인 서비스에 연결할 수 없습니다.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "{}", "{\"id_token\":\"\",\"refresh_token\":\"refresh\"}"})
+    void rejectsEmptyOrMissingIdToken(String body, CapturedOutput output) {
+        server.expect(requestTo("https://appleid.apple.com/auth/token"))
+                .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client.exchange("authorization-code"))
+                .isInstanceOf(ExternalServiceUnavailableException.class);
+        assertThat(output.getOut()).contains("reason=incomplete_token_response");
     }
 }

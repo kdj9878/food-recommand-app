@@ -12,6 +12,7 @@ import java.util.Date;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import lombok.extern.slf4j.Slf4j;
 
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -29,6 +30,7 @@ import com.recommendfood.backend.member.internal.records.SsoAccount;
 
 /** Apple ID Token의 서명과 인증 claim을 검증하는 구성 요소. */
 @Component
+@Slf4j
 class AppleSsoIdentityVerifier implements SsoProviderIdentityVerifier {
     private static final String APPLE = "apple";
     private static final String ISSUER = "https://appleid.apple.com";
@@ -73,29 +75,45 @@ class AppleSsoIdentityVerifier implements SsoProviderIdentityVerifier {
      */
     @Override
     public SsoAccount verify(SsoCredentials credentials) {
-        if (isBlank(clientId) || isBlank(credentials.rawNonce())) {
-            throw invalidToken();
+        if (isBlank(clientId)) {
+            throw invalidToken("client_id_missing");
+        }
+        if (isBlank(credentials.rawNonce())) {
+            throw invalidToken("raw_nonce_missing");
         }
         try {
             JWTClaimsSet claims = jwtProcessor.process(credentials.idToken(), null);
             validateClaims(claims, credentials.rawNonce());
             return new SsoAccount(claims.getSubject());
+        } catch (ApiAuthenticationException exception) {
+            throw exception;
         } catch (BadJOSEException | java.text.ParseException | IllegalArgumentException exception) {
-            throw invalidToken();
+            throw invalidToken("signature_or_token_format_invalid");
         } catch (JOSEException exception) {
+            log.warn("Apple authentication failed. stage=id_token_validation, reason=verification_key_unavailable");
             throw new ExternalServiceUnavailableException("Apple 로그인 서비스에 연결할 수 없습니다.");
         }
     }
 
     private void validateClaims(JWTClaimsSet claims, String rawNonce) throws java.text.ParseException {
         Date expiration = claims.getExpirationTime();
-        if (!ISSUER.equals(claims.getIssuer())
-                || !claims.getAudience().contains(clientId)
-                || expiration == null
-                || !expiration.toInstant().isAfter(clock.instant())
-                || isBlank(claims.getSubject())
-                || !nonceMatches(claims.getStringClaim("nonce"), rawNonce)) {
-            throw invalidToken();
+        if (!ISSUER.equals(claims.getIssuer())) {
+            throw invalidToken("issuer_mismatch");
+        }
+        if (!claims.getAudience().contains(clientId)) {
+            throw invalidToken("audience_mismatch");
+        }
+        if (expiration == null) {
+            throw invalidToken("expiration_missing");
+        }
+        if (!expiration.toInstant().isAfter(clock.instant())) {
+            throw invalidToken("token_expired");
+        }
+        if (isBlank(claims.getSubject())) {
+            throw invalidToken("subject_missing");
+        }
+        if (!nonceMatches(claims.getStringClaim("nonce"), rawNonce)) {
+            throw invalidToken("nonce_mismatch");
         }
     }
 
@@ -118,7 +136,8 @@ class AppleSsoIdentityVerifier implements SsoProviderIdentityVerifier {
         }
     }
 
-    private ApiAuthenticationException invalidToken() {
+    private ApiAuthenticationException invalidToken(String reason) {
+        log.warn("Apple authentication failed. stage=id_token_validation, reason={}", reason);
         return new ApiAuthenticationException("SSO ID Token이 올바르지 않습니다.");
     }
 }

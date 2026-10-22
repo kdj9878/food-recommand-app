@@ -582,9 +582,16 @@ class ApiAuthRepository
         throw const UnauthorizedRequestException();
       }
       if (!response.isSuccessful) {
-        final message = responseBody.trim().isEmpty
-            ? '$failureMessage (${response.statusCode})'
-            : '$failureMessage (${response.statusCode}) $responseBody';
+        // 서버 응답 본문에는 내부 인증 실패 사유가 포함될 수 있어 표시 대상에서 제외
+        final message = response.statusCode >= HttpStatus.internalServerError
+            ? '서버에 일시적인 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.'
+            : '$failureMessage 잠시 후 다시 시도해 주세요.';
+        developer.log(
+          'request_failed: method=${method.value}, path=$path, '
+          'status=${response.statusCode}',
+          name: 'auth.api',
+          level: 900,
+        );
         throw _ApiResponseAuthException(response.statusCode, message);
       }
       return responseBody;

@@ -14,6 +14,9 @@ import java.util.Date;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -28,6 +31,7 @@ import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.common.ExternalServiceUnavailableException;
 import com.recommendfood.backend.common.SsoProperties;
 
+@ExtendWith(OutputCaptureExtension.class)
 class AppleSsoIdentityVerifierTest {
     private static final Instant NOW = Instant.parse("2026-09-07T00:00:00Z");
     private static final String CLIENT_ID = "xyz.meochuri.app.dev";
@@ -69,26 +73,43 @@ class AppleSsoIdentityVerifierTest {
 
     @DisplayName("Apple ID Token의 audience가 Bundle ID와 다르면 거부한다")
     @Test
-    void rejectsWrongAudience() throws Exception {
+    void rejectsWrongAudience(CapturedOutput output) throws Exception {
         String idToken = token("apple-subject", "wrong-client", hash(RAW_NONCE), NOW.plusSeconds(300));
 
         assertInvalid(idToken, RAW_NONCE);
+        assertThat(output.getOut()).contains("reason=audience_mismatch")
+                .doesNotContain(idToken, RAW_NONCE, "wrong-client", "apple-subject");
     }
 
     @DisplayName("Apple ID Token의 nonce가 raw nonce 해시와 다르면 거부한다")
     @Test
-    void rejectsMismatchedNonce() throws Exception {
+    void rejectsMismatchedNonce(CapturedOutput output) throws Exception {
         String idToken = token("apple-subject", CLIENT_ID, hash("different-nonce"), NOW.plusSeconds(300));
 
         assertInvalid(idToken, RAW_NONCE);
+        assertThat(output.getOut()).contains("reason=nonce_mismatch").doesNotContain(idToken, RAW_NONCE);
     }
 
     @DisplayName("만료된 Apple ID Token은 거부한다")
     @Test
-    void rejectsExpiredToken() throws Exception {
+    void rejectsExpiredToken(CapturedOutput output) throws Exception {
         String idToken = token("apple-subject", CLIENT_ID, hash(RAW_NONCE), NOW.minusSeconds(1));
 
         assertInvalid(idToken, RAW_NONCE);
+        assertThat(output.getOut()).contains("reason=token_expired");
+    }
+
+    @Test
+    void rejectsTokenAtExpirationBoundary(CapturedOutput output) throws Exception {
+        assertInvalid(token("apple-subject", CLIENT_ID, hash(RAW_NONCE), NOW), RAW_NONCE);
+        assertThat(output.getOut()).contains("reason=token_expired");
+    }
+
+    @Test
+    void rejectsMalformedTokenWithoutLoggingInput(CapturedOutput output) {
+        assertInvalid("private-malformed-token", RAW_NONCE);
+        assertThat(output.getOut()).contains("reason=signature_or_token_format_invalid")
+                .doesNotContain("private-malformed-token", RAW_NONCE);
     }
 
     @DisplayName("만료 시각이 없는 Apple ID Token은 거부한다")
