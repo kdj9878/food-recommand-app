@@ -51,7 +51,7 @@ jobs:
       - name: Verify legal document artifacts
         run: python3 scripts/build_legal_site.py --check
 
-  build-and-deploy:
+  build-images:
     needs: verify
     runs-on: ubuntu-latest
     environment: production
@@ -63,8 +63,17 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
+      - name: Check existing image tags
+        id: image_tags
+        run: |
+          backend_exists=$(sh deploy/ecr-image-exists.sh "$BACKEND_REPOSITORY" "$GITHUB_SHA")
+          batch_exists=$(sh deploy/ecr-image-exists.sh "$BATCH_REPOSITORY" "$GITHUB_SHA")
+          echo "backend_exists=$backend_exists" >> "$GITHUB_OUTPUT"
+          echo "batch_exists=$batch_exists" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
+        if: steps.image_tags.outputs.backend_exists != 'true' || steps.image_tags.outputs.batch_exists != 'true'
       - name: Build and push backend
+        if: steps.image_tags.outputs.backend_exists != 'true'
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -74,6 +83,7 @@ jobs:
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
       - name: Build and push batch
+        if: steps.image_tags.outputs.batch_exists != 'true'
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -82,6 +92,19 @@ jobs:
           tags: ${{ steps.login-ecr.outputs.registry }}/${{ env.BATCH_REPOSITORY }}:${{ github.sha }}
           cache-from: type=gha,scope=batch
           cache-to: type=gha,mode=max,scope=batch
+
+  deploy:
+    needs: build-images
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
       - name: Sync deployment files and deploy through Systems Manager
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
