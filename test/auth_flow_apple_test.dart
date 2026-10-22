@@ -257,12 +257,59 @@ void main() {
       'authentication_failed:apple:인증 서버에 연결할 수 없습니다.',
     ]);
 
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('appleLoginButton')));
     await tester.pumpAndSettle();
 
     expect(repository.signInCount, 2);
     expect(find.text('Apple로 계속하기'), findsOneWidget);
     expect(diagnosticEvents, hasLength(2));
+  });
+
+  testWidgets('실제 로그인 모달 위에 서버 실패 안내를 표시하고 확인 후 재시도', (tester) async {
+    final repository = _FailingAppleAuthRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (pageContext) => Scaffold(
+            body: TextButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: pageContext,
+                builder: (_) => LoginPromptSheet(
+                  providers: const [AuthProvider.apple],
+                  consentRepository: repository,
+                  onProviderPressed: (provider) => AuthFlow(
+                    authRepository: repository,
+                    foodRepository: const TestFoodRepository(),
+                  ).signInWithProvider(pageContext, provider),
+                ),
+              ),
+              child: const Text('로그인 열기'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('로그인 열기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('appleLoginButton')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('인증 서버에 연결할 수 없습니다.').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      find.byKey(const ValueKey('appleLoginButton')).hitTestable(),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('appleLoginButton')));
+    await tester.pumpAndSettle();
+    expect(repository.signInCount, 2);
+    expect(find.byType(AlertDialog), findsOneWidget);
   });
 }
 

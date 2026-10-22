@@ -150,6 +150,36 @@ logging:
 파라미터 로그를 출력합니다. `prod` 프로파일은 SQL과 바인딩 파라미터
 로그를 `OFF`로 설정해 운영 로그에 쿼리와 파라미터 값이 남지 않도록 합니다.
 
+### Apple 인증 실패 추적
+
+Apple 인증 실패는 운영 환경에서도 `WARN`으로 기록합니다. 로그 패턴의
+`requestId`를 요청 완료 로그의 HTTP 상태와 연결해 확인합니다.
+
+```text
+Apple authentication failed. stage=id_token_validation, reason=audience_mismatch
+Apple authentication failed. stage=code_exchange, status=400, appleError=invalid_client
+```
+
+- `id_token_validation`: `client_id_missing`, `raw_nonce_missing`, `issuer_mismatch`,
+  `audience_mismatch`, `expiration_missing`, `token_expired`, `subject_missing`,
+  `nonce_mismatch`, `signature_or_token_format_invalid`, `verification_key_unavailable`
+- `code_exchange`: Apple HTTP 상태와 허용된 오류 코드, 또는
+  `incomplete_token_response`, `connection_or_response_failure`
+- `exchanged_id_token_validation`: code 교환 후 받은 토큰 검증 실패. 같은 requestId의
+  `id_token_validation` 로그에서 검증 사유 확인
+- `account_match`: 최초 토큰과 교환된 토큰의 계정 불일치(`subject_mismatch`)
+
+`audience_mismatch`이면 배포 환경의 `APPLE_CLIENT_ID`와 앱 Bundle ID를 비교합니다.
+`invalid_client`이면 Apple client ID, Team ID, Key ID 및 서명 키 구성을 확인하고,
+`invalid_grant`이면 authorization code 만료·재사용 여부를 확인합니다.
+외부 응답은 허용된 오류 코드만 남기며 알 수 없거나 해석할 수 없는 오류는 `unknown`으로
+기록합니다. 토큰, authorization code, nonce, 실제 claim 값, 개인키, Apple 오류 응답 본문과
+예외 전문은 진단 로그에 기록하지 않습니다. 이 로그 추가로 SQL 로그 활성화는 필요하지 않습니다.
+
+앱은 인증 API의 실패 응답 본문을 사용자에게 표시하지 않습니다. 일반 오류 안내를 로그인
+모달 위 대화상자에 표시하며, 확인 후 재시도할 수 있습니다. 서버 로그 변경은 Backend
+재배포, 앱 안내 변경은 새 앱 빌드 배포 후 적용됩니다.
+
 ## 데이터베이스
 
 MySQL을 사용합니다.

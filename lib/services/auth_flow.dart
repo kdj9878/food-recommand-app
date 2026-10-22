@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
@@ -43,6 +44,7 @@ class AuthFlow {
   /// dispose된 경우 `null`을 반환하며, 신규 가입 완료 후에만
   /// [onRegistrationCompleted]를 호출. 미가입 계정이면 동의 문서를 조회하기 전
   /// [onRegistrationRequired]를 호출해 로그인 안내 UI를 정리할 기회를 제공.
+  /// 인증 오류는 최상위 대화상자로 안내하며 사용자 확인 대기 없이 `null` 반환.
   Future<UserProfile?> signInWithProvider(
     BuildContext context,
     AuthProvider provider, {
@@ -118,9 +120,22 @@ class AuthFlow {
         stackTrace,
       );
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(error.message)));
+        // 로그인 모달보다 위에서 실패를 안내해 배경 SnackBar 가림 방지
+        unawaited(
+          showDialog<void>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('로그인을 완료하지 못했습니다'),
+              content: Text(error.message),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('확인'),
+                ),
+              ],
+            ),
+          ),
+        );
       }
       return null;
     }

@@ -11,11 +11,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import com.recommendfood.backend.common.ExternalServiceUnavailableException;
 
 import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.member.internal.records.SsoAccount;
 
 @ExtendWith(MockitoExtension.class)
+@ExtendWith(OutputCaptureExtension.class)
 class AppleAuthorizationCodeExchangerTest {
     @Mock AppleTokenClient tokenClient;
     @Mock AppleSsoIdentityVerifier identityVerifier;
@@ -50,5 +54,34 @@ class AppleAuthorizationCodeExchangerTest {
         assertThatThrownBy(() -> exchanger.exchange(credentials, new SsoAccount("apple-subject")))
                 .isInstanceOf(ApiAuthenticationException.class)
                 .hasMessage("Apple 인증 정보가 만료되었습니다. 다시 로그인해 주세요.");
+    }
+
+    @Test
+    void identifiesExchangedTokenValidationFailure(CapturedOutput output) {
+        given(tokenClient.exchange("code"))
+                .willReturn(new AppleTokenClient.AppleTokenResponse("exchanged-id-token", "refresh-token"));
+        var rejection = new ApiAuthenticationException("SSO ID Token이 올바르지 않습니다.");
+        given(identityVerifier.verify(new SsoCredentials("exchanged-id-token", null, "raw-nonce")))
+                .willThrow(rejection);
+
+        assertThatThrownBy(() -> exchanger.exchange(
+                new SsoCredentials("initial-id-token", "code", "raw-nonce"), new SsoAccount("apple-subject")))
+                .isSameAs(rejection);
+        assertThat(output.getOut()).contains("stage=exchanged_id_token_validation")
+                .doesNotContain("initial-id-token", "exchanged-id-token", "refresh-token", "raw-nonce", "apple-subject");
+    }
+
+    @Test
+    void identifiesExchangedTokenKeyLookupFailure(CapturedOutput output) {
+        given(tokenClient.exchange("code"))
+                .willReturn(new AppleTokenClient.AppleTokenResponse("exchanged-id-token", "refresh-token"));
+        var rejection = new ExternalServiceUnavailableException("Apple 로그인 서비스에 연결할 수 없습니다.");
+        given(identityVerifier.verify(new SsoCredentials("exchanged-id-token", null, "raw-nonce")))
+                .willThrow(rejection);
+
+        assertThatThrownBy(() -> exchanger.exchange(
+                new SsoCredentials("initial-id-token", "code", "raw-nonce"), new SsoAccount("apple-subject")))
+                .isSameAs(rejection);
+        assertThat(output.getOut()).contains("stage=exchanged_id_token_validation");
     }
 }

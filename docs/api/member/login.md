@@ -76,3 +76,14 @@ Apple token API에서 code 교환과 교환된 ID Token의 동일 계정 검증�
 | `500 Internal Server Error` | 토큰 발급 등 처리되지 않은 서버 오류 | `Internal server error.` |
 
 필드 검증 실패의 상세 필드는 공통 오류 응답의 `fields`에 포함된다.
+
+앱은 실패 응답의 `message`, `fields` 또는 응답 본문을 그대로 표시하지 않는다.
+인증 API의 4xx는 일반 요청 실패 안내, 5xx는 일시적인 서버 문제 안내로 변환한다.
+로그인 실패 안내는 로그인 모달보다 위의 대화상자로 표시하고, 확인 후 재시도를 허용한다.
+사용자의 SSO 인증 취소는 오류로 안내하지 않는다. 정상적인 기존 세션 만료는 기존의
+세션 만료 처리 흐름을 유지한다.
+
+운영자는 Backend의 Apple 인증 `WARN` 로그에서 `stage`, `reason` 또는 허용된
+`appleError`를 확인하고, 같은 `requestId`의 요청 완료 로그에서 HTTP 상태를 확인한다.
+검증된 실제 claim이나 credential 값은 로그에 포함하지 않는다. 상세 단계와 사유 코드는
+[Backend 로그 가이드](../../../backend/README.md#apple-인증-실패-추적)를 참고한다.
