@@ -28,7 +28,7 @@ APPLE_KEY_ID=<APPLE_SIGN_IN_KEY_ID>
 APPLE_PRIVATE_KEY=<APPLE_SIGN_IN_PRIVATE_KEY_PEM>
 APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v1
 APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
-FOOD_IMAGES_DIRECTORY=../assets/images/foods
+FOOD_IMAGES_BASE_URL=<CLOUDFRONT_HTTPS_ORIGIN>
 REDIS_HOST=localhost
 REDIS_PORT=6379
 REDIS_PASSWORD=
@@ -211,22 +211,36 @@ CREATE DATABASE `food-recommend-service`
 
 ## 정적 이미지
 
-음식 이미지는 기본적으로 `/assets/images/foods/` URL 경로로 제공합니다.
+음식 이미지 파일은 CloudFront에서 제공하며 Backend는 API 응답에 이미지 URL만 포함합니다.
 
 설정:
 
 ```yaml
 app:
   assets:
-    food-images-directory: ${FOOD_IMAGES_DIRECTORY:assets/images/foods}
-    food-images-url-path: /assets/images/foods/
+    food-images-base-url: ${FOOD_IMAGES_BASE_URL:}
 ```
 
 음식 이미지 파일명은 음식 영문명 기반 URL-safe slug를 사용합니다.
 
+`FOOD_IMAGES_BASE_URL`은 로컬 개발을 포함한 모든 환경에서 필수이며 CloudFront의 HTTPS origin을 사용합니다. 추천·검색·상세·좋아요
+응답의 상대 `imageUrl`에 이 주소를 결합합니다. 예를 들어 `https://images.example.com`을
+설정하면 `/assets/images/foods/kimchi-jeon.png`는
+`https://images.example.com/assets/images/foods/kimchi-jeon.png`로 반환됩니다.
+이미 HTTP(S) 절대 URL인 값은 보존합니다. 기본 URL 끝의 슬래시는 정규화하며,
+인증정보·경로·쿼리·fragment 또는 잘못된 포트가 있는 기본 URL은 시작 시 거부합니다.
+
+설정이 없거나 빈 값·공백이면 `FOOD_IMAGES_BASE_URL은 필수 설정입니다.` 오류로 기동에 실패합니다.
+Backend의 로컬 음식 이미지 제공 경로는 제거했으며, 복구 시에도 유효한 이미지 origin을 설정해야 합니다.
+DB 경로와 공통 엔티티는 변경하지 않으며 Backend가 S3 조회나 이미지 프록시를 수행하지 않습니다.
+실제 환경 설정과 운영 전환은 별도 배포 단계에서 수행합니다.
+
+개발 인프라와 업로드 결과는 [음식 이미지 인프라 구성](../docs/food-image-infrastructure.md),
+[이미지 업로드](../docs/food-image-upload.md)를 참고합니다.
+
 ## 모듈
 
-- `common`: 인증 토큰, 공통 설정, 예외 응답, 요청 추적 및 정적 자산 설정
+- `common`: 인증 토큰, 공통 설정, 예외 응답, 요청 추적 및 이미지 URL 변환
 - `food`: 추천 음식, 검색, 상세, 먹방 영상, AI 레시피, 요리 유형/카테고리/태그 옵션
 - `likes`: 좋아요 음식 조회/등록/삭제
 - `member`: SSO 인증, 회원 프로필, 추천 선호도
@@ -238,10 +252,10 @@ app:
 `common` 모듈은 여러 기능 모듈에서 함께 사용하는 백엔드 기반 기능을 제공합니다.
 
 - JWT 액세스 토큰 발급 및 회원 ID 추출
-- 인증, SSO 및 음식 이미지 자산 프로퍼티
+- 인증과 SSO 설정
 - API 예외 응답과 전역 예외 처리
 - Request ID 생성, 전파 및 access log 기록
-- 음식 이미지 디렉터리를 제공하는 정적 자산 매핑
+- 필수 이미지 origin 검증과 API 이미지 URL 변환
 - 애플리케이션에서 공통으로 사용할 시간 설정
 
 도메인별 비즈니스 규칙은 `common`에 두지 않고 해당 기능 모듈에서 관리합니다.

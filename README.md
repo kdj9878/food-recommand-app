@@ -3,7 +3,9 @@
 음식 추천 Flutter 앱입니다. Spring Boot 백엔드와 Spring Batch 수집 서버를 함께 사용합니다.
 
 음식 이미지 저장소 이전은 [S3·CloudFront 저장·제공 설계](docs/food-image-storage-design.md)를
-기준으로 진행합니다. 개발 인프라 생성과 이미지 62개 업로드·해시 검증을 마쳤으며 기존 로컬 이미지 제공을 유지합니다.
+기준으로 진행합니다. 개발 인프라 생성과 이미지 62개 업로드·해시 검증, Backend URL 변환 구현을 마쳤습니다.
+Backend 실행에는 `FOOD_IMAGES_BASE_URL`에 환경별 HTTPS 이미지 origin을 반드시 설정해야 합니다.
+Backend는 음식 이미지 파일을 직접 제공하지 않으며 실제 환경 설정과 배포는 아직 수행하지 않았습니다.
 실제 AWS 구성 절차는 [음식 이미지 인프라 구성](docs/food-image-infrastructure.md)을 참고합니다.
 개발 이미지 전송과 검증 결과는 [개발 음식 이미지 업로드](docs/food-image-upload.md)에 기록합니다.
 
@@ -13,7 +15,7 @@
 | --- | --- |
 | `lib/` | Flutter 앱 소스 |
 | `assets/images/logo/` | 앱 로고 이미지 |
-| `assets/images/foods/` | 백엔드가 제공하는 음식 이미지 |
+| `assets/images/foods/` | S3에 업로드하는 승인된 음식 이미지 원본 |
 | `assets/images/food-references/` | 이미지 자동화에 사용할 로컬 참고 이미지. Git 제외 |
 | `artifacts/food-image-review/` | 음식별 시각 명세, 후보와 사실성 평가. 전체 Git 제외 |
 | `docs/app/` | Flutter 앱 아키텍처와 주요 흐름 문서 |
@@ -248,6 +250,6 @@ API access log는 요청 시작과 완료 시점에 각각 출력됩니다. 완�
 
 - API 응답의 음식 분류 필드는 `cuisineType`을 사용합니다.
 - API 응답에는 음식 영문명 `englishName`을 노출하지 않습니다.
-- 음식 이미지 URL은 백엔드가 제공하는 `/assets/images/foods/` 경로를 사용합니다.
+- 음식 이미지 URL은 Backend의 필수 설정 `FOOD_IMAGES_BASE_URL`을 결합한 절대 URL을 사용합니다.
 - Access Token은 메모리, Refresh Token과 인증 기기 ID는 OS 보안 저장소에 보관합니다.
 - `.env`, 로그, 빌드 산출물, `artifacts/`와 로컬 에이전트 메모는 Git에 포함하지 않습니다.

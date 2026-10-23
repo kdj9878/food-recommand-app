@@ -25,6 +25,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.recommendfood.backend.common.JwtTokenService;
+import com.recommendfood.backend.common.FoodImageUrlResolver;
 import com.recommendfood.backend.food.FoodSummary;
 import com.recommendfood.backend.food.MukbangVideoSummary;
 import com.recommendfood.backend.food.internal.application.FoodOptionService;
@@ -38,9 +39,17 @@ import com.recommendfood.backend.food.internal.records.FoodRecommendationResult;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationType;
 import com.recommendfood.backend.searchhistory.FoodRecommendationEventRecorder;
 
-@WebMvcTest(FoodController.class)
-@Import({FoodRecommendationResponseMapper.class, FoodResponseMapper.class})
+@WebMvcTest(controllers = FoodController.class,
+        properties = "app.assets.food-images-base-url=https://cdn.example.test/")
+@Import({FoodRecommendationResponseMapper.class, FoodResponseMapper.class, FoodImageUrlResolver.class})
 class FoodControllerTest {
+
+    @Test
+    @DisplayName("음식 이미지 파일은 Backend에서 직접 제공하지 않는다")
+    void doesNotServeLocalFoodImages() throws Exception {
+        mockMvc.perform(get("/assets/images/foods/kimchi-jeon.png"))
+                .andExpect(status().isNotFound());
+    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -164,7 +173,8 @@ class FoodControllerTest {
                         FoodController.RECOMMENDATION_EXPOSURE_ID_HEADER,
                         exposureId.toString()
                 ))
-                .andExpect(jsonPath("$[0].id").value("2"));
+                .andExpect(jsonPath("$[0].id").value("2"))
+                .andExpect(jsonPath("$[0].imageUrl").value("https://cdn.example.test/assets/images/foods/ramen.png"));
 
         verify(jwtTokenService).extractMemberId("Bearer token");
         verify(recommendationService).recommend(
@@ -244,7 +254,7 @@ class FoodControllerTest {
                         "NOODLE",
                         "Ramen",
                         "Noodle soup",
-                        "https://example.com/ramen.jpg"
+                        "/assets/images/foods/ramen.png"
                 )));
 
         mockMvc.perform(get("/api/foods/search")
@@ -256,7 +266,8 @@ class FoodControllerTest {
                 .andExpect(jsonPath("$[0].id").value("2"))
                 .andExpect(jsonPath("$[0].cuisineType").value("JP"))
                 .andExpect(jsonPath("$[0].category").value("NOODLE"))
-                .andExpect(jsonPath("$[0].name").value("Ramen"));
+                .andExpect(jsonPath("$[0].name").value("Ramen"))
+                .andExpect(jsonPath("$[0].imageUrl").value("https://cdn.example.test/assets/images/foods/ramen.png"));
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Set<String>> tagCodesCaptor = ArgumentCaptor.forClass(Set.class);
@@ -275,7 +286,7 @@ class FoodControllerTest {
                         "SOUP",
                         "Spicy stew",
                         "A spicy kimchi stew.",
-                        "https://example.com/kimchi.jpg",
+                        "/assets/images/foods/kimchi-jjigae.png",
                         List.of("SPICY"),
                         List.of(),
                         null
@@ -286,7 +297,8 @@ class FoodControllerTest {
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.name").value("Kimchi Jjigae"))
                 .andExpect(jsonPath("$.cuisineType").value("KR"))
-                .andExpect(jsonPath("$.englishName").doesNotExist());
+                .andExpect(jsonPath("$.englishName").doesNotExist())
+                .andExpect(jsonPath("$.imageUrl").value("https://cdn.example.test/assets/images/foods/kimchi-jjigae.png"));
     }
 
     @DisplayName("먹방 영상 조회 파라미터를 생략하면 기본 정렬과 페이징을 적용한다")

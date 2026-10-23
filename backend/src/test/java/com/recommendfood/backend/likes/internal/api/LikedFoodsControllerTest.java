@@ -21,13 +21,15 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.recommendfood.backend.common.JwtTokenService;
+import com.recommendfood.backend.common.FoodImageUrlResolver;
 import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.food.FoodSummary;
 import com.recommendfood.backend.likes.internal.application.LikedFoodResponseMapper;
 import com.recommendfood.backend.likes.internal.application.LikedFoodsService;
 
-@WebMvcTest(LikedFoodsController.class)
-@Import(LikedFoodResponseMapper.class)
+@WebMvcTest(controllers = LikedFoodsController.class,
+        properties = "app.assets.food-images-base-url=https://cdn.example.test")
+@Import({LikedFoodResponseMapper.class, FoodImageUrlResolver.class})
 class LikedFoodsControllerTest {
 
     private static final String AUTHORIZATION = "Bearer access-token";
@@ -54,7 +56,7 @@ class LikedFoodsControllerTest {
                         "SOUP",
                         "Spicy stew",
                         "A spicy kimchi stew.",
-                        "https://example.com/kimchi.jpg",
+                        "/assets/images/foods/kimchi-jjigae.png",
                         List.of("SPICY"),
                         List.of(),
                         null
@@ -65,7 +67,8 @@ class LikedFoodsControllerTest {
                 .andExpect(jsonPath("$[0].id").value(1))
                 .andExpect(jsonPath("$[0].name").value("Kimchi Jjigae"))
                 .andExpect(jsonPath("$[0].cuisineType").value("KR"))
-                .andExpect(jsonPath("$[0].category").value("SOUP"));
+                .andExpect(jsonPath("$[0].category").value("SOUP"))
+                .andExpect(jsonPath("$[0].imageUrl").value("https://cdn.example.test/assets/images/foods/kimchi-jjigae.png"));
 
         verify(jwtTokenService).extractMemberId(AUTHORIZATION);
         verify(likedFoodsService).getLikedFoods(MEMBER_ID);

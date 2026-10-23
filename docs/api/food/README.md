@@ -12,3 +12,7 @@
 | `GET` | `/api/foods/{foodId}/mukbang-videos` | [먹방 영상 조회](get-mukbang-videos.md) |
 
 추천과 검색 목록의 음식 ID는 현재 JSON 문자열이며, 상세 응답의 음식 ID는 숫자다.
+
+음식 이미지의 `imageUrl`은 필수 설정 `FOOD_IMAGES_BASE_URL` 기준 HTTPS 절대 URL이다.
+설정이 없거나 비어 있으면 서버 기동에 실패한다. 기존 HTTP(S) 절대 URL은 유지한다.
+설정과 전환 방법은 [Backend 정적 이미지](../../../backend/README.md#정적-이미지)를 따른다.

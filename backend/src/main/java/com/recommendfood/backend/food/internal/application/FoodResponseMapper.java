@@ -2,6 +2,8 @@ package com.recommendfood.backend.food.internal.application;
 
 import org.springframework.stereotype.Component;
 
+import com.recommendfood.backend.common.FoodImageUrlResolver;
+
 import com.recommendfood.backend.food.FoodSummary;
 import com.recommendfood.backend.food.AiRecipeIngredientSummary;
 import com.recommendfood.backend.food.AiRecipeSummary;
@@ -11,8 +13,13 @@ import com.recommendfood.backend.food.internal.records.AiRecipeResponse;
 import com.recommendfood.backend.food.internal.records.FoodResponse;
 import com.recommendfood.backend.food.internal.records.MukbangVideoResponse;
 
+import lombok.RequiredArgsConstructor;
+
 @Component
+@RequiredArgsConstructor
 public class FoodResponseMapper {
+
+    private final FoodImageUrlResolver imageUrlResolver;
 
     /**
      * 주어진 FoodSummary 객체를 FoodResponse 객체로 변환한다.
@@ -23,7 +30,7 @@ public class FoodResponseMapper {
      * @return 변환된 FoodResponse 객체.
      *         음식 ID, 이름, 요리 유형, 카테고리, 짧은 설명, 상세 설명, 이미지 URL,
      *         태그 리스트, 먹방 비디오 응답 리스트, AI 레시피 응답 정보가 포함되며,
-     *         입력으로 null이 전달된 경우 null을 반환할 수 있다.
+     *         상대 이미지 경로는 설정된 이미지 origin 기준 절대 URL로 변환한다.
      */
     public FoodResponse toResponse(FoodSummary food) {
         return new FoodResponse(
@@ -33,7 +40,7 @@ public class FoodResponseMapper {
                 food.category(),
                 food.shortDescription(),
                 food.description(),
-                food.imageUrl(),
+                imageUrlResolver.resolve(food.imageUrl()),
                 food.tags(),
                 food.videos().stream()
                         .map(this::toResponse)

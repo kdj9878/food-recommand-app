@@ -16,6 +16,10 @@ GET /api/foods/{foodId}
 
 `200 OK`
 
+아래는 `FOOD_IMAGES_BASE_URL=https://images.example.com` 설정 예시다. 상대 `imageUrl`에 HTTPS origin을
+결합한다. 예: `https://images.example.com/assets/images/foods/banquet-noodles.png`.
+기존 HTTP(S) 절대 URL은 보존하며 다른 응답 필드는 바뀌지 않는다.
+
 ```json
 {
   "id": 1,
@@ -24,7 +28,7 @@ GET /api/foods/{foodId}
   "category": "NOODLE",
   "shortDescription": "따뜻한 멸치 육수의 국수",
   "description": "음식 상세 설명",
-  "imageUrl": "/assets/images/foods/banquet-noodles.png",
+  "imageUrl": "https://images.example.com/assets/images/foods/banquet-noodles.png",
   "tags": ["HOT"],
   "videos": [],
   "aiRecipe": {

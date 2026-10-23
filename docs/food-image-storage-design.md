@@ -42,7 +42,7 @@ Backend는 음식 조회와 추천, 좋아요 응답에 동일한 URL 변환 정
 기본 URL의 마지막 `/`를 정규화해 중복 슬래시 없이 상대 경로와 결합한다.
 기존 절대 HTTP(S) 이미지 URL이 발견되면 중복 결합하지 않고 유지하되,
 이전 전 점검에서 해당 데이터의 출처와 이전 필요 여부를 확인한다.
-로컬 모드에서는 기존 상대 경로 응답을 유지한다. Flutter는 API 주소 기준으로 경로를 해석한다.
+로컬 개발에서도 이미지 기본 URL은 필수이며, Backend는 이미지 파일을 직접 제공하지 않는다.
 
 공통 엔티티에는 버킷명, AWS 클라이언트와 환경별 도메인을 넣지 않는다.
 현재 경로 계약을 유지하므로 이 설계 자체에 DB 스키마 변경이나 Flyway 마이그레이션은 없다.
@@ -52,7 +52,7 @@ Backend는 음식 조회와 추천, 좋아요 응답에 동일한 URL 변환 정
 
 | 환경 | 저장·제공 방식 | 격리 기준 |
 | --- | --- | --- |
-| 로컬 기본 | 기존 파일 시스템과 Backend 정적 제공 | AWS 인증 없이 개발 가능 |
+| 로컬 개발 | 개발용 CloudFront 이미지 URL | Backend의 AWS 인증 없이 이미지 URL만 사용 |
 | AWS 개발 검증 | 개발 전용 비공개 S3와 CloudFront | 운영과 별도 버킷·배포·역할 |
 | 운영 | 운영 전용 비공개 S3와 CloudFront | 개발 역할의 운영 버킷 접근 차단 |
 
@@ -65,17 +65,18 @@ S3 리전은 기존 서버 배포 기준과 같은 서울 `ap-northeast-2`를 �
 사용자 지정 이미지 도메인은 필요할 때 추가하고 Backend 설정으로 전환한다.
 Flutter에 버킷명이나 이미지 도메인을 별도로 하드코딩하지 않는다.
 
-다음은 **후속 구현에서 추가할 설정 계약**이다. 아직 코드에서 읽지 않는다.
+다음은 설정 계약이다. Backend의 `FOOD_IMAGES_BASE_URL`은 구현했으며,
+Batch의 S3 모드와 버킷 설정은 후속 구현 대상이다. 실제 운영 설정은 아직 전환하지 않았다.
 
 | 설정 | 사용 주체 | 기본값·조건 |
 | --- | --- | --- |
-| `FOOD_IMAGES_BASE_URL` | Backend | 로컬은 비움, AWS 환경은 해당 CloudFront HTTPS origin 필수 |
+| `FOOD_IMAGES_BASE_URL` | Backend | 모든 환경에서 HTTPS origin 필수, 누락·빈 값·공백이면 시작 실패 |
 | `FOOD_IMAGE_STORAGE_TYPE` | Batch | `local` 기본, AWS 환경은 `s3` |
 | `FOOD_IMAGES_S3_BUCKET` | Batch·업로드 도구 | S3 모드 필수, 환경별 버킷 |
 | `AWS_REGION` | Batch·업로드 도구 | S3 모드에서 `ap-northeast-2` 명시 |
 
 키 접두사 `assets/images/foods/`는 경로 계약으로 고정한다.
-기존 Backend의 `FOOD_IMAGES_DIRECTORY`와 Batch의 `food-image-directory`는 로컬 모드에 유지한다.
+Backend의 `FOOD_IMAGES_DIRECTORY`와 로컬 이미지 핸들러는 제거한다. Batch의 `food-image-directory`는 로컬 모드에 유지한다.
 S3 모드의 필수 설정 누락은 시작 시 실패로 검출하고 로컬 모드로 조용히 전환하지 않는다.
 실제 `.env` 변경은 해당 모듈 구현 단계에서 필요한 키만 최소한으로 수행한다.
 
@@ -138,9 +139,9 @@ CloudFront TTL과 S3 헤더가 서로 충돌하지 않도록 실제 응답으로
 | 현재 위치 | 확인한 동작 | 후속 변경 |
 | --- | --- | --- |
 | `common-module/.../domain/Food.java` | 생성·시드 갱신 시 상대 경로 저장 | 경로 계약 유지 |
-| `backend/.../common/config/StaticAssetWebConfig.java` | 로컬 파일 정적 제공 | 초기 전환에는 복구용으로 유지 |
-| Backend 음식·좋아요 응답 매퍼 | 저장된 이미지 URL 반환 | 공통 URL 변환 적용 |
-| `lib/repositories/api_food_repository.dart` | 절대 URL 유지, 상대 경로는 API 기준 해석 | CloudFront 이미지 표시 회귀 검증 |
+| Backend 로컬 이미지 핸들러 | 제거 완료 | 음식 이미지 파일은 CloudFront에서 제공 |
+| Backend 음식·좋아요 응답 매퍼 | 공통 URL 변환 적용 완료, 이미지 origin 필수 | 배포 시 환경별 이미지 origin 설정 |
+| `lib/repositories/api_food_repository.dart` | 절대 URL 보존과 상대 경로 해석 회귀 테스트 통과 | 배포 후 실제 앱 이미지 표시 확인 |
 | `batch/.../service/MukbangCollectionService.java` | 신규 음식의 로컬 PNG 존재 검사 | local/S3 모드 분리, 오류 구분 |
 | `Dockerfile.backend` | 전체 `assets`를 런타임 이미지에 복사 | 안정화 후 음식 이미지 복사 의존 제거 |
 | `Dockerfile.batch` | 시드 복사, 음식 이미지 복사 없음 | S3 모드로 로컬 파일 의존 해소 |
@@ -151,9 +152,9 @@ CloudFront TTL과 S3 헤더가 서로 충돌하지 않도록 실제 응답으로
 Backend와 Batch 구현은 운영 URL 전환 전에 모두 완료한다.
 
 운영 전환은 S3 검증 후 Batch의 S3 모드를 적용하고 Backend 기본 URL을 전환한다.
-초기에는 기존 이미지와 정적 경로를 유지해 Backend 기본 URL을 비우고 재배포하면 복구할 수 있게 한다.
-새 이미지도 복구 기간에는 기존 제공 위치에 함께 반영해야 하며, 그렇지 않으면 신규 이미지의 복구가 불완전하다.
-이전 완료 전 원본 이미지나 기존 제공 경로를 제거하지 않는다.
+장애 복구 시에도 유효한 이미지 origin을 설정하며 기본 URL을 비우는 방식으로 복구하지 않는다.
+이미지 교체 오류는 S3 객체 버전 복구와 CloudFront invalidation으로 대응한다.
+승인된 로컬 원본 이미지는 보존한다.
 
 ## 1단계 완료 범위
 
@@ -162,6 +163,16 @@ Backend와 Batch 구현은 운영 URL 전환 전에 모두 완료한다.
 - 비공개 원본, OAC 접근, 업로드·Batch 권한 기준 결정
 - 고정 키에 맞춘 TTL·교체·복구 정책 결정
 - AWS 리소스 생성, 이미지 업로드와 실행 코드 변경은 후속 단계
+
+## 5단계 완료 범위
+
+- 추천·검색·상세·좋아요 응답에 `FoodImageUrlResolver` 적용
+- `FOOD_IMAGES_BASE_URL` 필수 검증 후 상대 경로에 HTTPS origin 결합
+- 기존 HTTP(S) 절대 이미지 URL 보존, 잘못된 기본 URL은 애플리케이션 시작 시 검출
+- DB·공통 엔티티 유지, Backend 로컬 음식 이미지 제공 제거
+- Backend 테스트 377개와 Javadoc 검증 통과, URL 변환기의 라인·분기 커버리지 100%
+- Flutter 정적 분석과 테스트 201개 통과, 절대 이미지 URL 보존 회귀 검증 포함
+- 실제 환경 설정과 배포 전환은 미실행, 다음 작업은 6단계 Batch local/S3 모드 구현
 
 관련 문서: [서버 배포](server-deployment-pipeline.md),
 [시드 반영 흐름](food-category-seed-processing-flow.md),

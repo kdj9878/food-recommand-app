@@ -21,6 +21,10 @@ GET /api/foods/search?query=국수&cuisineTypeCodes=KR&categoryCodes=NOODLE&tagC
 
 `200 OK`
 
+아래는 `FOOD_IMAGES_BASE_URL=https://images.example.com` 설정 예시다. 상대 `imageUrl`에 HTTPS origin을
+결합한다. 예: `https://images.example.com/assets/images/foods/banquet-noodles.png`.
+기존 HTTP(S) 절대 URL은 보존한다.
+
 ```json
 [
   {
@@ -29,7 +33,7 @@ GET /api/foods/search?query=국수&cuisineTypeCodes=KR&categoryCodes=NOODLE&tagC
     "category": "NOODLE",
     "name": "잔치국수",
     "shortDescription": "따뜻한 멸치 육수의 국수",
-    "imageUrl": "/assets/images/foods/banquet-noodles.png"
+    "imageUrl": "https://images.example.com/assets/images/foods/banquet-noodles.png"
   }
 ]
 ```
