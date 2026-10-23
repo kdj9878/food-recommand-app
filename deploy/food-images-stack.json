@@ -156,6 +156,7 @@
           "Version": "2012-10-17",
           "Statement": [
             {"Effect": "Allow", "Action": ["s3:PutObject", "s3:GetObject", "s3:GetObjectVersion"], "Resource": {"Fn::Sub": "${FoodImagesBucket.Arn}/assets/images/foods/*"}},
+            {"Effect": "Allow", "Action": "s3:GetBucketVersioning", "Resource": {"Fn::GetAtt": ["FoodImagesBucket", "Arn"]}},
             {"Effect": "Allow", "Action": ["s3:ListBucket", "s3:ListBucketVersions"], "Resource": {"Fn::GetAtt": ["FoodImagesBucket", "Arn"]}, "Condition": {"StringLike": {"s3:prefix": "assets/images/foods/*"}}}
           ]
         }
@@ -169,7 +170,7 @@
           "Version": "2012-10-17",
           "Statement": [{
             "Effect": "Allow",
-            "Action": ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+            "Action": ["cloudfront:GetDistribution", "cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
             "Resource": {"Fn::Sub": "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${FoodImagesDistribution}"}
           }]
         }

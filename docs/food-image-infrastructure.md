@@ -190,6 +190,11 @@ aws cloudformation describe-stacks \
 개발 역할에 운영 정책을 연결하지 않고 업로드·invalidation 정책을 Batch 역할에 연결하지 않는다.
 업로드 권한은 승인 여부를 판별하지 못하므로 실제 덮어쓰기 방지는 후속 업로드 도구에서 구현한다.
 
+2026-10-23 승인 이미지 게시 도구 구현에 맞춰 로컬 템플릿의 업로드 정책에 버킷 한정
+`s3:GetBucketVersioning`, invalidation 정책에 배포 한정 `cloudfront:GetDistribution`을 추가했다.
+이미 생성된 개발 스택에는 이 변경을 아직 반영하지 않았다. 실제 갱신·역할 연결 전에 대상과 변경 내용을 검토한다.
+교체·복구 버전 기록과 조건부 쓰기는 [승인 이미지 S3 게시](food-image-publication.md)를 따른다.
+
 인프라 완료 기준:
 
 - 스택 `CREATE_COMPLETE`와 CloudFront 배포 `Deployed` 확인

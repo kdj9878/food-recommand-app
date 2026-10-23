@@ -140,9 +140,8 @@ def verify_delivery(base_url: str, entry: dict) -> None:
         raise UploadError(f"CloudFront 이미지 해시 불일치: {entry['objectKey']}")
 
 
-def upload(entries: list[dict], source_root: Path, bucket: str, base_url: str, aws: AwsCli) -> dict:
-    """개발 버킷에 신규 키만 업로드. 동일 객체는 검증 후 재사용, 다른 객체는 중단."""
-
+def validate_target(bucket: str, base_url: str, aws: AwsCli) -> tuple[str, str]:
+    """개발 전용 대상과 현재 IAM 주체 검증 후 소유 계정·origin 반환."""
     match = BUCKET_PATTERN.fullmatch(bucket)
     if not match:
         raise UploadError("개발 이미지 버킷 이름만 허용합니다.")
@@ -151,6 +150,13 @@ def upload(entries: list[dict], source_root: Path, bucket: str, base_url: str, a
     owner = identity.get("Account")
     if owner != match[1] or not identity.get("Arn") or identity["Arn"].endswith(":root"):
         raise UploadError("동일 계정의 IAM 사용자·역할로 실행해야 합니다. root 사용 불가")
+    return owner, base_url
+
+
+def upload(entries: list[dict], source_root: Path, bucket: str, base_url: str, aws: AwsCli) -> dict:
+    """개발 버킷에 신규 키만 업로드. 동일 객체는 검증 후 재사용, 다른 객체는 중단."""
+
+    owner, base_url = validate_target(bucket, base_url, aws)
     # 객체 확인 전 전체 목록 조회. 업로드 역할의 prefix 제한과 일치하는 요청
     listing = aws.call("s3api", "list-objects-v2", "--bucket", bucket,
                        "--expected-bucket-owner", owner, "--prefix", PREFIX)

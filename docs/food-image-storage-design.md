@@ -145,7 +145,7 @@ CloudFront TTL과 S3 헤더가 서로 충돌하지 않도록 실제 응답으로
 | `batch/.../service/MukbangCollectionService.java` | 신규 음식만 local/S3 이미지 존재 검사, 404와 오류 구분 | 실제 AWS 실행 역할과 접근 검증 |
 | `Dockerfile.backend` | 전체 `assets`를 런타임 이미지에 복사 | 안정화 후 음식 이미지 복사 의존 제거 |
 | `Dockerfile.batch` | 시드 복사, 음식 이미지 복사 없음 | 배포 시 S3 모드와 버킷·리전 설정 |
-| `scripts/food_image_assets.py`·이미지 자동화 | 승인된 이미지를 로컬 경로에 저장 | 승인 후 업로드 절차 연계 |
+| `scripts/food_image_assets.py`·이미지 자동화 | 로컬 승인 후 게시 계획 검증, 명시적 개발 S3 게시 도구 구현 | 실제 권한 반영·게시·앱 표시 검증 |
 
 진행 순서는 `2. 데이터 점검 → 3. AWS 구성 → 4. 기존 이미지 업로드 → 5. Backend 구현
 → 6. Batch 구현 → 7. 생성 절차 연계 → 8~9. 앱·테스트·문서 → 10. 배포 → 11. 정리`다.
@@ -183,7 +183,17 @@ Backend와 Batch 구현은 운영 URL 전환 전에 모두 완료한다.
 - 로컬 HTTP 대역으로 실제 SDK HEAD·재시도 계약 검증, 실제 AWS 권한·네트워크 검증은 배포 전 후속 작업
 - Batch 테스트 176개와 Javadoc 검증 통과. local/S3 검사 구현과 신규 음식 이미지 분기의 라인·분기 커버리지 100%
 - 설정 클래스는 기존 JaCoCo 제외 규칙을 유지하며, 시작 시 검증·모드별 Bean 구성은 ApplicationContextRunner로 확인
-- 다음 단계는 승인된 신규 이미지 생성 절차와 S3 업로드 연계
+
+## 7단계 구현 범위
+
+- `scripts/publish_food_image.py`로 승인된 단일 음식의 신규·재생성 게시 계획과 명시적 실행 연결
+- 평가·후보·최종 해시, PNG 전체 CRC와 규격 검증 후 임시 사본으로 고정
+- 신규 키는 기존 조건부 업로드 재사용, 교체는 승인 당시 이전 SHA-256·복구 VersionId·ETag 검증 후 If-Match 쓰기
+- 교체 경로만 CloudFront 무효화, 완료 후 전체 다운로드 해시 확인. 복구 이력 보존과 재개 지원
+- 개발 버킷과 IAM 주체만 허용. 실제 AWS 정책 갱신·연결·이미지 교체·예약 자동 게시 변경은 미실행
+- 다음 작업은 앱 표시·교체 캐시 검증과 환경별 배포 준비
+
+게시 절차와 검증 범위는 [승인 이미지 S3 게시](food-image-publication.md)를 따른다.
 
 관련 문서: [서버 배포](server-deployment-pipeline.md),
 [시드 반영 흐름](food-category-seed-processing-flow.md),

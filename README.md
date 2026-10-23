@@ -9,6 +9,7 @@ Backend 실행에는 `FOOD_IMAGES_BASE_URL`에 환경별 HTTPS 이미지 origin�
 Backend는 음식 이미지 파일을 직접 제공하지 않으며 실제 환경 설정과 배포는 아직 수행하지 않았습니다.
 실제 AWS 구성 절차는 [음식 이미지 인프라 구성](docs/food-image-infrastructure.md)을 참고합니다.
 개발 이미지 전송과 검증 결과는 [개발 음식 이미지 업로드](docs/food-image-upload.md)에 기록합니다.
+이후 승인된 신규 이미지와 재생성 결과의 게시 도구는 [승인 이미지 S3 게시](docs/food-image-publication.md)를 참고합니다.
 
 ## 구성
 

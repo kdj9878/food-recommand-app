@@ -25,6 +25,8 @@ placeholder를 사용한다.
 개발 스택의 정책 3개는 2026-10-22 생성했으며 역할 연결은 아직 수행하지 않았다.
 운영 정책은 생성 전이다. 환경별 CloudFormation 출력의 ARN을 사용한다.
 환경별 생성과 역할 연결은 [음식 이미지 인프라 구성](food-image-infrastructure.md)을 따른다.
+2026-10-23 템플릿에 추가한 게시 검증용 `s3:GetBucketVersioning`·`cloudfront:GetDistribution`은
+아직 실제 개발 정책에 반영하지 않았다. [승인 이미지 게시 절차](food-image-publication.md)를 따른다.
 
 음식 이미지 업로드 작업용 CloudShell 권한은
 [`deploy/food-images-cloudshell-policy.json`](../deploy/food-images-cloudshell-policy.json)이다.
