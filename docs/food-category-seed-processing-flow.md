@@ -131,9 +131,14 @@ cd batch
 
 ### 4. YouTube 검색과 검색 결과 병합
 
-선택된 음식이 DB에 아직 없으면 먼저 `assets/images/foods/{englishName-slug}.png` 파일을
-확인합니다. 이미지가 없는 신규 음식은 YouTube 검색과 음식·AI 레시피·검색 결과·영상 데이터
+선택된 음식이 DB에 아직 없으면 먼저 설정된 이미지 저장소를 확인합니다.
+`FOOD_IMAGE_STORAGE_TYPE=local`은 기존 이미지 디렉터리의 PNG 파일,
+`s3`는 `assets/images/foods/{englishName-slug}.png` 키의 `HeadObject` 결과를 사용합니다.
+이미지가 없는 신규 음식은 YouTube 검색과 음식·AI 레시피·검색 결과·영상 데이터
 반영을 모두 건너뜁니다. 이때 커서는 진행되며, 다음 순환에서 이미지 존재 여부를 다시 확인합니다.
+
+S3에서는 `404`만 이미지 누락입니다. 권한·통신 오류는 수집 Job을 실패시키고 DB 변경과 커서 이동을
+롤백합니다. 기존 음식은 이미지 저장소를 조회하지 않습니다. 설정은 [Batch 이미지 저장소](../batch/README.md#이미지-저장소)를 참고합니다.
 
 선택된 각 음식에 대해 기본적으로 `{food} 먹방` 검색어를 만들고 YouTube
 `search.list`를 호출합니다. 새 영상 ID를 앞에 두고 기존 `mukbang_search_results`의

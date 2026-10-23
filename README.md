@@ -4,6 +4,7 @@
 
 음식 이미지 저장소 이전은 [S3·CloudFront 저장·제공 설계](docs/food-image-storage-design.md)를
 기준으로 진행합니다. 개발 인프라 생성과 이미지 62개 업로드·해시 검증, Backend URL 변환 구현을 마쳤습니다.
+Batch의 local/S3 이미지 존재 확인도 구현했으며 실제 AWS 실행 역할 검증은 배포 전에 수행합니다.
 Backend 실행에는 `FOOD_IMAGES_BASE_URL`에 환경별 HTTPS 이미지 origin을 반드시 설정해야 합니다.
 Backend는 음식 이미지 파일을 직접 제공하지 않으며 실제 환경 설정과 배포는 아직 수행하지 않았습니다.
 실제 AWS 구성 절차는 [음식 이미지 인프라 구성](docs/food-image-infrastructure.md)을 참고합니다.

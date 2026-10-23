@@ -17,6 +17,9 @@ java {
 
 dependencies {
     implementation 'com.recommendfood:common-module'
+    implementation platform('software.amazon.awssdk:bom:2.57.2')
+    implementation 'software.amazon.awssdk:s3'
+    implementation 'software.amazon.awssdk:url-connection-client'
 
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'

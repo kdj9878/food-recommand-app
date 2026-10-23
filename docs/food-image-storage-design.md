@@ -66,7 +66,7 @@ S3 리전은 기존 서버 배포 기준과 같은 서울 `ap-northeast-2`를 �
 Flutter에 버킷명이나 이미지 도메인을 별도로 하드코딩하지 않는다.
 
 다음은 설정 계약이다. Backend의 `FOOD_IMAGES_BASE_URL`은 구현했으며,
-Batch의 S3 모드와 버킷 설정은 후속 구현 대상이다. 실제 운영 설정은 아직 전환하지 않았다.
+Batch의 local/S3 존재 검사와 버킷 설정도 구현했다. 실제 운영 설정은 아직 전환하지 않았다.
 
 | 설정 | 사용 주체 | 기본값·조건 |
 | --- | --- | --- |
@@ -142,9 +142,9 @@ CloudFront TTL과 S3 헤더가 서로 충돌하지 않도록 실제 응답으로
 | Backend 로컬 이미지 핸들러 | 제거 완료 | 음식 이미지 파일은 CloudFront에서 제공 |
 | Backend 음식·좋아요 응답 매퍼 | 공통 URL 변환 적용 완료, 이미지 origin 필수 | 배포 시 환경별 이미지 origin 설정 |
 | `lib/repositories/api_food_repository.dart` | 절대 URL 보존과 상대 경로 해석 회귀 테스트 통과 | 배포 후 실제 앱 이미지 표시 확인 |
-| `batch/.../service/MukbangCollectionService.java` | 신규 음식의 로컬 PNG 존재 검사 | local/S3 모드 분리, 오류 구분 |
+| `batch/.../service/MukbangCollectionService.java` | 신규 음식만 local/S3 이미지 존재 검사, 404와 오류 구분 | 실제 AWS 실행 역할과 접근 검증 |
 | `Dockerfile.backend` | 전체 `assets`를 런타임 이미지에 복사 | 안정화 후 음식 이미지 복사 의존 제거 |
-| `Dockerfile.batch` | 시드 복사, 음식 이미지 복사 없음 | S3 모드로 로컬 파일 의존 해소 |
+| `Dockerfile.batch` | 시드 복사, 음식 이미지 복사 없음 | 배포 시 S3 모드와 버킷·리전 설정 |
 | `scripts/food_image_assets.py`·이미지 자동화 | 승인된 이미지를 로컬 경로에 저장 | 승인 후 업로드 절차 연계 |
 
 진행 순서는 `2. 데이터 점검 → 3. AWS 구성 → 4. 기존 이미지 업로드 → 5. Backend 구현
@@ -172,7 +172,18 @@ Backend와 Batch 구현은 운영 URL 전환 전에 모두 완료한다.
 - DB·공통 엔티티 유지, Backend 로컬 음식 이미지 제공 제거
 - Backend 테스트 377개와 Javadoc 검증 통과, URL 변환기의 라인·분기 커버리지 100%
 - Flutter 정적 분석과 테스트 201개 통과, 절대 이미지 URL 보존 회귀 검증 포함
-- 실제 환경 설정과 배포 전환은 미실행, 다음 작업은 6단계 Batch local/S3 모드 구현
+- 실제 환경 설정과 배포 전환은 미실행
+
+## 6단계 구현 범위
+
+- `FoodImageAvailability` 경계로 local/S3 검사 분리, 기존 음식은 저장소 호출 생략
+- S3 모드의 버킷·리전과 유효 모드 검증, SDK 기본 자격 증명 체인 사용
+- HeadObject 성공은 등록 허용, 404는 건너뛰고 커서 진행, 그 외 오류는 Job 실패
+- SDK 표준 재시도 최대 3회, 시도당 5초·전체 20초 제한
+- 로컬 HTTP 대역으로 실제 SDK HEAD·재시도 계약 검증, 실제 AWS 권한·네트워크 검증은 배포 전 후속 작업
+- Batch 테스트 176개와 Javadoc 검증 통과. local/S3 검사 구현과 신규 음식 이미지 분기의 라인·분기 커버리지 100%
+- 설정 클래스는 기존 JaCoCo 제외 규칙을 유지하며, 시작 시 검증·모드별 Bean 구성은 ApplicationContextRunner로 확인
+- 다음 단계는 승인된 신규 이미지 생성 절차와 S3 업로드 연계
 
 관련 문서: [서버 배포](server-deployment-pipeline.md),
 [시드 반영 흐름](food-category-seed-processing-flow.md),
