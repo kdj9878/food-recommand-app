@@ -192,7 +192,10 @@ aws cloudformation describe-stacks \
 
 2026-10-23 승인 이미지 게시 도구 구현에 맞춰 로컬 템플릿의 업로드 정책에 버킷 한정
 `s3:GetBucketVersioning`, invalidation 정책에 배포 한정 `cloudfront:GetDistribution`을 추가했다.
-이미 생성된 개발 스택에는 이 변경을 아직 반영하지 않았다. 실제 갱신·역할 연결 전에 대상과 변경 내용을 검토한다.
+같은 날 `RecommendFoodAdmin`으로 변경 세트를 검토·실행해 개발 스택 `UPDATE_COMPLETE`를 확인했다.
+변경은 위 IAM 정책 2개 수정뿐이며 교체는 없었다. 두 정책의 기본 버전은 `v2`다.
+갱신 직후에는 모두 미연결이었고, 이후 업로드 정책만 `S3IAMUser`에 연결해 전체 S3 권한을 대체했다.
+적용한 템플릿의 정규화 JSON SHA-256은 저장소 템플릿과 일치했다. 실제 역할 연결은 대상과 환경 검토 후 별도 수행한다.
 교체·복구 버전 기록과 조건부 쓰기는 [승인 이미지 S3 게시](food-image-publication.md)를 따른다.
 
 인프라 완료 기준:

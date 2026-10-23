@@ -31,6 +31,11 @@ EC2 instance role의 임시 자격 증명으로 ECR 이미지를 pull하고 배�
 CloudShell에는 root 사용자가 아니라 관리 작업용 IAM 사용자로 접속한다. IAM
 사용자에는 Console 접근과 MFA를 설정하고 access key는 발급하지 않는다.
 
+음식 이미지 인프라 관리용 별도 `RecommendFoodAdmin`은 생성·정책 연결을 완료했다.
+초기 정책은 기존 음식 이미지 스택·정책 갱신 범위로 제한하며 콘솔·MFA 설정과
+로그인 검증도 완료했다. 현재 상태는 [AWS IAM 정책 목록](aws-iam-policies.md)을 확인한다.
+`S3IAMUser`는 이미지 업로드·조회 작업용으로 구분한다.
+
 ECR 저장소 두 개를 생성하는 단계에는 다음 고객 관리형 정책을 사용할 수 있다.
 `<AWS_ACCOUNT_ID>`를 실제 12자리 AWS 계정 번호로 교체한다.
 
@@ -74,6 +79,7 @@ ECR 저장소 두 개를 생성하는 단계에는 다음 고객 관리형 정�
 각 책임에 맞는 별도의 최소 권한 정책을 사용한다. 초기 IAM 구성을 위해 임시로
 추가한 bootstrap 권한은 구성이 끝나면 제거한다.
 현재 사용 중인 전체 정책은 [AWS IAM 정책 목록](aws-iam-policies.md)에서 관리한다.
+각 IAM 사용자의 담당 용도와 실제 연결 권한은 [AWS 사용자별 권한 현황](aws-iam-users.md)을 따른다.
 
 ## 3. CloudShell 열기
 

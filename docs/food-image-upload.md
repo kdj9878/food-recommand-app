@@ -61,8 +61,12 @@ S3 이전 4단계의 개발 환경 실행 절차다.
 CloudShell 사용 권한도 필요하며 로컬 access key를 생성하지 않는다.
 업로드에는 CloudFormation 관리·Batch 읽기·invalidation 권한이 필요하지 않다.
 
-현재 콘솔의 업로드 작업용 IAM 사용자에는 기존 `AmazonS3FullAccess`와 별도 접근 분석 정책이 연결돼 있다.
-기존 S3 권한을 임의로 축소하거나 개발 업로드 정책을 중복 연결하지 않는다.
+최초 업로드 당시 IAM 사용자에는 기존 `AmazonS3FullAccess`와 별도 접근 분석 정책이 연결돼 있었다.
+2026-10-23 사용자 승인 후 `S3IAMUser`에 개발 스택 `UploadPolicyArn`의 `v2`를 연결하고
+`AmazonS3FullAccess`를 해제했다. 실제 연결 정책 3개와 버킷·접두사 제약을 콘솔에서 확인했다.
+현재는 개발 이미지 경로의 업로드·조회·버전 조회, 경로 목록과 버킷 버전 관리 상태 조회만 S3 정책에 포함한다.
+CloudShell·접근 분석 인라인 정책은 유지했다. 기존 access key와 MFA 설정은 변경하지 않았다.
+축소 후 실제 S3 요청 재검증은 아직 수행하지 않았다.
 CloudShell 오류 상세에서 `cloudshell:CreateEnvironment`에 대한 `AccessDenied`를 확인했다.
 2026-10-22 사용자가 기존 root 관리 세션에서 이 IAM 사용자에게 CloudShell 정책을 별도 추가하고
 IAM 사용자로 이미지 62개 업로드를 진행하도록 명시적으로 승인했다.

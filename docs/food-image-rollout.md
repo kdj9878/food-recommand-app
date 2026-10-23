@@ -45,10 +45,36 @@ python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 ## 개발 환경 실검증
 
+2026-10-23 AWS 콘솔에서 읽기 전용 사전 점검을 진행했다.
+개발 스택은 `CREATE_COMPLETE`, 리소스는 8개이며 S3 이미지 목록은 62개로 확인했다.
+개발 업로드 관리형 정책은 버전 1개·연결 대상 0개이고 `s3:GetBucketVersioning`은 아직 없다.
+캐시 무효화 정책의 최신 권한·연결 대상은 다음 실행에서 재확인한다.
+업로드용 IAM 콘솔 세션은 만료됐고 재로그인 이동 후 활성 세션은 root로 확인됐다.
+기존 root 예외는 개발 스택 최초 생성에 한정되어 정책 갱신·연결에는 확장하지 않았다.
+[AWS CLI 운영 지침](aws-cli-setup.md)에 따른 관리용 IAM 사용자·역할 전환 또는 이번 개발 정책 갱신의 별도 예외 확인이 필요하다.
+이번 사전 점검에서는 AWS 정책·객체·환경변수와 배포 상태를 변경하지 않았다.
+
+이후 같은 날 사용자 전환 완료 후 업로드용 IAM 사용자로 다시 확인했다.
+해당 사용자의 `cloudformation:DescribeStacks`와 `cloudfront:GetDistribution`은 모두
+identity-based policy 부재에 따른 `AccessDenied`였다. 기존 김치전 객체의 HEAD는 성공했고
+`image/png`·2,462,704바이트를 확인했으며, 별도 누락 검사 키의 HEAD는 404였다.
+이 결과는 업로드용 IAM 사용자의 접근 검증이며 Batch 실행 역할의 최소 권한 검증을 대신하지 않는다.
+계속 진행하려면 같은 AWS 계정 안의 관리 권한을 가진 IAM 사용자·역할이 필요하다.
+별도 AWS 계정 생성은 필요하지 않으며, 업로드 사용자에 관리 권한을 추가하는 변경은 수행하지 않았다.
+
+이후 별도 관리 사용자 `RecommendFoodAdmin` 생성·콘솔 로그인·MFA 등록을 완료했다.
+새 관리 사용자의 서울 CloudShell에서 STS 호출 주체, 개발 스택 조회·템플릿 조회와
+CloudFront 조회 성공을 확인했다. 변경 세트에서 업로드·캐시 무효화 정책 2개 수정만 확인하고
+실행해 `UPDATE_COMPLETE`를 확인했다. 두 정책의 기본 버전은 `v2`이며
+`s3:GetBucketVersioning`·`cloudfront:GetDistribution`이 각각 반영됐다.
+정규화 JSON SHA-256으로 실행 템플릿과 저장소 템플릿 일치를 검증했다.
+정책 갱신 직후 두 정책은 미연결이었고, 이후 사용자 승인으로 업로드 정책만 `S3IAMUser`에
+연결하고 기존 `AmazonS3FullAccess`를 해제했다. 실제 실행 역할 연결·서버 배포는 아직 수행하지 않았다.
+
 | 순서 | 확인 항목 | 현재 상태 |
 | --- | --- | --- |
 | 1 | 개발 S3·CloudFront와 기존 이미지 62개 업로드·해시 확인 | 기존 이전 실행에서 완료 |
-| 2 | 게시 검증용 GetBucketVersioning·GetDistribution 정책 갱신 및 대상 역할 확인 | 미실행 |
+| 2 | 게시 검증용 GetBucketVersioning·GetDistribution 정책 갱신 및 대상 역할 확인 | 정책 v2 반영·업로드 정책의 S3IAMUser 연결 및 전체 S3 권한 해제 완료, Batch·캐시 무효화 실행 역할 확인·연결은 남음 |
 | 3 | Batch 실행 역할의 기존 키 HEAD 성공·없는 키 404·쓰기 불가 | 미실행 |
 | 4 | 개발 Backend 이미지 origin, Batch S3 모드·버킷·리전 적용 및 컨테이너 기동 | 미실행 |
 | 5 | 실제 추천·검색·상세·좋아요 응답의 imageUrl과 CloudFront GET 일치 | 미실행 |

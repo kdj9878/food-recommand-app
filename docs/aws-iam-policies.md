@@ -11,22 +11,64 @@ placeholder를 사용한다.
 
 모든 리소스는 서울 리전 `ap-northeast-2`를 기준으로 한다.
 
+사용자별 실제 연결 정책, 인라인 정책과 권한 범위는
+[AWS 사용자별 권한 현황](aws-iam-users.md)을 참고한다. 기존 AWS 관리형 정책 중에는
+리전·프로젝트 한정 조건 없이 `Resource: *`를 허용하는 정책도 있으므로 구분한다.
+
 ## 정책 현황
 
 | 정책 | 유형 | 연결 대상 | 상태 | 용도 |
 | --- | --- | --- | --- | --- |
-| `RecommendFoodEcrBootstrap` | 고객 관리형 | CloudShell 관리용 IAM 사용자 | 생성·연결 완료 | CloudShell 실행, ECR 저장소 2개 생성·조회 |
+| `RecommendFoodEcrBootstrap` | 고객 관리형 | 기존 `AWSMNGUser` 삭제 완료 | 정책 유지·연결 대상 재점검 필요 | CloudShell 실행, ECR 저장소 2개 생성·조회 |
 | `RecommendFoodEcrPull` | 고객 관리형 | `recommend-food-ec2-role` | 생성·연결·로그인 검증 완료 | EC2에서 Backend·Batch 이미지 pull |
 | `RecommendFoodGitHubDeploy` | 고객 관리형 | `RecommendFoodGitHubDeployRole` | 정책 생성 완료, Role 연결 예정 | GitHub Actions의 ECR push와 SSM 배포 |
 | `AmazonSSMManagedInstanceCore` | AWS 관리형 | `recommend-food-ec2-role` | 기존 연결 유지 | EC2를 Systems Manager managed node로 운영 |
+| `RecommendFoodInfrastructureManagement` | 고객 관리형 | `RecommendFoodAdmin` | 사용자 생성·정책 연결 완료 | 기존 음식 이미지 스택과 관련 정책 버전 관리 |
+
+### 프로젝트 관리 사용자 준비 (2026-10-23)
+
+`S3IAMUser`는 이미지 업로드·조회 작업을 담당하고, 별도 관리 사용자
+`RecommendFoodAdmin`을 생성했다. 사용자 승인 후 root 관리 세션에서 생성했으며
+사용자 상세 화면에서 `RecommendFoodInfrastructureManagement` 정책 한 개의 연결을 확인했다.
+소유자의 직접 설정 후 콘솔 접근 `Enabled with MFA`, MFA 1개와 access key 0개를 확인했다.
+이후 새 관리 사용자로 로그인하고 서울 CloudShell에서 STS 호출 주체가
+`RecommendFoodAdmin`임을 확인했다. 개발 스택 `DescribeStacks`·`GetTemplate`과
+지정 CloudFront `GetDistribution` 조회가 성공했다. 스택은 `CREATE_COMPLETE`,
+배포는 `Deployed`·활성 상태였다.
+
+정책 원본은
+[`deploy/food-image-infrastructure-management-policy.json`](../deploy/food-image-infrastructure-management-policy.json)이다.
+AWS 입력 시 `<AWS_ACCOUNT_ID>`와 `<FOOD_IMAGES_DISTRIBUTION_ID>`를 대상 환경 값으로
+치환한다. 실제 식별자는 저장소에 기록하지 않는다. 고객 관리형 정책 생성 성공은
+확인했다. 새 사용자로 조회·변경 세트 생성·실행을 검증했고 개발 스택 정책 갱신이
+`UPDATE_COMPLETE`로 완료됐다. 업로드·캐시 무효화 정책의 기본 버전은 각각 `v2`다.
+갱신 직후 연결 대상은 모두 0개였고, 이후 사용자 승인으로 업로드 정책을 `S3IAMUser`에
+연결하고 기존 `AmazonS3FullAccess`는 해제했다. 캐시 무효화 정책은 미연결 상태다.
+
+초기 권한은 서울 리전의 기존 `recommend-food-images-*` 스택 조회·변경 세트·갱신,
+같은 접두사의 IAM 정책 버전 관리, 지정한 CloudFront 배포 조회와 서울 CloudShell 사용이다.
+스택 갱신이 허용되어도 하위 리소스 작업 권한이 추가로 필요할 수 있으므로 변경 세트를
+검토하고 현재 허용 범위의 정책 갱신부터 수행한다. 전체 프로젝트 인프라 생성 권한은 아니며,
+ECR·EC2·RDS 등의 관리 권한은 실제 후속 작업에 필요한 범위를 검토해 별도로 추가한다.
+
+S3 객체 데이터 접근, IAM 사용자·역할 생성이나 정책 연결, 관리 사용자 자신의 정책 변경,
+`iam:PassRole`, 스택 삭제와 CloudFront 배포 수정 권한은 이 정책에 포함하지 않는다.
+다만 대상 음식 이미지 정책의 내용을 바꿀 수 있으므로 해당 정책이 연결된 실행 주체의
+권한에도 영향을 줄 수 있다. 관리 사용자 준비 이후 별도 사용자 승인으로
+`S3IAMUser`의 전체 S3 권한을 개발 음식 이미지 업로드 정책으로 교체했다.
+
+사용자는 자격 증명 없이 생성한 뒤 권한 있는 관리 세션에서 소유자가 직접 콘솔 비밀번호와
+MFA를 설정했다. Access key는 발급하지 않는다. 새 사용자 로그인,
+CloudShell의 호출 주체와 대상 스택 조회를 확인했으며 이후 작업도 이 관리 세션에서 수행한다.
 
 음식 이미지용 Batch 읽기·업로드·캐시 무효화 정책 3개는
 [`deploy/food-images-stack.json`](../deploy/food-images-stack.json)에 정의되어 있다.
 개발 스택의 정책 3개는 2026-10-22 생성했으며 역할 연결은 아직 수행하지 않았다.
+업로드 정책은 2026-10-23 `S3IAMUser`에 직접 연결했다.
 운영 정책은 생성 전이다. 환경별 CloudFormation 출력의 ARN을 사용한다.
 환경별 생성과 역할 연결은 [음식 이미지 인프라 구성](food-image-infrastructure.md)을 따른다.
 2026-10-23 템플릿에 추가한 게시 검증용 `s3:GetBucketVersioning`·`cloudfront:GetDistribution`은
-아직 실제 개발 정책에 반영하지 않았다. [승인 이미지 게시 절차](food-image-publication.md)를 따른다.
+실제 개발 정책에 반영했다. [승인 이미지 게시 절차](food-image-publication.md)를 따른다.
 
 음식 이미지 업로드 작업용 CloudShell 권한은
 [`deploy/food-images-cloudshell-policy.json`](../deploy/food-images-cloudshell-policy.json)이다.
