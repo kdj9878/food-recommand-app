@@ -31,7 +31,8 @@ class ValidateDeployEnvTest(unittest.TestCase):
         self.backend_env.write_text(
             "\n".join(
                 [f"{key}={value}" for key, value in shared.items()]
-                + ["APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v2"]
+                + ["APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v2",
+                   "FOOD_IMAGES_BASE_URL=https://images.example.com"]
             )
             + "\n",
             encoding="utf-8",
@@ -43,6 +44,9 @@ class ValidateDeployEnvTest(unittest.TestCase):
                     "APPLE_CREDENTIAL_REENCRYPTION_ENABLED=false",
                     "APPLE_CREDENTIAL_REENCRYPTION_CRON=0 */5 * * * *",
                     "APPLE_CREDENTIAL_REENCRYPTION_BATCH_SIZE=100",
+                    "FOOD_IMAGE_STORAGE_TYPE=s3",
+                    "FOOD_IMAGES_S3_BUCKET=recommend-food-food-images-dev-test-000000000000",
+                    "AWS_REGION=ap-northeast-2",
                 ]
             )
             + "\n",
@@ -58,9 +62,12 @@ class ValidateDeployEnvTest(unittest.TestCase):
         )
 
     def replace_batch_value(self, key, value):
-        contents = self.batch_env.read_text(encoding="utf-8")
+        self.replace_value(self.batch_env, key, value)
+
+    def replace_value(self, path, key, value):
+        contents = path.read_text(encoding="utf-8")
         lines = contents.splitlines()
-        self.batch_env.write_text(
+        path.write_text(
             "\n".join(
                 f"{key}={value}" if line.startswith(f"{key}=") else line
                 for line in lines
@@ -79,6 +86,48 @@ class ValidateDeployEnvTest(unittest.TestCase):
 
         self.assertEqual(2, result.returncode)
         self.assertIn("usage:", result.stderr)
+
+    def test_accepts_https_image_origins_and_normalized_trailing_slashes(self):
+        for value in ["https://example123.cloudfront.net", "https://images.example.com/",
+                      "https://images.example.com///", "https://images.example.com:443"]:
+            with self.subTest(value=value):
+                self.write_valid_files()
+                self.replace_value(self.backend_env, "FOOD_IMAGES_BASE_URL", value)
+                result = self.run_validator()
+                self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_rejects_missing_empty_duplicate_and_invalid_image_configuration(self):
+        cases = [("backend", "FOOD_IMAGES_BASE_URL", value) for value in [
+            "", " ", "http://images.example.com", "https://images.example.com/path",
+            "https://images.example.com?secret=secret-value-must-not-be-logged",
+            "https://user:secret-value-must-not-be-logged@images.example.com", "https://images.example.com#hash",
+            "https://", "https://images..example.com", "https://-bad.example.com", "https://bad-.example.com",
+            "https://images.example.com:", "https://images.example.com:0", "https://images.example.com:65536",
+            "https://images.example.com:abc", "https://images.example.com:443:443", "https://images.example.com\\path",
+            "https://" + "a" * 64 + ".example.com", "https://" + ".".join(["a" * 63] * 4)]]
+        cases += [("batch", "FOOD_IMAGE_STORAGE_TYPE", value) for value in ["local", "invalid", "", " "]]
+        cases += [("batch", "FOOD_IMAGES_S3_BUCKET", value) for value in ["", " ", "https://bucket", "BadBucket",
+                  "ab", "a" * 64, "bucket..name", "bucket.-name", "bucket-.name", "127.0.0.1"]]
+        cases += [("batch", "AWS_REGION", value) for value in ["", " ", "us-east-1"]]
+        for target, key, value in cases:
+            with self.subTest(target=target, key=key, value=value):
+                self.write_valid_files()
+                path = self.backend_env if target == "backend" else self.batch_env
+                self.replace_value(path, key, value)
+                result = self.run_validator()
+                self.assertNotEqual(0, result.returncode)
+                self.assertIn(key, result.stderr)
+                self.assertNotIn(self.secret_marker, result.stdout + result.stderr)
+        for target, key in [("backend", "FOOD_IMAGES_BASE_URL"), ("batch", "FOOD_IMAGE_STORAGE_TYPE"),
+                            ("batch", "FOOD_IMAGES_S3_BUCKET"), ("batch", "AWS_REGION")]:
+            with self.subTest(target=target, key=key):
+                self.write_valid_files()
+                path = self.backend_env if target == "backend" else self.batch_env
+                original = path.read_text()
+                path.write_text("\n".join(line for line in original.splitlines() if not line.startswith(key + "=")) + "\n")
+                self.assertNotEqual(0, self.run_validator().returncode)
+                path.write_text(original + key + "=duplicate\n")
+                self.assertIn("duplicate " + key, self.run_validator().stderr)
 
     def test_rejects_empty_env_file(self):
         self.write_valid_files()

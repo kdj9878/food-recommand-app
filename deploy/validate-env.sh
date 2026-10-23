@@ -64,6 +64,41 @@ require_value() {
 [ -s "$BACKEND_ENV" ] || fail "backend env file is missing or empty"
 [ -s "$BATCH_ENV" ] || fail "batch env file is missing or empty"
 
+image_origin=$(require_value "$BACKEND_ENV" FOOD_IMAGES_BASE_URL backend.env)
+# 현재 배포 대상인 CloudFront 기본·사용자 지정 DNS origin 검증
+printf '%s\n' "$image_origin" | awk '
+  {
+    origin = $0
+    if (origin !~ /^https:\/\//) exit 1
+    sub(/^https:\/\//, "", origin)
+    sub(/\/+$/, "", origin)
+    parts = split(origin, authority, ":")
+    if (parts > 2 || authority[1] == "") exit 1
+    if (parts == 2 && (authority[2] !~ /^[0-9]+$/ || authority[2] + 0 < 1 || authority[2] + 0 > 65535)) exit 1
+    count = split(authority[1], labels, ".")
+    for (i = 1; i <= count; i++) {
+      if (labels[i] !~ /^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$/ || length(labels[i]) > 63) exit 1
+    }
+    if (length(authority[1]) > 253) exit 1
+  }
+' || fail "backend.env has invalid HTTPS origin for FOOD_IMAGES_BASE_URL"
+
+batch_image_storage=$(require_value "$BATCH_ENV" FOOD_IMAGE_STORAGE_TYPE batch.env)
+[ "$batch_image_storage" = s3 ] || fail "batch.env must use s3 for FOOD_IMAGE_STORAGE_TYPE"
+batch_image_bucket=$(require_value "$BATCH_ENV" FOOD_IMAGES_S3_BUCKET batch.env)
+printf '%s\n' "$batch_image_bucket" | awk '
+  {
+    if (length($0) < 3 || length($0) > 63 || $0 !~ /^[a-z0-9][a-z0-9.-]*[a-z0-9]$/ || $0 ~ /\.\./) exit 1
+    if ($0 ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) exit 1
+    count = split($0, labels, ".")
+    for (i = 1; i <= count; i++) {
+      if (labels[i] !~ /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/) exit 1
+    }
+  }
+' || fail "batch.env has invalid FOOD_IMAGES_S3_BUCKET"
+batch_image_region=$(require_value "$BATCH_ENV" AWS_REGION batch.env)
+[ "$batch_image_region" = ap-northeast-2 ] || fail "batch.env must use ap-northeast-2 for AWS_REGION"
+
 backend_client_id=$(require_value "$BACKEND_ENV" APPLE_CLIENT_ID backend.env)
 require_value "$BACKEND_ENV" APPLE_TEAM_ID backend.env >/dev/null
 require_value "$BACKEND_ENV" APPLE_KEY_ID backend.env >/dev/null

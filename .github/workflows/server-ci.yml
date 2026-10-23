@@ -24,3 +24,5 @@ jobs:
           cache: gradle
       - name: Verify server modules
         run: ./scripts/verify-server.sh
+      - name: Verify deployment and asset tools
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'

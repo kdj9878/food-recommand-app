@@ -307,6 +307,7 @@ APPLE_PRIVATE_KEY=<APPLE_SIGN_IN_PRIVATE_KEY_PEM>
 APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v1
 APPLE_CREDENTIAL_ENCRYPTION_KEYS=v1=<BASE64_ENCODED_32_BYTE_KEY>
 HISTORY_USAGE_CONSENT_POLICY_VERSION=2026-09-01
+FOOD_IMAGES_BASE_URL=<ENVIRONMENT_HTTPS_IMAGE_ORIGIN>
 ```
 
 `batch.env` 필수 항목:
@@ -334,6 +335,9 @@ APPLE_TOKEN_REVOCATION_MAX_BACKOFF=6h
 HISTORY_USAGE_CONSENT_POLICY_VERSION=2026-09-01
 MUKBANG_COLLECTION_ENABLED=true
 MUKBANG_SEARCH_RESULT_RETENTION_ENABLED=true
+FOOD_IMAGE_STORAGE_TYPE=s3
+FOOD_IMAGES_S3_BUCKET=<ENVIRONMENT_FOOD_IMAGE_BUCKET>
+AWS_REGION=ap-northeast-2
 ```
 
 Backend와 Batch의 `HISTORY_USAGE_CONSENT_POLICY_VERSION`은 반드시 같은 값으로
@@ -346,6 +350,14 @@ Backend와 Batch의 `HISTORY_USAGE_CONSENT_POLICY_VERSION`은 반드시 같은 �
 또한 두 모듈의 Apple client ID, credential 암호화 키 링과 개인정보 동의 정책 버전이 같은지,
 Backend의 활성 암호화 키 버전이 키 링에 포함되어 있는지 검증한다. 오류에는 설정 이름만
 표시하고 실제 값은 출력하지 않는다. 수동으로 사전 점검할 때도 같은 검증기를 사용한다.
+
+음식 이미지 설정도 컨테이너 교체 전에 검증한다. Backend의 `FOOD_IMAGES_BASE_URL`은
+인증정보·경로·쿼리·fragment 없는 HTTPS DNS origin이어야 한다. Batch 배포는
+`FOOD_IMAGE_STORAGE_TYPE=s3`, 비어 있지 않은 유효 DNS 형식의 버킷 이름과
+`AWS_REGION=ap-northeast-2`가 필수다. 누락·빈 값·중복·잘못된 값은 배포를 중단한다.
+Batch의 `local` 기본 모드는 로컬 개발용이며 서버 배포 검사에서는 허용하지 않는다.
+검증기는 네트워크 요청이나 `.env` 수정을 하지 않으므로 실제 리소스 대응·IAM 접근 확인은
+[음식 이미지 전환 검증](food-image-rollout.md)의 별도 항목을 수행한다.
 
 ```bash
 cd /opt/recommend-food/app

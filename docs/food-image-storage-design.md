@@ -191,9 +191,19 @@ Backend와 Batch 구현은 운영 URL 전환 전에 모두 완료한다.
 - 신규 키는 기존 조건부 업로드 재사용, 교체는 승인 당시 이전 SHA-256·복구 VersionId·ETag 검증 후 If-Match 쓰기
 - 교체 경로만 CloudFront 무효화, 완료 후 전체 다운로드 해시 확인. 복구 이력 보존과 재개 지원
 - 개발 버킷과 IAM 주체만 허용. 실제 AWS 정책 갱신·연결·이미지 교체·예약 자동 게시 변경은 미실행
-- 다음 작업은 앱 표시·교체 캐시 검증과 환경별 배포 준비
+
+## 8~9단계 로컬 검증과 배포 준비
+
+- Flutter 이미지 위젯의 절대 URL 표시·로딩·오류·접근성과 동일 URL 캐시·제거 후 새 픽셀 수신 검증
+- 배포 전 검사에 필수 이미지 HTTPS origin과 Batch S3 모드·버킷·서울 리전 검증 추가
+- Flutter 정적 분석·테스트 205개 통과, 이미지 위젯 실행 라인 12개 커버리지 100%
+- Python 테스트 71개 및 CI와 동일한 `verify-server.sh`의 공통 모듈·Backend·Batch 검사와 Javadoc 통과
+- 서버 PR CI와 배포 검증 Job에 Python 회귀 테스트 연결
+- 같은 URL의 앱 메모리 캐시 즉시 갱신은 미보장. 실제 기기 재시작 전후 비교는 후속 개발 배포 검증 항목
+- 실제 AWS 정책·실행 역할·환경 설정 변경과 운영 배포는 미실행
 
 게시 절차와 검증 범위는 [승인 이미지 S3 게시](food-image-publication.md)를 따른다.
+실환경 검증과 배포 진입 조건은 [음식 이미지 전환 검증](food-image-rollout.md)을 따른다.
 
 관련 문서: [서버 배포](server-deployment-pipeline.md),
 [시드 반영 흐름](food-category-seed-processing-flow.md),
