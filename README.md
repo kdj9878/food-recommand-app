@@ -65,11 +65,14 @@ CREATE DATABASE `food-recommend-service`
 
 ## 앱 환경변수
 
-예시 파일을 복사해 루트 `.env`를 준비합니다. `.env`는 Flutter asset으로
-등록되어 앱 시작 시 읽습니다.
+예시 파일을 복사해 루트 `.env`와 `.env.prod`를 준비합니다. 기존 파일이 있으면
+보존하고 필요한 항목만 수정합니다. 두 파일은 Flutter asset으로 등록되므로
+OAuth 클라이언트 ID 같은 공개 설정만 넣고, 클라이언트 보안 비밀번호나 서버 secret은
+넣지 않습니다.
 
 ```bash
-cp .env.example .env
+test -e .env || cp .env.example .env
+test -e .env.prod || cp .env.prod.example .env.prod
 ```
 
 ```properties
@@ -78,7 +81,21 @@ GOOGLE_SERVER_CLIENT_ID=...
 API_BASE_URL=http://localhost:8080
 ```
 
-Debug/Profile 빌드의 `API_BASE_URL`은 `.env`, `--dart-define`, 플랫폼별 개발
+| 빌드 | Google OAuth 환경파일 |
+| --- | --- |
+| Debug / `crashlyticsTest` flavor | `.env` (개발) |
+| 일반 Profile / Release | `.env.prod` (운영) |
+
+운영 파일의 `GOOGLE_CLIENT_ID`는 운영 Google Cloud 프로젝트의 iOS OAuth 클라이언트,
+`GOOGLE_SERVER_CLIENT_ID`는 같은 프로젝트의 웹 OAuth 클라이언트를 사용합니다.
+`GOOGLE_REVERSED_CLIENT_ID`는 iOS 클라이언트 ID에서 `.apps.googleusercontent.com`을
+제거하고 `com.googleusercontent.apps.`를 앞에 붙인 로그인 복귀 URL scheme입니다.
+Xcode의 일반 Profile/Release 설정도 `.env.prod`를 포함하므로 값에 따옴표를 붙이지 않고,
+주석에는 `//`를 사용합니다. 개발 iOS URL scheme은 `Info-Debug.plist`에 유지합니다.
+운영 파일이 없거나 필수 OAuth ID가 비어 있으면 앱 초기화를 중단합니다.
+빌드 전에 두 환경파일이 모두 필요하며 `.env.prod`는 Git에 올리지 않습니다.
+
+Debug/Profile 빌드의 `API_BASE_URL`은 선택된 환경파일, `--dart-define`, 플랫폼별 개발
 기본값 순서로 결정됩니다. `.env`에 값이 있으면
 `--dart-define=API_BASE_URL=...`보다 우선하므로 VS Code 실행 구성의 주소를
 사용하려면 `.env`에서 `API_BASE_URL`을 비워 둡니다.
@@ -98,6 +115,8 @@ API_BASE_URL=http://<Mac-IP>:8080
 
 Debug/Profile 빌드는 로컬 HTTP 주소를 사용할 수 있습니다. Release 빌드는 환경
 설정과 관계없이 운영 Backend 주소인 `https://api.meochuri.xyz`를 사용합니다.
+일반 Profile은 `.env.prod`에 지정한 운영 API를, 개발 Profile은 `.env`의 개발 API를
+사용합니다.
 
 ## 실행
 

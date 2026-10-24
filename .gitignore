@@ -38,6 +38,7 @@ migrate_working_dir/
 
 # Java/Gradle backend
 **/.env
+**/.env.prod
 deploy/backend.env
 deploy/batch.env
 deploy/.deploy.env

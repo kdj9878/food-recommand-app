@@ -53,7 +53,7 @@ Google Sign-In, Google People API, Firebase Crashlytics와 Google Mobile Ads가 
 | --- | --- | --- |
 | 출시 플랫폼 | iOS만 출시 | Android 출시 계획 없음 |
 | 최소 지원 버전 | iOS 15.0 이상 | `ios/Podfile`, Runner Xcode 프로젝트의 `IPHONEOS_DEPLOYMENT_TARGET` |
-| 대상 기기 | iPhone, iPad | Runner Xcode 프로젝트의 `TARGETED_DEVICE_FAMILY = "1,2"` |
+| 대상 기기 | iPhone 전용 | Runner Xcode 프로젝트의 모든 빌드 구성에서 `TARGETED_DEVICE_FAMILY = "1"` |
 | Android | 출시·스토어 신고 범위에서 제외 | 출시 계획이 생기면 별도 재검토 |
 
 현재 `pubspec.yaml`의 앱 버전은 `1.0.0+1`이다. App Store 제출 시 마케팅 버전과 빌드

@@ -29,6 +29,12 @@ AppBootstrap
 
 ## 로그인과 회원가입
 
+Google OAuth 설정은 Debug와 `crashlyticsTest` 빌드에서 `.env`, 일반 Profile/Release에서
+`.env.prod`를 읽는다. 운영 파일이 없거나 Google 클라이언트 ID가 누락되면 초기화를
+중단하며 개발 ID로 대체하지 않는다. iOS 운영 로그인 복귀 URL scheme은 같은
+`.env.prod`의 `GOOGLE_REVERSED_CLIENT_ID`를 Xcode에서 읽는다.
+앱의 `GOOGLE_SERVER_CLIENT_ID`와 해당 Backend의 검증 audience는 동일해야 한다.
+
 1. Android에서는 Google SSO를, iOS에서는 사용자가 선택한 Google 또는 Apple SSO를 실행한다.
 2. 사용자가 인증 화면을 취소하면 서버 요청 없이 종료한다.
 3. 서버 로그인 응답의 `registered` 값을 확인한다.
