@@ -258,5 +258,6 @@ API access log는 요청 시작과 완료 시점에 각각 출력됩니다. 완�
 - API 응답의 음식 분류 필드는 `cuisineType`을 사용합니다.
 - API 응답에는 음식 영문명 `englishName`을 노출하지 않습니다.
 - 음식 이미지 URL은 Backend의 필수 설정 `FOOD_IMAGES_BASE_URL`을 결합한 절대 URL을 사용합니다.
+- 추천 화면은 현재 이미지 로딩 후 다음 두 이미지를 순서대로 사전 로딩합니다. 빠른 이동·추천 갱신 시 대기 요청을 교체하며, 이미지 경량화와 디스크 캐시는 별도 작업입니다.
 - Access Token은 메모리, Refresh Token과 인증 기기 ID는 OS 보안 저장소에 보관합니다.
 - `.env`, 로그, 빌드 산출물, `artifacts/`와 로컬 에이전트 메모는 Git에 포함하지 않습니다.

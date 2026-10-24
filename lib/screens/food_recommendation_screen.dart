@@ -17,6 +17,7 @@ import '../navigation/slide_page_route.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../services/auth_flow.dart';
+import '../services/food_image_preloader.dart';
 import '../services/interstitial_ad_service.dart';
 import '../services/personal_data_processing_consent_service.dart';
 import '../widgets/food_hero_card.dart';
@@ -121,6 +122,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   late bool _showLikedFoodsButtonTutorial;
   late UserProfile _userProfile;
   late final FoodRecommendationController _recommendationController;
+  late final FoodImagePreloader _imagePreloader;
   final InterstitialAdService _interstitialAdService = InterstitialAdService();
 
   FoodItem get _food => _recommendationController.currentFood;
@@ -141,6 +143,15 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       authRepository: widget.authRepository,
     )..addListener(_handleRecommendationChanged);
     _interstitialAdService.load();
+    _imagePreloader = FoodImagePreloader(
+      loadImage: (url) => precacheImage(
+        NetworkImage(url),
+        context,
+        onError: (_, _) {
+          // 실패한 사전 요청으로 추천 화면 전체의 오류를 보고하지 않음
+        },
+      ),
+    );
     _loadRecommendedFoods();
   }
 
@@ -197,6 +208,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
 
   @override
   void dispose() {
+    _imagePreloader.dispose();
     _recommendationController
       ..removeListener(_handleRecommendationChanged)
       ..dispose();
@@ -207,6 +219,17 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   void _handleRecommendationChanged() {
     if (mounted) {
       setState(() {});
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _imagePreloader.update(
+          urls: _recommendationController.isLoading
+              ? const []
+              : _recommendationController.foods
+                    .map((food) => food.imageUrl)
+                    .toList(growable: false),
+          currentIndex: _recommendationController.currentIndex,
+        );
+      });
     }
   }
 

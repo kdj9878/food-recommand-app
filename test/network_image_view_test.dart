@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recommend_food_app/services/food_image_preloader.dart';
 import 'package:recommend_food_app/widgets/network_image_view.dart';
 
 const _imageUrl =
@@ -17,6 +18,55 @@ void main() {
     PaintingBinding.instance.imageCache.clear();
     PaintingBinding.instance.imageCache.clearLiveImages();
   });
+
+  testWidgets(
+    '다음 음식 사전 로딩 캐시를 실제 이미지 위젯에서 재사용',
+    (tester) => _withClient(() async {
+      final bytes = await tester.runAsync(
+        () => _pngBytes(const Color(0xFFFF0000)),
+      );
+      final client = _ImageClient(Future.value(_ImageResponse(bytes!)));
+      debugNetworkImageHttpClientProvider = () => client;
+      await _showImage(tester);
+      const next =
+          'https://example123.cloudfront.net/assets/images/foods/next.png';
+      const third =
+          'https://example123.cloudfront.net/assets/images/foods/third.png';
+      final completed = Completer<void>();
+      final context = tester.element(find.byType(NetworkImageView));
+      final queue = FoodImagePreloader(
+        loadImage: (url) async {
+          await precacheImage(NetworkImage(url), context);
+          if (url == third) completed.complete();
+        },
+      );
+      queue.update(urls: [_imageUrl, next, third], currentIndex: 0);
+      for (var frame = 0; !completed.isCompleted && frame < 100; frame++) {
+        await tester.pump();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+      }
+      expect(completed.isCompleted, isTrue);
+      await tester.pump();
+      expect(client.requests, [
+        Uri.parse(_imageUrl),
+        Uri.parse(next),
+        Uri.parse(third),
+      ]);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: NetworkImageView(url: next, semanticLabel: '다음 음식'),
+        ),
+      );
+      await _waitForImage(tester, url: next);
+      expect(client.requests, hasLength(3));
+      expect(tester.widget<RawImage>(find.byType(RawImage)).image, isNotNull);
+      expect(find.byIcon(Icons.restaurant_rounded), findsNothing);
+      queue.dispose();
+    }),
+  );
 
   testWidgets(
     'CloudFront 절대 URL 이미지와 접근성 라벨을 표시',
@@ -149,12 +199,13 @@ Future<void> _showImage(WidgetTester tester) async {
   await _waitForImage(tester);
 }
 
-Future<void> _waitForImage(WidgetTester tester) async {
+Future<void> _waitForImage(
+  WidgetTester tester, {
+  String url = _imageUrl,
+}) async {
   await tester.runAsync(() async {
     final completed = Completer<void>();
-    final stream = const NetworkImage(
-      _imageUrl,
-    ).resolve(ImageConfiguration.empty);
+    final stream = NetworkImage(url).resolve(ImageConfiguration.empty);
     final listener = ImageStreamListener(
       (_, _) => completed.complete(),
       onError: (_, _) => completed.complete(),
