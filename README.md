@@ -176,6 +176,10 @@ iOS는 빌드 모드에 따라 Firebase 프로젝트를 구분합니다.
 수집을 확인하기 위한 Profile 구성입니다. 일반 앱 기능 확인에는 Debug 구성을
 사용합니다. Android에서는 현재 Crashlytics를 초기화하지 않습니다.
 
+iOS 실기기에서 앱을 완전히 종료한 뒤 홈 화면에서 다시 여는 검증에는 Profile 빌드가 필요합니다.
+Debug 앱은 이 방식의 재실행이 제한됩니다. 개발 앱 ID·Firebase와 로컬 Backend를 유지하는
+실행 명령은 [음식 이미지 기기 검증](docs/food-image-device-verification.md)을 참고합니다.
+
 광고는 Debug/Profile에서 Google 테스트 광고 단위를 사용합니다. iOS Release는
 운영 광고 단위를 사용하고 Android는 현재 Release에서도 테스트 광고 단위를
 사용합니다.
