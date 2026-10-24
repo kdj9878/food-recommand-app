@@ -1,0 +1,97 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InspectCloudFormationTemplates",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:ListStacks",
+        "cloudformation:ValidateTemplate",
+        "cloudformation:GetTemplateSummary"
+      ],
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "ap-northeast-2"}}
+    },
+    {
+      "Sid": "ManageExistingFoodImageStacks",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:DescribeStacks",
+        "cloudformation:DescribeStackEvents",
+        "cloudformation:DescribeStackResources",
+        "cloudformation:ListStackResources",
+        "cloudformation:ListChangeSets",
+        "cloudformation:GetTemplate",
+        "cloudformation:GetStackPolicy",
+        "cloudformation:UpdateStack",
+        "cloudformation:CancelUpdateStack",
+        "cloudformation:ContinueUpdateRollback"
+      ],
+      "Resource": "arn:aws:cloudformation:ap-northeast-2:<AWS_ACCOUNT_ID>:stack/recommend-food-images-*/*"
+    },
+    {
+      "Sid": "ReviewAndExecuteFoodImagePolicyChanges",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:CreateChangeSet",
+        "cloudformation:DescribeChangeSet",
+        "cloudformation:ExecuteChangeSet",
+        "cloudformation:DeleteChangeSet"
+      ],
+      "Resource": [
+        "arn:aws:cloudformation:ap-northeast-2:<AWS_ACCOUNT_ID>:stack/recommend-food-images-*/*",
+        "arn:aws:cloudformation:ap-northeast-2:<AWS_ACCOUNT_ID>:changeSet/recommend-food-images-*/*"
+      ]
+    },
+    {
+      "Sid": "InspectIamPolicyCatalog",
+      "Effect": "Allow",
+      "Action": ["iam:ListPolicies"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ManageFoodImagePolicyVersions",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "iam:ListPolicyVersions",
+        "iam:ListEntitiesForPolicy",
+        "iam:CreatePolicyVersion",
+        "iam:SetDefaultPolicyVersion",
+        "iam:DeletePolicyVersion"
+      ],
+      "Resource": "arn:aws:iam::<AWS_ACCOUNT_ID>:policy/recommend-food-images-*"
+    },
+    {
+      "Sid": "InspectConfiguredFoodImageDistribution",
+      "Effect": "Allow",
+      "Action": ["cloudfront:GetDistribution", "cloudfront:GetDistributionConfig"],
+      "Resource": "arn:aws:cloudfront::<AWS_ACCOUNT_ID>:distribution/<FOOD_IMAGES_DISTRIBUTION_ID>"
+    },
+    {
+      "Sid": "CreateSeoulPublicCloudShell",
+      "Effect": "Allow",
+      "Action": "cloudshell:CreateEnvironment",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {"aws:RequestedRegion": "ap-northeast-2"},
+        "Null": {"cloudshell:VpcIds": "true"}
+      }
+    },
+    {
+      "Sid": "UseSeoulManagementCloudShell",
+      "Effect": "Allow",
+      "Action": [
+        "cloudshell:CreateSession",
+        "cloudshell:GetEnvironmentStatus",
+        "cloudshell:DescribeEnvironments",
+        "cloudshell:StartEnvironment",
+        "cloudshell:PutCredentials",
+        "cloudshell:GetFileUploadUrls"
+      ],
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "ap-northeast-2"}}
+    }
+  ]
+}

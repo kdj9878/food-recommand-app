@@ -11,6 +11,7 @@ YouTube 먹방 영상 수집과 검색 결과 정리를 API 서버와 분리한 
 - Spring Data Redis
 - MySQL 8.x
 - YouTube Data API
+- AWS SDK for Java 2.x (S3)
 
 ## 역할
 
@@ -45,6 +46,9 @@ REDIS_TIMEOUT=1s
 YOUTUBE_API_KEY=...
 MUKBANG_COLLECTION_ENABLED=true
 MUKBANG_SEARCH_RESULT_RETENTION_ENABLED=true
+FOOD_IMAGE_STORAGE_TYPE=local
+FOOD_IMAGES_S3_BUCKET=
+AWS_REGION=
 MEMBER_TOMBSTONE_RETENTION_ENABLED=true
 MEMBER_TOMBSTONE_RETENTION_CRON=0 0 7 * * *
 MEMBER_TOMBSTONE_RETENTION_PERIOD=90d
@@ -174,9 +178,60 @@ mukbang:
     quota-limit-units: 4000
 ```
 
-DB에 아직 없는 신규 음식은 `food-image-directory` 아래에 `englishName` 기반 PNG 이미지가
-있을 때만 YouTube 검색과 음식·AI 레시피·검색 결과·영상 데이터 반영을 수행합니다. 이미지가
-없으면 해당 실행에서는 건너뛰며, 커서가 다시 순환해 왔을 때 이미지 존재 여부를 재확인합니다.
+DB에 아직 없는 신규 음식은 설정된 저장소에 `englishName` 기반 PNG 이미지가 있을 때만
+YouTube 검색과 음식·AI 레시피·검색 결과·영상 데이터 반영을 수행합니다.
+기존 음식은 이미지 저장소를 조회하지 않고 기존 수집 흐름을 유지합니다.
+이미지가 없으면 해당 실행에서는 건너뛰며, 커서가 다시 순환해 왔을 때 재확인합니다.
+
+### 이미지 저장소
+
+| 설정 | 기본값·조건 |
+| --- | --- |
+| `FOOD_IMAGE_STORAGE_TYPE` | `local` 기본, AWS 배포에서는 `s3` |
+| `FOOD_IMAGES_S3_BUCKET` | `s3` 모드 필수, 이미지 전용 버킷 |
+| `AWS_REGION` | `s3` 모드 필수, 현재 인프라는 `ap-northeast-2` |
+| `mukbang.collection.food-image-directory` | `local` 모드의 PNG 디렉터리 |
+
+`local`은 기존 `food-image-directory` 아래의 일반 파일을 확인하며 AWS 설정이나 인증이 필요하지 않습니다.
+`s3`는 `assets/images/foods/{slug}.png` 키를 `HeadObject`로 확인합니다.
+DB에는 기존 `/assets/images/foods/{slug}.png` 상대 경로를 유지하며 이미지 본문 다운로드나 업로드는 수행하지 않습니다.
+지원하지 않는 모드, S3 버킷·리전 누락 또는 빈 값은 시작 시 실패합니다. S3 모드에서 로컬 디렉터리는 필요하지 않습니다.
+
+S3의 `404`만 이미지 누락으로 처리합니다. `403` 등 권한 오류와 인증·통신 오류는 Job을 실패시키고
+해당 실행의 DB 변경과 커서 이동을 롤백합니다. SDK 표준 재시도는 일시 오류에 대해 최초 요청 포함 최대 3회이며,
+연결 제한 2초, 시도당 제한 5초, 전체 API 호출 제한 20초를 적용합니다.
+정책은 [AWS SDK 재시도](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/retry-strategy.html)를 따릅니다.
+
+인증은 SDK 기본 자격 증명 체인을 사용하고 운영에서는 EC2 역할의 임시 자격 증명을 사용합니다.
+이미지 접두사의 `s3:GetObject`와 이미지 전용 버킷의 `s3:ListBucket`이 필요합니다.
+후자는 없는 이미지의 `404`와 권한 부족 `403`을 구분하기 위한 권한이며 쓰기 권한은 필요하지 않습니다.
+관리 정책과 연결 절차는 [음식 이미지 인프라 구성](../docs/food-image-infrastructure.md)을 참고합니다.
+회귀 테스트는 로컬 HTTP 대역과 테스트용 자격 증명을 사용합니다.
+2026-10-24 로컬 개발 SSO 읽기 역할로 실제 S3 HEAD 검증도 완료했으며, 서버 실행 역할·컨테이너 인증과 배포 전환은 후속 단계입니다.
+
+#### 로컬 개발 버킷의 실제 HEAD 검증
+
+`FoodImageS3LiveTest`는 애플리케이션을 기동하지 않고 실제 저장소 설정과
+`S3FoodImageAvailability`만 사용합니다. DB·Redis·수집 Job에 접근하지 않고 S3 HEAD 요청만 실행합니다.
+일반 테스트에서는 건너뛰며 다음 변수를 명시한 경우에만 AWS에 요청합니다.
+
+```bash
+AWS_PROFILE='<개발_이미지_읽기_전용_프로필>' \
+AWS_REGION=ap-northeast-2 \
+FOOD_IMAGES_S3_BUCKET='<개발_음식_이미지_버킷>' \
+FOOD_IMAGE_S3_LIVE_CHECK=true \
+./gradlew test --tests 'com.recommendfood.batch.config.FoodImageS3LiveTest' --rerun-tasks
+```
+
+개발 전용 읽기 역할의 임시 자격 증명을 준비하고 먼저 같은 프로필의 STS 호출 주체를 확인합니다.
+운영 DB 터널용 프로필이나 업로드 사용자의 자격 증명을 대신 사용하지 않습니다.
+버킷은 `recommend-food-food-images-dev-<suffix>-<account>` 형식, 리전은 서울만 허용합니다.
+기존 김치전 이미지는 존재하고 `food-image-live-check-missing.png`는 없는 상태가 전제입니다.
+테스트는 기존 이미지의 `true`, 없는 이미지의 `false`를 검증하며 `403`·인증 오류 등은 실패합니다.
+이 검사는 쓰기 거부나 컨테이너의 인증까지 검증하지 않습니다.
+2026-10-24 전용 SSO 읽기 역할로 이 테스트의 실제 AWS 실행을 완료했습니다 (테스트 1개 성공, 건너뜀 0개).
+DB 터널 사용자와 분리한 전용 SSO 사용자의 구성·검증 결과는
+[로컬 Batch 개발 S3 검증](../docs/food-image-local-batch-verification.md)을 참고합니다.
 
 수집 Job:
 

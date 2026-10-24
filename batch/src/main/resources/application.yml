@@ -100,6 +100,12 @@ mukbang:
     max-results-per-query: 300
     delete-batch-size: 1000
 
+food:
+  images:
+    type: ${FOOD_IMAGE_STORAGE_TYPE:local}
+    bucket: ${FOOD_IMAGES_S3_BUCKET:}
+    region: ${AWS_REGION:}
+
 food-search:
   history-usage-consent:
     policy-version: ${HISTORY_USAGE_CONSENT_POLICY_VERSION:2026-09-01}

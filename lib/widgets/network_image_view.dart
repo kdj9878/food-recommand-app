@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 /// 네트워크 이미지를 공통 로딩/오류 플레이스홀더와 함께 표시하는 위젯.
+///
+/// 같은 URL에 대한 Flutter 메모리 캐시 재사용.
+/// CDN 무효화만으로 이미 표시한 이미지의 즉시 갱신은 보장되지 않음.
 class NetworkImageView extends StatelessWidget {
   /// [url] 이미지를 접근성 라벨과 함께 표시.
   const NetworkImageView({

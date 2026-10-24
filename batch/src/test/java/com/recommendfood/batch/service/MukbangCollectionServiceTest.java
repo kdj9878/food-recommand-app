@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -155,7 +157,8 @@ class MukbangCollectionServiceTest {
                 mukbangVideoRepository,
                 searchResultRepository,
                 cursorRepository,
-                new ObjectMapper()
+                new ObjectMapper(),
+                new LocalFoodImageAvailability(properties.foodImageDirectory())
         );
 
         MukbangCollectionResult result = service.collect();
@@ -360,6 +363,47 @@ class MukbangCollectionServiceTest {
         verify(foodRepository).findByCuisineTypeAndCategoryAndName("KR", "SOUP", "김치찌개");
     }
 
+    @Test
+    @DisplayName("저장소에 이미지가 있는 신규 음식은 검색하고 상대 이미지 경로로 저장한다")
+    void collectRegistersNewFoodWithStorageImage() throws IOException {
+        Path seedDirectory = Files.createDirectory(tempDir.resolve("remote-image"));
+        Files.writeString(seedDirectory.resolve("kr.json"), validSeedJson());
+        FoodImageAvailability availability = mock(FoodImageAvailability.class);
+        when(availability.exists("kimchi-jjigae")).thenReturn(true);
+        when(foodRepository.save(any(Food.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(cursorRepository.save(any(FoodCollectionCursor.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        MukbangCollectionResult result = service(
+                properties("api-key", 1, 1, 101, seedDirectory.toString()), availability).collect();
+
+        assertThat(result.selectedFoods()).isEqualTo(1);
+        verify(availability).exists("kimchi-jjigae");
+        verify(youtubeClient).searchVideoIds("api-key", "김치찌개 SOUP 먹방", 1);
+        ArgumentCaptor<Food> saved = ArgumentCaptor.forClass(Food.class);
+        verify(foodRepository).save(saved.capture());
+        assertThat(saved.getValue().getImageUrl()).isEqualTo("/assets/images/foods/kimchi-jjigae.png");
+    }
+
+    @Test
+    @DisplayName("저장소 확인 오류는 이미지 누락으로 건너뛰지 않고 커서 이동 전에 실패한다")
+    void collectAbortsOnStorageFailureWithoutMovingCursor() throws IOException {
+        Path seedDirectory = Files.createDirectory(tempDir.resolve("storage-error"));
+        Files.writeString(seedDirectory.resolve("kr.json"), validSeedJson());
+        FoodCollectionCursor cursor = FoodCollectionCursor.create("KR");
+        when(cursorRepository.findByCuisineType("KR")).thenReturn(Optional.of(cursor));
+        FoodImageAvailability availability = mock(FoodImageAvailability.class);
+        IllegalStateException failure = new IllegalStateException("S3 unavailable");
+        when(availability.exists("kimchi-jjigae")).thenThrow(failure);
+
+        assertThatThrownBy(() -> service(properties("api-key", 1, 1, 101, seedDirectory.toString()), availability).collect())
+                .isSameAs(failure);
+
+        assertThat(cursor.getNextIndex()).isZero();
+        verifyNoInteractions(youtubeClient, searchResultRepository, mukbangVideoRepository);
+        verify(foodRepository, never()).save(any(Food.class));
+        verify(cursorRepository, never()).save(any(FoodCollectionCursor.class));
+    }
+
     @DisplayName("레시피와 메타데이터가 없어도 기존 음식 정보를 갱신하고 새 커서를 저장한다")
     @Test
     void collectUpdatesExistingFoodWithoutRecipeOrMetadataAndCreatesCursors() throws IOException {
@@ -378,7 +422,8 @@ class MukbangCollectionServiceTest {
         when(youtubeClient.fetchMetadata("api-key", List.of("missing-video"))).thenReturn(Map.of());
         when(foodRepository.findByCuisineTypeAndCategoryAndName("KR", "SOUP", "김치찌개"))
                 .thenReturn(Optional.of(existingFood));
-        MukbangCollectionService service = service(properties("api-key", 1, 1, 101, seedDirectory.toString()));
+        FoodImageAvailability availability = mock(FoodImageAvailability.class);
+        MukbangCollectionService service = service(properties("api-key", 1, 1, 101, seedDirectory.toString()), availability);
 
         MukbangCollectionResult result = service.collect();
 
@@ -386,6 +431,7 @@ class MukbangCollectionServiceTest {
         assertThat(result.upsertedVideos()).isZero();
         assertThat(existingFood.getEnglishName()).isEqualTo("kimchi-jjigae");
         assertThat(existingFood.getAiRecipe()).isNull();
+        verifyNoInteractions(availability);
         verify(cursorRepository, times(2)).save(any(FoodCollectionCursor.class));
     }
 
@@ -453,6 +499,10 @@ class MukbangCollectionServiceTest {
     }
 
     private MukbangCollectionService service(MukbangCollectionProperties properties) {
+        return service(properties, new LocalFoodImageAvailability(properties.foodImageDirectory()));
+    }
+
+    private MukbangCollectionService service(MukbangCollectionProperties properties, FoodImageAvailability availability) {
         return new MukbangCollectionService(
                 properties,
                 youtubeClient,
@@ -460,7 +510,8 @@ class MukbangCollectionServiceTest {
                 mukbangVideoRepository,
                 searchResultRepository,
                 cursorRepository,
-                new ObjectMapper()
+                new ObjectMapper(),
+                availability
         );
     }
 

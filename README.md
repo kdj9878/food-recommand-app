@@ -2,13 +2,23 @@
 
 음식 추천 Flutter 앱입니다. Spring Boot 백엔드와 Spring Batch 수집 서버를 함께 사용합니다.
 
+음식 이미지 저장소 이전은 [S3·CloudFront 저장·제공 설계](docs/food-image-storage-design.md)를
+기준으로 진행합니다. 개발 인프라 생성과 이미지 62개 업로드·해시 검증, Backend URL 변환 구현을 마쳤습니다.
+Batch의 local/S3 이미지 존재 확인도 구현했으며 실제 AWS 실행 역할 검증은 배포 전에 수행합니다.
+Backend 실행에는 `FOOD_IMAGES_BASE_URL`에 환경별 HTTPS 이미지 origin을 반드시 설정해야 합니다.
+Backend는 음식 이미지 파일을 직접 제공하지 않으며 실제 환경 설정과 배포는 아직 수행하지 않았습니다.
+실제 AWS 구성 절차는 [음식 이미지 인프라 구성](docs/food-image-infrastructure.md)을 참고합니다.
+개발 이미지 전송과 검증 결과는 [개발 음식 이미지 업로드](docs/food-image-upload.md)에 기록합니다.
+이후 승인된 신규 이미지와 재생성 결과의 게시 도구는 [승인 이미지 S3 게시](docs/food-image-publication.md)를 참고합니다.
+앱 캐시 검증 결과와 환경별 배포 진입 조건은 [음식 이미지 전환 검증](docs/food-image-rollout.md)에 정리합니다.
+
 ## 구성
 
 | 경로 | 역할 |
 | --- | --- |
 | `lib/` | Flutter 앱 소스 |
 | `assets/images/logo/` | 앱 로고 이미지 |
-| `assets/images/foods/` | 백엔드가 제공하는 음식 이미지 |
+| `assets/images/foods/` | S3에 업로드하는 승인된 음식 이미지 원본 |
 | `assets/images/food-references/` | 이미지 자동화에 사용할 로컬 참고 이미지. Git 제외 |
 | `artifacts/food-image-review/` | 음식별 시각 명세, 후보와 사실성 평가. 전체 Git 제외 |
 | `docs/app/` | Flutter 앱 아키텍처와 주요 흐름 문서 |
@@ -166,6 +176,10 @@ iOS는 빌드 모드에 따라 Firebase 프로젝트를 구분합니다.
 수집을 확인하기 위한 Profile 구성입니다. 일반 앱 기능 확인에는 Debug 구성을
 사용합니다. Android에서는 현재 Crashlytics를 초기화하지 않습니다.
 
+iOS 실기기에서 앱을 완전히 종료한 뒤 홈 화면에서 다시 여는 검증에는 Profile 빌드가 필요합니다.
+Debug 앱은 이 방식의 재실행이 제한됩니다. 개발 앱 ID·Firebase와 로컬 Backend를 유지하는
+실행 명령은 [음식 이미지 기기 검증](docs/food-image-device-verification.md)을 참고합니다.
+
 광고는 Debug/Profile에서 Google 테스트 광고 단위를 사용합니다. iOS Release는
 운영 광고 단위를 사용하고 Android는 현재 Release에서도 테스트 광고 단위를
 사용합니다.
@@ -243,6 +257,8 @@ API access log는 요청 시작과 완료 시점에 각각 출력됩니다. 완�
 
 - API 응답의 음식 분류 필드는 `cuisineType`을 사용합니다.
 - API 응답에는 음식 영문명 `englishName`을 노출하지 않습니다.
-- 음식 이미지 URL은 백엔드가 제공하는 `/assets/images/foods/` 경로를 사용합니다.
+- 음식 이미지 URL은 Backend의 필수 설정 `FOOD_IMAGES_BASE_URL`을 결합한 절대 URL을 사용합니다.
+- 로컬 PNG 원본을 유지하고 개발·운영 공용 S3의 WebP만 제공합니다. PNG fallback 설정은 없습니다. [경량화 절차](docs/food-image-optimization.md)
+- 추천 화면은 현재 이미지 로딩 후 다음 두 이미지를 순서대로 사전 로딩합니다. 빠른 이동·추천 갱신 시 대기 요청을 교체하며, 이미지 경량화와 디스크 캐시는 별도 작업입니다.
 - Access Token은 메모리, Refresh Token과 인증 기기 ID는 OS 보안 저장소에 보관합니다.
 - `.env`, 로그, 빌드 산출물, `artifacts/`와 로컬 에이전트 메모는 Git에 포함하지 않습니다.

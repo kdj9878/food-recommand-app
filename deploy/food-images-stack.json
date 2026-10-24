@@ -1,0 +1,188 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Private food image storage with CloudFront OAC; deploy separately per environment in ap-northeast-2.",
+  "Parameters": {
+    "Environment": {
+      "Type": "String",
+      "AllowedValues": ["dev", "prod"],
+      "Description": "Environment isolation: use separate stacks for dev and prod."
+    },
+    "BucketSuffix": {
+      "Type": "String",
+      "MinLength": 3,
+      "MaxLength": 12,
+      "AllowedPattern": "[a-z0-9]{3,12}",
+      "Description": "Unique stable suffix. Changing it replaces the bucket; keep it unchanged after creation."
+    }
+  },
+  "Resources": {
+    "FoodImagesBucket": {
+      "Type": "AWS::S3::Bucket",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "BucketName": {"Fn::Sub": "recommend-food-food-images-${Environment}-${BucketSuffix}-${AWS::AccountId}"},
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "IgnorePublicAcls": true,
+          "BlockPublicPolicy": true,
+          "RestrictPublicBuckets": true
+        },
+        "OwnershipControls": {"Rules": [{"ObjectOwnership": "BucketOwnerEnforced"}]},
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [{"ServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"}}]
+        },
+        "VersioningConfiguration": {"Status": "Enabled"},
+        "Tags": [
+          {"Key": "Application", "Value": "recommend-food"},
+          {"Key": "Environment", "Value": {"Ref": "Environment"}},
+          {"Key": "Purpose", "Value": "food-images"}
+        ]
+      }
+    },
+    "FoodImagesOriginAccessControl": {
+      "Type": "AWS::CloudFront::OriginAccessControl",
+      "Properties": {
+        "OriginAccessControlConfig": {
+          "Name": {"Fn::Sub": "recommend-food-${Environment}-${BucketSuffix}-${AWS::AccountId}"},
+          "Description": "Sign all requests to the private food image S3 origin.",
+          "OriginAccessControlOriginType": "s3",
+          "SigningBehavior": "always",
+          "SigningProtocol": "sigv4"
+        }
+      }
+    },
+    "FoodImagesCachePolicy": {
+      "Type": "AWS::CloudFront::CachePolicy",
+      "Properties": {
+        "CachePolicyConfig": {
+          "Name": {"Fn::Sub": "recommend-food-${Environment}-${BucketSuffix}-${AWS::AccountId}"},
+          "MinTTL": 0,
+          "DefaultTTL": 86400,
+          "MaxTTL": 86400,
+          "ParametersInCacheKeyAndForwardedToOrigin": {
+            "EnableAcceptEncodingBrotli": false,
+            "EnableAcceptEncodingGzip": false,
+            "CookiesConfig": {"CookieBehavior": "none"},
+            "HeadersConfig": {"HeaderBehavior": "none"},
+            "QueryStringsConfig": {"QueryStringBehavior": "none"}
+          }
+        }
+      }
+    },
+    "FoodImagesDistribution": {
+      "Type": "AWS::CloudFront::Distribution",
+      "Properties": {
+        "DistributionConfig": {
+          "Comment": {"Fn::Sub": "recommend-food ${Environment} food images"},
+          "Enabled": true,
+          "HttpVersion": "http2",
+          "IPV6Enabled": true,
+          "PriceClass": "PriceClass_All",
+          "Origins": [{
+            "Id": "FoodImagesS3Origin",
+            "DomainName": {"Fn::GetAtt": ["FoodImagesBucket", "RegionalDomainName"]},
+            "OriginAccessControlId": {"Fn::GetAtt": ["FoodImagesOriginAccessControl", "Id"]},
+            "S3OriginConfig": {"OriginAccessIdentity": ""}
+          }],
+          "DefaultCacheBehavior": {
+            "TargetOriginId": "FoodImagesS3Origin",
+            "ViewerProtocolPolicy": "redirect-to-https",
+            "AllowedMethods": ["GET", "HEAD"],
+            "CachedMethods": ["GET", "HEAD"],
+            "Compress": false,
+            "CachePolicyId": {"Ref": "FoodImagesCachePolicy"}
+          },
+          "CustomErrorResponses": [
+            {"ErrorCode": 403, "ErrorCachingMinTTL": 10},
+            {"ErrorCode": 404, "ErrorCachingMinTTL": 10}
+          ],
+          "ViewerCertificate": {"CloudFrontDefaultCertificate": true}
+        },
+        "Tags": [
+          {"Key": "Application", "Value": "recommend-food"},
+          {"Key": "Environment", "Value": {"Ref": "Environment"}}
+        ]
+      }
+    },
+    "FoodImagesBucketPolicy": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {"Ref": "FoodImagesBucket"},
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "AllowOnlyThisCloudFrontDistribution",
+              "Effect": "Allow",
+              "Principal": {"Service": "cloudfront.amazonaws.com"},
+              "Action": "s3:GetObject",
+              "Resource": {"Fn::Sub": "${FoodImagesBucket.Arn}/assets/images/foods/*"},
+              "Condition": {"StringEquals": {"AWS:SourceArn": {"Fn::Sub": "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${FoodImagesDistribution}"}}}
+            },
+            {
+              "Sid": "DenyInsecureTransport",
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:*",
+              "Resource": [
+                {"Fn::GetAtt": ["FoodImagesBucket", "Arn"]},
+                {"Fn::Sub": "${FoodImagesBucket.Arn}/*"}
+              ],
+              "Condition": {"Bool": {"aws:SecureTransport": "false"}}
+            }
+          ]
+        }
+      }
+    },
+    "FoodImagesBatchReadPolicy": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Properties": {
+        "Description": "Food image metadata checks for Batch; attach explicitly to the intended environment role.",
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {"Effect": "Allow", "Action": "s3:GetObject", "Resource": {"Fn::Sub": "${FoodImagesBucket.Arn}/assets/images/foods/*"}},
+            {"Effect": "Allow", "Action": "s3:ListBucket", "Resource": {"Fn::GetAtt": ["FoodImagesBucket", "Arn"]}}
+          ]
+        }
+      }
+    },
+    "FoodImagesUploadPolicy": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Properties": {
+        "Description": "Upload and verify final PNG objects; no remote deletion or CloudFront invalidation.",
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {"Effect": "Allow", "Action": ["s3:PutObject", "s3:GetObject", "s3:GetObjectVersion"], "Resource": {"Fn::Sub": "${FoodImagesBucket.Arn}/assets/images/foods/*"}},
+            {"Effect": "Allow", "Action": "s3:GetBucketVersioning", "Resource": {"Fn::GetAtt": ["FoodImagesBucket", "Arn"]}},
+            {"Effect": "Allow", "Action": ["s3:ListBucket", "s3:ListBucketVersions"], "Resource": {"Fn::GetAtt": ["FoodImagesBucket", "Arn"]}, "Condition": {"StringLike": {"s3:prefix": "assets/images/foods/*"}}}
+          ]
+        }
+      }
+    },
+    "FoodImagesInvalidationPolicy": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Properties": {
+        "Description": "Invalidate approved food image replacements on this distribution only.",
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [{
+            "Effect": "Allow",
+            "Action": ["cloudfront:GetDistribution", "cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+            "Resource": {"Fn::Sub": "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${FoodImagesDistribution}"}
+          }]
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "BucketName": {"Value": {"Ref": "FoodImagesBucket"}},
+    "DistributionId": {"Value": {"Ref": "FoodImagesDistribution"}},
+    "FoodImagesBaseUrl": {"Value": {"Fn::Sub": "https://${FoodImagesDistribution.DomainName}"}},
+    "BatchReadPolicyArn": {"Value": {"Ref": "FoodImagesBatchReadPolicy"}},
+    "UploadPolicyArn": {"Value": {"Ref": "FoodImagesUploadPolicy"}},
+    "InvalidationPolicyArn": {"Value": {"Ref": "FoodImagesInvalidationPolicy"}}
+  }
+}

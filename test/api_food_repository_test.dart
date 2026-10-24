@@ -9,6 +9,33 @@ import 'package:recommend_food_app/models/food_search_filter.dart';
 import 'package:recommend_food_app/services/pending_behavior_event_queue.dart';
 
 void main() {
+  test('CloudFront 절대 이미지 URL은 API 주소를 붙이지 않고 보존', () async {
+    final repository = ApiFoodRepository(
+      apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
+      apiClient: _FakeApiClient(
+        const ApiResponse(
+          statusCode: 200,
+          body: '''
+            [{
+              "id": 1,
+              "name": "김치전",
+              "cuisineType": "KR",
+              "shortDescription": "바삭한 전",
+              "imageUrl": "https://images.example.com/assets/images/foods/kimchi-jeon.png"
+            }]
+          ''',
+        ),
+      ),
+    );
+
+    final foods = await repository.getRecommendedFoods();
+
+    expect(
+      foods.single.imageUrl,
+      'https://images.example.com/assets/images/foods/kimchi-jeon.png',
+    );
+  });
+
   test('주입한 API 클라이언트로 추천 음식 요청과 응답 변환', () async {
     final apiClient = _FakeApiClient(
       const ApiResponse(

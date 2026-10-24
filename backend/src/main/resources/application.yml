@@ -66,8 +66,7 @@ app:
       active-key-version: ${APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION:}
       keys: ${APPLE_CREDENTIAL_ENCRYPTION_KEYS:}
   assets:
-    food-images-directory: ${FOOD_IMAGES_DIRECTORY:assets/images/foods}
-    food-images-url-path: /assets/images/foods/
+    food-images-base-url: ${FOOD_IMAGES_BASE_URL:}
   food:
     personalized-recommendation:
       enabled: ${FOOD_PERSONALIZED_RECOMMENDATION_ENABLED:true}
