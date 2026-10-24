@@ -96,7 +96,7 @@ class FoodImageStorageConfigTest {
                 assertThat(storage.exists("Kimchi Jeon")).isEqualTo(initialStatus != 404);
             }
             assertThat(calls.get()).isEqualTo(attempts);
-            assertThat(request.get()).isEqualTo("HEAD /test-food-images/assets/images/foods/kimchi-jeon.png");
+            assertThat(request.get()).isEqualTo("HEAD /test-food-images/assets/images/foods/webp-v1/kimchi-jeon.webp");
         } finally {
             server.stop(0);
         }

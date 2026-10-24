@@ -1,6 +1,7 @@
 package com.recommendfood.backend.common;
 
 import java.net.URI;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
 public class FoodImageUrlResolver {
 
     private final String baseUrl;
+    private static final Pattern FOOD_PNG = Pattern.compile("/?assets/images/foods/([a-z0-9]+(?:-[a-z0-9]+)*)\\.png");
 
     /**
      * 이미지 origin 설정을 검증하고 끝의 슬래시를 정규화한다.
@@ -37,6 +39,7 @@ public class FoodImageUrlResolver {
 
     /**
      * 기존 HTTP(S) 절대 URL은 보존하고 상대 경로에 설정된 origin을 결합한다.
+     * 표준 음식 PNG 상대 경로는 항상 WebP 파생본 경로로 변환하며 DB 값은 보존한다.
      *
      * @param imageUrl DB에 저장된 이미지 상대 경로 또는 HTTP(S) 절대 URL
      * @return 기존 절대 URL이면 원래 값, 그 외에는 이미지 origin 기준 절대 URL
@@ -57,6 +60,13 @@ public class FoodImageUrlResolver {
         }
         if (image.getRawAuthority() != null) {
             throw new IllegalArgumentException("음식 이미지 경로에 외부 호스트를 지정할 수 없습니다.");
+        }
+        var foodPng = FOOD_PNG.matcher(image.getRawPath());
+        if (foodPng.matches()) {
+            // PNG는 로컬 원본의 식별 경로이며 S3의 게시 대상은 WebP만 허용
+            return baseUrl + "/assets/images/foods/webp-v1/" + foodPng.group(1) + ".webp"
+                    + (image.getRawQuery() == null ? "" : "?" + image.getRawQuery())
+                    + (image.getRawFragment() == null ? "" : "#" + image.getRawFragment());
         }
         return baseUrl + (imageUrl.startsWith("/") ? imageUrl : "/" + imageUrl);
     }

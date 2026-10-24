@@ -211,6 +211,11 @@ CREATE DATABASE `food-recommend-service`
 
 ## 정적 이미지
 
+로컬 PNG 원본을 보존하고 표시용 WebP를 공용 S3·CloudFront에서 제공합니다.
+개발·운영은 같은 origin을 사용하며 표준 상대 PNG 식별 경로는 항상
+`/assets/images/foods/webp-v1/<slug>.webp`로 변환합니다. DB와 외부 절대 URL은 보존하며 PNG fallback은 없습니다.
+[변환·게시·설정 절차](../docs/food-image-optimization.md)를 참고합니다.
+
 음식 이미지 파일은 CloudFront에서 제공하며 Backend는 API 응답에 이미지 URL만 포함합니다.
 
 설정:

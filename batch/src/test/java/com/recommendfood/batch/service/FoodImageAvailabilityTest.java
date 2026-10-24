@@ -28,6 +28,15 @@ class FoodImageAvailabilityTest {
     Path directory;
 
     @Test
+    void webpModeRequiresPublishedVariantInsteadOfOriginalPng() {
+        S3Client client = mock(S3Client.class);
+        when(client.headObject(any(HeadObjectRequest.class))).thenReturn(HeadObjectResponse.builder().build());
+        assertThat(new S3FoodImageAvailability(client, "test-food-images").exists("Kimchi Jeon")).isTrue();
+        verify(client).headObject(HeadObjectRequest.builder().bucket("test-food-images")
+                .key("assets/images/foods/webp-v1/kimchi-jeon.webp").build());
+    }
+
+    @Test
     void localStorageChecksSlugPngAndRejectsDirectories() throws Exception {
         FoodImageAvailability storage = new LocalFoodImageAvailability(directory.toString());
         assertThat(storage.exists("Kimchi Jeon")).isFalse();
@@ -51,7 +60,7 @@ class FoodImageAvailabilityTest {
         when(client.headObject(any(HeadObjectRequest.class))).thenReturn(HeadObjectResponse.builder().build());
         assertThat(new S3FoodImageAvailability(client, "test-food-images").exists("Kimchi Jeon")).isTrue();
         verify(client).headObject(HeadObjectRequest.builder().bucket("test-food-images")
-                .key("assets/images/foods/kimchi-jeon.png").build());
+                .key("assets/images/foods/webp-v1/kimchi-jeon.webp").build());
     }
 
     @Test

@@ -21,7 +21,7 @@ BASE_URL = "https://example123.cloudfront.net"
 
 def metadata(entry):
     return {"ContentLength": entry["bytes"], "ChecksumSHA256": images.checksum(entry),
-            "ContentType": "image/png", "CacheControl": images.CACHE_CONTROL,
+            "ContentType": entry["contentType"], "CacheControl": images.CACHE_CONTROL,
             "ServerSideEncryption": "AES256"}
 
 
@@ -67,15 +67,15 @@ class UploadFoodImagesTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-        self.path = self.root / "assets/images/foods/kimchi-jeon.png"
+        self.path = self.root / "assets/images/foods/webp-v1/kimchi-jeon.webp"
         self.path.parent.mkdir(parents=True)
         self.content = b"fixed-test-image-content"
         self.path.write_bytes(self.content)
-        self.entry = {"objectKey": "assets/images/foods/kimchi-jeon.png",
-                      "sourcePath": "assets/images/foods/kimchi-jeon.png",
-                      "dbImagePath": "/assets/images/foods/kimchi-jeon.png",
+        self.entry = {"objectKey": "assets/images/foods/webp-v1/kimchi-jeon.webp",
+                      "sourcePath": "assets/images/foods/webp-v1/kimchi-jeon.webp",
+                      "dbImagePath": "/assets/images/foods/webp-v1/kimchi-jeon.webp",
                       "bytes": len(self.content), "sha256": hashlib.sha256(self.content).hexdigest(),
-                      "width": 941, "height": 1672, "inSeed": True, "contentType": "image/png"}
+                      "width": 941, "height": 1672, "inSeed": True, "contentType": "image/webp"}
         self.manifest = self.root / "manifest.json"
         self.write_manifest([self.entry])
         self.aws = FakeAws([self.entry])
@@ -91,6 +91,27 @@ class UploadFoodImagesTest(unittest.TestCase):
 
     def write_manifest(self, value):
         self.manifest.write_text(json.dumps(value))
+
+    def test_webp_variant_uses_webp_key_metadata_and_conditional_upload(self):
+        key = "assets/images/foods/webp-v1/kimchi-jeon.webp"
+        path = self.root / key
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(self.content)
+        self.entry.update(objectKey=key, sourcePath=key, dbImagePath="/" + key, contentType="image/webp")
+        self.write_manifest([self.entry])
+        self.aws = FakeAws([self.entry])
+        entries = images.load_manifest(self.manifest, self.root)
+        self.assertEqual("image/webp", entries[0]["contentType"])
+        self.upload()
+        args = self.aws.puts()[0][2]
+        self.assertEqual("image/webp", args[args.index("--content-type") + 1])
+
+    def test_png_and_invalid_webp_keys_rejected_before_any_aws_call(self):
+        for entries in [[], [{**self.entry, "contentType": "image/png"}],
+                        [{**self.entry, "objectKey": "assets/images/foods/test.png"}]]:
+            with self.subTest(entries=entries), self.assertRaises(images.UploadError):
+                images.upload(entries, self.root, BUCKET, BASE_URL, self.aws)
+        self.assertEqual([], self.aws.calls)
 
     def upload(self):
         with patch.object(images, "urlopen", side_effect=self.response):

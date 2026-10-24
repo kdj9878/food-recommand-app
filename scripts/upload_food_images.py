@@ -21,7 +21,7 @@ from urllib.request import urlopen
 PREFIX = "assets/images/foods/"
 CACHE_CONTROL = "public, max-age=300, s-maxage=86400"
 REGION = "ap-northeast-2"
-KEY_PATTERN = re.compile(r"assets/images/foods/[a-z0-9]+(?:-[a-z0-9]+)*\.png")
+KEY_PATTERN = re.compile(r"assets/images/foods/(?:[a-z0-9]+(?:-[a-z0-9]+)*\.png|webp-v1/[a-z0-9]+(?:-[a-z0-9]+)*\.webp)")
 BUCKET_PATTERN = re.compile(r"recommend-food-food-images-dev-[a-z0-9]{3,12}-([0-9]{12})")
 
 
@@ -77,7 +77,7 @@ def load_manifest(path: Path, source_root: Path) -> list[dict]:
         seen.add(key)
         if (entry.get("sourcePath") != key
                 or entry.get("dbImagePath") != "/" + key
-                or entry.get("contentType") != "image/png"
+                or entry.get("contentType") != ("image/webp" if key.endswith(".webp") else "image/png")
                 or entry.get("inSeed") is not True
                 or (entry.get("width"), entry.get("height")) != (941, 1672)
                 or type(entry.get("bytes")) is not int or entry["bytes"] <= 0
@@ -105,7 +105,7 @@ def verify_object(aws: AwsCli, bucket: str, owner: str, entry: dict) -> None:
                     "--checksum-mode", "ENABLED")
     if (head.get("ContentLength") != entry["bytes"]
             or head.get("ChecksumSHA256") != checksum(entry)
-            or head.get("ContentType") != "image/png"
+            or head.get("ContentType") != entry["contentType"]
             or head.get("CacheControl") != CACHE_CONTROL
             or head.get("ServerSideEncryption") != "AES256"):
         raise UploadError(f"S3 객체 내용·메타데이터 불일치: {entry['objectKey']}")
@@ -153,9 +153,18 @@ def validate_target(bucket: str, base_url: str, aws: AwsCli) -> tuple[str, str]:
     return owner, base_url
 
 
+def require_webp(entries: list[dict]) -> None:
+    """원본 PNG를 원격으로 보내기 전에 WebP 게시 대상만 허용."""
+    if not entries or any(entry.get("contentType") != "image/webp"
+                          or not re.fullmatch(r"assets/images/foods/webp-v1/[a-z0-9]+(?:-[a-z0-9]+)*\.webp", entry.get("objectKey", ""))
+                          for entry in entries):
+        raise UploadError("S3 게시에는 WebP 파생본만 허용합니다. PNG는 로컬 원본으로 보존하세요.")
+
+
 def upload(entries: list[dict], source_root: Path, bucket: str, base_url: str, aws: AwsCli) -> dict:
     """개발 버킷에 신규 키만 업로드. 동일 객체는 검증 후 재사용, 다른 객체는 중단."""
 
+    require_webp(entries)
     owner, base_url = validate_target(bucket, base_url, aws)
     # 객체 확인 전 전체 목록 조회. 업로드 역할의 prefix 제한과 일치하는 요청
     listing = aws.call("s3api", "list-objects-v2", "--bucket", bucket,
@@ -182,7 +191,7 @@ def upload(entries: list[dict], source_root: Path, bucket: str, base_url: str, a
                 aws.call("s3api", "put-object", "--bucket", bucket,
                          "--expected-bucket-owner", owner, "--key", key,
                          "--body", str(Path(directory) / key),
-                         "--if-none-match", "*", "--content-type", "image/png",
+                         "--if-none-match", "*", "--content-type", entry["contentType"],
                          "--cache-control", CACHE_CONTROL,
                          "--server-side-encryption", "AES256",
                          "--checksum-algorithm", "SHA256", "--checksum-sha256", checksum(entry))

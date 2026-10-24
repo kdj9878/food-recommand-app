@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import publish_food_image as publish
@@ -114,7 +115,16 @@ class PublishFoodImageTest(unittest.TestCase):
                         "selectedSha256": self.evaluation["selectedSha256"], "finalImageSha256": self.evaluation["selectedSha256"],
                         "currentImageSha256": self.previous}
         self.save_requests()
-        return publish.prepare(self.root, "japchae", "test")
+        plan = publish.prepare(self.root, "japchae", "test")
+        key = "assets/images/foods/webp-v1/japchae.webp"
+        self.delivery = self.root / key
+        self.delivery.parent.mkdir(parents=True, exist_ok=True)
+        with Image.open(self.final) as image:
+            image.save(self.delivery, "WEBP")
+        plan["entry"].update(objectKey=key, sourcePath=key, dbImagePath="/"+key,
+                             contentType="image/webp", bytes=self.delivery.stat().st_size,
+                             sha256=upload.digest(self.delivery))
+        return plan
 
     def save_requests(self, requests=None):
         (self.root / "seed/food-image-regeneration-requests.json").write_text(json.dumps(
@@ -125,7 +135,7 @@ class PublishFoodImageTest(unittest.TestCase):
 
     def replace(self, plan, aws):
         with patch.object(upload, "verify_delivery") as delivery:
-            result = publish.replace(plan, self.final, BUCKET, BASE_URL, "TESTDIST", self.journal, aws)
+            result = publish.replace(plan, self.delivery, BUCKET, BASE_URL, "TESTDIST", self.journal, aws)
             delivery.assert_called_once_with(BASE_URL, plan["entry"])
             return result
 
@@ -136,20 +146,10 @@ class PublishFoodImageTest(unittest.TestCase):
         self.assertEqual("create", plan["mode"])
         self.assertEqual("/assets/images/foods/japchae.png", plan["entry"]["dbImagePath"])
 
-    def test_new_apply_reuses_conditional_upload_with_frozen_source(self):
-        def apply(entries, root, *args):
-            self.assertEqual(self.final.read_bytes(), (root / entries[0]["sourcePath"]).read_bytes())
-            self.assertNotEqual(root, self.root)
-            return {"verified": 1}
-        with patch.object(upload, "upload", side_effect=apply) as action:
-            self.assertEqual(0, self.main("--apply", "--bucket", BUCKET, "--base-url", BASE_URL))
-            action.assert_called_once()
-
-    def test_required_apply_options_and_no_network_on_invalid_inputs(self):
-        self.regeneration()
-        with patch.object(upload.AwsCli, "call", side_effect=AssertionError("network")):
+    def test_png_apply_is_rejected_before_any_upload(self):
+        with patch.object(upload, "upload") as action:
             self.assertEqual(1, self.main("--apply"))
-            self.assertEqual(1, self.main("--request-id", "test", "--apply", "--bucket", BUCKET, "--base-url", BASE_URL))
+            action.assert_not_called()
 
     def test_missing_or_low_quality_review_and_changed_final_are_rejected(self):
         self.evaluation["candidates"][0]["foodIdentity"] = 1
@@ -249,17 +249,12 @@ class PublishFoodImageTest(unittest.TestCase):
         self.replace(plan, aws)
         self.assertEqual(1, sum(op == "put-object" for _, op, _ in aws.calls))
 
-    def test_cli_replace_and_journal_symlink_protection(self):
+    def test_png_cli_replace_is_rejected_before_remote_action(self):
         self.regeneration()
-        args = ["--request-id", "test", "--apply", "--bucket", BUCKET, "--base-url", BASE_URL,
-                "--distribution-id", "TESTDIST"]
+        args = ["--request-id", "test", "--apply"]
         with patch.object(publish, "replace", return_value={"verified": 1}) as action:
-            self.assertEqual(0, self.main(*args))
-            action.assert_called_once()
-            directory = self.root / "artifacts/food-image-publication"
-            directory.symlink_to(self.review, target_is_directory=True)
             self.assertEqual(1, self.main(*args))
-            self.assertEqual(1, action.call_count)
+            action.assert_not_called()
 
     def test_png_crc_truncation_and_header_validation(self):
         original = self.final.read_bytes()
@@ -312,18 +307,6 @@ class PublishFoodImageTest(unittest.TestCase):
             return result
         with patch.object(publish.assets, "validate_regeneration_evaluation", side_effect=change_candidate):
             self.assertEqual(1, self.main("--request-id", "test"))
-
-    def test_snapshot_race_and_journal_file_symlink_are_rejected(self):
-        with patch.object(upload, "digest", return_value="changed"), patch.object(upload, "upload") as action:
-            self.assertEqual(1, self.main("--apply", "--bucket", BUCKET, "--base-url", BASE_URL))
-            action.assert_not_called()
-        self.regeneration()
-        self.journal.parent.mkdir(parents=True)
-        self.journal.symlink_to(self.final)
-        with patch.object(publish, "replace") as action:
-            self.assertEqual(1, self.main("--request-id", "test", "--apply", "--bucket", BUCKET,
-                                        "--base-url", BASE_URL, "--distribution-id", "TESTDIST"))
-            action.assert_not_called()
 
     def test_invalid_distribution_id_does_not_write(self):
         plan = self.regeneration()

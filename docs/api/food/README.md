@@ -14,5 +14,7 @@
 추천과 검색 목록의 음식 ID는 현재 JSON 문자열이며, 상세 응답의 음식 ID는 숫자다.
 
 음식 이미지의 `imageUrl`은 필수 설정 `FOOD_IMAGES_BASE_URL` 기준 HTTPS 절대 URL이다.
+표준 음식 PNG 상대 경로는 항상 `/assets/images/foods/webp-v1/<slug>.webp`로 변환한다.
+개발·운영은 공용 CloudFront origin을 사용한다. DB 경로와 응답 필드 구조는 유지한다.
 설정이 없거나 비어 있으면 서버 기동에 실패한다. 기존 HTTP(S) 절대 URL은 유지한다.
 설정과 전환 방법은 [Backend 정적 이미지](../../../backend/README.md#정적-이미지)를 따른다.

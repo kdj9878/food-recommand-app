@@ -174,7 +174,7 @@ class FoodControllerTest {
                         exposureId.toString()
                 ))
                 .andExpect(jsonPath("$[0].id").value("2"))
-                .andExpect(jsonPath("$[0].imageUrl").value("https://cdn.example.test/assets/images/foods/ramen.png"));
+                .andExpect(jsonPath("$[0].imageUrl").value("https://cdn.example.test/assets/images/foods/webp-v1/ramen.webp"));
 
         verify(jwtTokenService).extractMemberId("Bearer token");
         verify(recommendationService).recommend(
@@ -267,7 +267,7 @@ class FoodControllerTest {
                 .andExpect(jsonPath("$[0].cuisineType").value("JP"))
                 .andExpect(jsonPath("$[0].category").value("NOODLE"))
                 .andExpect(jsonPath("$[0].name").value("Ramen"))
-                .andExpect(jsonPath("$[0].imageUrl").value("https://cdn.example.test/assets/images/foods/ramen.png"));
+                .andExpect(jsonPath("$[0].imageUrl").value("https://cdn.example.test/assets/images/foods/webp-v1/ramen.webp"));
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Set<String>> tagCodesCaptor = ArgumentCaptor.forClass(Set.class);
@@ -298,7 +298,7 @@ class FoodControllerTest {
                 .andExpect(jsonPath("$.name").value("Kimchi Jjigae"))
                 .andExpect(jsonPath("$.cuisineType").value("KR"))
                 .andExpect(jsonPath("$.englishName").doesNotExist())
-                .andExpect(jsonPath("$.imageUrl").value("https://cdn.example.test/assets/images/foods/kimchi-jjigae.png"));
+                .andExpect(jsonPath("$.imageUrl").value("https://cdn.example.test/assets/images/foods/webp-v1/kimchi-jjigae.webp"));
     }
 
     @DisplayName("먹방 영상 조회 파라미터를 생략하면 기본 정렬과 페이징을 적용한다")

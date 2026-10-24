@@ -13,6 +13,30 @@ class FoodImageUrlResolverTest {
 
     private static final String PATH = "/assets/images/foods/kimchi-jeon.png";
 
+    @Test
+    void webpModeRewritesOnlyCanonicalRelativeFoodPngPaths() {
+        var resolver = new FoodImageUrlResolver("https://cdn.example.test");
+        assertThat(resolver.resolve(PATH)).isEqualTo("https://cdn.example.test/assets/images/foods/webp-v1/kimchi-jeon.webp");
+        assertThat(resolver.resolve(PATH.substring(1))).isEqualTo(resolver.resolve(PATH));
+        assertThat(resolver.resolve("images/other.png")).isEqualTo("https://cdn.example.test/images/other.png");
+        assertThat(resolver.resolve(PATH + "?v=1#image"))
+                .isEqualTo("https://cdn.example.test/assets/images/foods/webp-v1/kimchi-jeon.webp?v=1#image");
+        for (String path : new String[] {"/images/other.png",
+                "/assets/images/foods/webp-v1/kimchi-jeon.webp"}) {
+            assertThat(resolver.resolve(path)).isEqualTo("https://cdn.example.test" + path);
+        }
+        assertThat(resolver.resolve("https://images.example.test" + PATH))
+                .isEqualTo("https://images.example.test" + PATH);
+    }
+
+    @Test
+    void contextAlwaysUsesWebpWithoutFormatSetting() {
+        new ApplicationContextRunner().withUserConfiguration(FoodImageUrlResolver.class)
+                .withPropertyValues("app.assets.food-images-base-url=https://cdn.example.test")
+                .run(context -> assertThat(context.getBean(FoodImageUrlResolver.class).resolve(PATH))
+                        .endsWith("/webp-v1/kimchi-jeon.webp"));
+    }
+
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" ", "\t"})
@@ -25,8 +49,8 @@ class FoodImageUrlResolverTest {
     @ValueSource(strings = {"https://cdn.example.test", "https://cdn.example.test/", " https://cdn.example.test/// "})
     void configuredOriginNormalizesSlashes(String origin) {
         FoodImageUrlResolver resolver = new FoodImageUrlResolver(origin);
-        assertThat(resolver.resolve(PATH)).isEqualTo("https://cdn.example.test" + PATH);
-        assertThat(resolver.resolve(PATH.substring(1))).isEqualTo("https://cdn.example.test" + PATH);
+        assertThat(resolver.resolve(PATH)).isEqualTo("https://cdn.example.test/assets/images/foods/webp-v1/kimchi-jeon.webp");
+        assertThat(resolver.resolve(PATH.substring(1))).isEqualTo(resolver.resolve(PATH));
     }
 
     @ParameterizedTest
@@ -61,7 +85,7 @@ class FoodImageUrlResolverTest {
         new ApplicationContextRunner().withUserConfiguration(FoodImageUrlResolver.class)
                 .withPropertyValues("app.assets.food-images-base-url=https://cdn.example.test/")
                 .run(context -> assertThat(context.getBean(FoodImageUrlResolver.class).resolve(PATH))
-                        .isEqualTo("https://cdn.example.test" + PATH));
+                        .isEqualTo("https://cdn.example.test/assets/images/foods/webp-v1/kimchi-jeon.webp"));
         new ApplicationContextRunner().withUserConfiguration(FoodImageUrlResolver.class)
                 .withPropertyValues("app.assets.food-images-base-url=http://cdn.example.test")
                 .run(context -> assertThat(context).hasFailed());

@@ -24,7 +24,7 @@ public class S3FoodImageAvailability implements FoodImageAvailability {
 
     @Override
     public boolean exists(String englishName) {
-        String key = "assets/images/foods/" + imageSlug(englishName) + ".png";
+        String key = "assets/images/foods/webp-v1/" + imageSlug(englishName) + ".webp";
         try {
             client.headObject(HeadObjectRequest.builder().bucket(bucket).key(key).build());
             return true;

@@ -1,5 +1,8 @@
 # 개발 음식 이미지 업로드
 
+2026-10-24 이후 개발·운영은 같은 버킷·CloudFront를 참조하며 새 게시 대상은 WebP다.
+아래 PNG 전체 이전은 과거 실행 기록이다. [최신 경량화·게시 절차](food-image-optimization.md)를 따른다.
+
 S3 이전 4단계의 개발 환경 실행 절차다.
 [인프라 구성](food-image-infrastructure.md)의 개발 스택과
 [이전 전 점검](food-image-migration-audit.md)의 목록을 사용한다.

@@ -49,7 +49,8 @@ IAM 사용자로 개발 이미지 62개를 업로드했다. S3 체크섬과 Clou
 ## 구성 대상
 
 소스는 [`deploy/food-images-stack.json`](../deploy/food-images-stack.json)이다.
-환경별로 같은 템플릿을 사용하고 스택·버킷·CloudFront 배포·IAM 정책을 분리한다.
+2026-10-24 결정으로 기존 스택의 버킷·CloudFront를 개발·운영 공용으로 사용한다.
+환경마다 새 스택을 만들지 않고 실행 주체별 권한을 분리한다.
 
 | 리소스 | 설정 |
 | --- | --- |
@@ -215,7 +216,8 @@ Web 지원 시 CORS도 실제 허용 origin에서 별도 검증한다.
 ## 운영 스택과 다음 단계
 
 개발 검증 후 `FOOD_IMAGE_ENV=prod`, `FOOD_IMAGE_STACK=recommend-food-images-prod`로 바꾸고
-운영 계정·역할을 확인한 뒤 같은 순서를 반복한다. 개발 버킷·배포를 운영으로 재사용하지 않는다.
+운영 계정·역할을 확인한 뒤 기존 공용 버킷·배포 Outputs를 참조하고 필요한 읽기 정책만 연결한다.
+새 운영 버킷·배포 생성은 필요하지 않다. [공용 WebP 제공 계약](food-image-optimization.md)을 따른다.
 이후 4단계에서 이전 목록의 SHA-256이 현재 파일과 같은지 확인하고 PNG를 업로드한다.
 개발 환경 업로드 도구와 권한·검증 절차는 [개발 음식 이미지 업로드](food-image-upload.md)를 따른다.
 Backend URL 전환은 애플리케이션 구현과 운영 이미지 검증 이후에 진행한다.

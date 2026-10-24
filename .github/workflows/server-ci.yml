@@ -24,5 +24,10 @@ jobs:
           cache: gradle
       - name: Verify server modules
         run: ./scripts/verify-server.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Verify deployment and asset tools
-        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+        run: |
+          python3 -m pip install -r scripts/requirements-images.txt
+          python3 -m unittest discover -s scripts/tests -p 'test_*.py'

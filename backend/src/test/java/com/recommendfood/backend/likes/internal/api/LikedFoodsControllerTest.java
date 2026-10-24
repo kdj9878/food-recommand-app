@@ -68,7 +68,7 @@ class LikedFoodsControllerTest {
                 .andExpect(jsonPath("$[0].name").value("Kimchi Jjigae"))
                 .andExpect(jsonPath("$[0].cuisineType").value("KR"))
                 .andExpect(jsonPath("$[0].category").value("SOUP"))
-                .andExpect(jsonPath("$[0].imageUrl").value("https://cdn.example.test/assets/images/foods/kimchi-jjigae.png"));
+                .andExpect(jsonPath("$[0].imageUrl").value("https://cdn.example.test/assets/images/foods/webp-v1/kimchi-jjigae.webp"));
 
         verify(jwtTokenService).extractMemberId(AUTHORIZATION);
         verify(likedFoodsService).getLikedFoods(MEMBER_ID);

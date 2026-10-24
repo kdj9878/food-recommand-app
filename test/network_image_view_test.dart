@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -18,6 +19,28 @@ void main() {
     PaintingBinding.instance.imageCache.clear();
     PaintingBinding.instance.imageCache.clearLiveImages();
   });
+
+  testWidgets(
+    '표시용 WebP URL의 실제 본문을 디코딩',
+    (tester) => _withClient(() async {
+      const url =
+          'https://example123.cloudfront.net/assets/images/foods/webp-v1/kimchi-jeon.webp';
+      final bytes = base64Decode(
+        'UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAUAiJaACdLoB+AADsAD+899n/n5nduL+q3/7DP+vMvrzL/sFgAA=',
+      );
+      final client = _ImageClient(Future.value(_ImageResponse(bytes)));
+      debugNetworkImageHttpClientProvider = () => client;
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: NetworkImageView(url: url, semanticLabel: '김치전'),
+        ),
+      );
+      await _waitForImage(tester, url: url);
+      expect(tester.widget<RawImage>(find.byType(RawImage)).image!.width, 2);
+      expect(client.requests, [Uri.parse(url)]);
+      expect(find.byIcon(Icons.restaurant_rounded), findsNothing);
+    }),
+  );
 
   testWidgets(
     '다음 음식 사전 로딩 캐시를 실제 이미지 위젯에서 재사용',

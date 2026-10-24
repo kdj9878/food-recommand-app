@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""승인된 음식 이미지 한 개의 개발 S3 게시 계획과 명시적 실행."""
+"""로컬 PNG 승인 계획 확인과 WebP 게시 도구의 공통 승인·교체 검증."""
 
 from __future__ import annotations
 
@@ -9,11 +9,9 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
-import tempfile
 import time
 import zlib
 from pathlib import Path
@@ -137,6 +135,7 @@ def record(path: Path, event: dict) -> None:
 def replace(plan: dict, snapshot: Path, bucket: str, base_url: str, distribution: str,
             journal: Path, aws: upload.AwsCli) -> dict:
     """승인된 이전 SHA-256·ETag에 한해 버전 보존 교체 후 CDN 무효화·전체 해시 검증."""
+    upload.require_webp([plan["entry"]])
     owner, origin = upload.validate_target(bucket, base_url, aws)
     entry = plan["entry"]
     if not re.fullmatch(r"[A-Z0-9]+", distribution):
@@ -177,7 +176,7 @@ def replace(plan: dict, snapshot: Path, bucket: str, base_url: str, distribution
         result = aws.call("s3api", "put-object", "--bucket", bucket,
                           "--expected-bucket-owner", owner, "--key", entry["objectKey"],
                           "--body", str(snapshot), "--if-match", etag,
-                          "--content-type", "image/png", "--cache-control", upload.CACHE_CONTROL,
+                          "--content-type", entry["contentType"], "--cache-control", upload.CACHE_CONTROL,
                           "--server-side-encryption", "AES256", "--checksum-algorithm", "SHA256",
                           "--checksum-sha256", upload.checksum(entry))
         record(journal, {"event": "written", "publication": publication, "versionId": result.get("VersionId")})
@@ -205,41 +204,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=assets.ROOT)
     parser.add_argument("--english-name", required=True)
     parser.add_argument("--request-id")
-    parser.add_argument("--bucket")
-    parser.add_argument("--base-url")
-    parser.add_argument("--distribution-id")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     try:
         root = args.root.resolve(strict=True)
         plan = prepare(root, args.english_name, args.request_id)
-        if not args.apply:
-            print(json.dumps(plan, ensure_ascii=False))
-            return 0
-        if not args.bucket or not args.base_url:
-            raise ValueError("--apply에는 개발 --bucket과 --base-url이 필요합니다.")
-        if plan["mode"] == "replace" and not args.distribution_id:
-            raise ValueError("교체에는 --distribution-id가 필요합니다.")
-        with tempfile.TemporaryDirectory(prefix="approved-food-image-") as directory:
-            snapshot_root = Path(directory)
-            entry = plan["entry"]
-            snapshot = snapshot_root / entry["sourcePath"]
-            snapshot.parent.mkdir(parents=True)
-            shutil.copyfile(root / entry["sourcePath"], snapshot)
-            if upload.digest(snapshot) != entry["sha256"]:
-                raise ValueError("게시 준비 중 원본 이미지가 변경되었습니다.")
-            aws = upload.AwsCli()
-            if plan["mode"] == "create":
-                result = upload.upload([entry], snapshot_root, args.bucket, args.base_url, aws)
-            else:
-                journal_dir = root / "artifacts/food-image-publication"
-                if any(p.is_symlink() for p in (journal_dir, *journal_dir.parents)):
-                    raise ValueError("게시 이력 경로에 심볼릭 링크를 사용할 수 없습니다.")
-                journal = journal_dir / (plan["englishName"] + "-" + args.request_id + ".jsonl")
-                if journal.is_symlink():
-                    raise ValueError("게시 이력 파일에 심볼릭 링크를 사용할 수 없습니다.")
-                result = replace(plan, snapshot, args.bucket, args.base_url, args.distribution_id, journal, aws)
-            print(json.dumps(result, ensure_ascii=False))
+        if args.apply:
+            print("PNG 직접 게시 금지: publish_webp_food_image.py를 사용하세요.", file=sys.stderr)
+            return 1
+        print(json.dumps(plan, ensure_ascii=False))
         return 0
     except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError):
         # AWS 원문 응답·인증정보·실제 대상 식별자의 로그 유출 방지
