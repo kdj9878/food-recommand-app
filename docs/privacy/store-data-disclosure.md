@@ -17,7 +17,8 @@
 
 ## 2. 출시 플랫폼과 구현 범위
 
-출시 대상은 iOS 15.0 이상의 iPhone과 iPad다. Android는 출시 계획이 없으므로 현재
+출시 대상은 iOS 15.0 이상의 iPhone 전용이다. Runner Xcode 프로젝트의 모든 빌드 구성은
+`TARGETED_DEVICE_FAMILY = "1"`이며 iPad 전용 지원은 포함하지 않는다. Android는 출시 계획이 없으므로 현재
 Google Play Data Safety 신고와 Android SDK 동작 검토 범위에서 제외한다.
 
 | 항목 | iOS 구현 | 신고 영향 |
@@ -152,7 +153,8 @@ Safety 신고를 당시 빌드와 최신 정책 기준으로 새로 검토한다
   광고 소스로 확정하고 신규 광고 소스 자동 허용 해제
 - [x] App Store에 제출할 개인정보 처리방침 대표 URL을 `https://meochuri.xyz/legal/privacy`로 확정
 - [x] Apple 로그인을 반영한 `2026-11-21` 개인정보 처리방침 날짜 버전과 SHA-256 등록
-- [ ] 대표 URL에 처리방침 게시 후 외부 접근과 현재 버전 원문 연결 확인
+- [x] 대표 URL `https://meochuri.xyz/legal/privacy` 외부 접근 확인 (2026-10-24 사용자 확인)
+- [ ] 대표 URL의 게시 내용과 현재 적용 버전 원문 연결 확인
 - [x] 현재 출시에서는 ATT를 요청하지 않고 IDFA 기반 추적을 사용하지 않으며, 맞춤형 광고 미동의 시 비맞춤형 요청을 사용하는 것으로 확정
 - [x] 맞춤형 광고는 선택 동의로 제어하고 비맞춤형 광고에서 발생하는 Google의 기기 직접 처리는
   개인정보 처리방침에 별도 고지
@@ -160,7 +162,8 @@ Safety 신고를 당시 빌드와 최신 정책 기준으로 새로 검토한다
 - [x] Apple 로그인 포함 unsigned Release 앱에서 플러그인과 Privacy Manifest 24개 포함 재검토
 - [ ] 배포 서명된 최종 archive에서 Xcode 통합 Privacy Report를 생성하고 App Store Connect 신고와 대조
 - [ ] 선택 동의 전·철회 후 네트워크 요청 캡처로 광고·Crashlytics 동작 확인
-- [ ] 처리방침 HTTPS URL과 앱 내 접근 경로 확인
+- [x] 실기기 앱 내 개인정보 처리방침 접근 경로 확인 (2026-10-24 사용자 확인)
+- [x] 실기기 앱 내 이용약관 접근 경로 확인 (2026-10-24 사용자 확인)
 - [ ] 스토어 제출 화면을 캡처하고 신고 검토일·빌드·SDK 버전 기록
 
 ## 6. 공식 참고 자료
