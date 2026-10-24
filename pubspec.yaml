@@ -69,6 +69,7 @@ flutter:
 
   assets:
     - .env
+    - .env.prod
     - assets/images/logo/logo.png
     - assets/images/logo/launch_logo.png
 

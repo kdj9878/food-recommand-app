@@ -293,6 +293,13 @@ chmod 600 backend.env batch.env
 
 `backend.env` 필수 항목:
 
+Google OAuth 운영 환경을 구성하거나 교체할 때 `GOOGLE_SERVER_CLIENT_ID`는 Flutter
+운영 `.env.prod`의 동일 항목과 일치시킨다. 운영 Google Cloud 프로젝트의 **웹 애플리케이션**
+OAuth 클라이언트 ID를 사용하며 iOS 클라이언트 ID나 클라이언트 보안 비밀번호를 넣지 않는다.
+로컬 `backend/.env`는 개발용이므로 운영 ID로 덮어쓰지 않는다. EC2의 기존 `backend.env`에서
+해당 항목만 수정하고 파일 권한 `600`을 유지한 뒤 Backend 컨테이너를 재생성해야 반영된다.
+Flutter 로컬 파일 변경만으로 EC2 환경변수나 실행 중인 서버가 갱신되지는 않는다.
+
 ```dotenv
 DB_USERNAME=recommend_food
 DB_PASSWORD=<MYSQL_APP_PASSWORD>

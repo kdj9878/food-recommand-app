@@ -1,17 +1,38 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'api_config.dart';
+import 'build_features.dart';
+
 /// Flutter 앱 시작 시 로드하는 env 설정.
 class AppEnv {
   /// env 값을 생성
   const AppEnv(this._values);
 
-  /// `.env` 파일을 asset에서 읽어 환경 설정 생성
-  static Future<AppEnv> load({String path = '.env'}) async {
+  /// 빌드 환경에 맞는 asset을 읽어 Google 로그인과 API 설정 생성
+  ///
+  /// 개발 빌드는 `.env`, 운영 빌드는 `.env.prod` 사용
+  /// [path] 지정 시 해당 파일을 사용하고 [bundle] 미지정 시 앱 asset 사용
+  /// 운영 설정 누락 시 개발 ID로 대체하지 않고 [AppConfigurationException] 발생
+  static Future<AppEnv> load({
+    String? path,
+    bool useDevelopmentEnvironment = BuildFeatures.usesDevelopmentFirebase,
+    AssetBundle? bundle,
+  }) async {
+    final assetPath =
+        path ?? (useDevelopmentEnvironment ? '.env' : '.env.prod');
     try {
-      final content = await rootBundle.loadString(path);
-      return AppEnv(_parse(content));
+      final content = await (bundle ?? rootBundle).loadString(assetPath);
+      final env = AppEnv(_parse(content));
+      if (!useDevelopmentEnvironment &&
+          (env.googleClientId.isEmpty || env.googleServerClientId.isEmpty)) {
+        throw const AppConfigurationException('운영 Google 로그인 설정이 필요합니다.');
+      }
+      return env;
     } on FlutterError {
+      if (!useDevelopmentEnvironment) {
+        throw const AppConfigurationException('운영 환경 설정 파일이 필요합니다.');
+      }
       return const AppEnv({});
     }
   }
@@ -31,7 +52,7 @@ class AppEnv {
     final values = <String, String>{};
     for (final rawLine in content.split('\n')) {
       final line = rawLine.trim();
-      if (line.isEmpty || line.startsWith('#')) {
+      if (line.isEmpty || line.startsWith('#') || line.startsWith('//')) {
         continue;
       }
 
