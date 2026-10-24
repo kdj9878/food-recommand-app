@@ -4,6 +4,56 @@ import 'package:recommend_food_app/screens/profile_menu_screen.dart';
 import 'package:recommend_food_app/widgets/feature_coach_overlay.dart';
 
 void main() {
+  for (final safeTop in [0.0, 62.0]) {
+    for (final spotlight in [
+      const Rect.fromLTWH(210, 76, 48, 48),
+      const Rect.fromLTWH(210, 160, 48, 48),
+      const Rect.fromLTWH(18, 118, 354, 78),
+      const Rect.fromLTWH(330, 76, 48, 48),
+    ]) {
+      testWidgets('상단 강조 영역 아래 오른쪽에 건너뛰기 배치: $safeTop, $spotlight', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        var skipCount = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: const Size(390, 844),
+                padding: EdgeInsets.only(top: safeTop, bottom: 34),
+              ),
+              child: Material(
+                child: FeatureCoachOverlay(
+                  isVisible: true,
+                  spotlightBuilder: (_) => spotlight,
+                  spotlightPadding: 4,
+                  message: '강조 영역 안내',
+                  onSkip: () => skipCount += 1,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final skip = tester.getRect(find.widgetWithText(TextButton, '건너뛰기'));
+        expect(skip.top, spotlight.inflate(4).bottom + 12);
+        expect(
+          skip.right,
+          spotlight.right + 4 <= 378 ? spotlight.right + 4 : 378,
+        );
+        expect(skip.overlaps(spotlight.inflate(4)), isFalse);
+        await tester.tap(find.text('건너뛰기'));
+        expect(skipCount, 1);
+      });
+    }
+  }
+
   testWidgets('스포트라이트 밖의 터치를 차단', (tester) async {
     var childTapCount = 0;
 

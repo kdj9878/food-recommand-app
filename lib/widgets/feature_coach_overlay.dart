@@ -130,12 +130,16 @@ class _FeatureCoachOverlayState extends State<FeatureCoachOverlay> {
       const Radius.circular(24),
     );
     final isBottomSpotlight = spotlight.center.dy > screenSize.height * 0.72;
-    final isTopSpotlight = spotlight.top < screenPadding.top + 72;
+    // 상단의 작은 강조 대상은 안전 영역 높이와 관계없이 아래에 건너뛰기 배치
+    final isTopSpotlight = spotlight.bottom < screenSize.height * 0.5;
     final skipTop = isBottomSpotlight
         ? screenPadding.top + 6
         : isTopSpotlight
-        ? spotlight.bottom + 12
+        ? spotlightRRect.bottom + 12
         : (spotlight.top - 44).clamp(screenPadding.top + 2, double.infinity);
+    final skipRight = isTopSpotlight
+        ? (screenSize.width - spotlightRRect.right).clamp(12.0, double.infinity)
+        : 12.0;
     final messageBottom = isBottomSpotlight
         ? screenSize.height - spotlight.top + 16
         : screenPadding.bottom + 4;
@@ -165,7 +169,7 @@ class _FeatureCoachOverlayState extends State<FeatureCoachOverlay> {
             ),
             Positioned(
               top: skipTop,
-              right: 12,
+              right: skipRight,
               child: SizedBox(
                 height: 36,
                 child: TextButton(

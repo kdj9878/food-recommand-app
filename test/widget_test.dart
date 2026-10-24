@@ -219,6 +219,13 @@ void main() {
   });
 
   testWidgets('좋아요 음식 버튼 안내를 건너뛰면 화면 이동 없이 완료', (tester) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 62, bottom: 34);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPadding);
+
     await tester.pumpWidget(
       const RecommendFoodApp(
         userProfile: UserProfile.signedIn(name: '회원 이름'),
@@ -228,6 +235,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('좋아요 한 음식은 여기에서 모아볼 수 있어요'), findsOneWidget);
+    final heart = tester.getRect(find.byTooltip('좋아요 한 음식'));
+    final skip = tester.getRect(find.widgetWithText(TextButton, '건너뛰기'));
+    expect(skip.top, heart.bottom + 4 + 12);
+    expect(skip.right, heart.right + 4);
     await tester.tap(find.text('건너뛰기'));
     await tester.pumpAndSettle();
 
