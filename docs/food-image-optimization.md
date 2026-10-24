@@ -63,6 +63,7 @@ S3 체크섬·암호화·콘텐츠 유형과 CloudFront 전체 GET 해시 검증
 - 로컬에서 CloudFront WebP 62개 GET 200·`image/webp`·전체 파일 SHA-256 일치
 - 만료된 Batch SSO 인증만 갱신하고 `ssoBatchDevUser` 호출 주체 확인 후 실제 Spring S3 Bean의 기존·없는 WebP HEAD 성공
 - 실기기에서 사전 로딩과 WebP 경량화를 함께 적용한 뒤 사용자가 음식 스와이프 시 체감 로딩이 사라진 것을 확인
+- 운영 DB 음식 62개의 영문명·PNG 상대 경로가 공용 WebP 62개와 정확히 대응함을 읽기 전용으로 확인. 상세 범위는 [운영 대조 결과](food-image-migration-audit.md) 참고
 
 실환경 기동은 루프백 포트와 기존 개발 DB를 사용했고 스키마 변경·Batch Job은 비활성화했다.
 검사 후 이번 임시 앱 컨테이너 두 개를 정리했다. 처음 추가했던 WebP 전환 플래그는
