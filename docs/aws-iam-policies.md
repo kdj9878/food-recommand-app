@@ -15,6 +15,14 @@ placeholder를 사용한다.
 [AWS 사용자별 권한 현황](aws-iam-users.md)을 참고한다. 기존 AWS 관리형 정책 중에는
 리전·프로젝트 한정 조건 없이 `Resource: *`를 허용하는 정책도 있으므로 구분한다.
 
+2026-10-24 로컬 Batch 검증용 SSO 권한 세트 `RecommendFoodBatchDevRead`를 별도
+`ssoBatchDevUser`에게 할당했다. 기존 `ssoDbAccessUser`의 개발 읽기 할당은 해제하고
+DB 터널 할당만 유지했다. 정책 원본은
+[`deploy/food-images-batch-dev-sso-policy.json`](../deploy/food-images-batch-dev-sso-policy.json)이며,
+개발 이미지 `GetObject`와 개발 버킷 `ListBucket`만 허용한다. 세션은 1시간이다.
+이 정책은 Identity Center의 inline policy로 배포하며 기존 DB 터널 권한과 분리한다.
+실제 로컬 검사와 정책 시뮬레이션 결과는 [로컬 Batch 검증](food-image-local-batch-verification.md)을 참고한다.
+
 ## 정책 현황
 
 | 정책 | 유형 | 연결 대상 | 상태 | 용도 |

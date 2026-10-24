@@ -66,7 +66,7 @@ CloudShell 사용 권한도 필요하며 로컬 access key를 생성하지 않�
 `AmazonS3FullAccess`를 해제했다. 실제 연결 정책 3개와 버킷·접두사 제약을 콘솔에서 확인했다.
 현재는 개발 이미지 경로의 업로드·조회·버전 조회, 경로 목록과 버킷 버전 관리 상태 조회만 S3 정책에 포함한다.
 CloudShell·접근 분석 인라인 정책은 유지했다. 기존 access key와 MFA 설정은 변경하지 않았다.
-축소 후 실제 S3 요청 재검증은 아직 수행하지 않았다.
+축소 후 2026-10-24 실제 S3 요청 검증 결과는 아래와 같다.
 CloudShell 오류 상세에서 `cloudshell:CreateEnvironment`에 대한 `AccessDenied`를 확인했다.
 2026-10-22 사용자가 기존 root 관리 세션에서 이 IAM 사용자에게 CloudShell 정책을 별도 추가하고
 IAM 사용자로 이미지 62개 업로드를 진행하도록 명시적으로 승인했다.
@@ -80,6 +80,30 @@ VPC 환경 생성·파일 다운로드 URL 발급·환경 삭제·IAM 관리·S3
 기존 S3 정책은 수정하지 않았다. 같은 이름의 정책이 있으면 먼저 비교하고 임의로 덮어쓰지 않는 조건으로 실행했다.
 CloudShell 권한은 기존 Console 자격 증명을 셸에서도 사용할 수 있게 하므로,
 S3 정책과 별도로 실제 연결 직전 확인이 필요하다.
+
+## 권한 축소 후 실검증 (2026-10-24)
+
+서울 CloudShell의 STS 호출 주체가 `S3IAMUser`임을 확인하고 개발 버킷에서 실행했다.
+새 access key를 발급하거나 IAM 정책을 변경하지 않았다.
+
+| 검증 | 실제 결과 |
+| --- | --- |
+| `GetBucketVersioning` | `Enabled` |
+| `ListObjectsV2`, prefix `assets/images/foods/` | 62개, `IsTruncated=false` |
+| 김치전 `HeadObject`, 체크섬 포함 | `image/png`, 2,462,704바이트, SHA-256 조회 성공 |
+| 현재 VersionId를 지정한 `GetObject` | 다운로드 SHA-256이 HEAD 체크섬과 일치 |
+| 같은 키·같은 내용의 `PutObject`, `If-None-Match: *` | `412 PreconditionFailed`, 기존 키 보호 |
+| 조건부 요청 전후 원본 대조 | VersionId·SHA-256·크기 동일, 해당 키의 버전 목록 1개 |
+| `ListObjectVersions`, 해당 이미지 키 prefix | 조회 성공 |
+| `ListObjectsV2`, prefix `assets/images/not-foods/` | `403 AccessDenied` |
+| `ListObjectsV2`, prefix 미지정 | `403 AccessDenied` |
+
+조건부 업로드는 기존 객체 보호 경로의 실검증이며 신규 키 생성 `200` 성공을 검증한 것은 아니다.
+새 이미지나 테스트 객체를 게시하지 않았고 원본 객체를 교체·삭제하지 않았다.
+다른 버킷 접근과 객체 삭제는 연결 정책에 포함되지 않은 것을 확인했지만,
+다른 실제 버킷 대상 요청·삭제 요청·IAM 시뮬레이터로 거부를 재검증하지는 않았다.
+없는 키를 삭제하는 요청도 버전 관리 버킷에서는 삭제 마커를 만들 수 있어 검증에 사용하지 않았다.
+이 결과는 Batch 실행 역할의 읽기·쓰기 거부 검증을 대신하지 않는다.
 
 ## 전달 묶음
 

@@ -206,7 +206,32 @@ S3의 `404`만 이미지 누락으로 처리합니다. `403` 등 권한 오류�
 이미지 접두사의 `s3:GetObject`와 이미지 전용 버킷의 `s3:ListBucket`이 필요합니다.
 후자는 없는 이미지의 `404`와 권한 부족 `403`을 구분하기 위한 권한이며 쓰기 권한은 필요하지 않습니다.
 관리 정책과 연결 절차는 [음식 이미지 인프라 구성](../docs/food-image-infrastructure.md)을 참고합니다.
-현재 검증은 로컬 HTTP 대역과 테스트용 자격 증명을 사용하며 실제 AWS 역할·네트워크 검증과 배포 전환은 후속 단계입니다.
+회귀 테스트는 로컬 HTTP 대역과 테스트용 자격 증명을 사용합니다.
+2026-10-24 로컬 개발 SSO 읽기 역할로 실제 S3 HEAD 검증도 완료했으며, 서버 실행 역할·컨테이너 인증과 배포 전환은 후속 단계입니다.
+
+#### 로컬 개발 버킷의 실제 HEAD 검증
+
+`FoodImageS3LiveTest`는 애플리케이션을 기동하지 않고 실제 저장소 설정과
+`S3FoodImageAvailability`만 사용합니다. DB·Redis·수집 Job에 접근하지 않고 S3 HEAD 요청만 실행합니다.
+일반 테스트에서는 건너뛰며 다음 변수를 명시한 경우에만 AWS에 요청합니다.
+
+```bash
+AWS_PROFILE='<개발_이미지_읽기_전용_프로필>' \
+AWS_REGION=ap-northeast-2 \
+FOOD_IMAGES_S3_BUCKET='<개발_음식_이미지_버킷>' \
+FOOD_IMAGE_S3_LIVE_CHECK=true \
+./gradlew test --tests 'com.recommendfood.batch.config.FoodImageS3LiveTest' --rerun-tasks
+```
+
+개발 전용 읽기 역할의 임시 자격 증명을 준비하고 먼저 같은 프로필의 STS 호출 주체를 확인합니다.
+운영 DB 터널용 프로필이나 업로드 사용자의 자격 증명을 대신 사용하지 않습니다.
+버킷은 `recommend-food-food-images-dev-<suffix>-<account>` 형식, 리전은 서울만 허용합니다.
+기존 김치전 이미지는 존재하고 `food-image-live-check-missing.png`는 없는 상태가 전제입니다.
+테스트는 기존 이미지의 `true`, 없는 이미지의 `false`를 검증하며 `403`·인증 오류 등은 실패합니다.
+이 검사는 쓰기 거부나 컨테이너의 인증까지 검증하지 않습니다.
+2026-10-24 전용 SSO 읽기 역할로 이 테스트의 실제 AWS 실행을 완료했습니다 (테스트 1개 성공, 건너뜀 0개).
+DB 터널 사용자와 분리한 전용 SSO 사용자의 구성·검증 결과는
+[로컬 Batch 개발 S3 검증](../docs/food-image-local-batch-verification.md)을 참고합니다.
 
 수집 Job:
 

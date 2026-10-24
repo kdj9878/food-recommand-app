@@ -1,6 +1,6 @@
 # AWS 사용자별 권한 현황
 
-확인일: 2026-10-23 (KST)
+사용자·정책 구성 확인일: 2026-10-23 (KST), S3 권한 실검증: 2026-10-24 (KST)
 
 AWS IAM 콘솔의 사용자 목록, Permissions의 연결 방식과 정책 미리보기,
 Groups 및 Summary 화면에서 확인한 결과다. 최초 조사 당시 IAM 사용자는 5명이었으며,
@@ -98,7 +98,10 @@ CloudFormation과 CloudFront 조회 권한은 위 정책에 없으며 이전 실
 
 개발 스택의 `UploadPolicyArn` 기본 버전 `v2`를 `S3IAMUser`에 직접 연결했다.
 콘솔의 정책 추가·제거 성공 메시지, 최종 연결 정책 3개와 실제 정책 JSON의 버킷·접두사 범위를 확인했다.
-축소 후 사용자 세션에서 S3 HEAD·업로드 요청을 다시 실행하거나 IAM 시뮬레이터를 실행하지는 않았다.
+2026-10-24 사용자 CloudShell에서 버킷 버전 관리 상태·이미지 62개 목록·HEAD·특정 버전 GET·버전 목록을 재검증했다.
+기존 키의 조건부 PUT은 `412`, 요청 전후 버전·해시·크기는 동일했다.
+음식 이미지 밖 prefix와 prefix 없는 목록 조회는 각각 `403 AccessDenied`였다.
+신규 키 생성, 다른 실제 버킷 요청과 삭제 요청, IAM 시뮬레이터는 실행하지 않았다.
 [이미지 업로드 절차](food-image-upload.md)와 [정책 원본](../deploy/food-images-cloudshell-policy.json) 참고.
 
 ### RecommendFoodAdmin
@@ -122,6 +125,21 @@ S3 객체 데이터 접근, IAM 사용자·역할 생성, 정책 연결, `iam:Pa
 STS 호출 주체, 개발 스택·템플릿·CloudFront 조회, 변경 세트 생성·실행을 검증했다.
 개발 업로드·캐시 무효화 정책 2개 갱신은 `UPDATE_COMPLETE`로 완료했다.
 이 결과가 다른 인프라 생성·갱신까지 가능하다는 의미는 아니다.
+
+## 별도 SSO 개발 읽기 접근 (2026-10-24)
+
+IAM 사용자 4명과 별개로 Identity Center 사용자 `ssoBatchDevUser`를 생성하고
+`RecommendFoodBatchDevRead` 권한 세트만 할당했다. MFA 기기 1개와 그룹 0개를 확인했다.
+기존 `ssoDbAccessUser`에서는 개발 읽기 할당을 해제했고
+`RecommendFoodProductionDBTunnel`만 유지된 상태를 재조회했다.
+새 권한은 개발 이미지의 `s3:GetObject`와 개발 버킷의 `s3:ListBucket`만 허용하고 세션은 1시간이다.
+IAM 사용자 추가나 장기 access key 발급은 하지 않았다.
+로컬 프로필은 DB 터널과 별도의 SSO 세션을 사용한다. 새 사용자의 STS 역할·세션 주체와
+Batch 실제 HEAD 검사 성공을 확인했다. 생성 역할의 정책 시뮬레이션에서는
+GetObject 허용·PutObject 및 DeleteObject 거부를 확인했다.
+기존에 발급된 S3 역할 임시 자격 증명은 만료까지 유효할 수 있다.
+이는 개발 역할 검증이며 운영 EC2 검증은 아니다.
+[로컬 Batch 검증 진행 상태](food-image-local-batch-verification.md)를 참고한다.
 
 ## 해석 범위와 갱신 방법
 
