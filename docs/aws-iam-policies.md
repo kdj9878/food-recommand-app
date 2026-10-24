@@ -31,6 +31,7 @@ DB 터널 할당만 유지했다. 정책 원본은
 | `RecommendFoodEcrPull` | 고객 관리형 | `recommend-food-ec2-role` | 생성·연결·로그인 검증 완료 | EC2에서 Backend·Batch 이미지 pull |
 | `RecommendFoodGitHubDeploy` | 고객 관리형 | `RecommendFoodGitHubDeployRole` | 정책 생성 완료, Role 연결 예정 | GitHub Actions의 ECR push와 SSM 배포 |
 | `AmazonSSMManagedInstanceCore` | AWS 관리형 | `recommend-food-ec2-role` | 기존 연결 유지 | EC2를 Systems Manager managed node로 운영 |
+| 공용 스택 `BatchReadPolicyArn` | 고객 관리형 | `recommend-food-ec2-role` | 2026-10-24 사용자 승인 후 연결·역할 기반 WebP HEAD 확인 | 공용 음식 이미지 경로 읽기·버킷 목록 조회 |
 | `RecommendFoodInfrastructureManagement` | 고객 관리형 | `RecommendFoodAdmin` | 사용자 생성·정책 연결 완료 | 기존 음식 이미지 스택과 관련 정책 버전 관리 |
 
 ### 프로젝트 관리 사용자 준비 (2026-10-23)
@@ -71,9 +72,10 @@ CloudShell의 호출 주체와 대상 스택 조회를 확인했으며 이후 �
 
 음식 이미지용 Batch 읽기·업로드·캐시 무효화 정책 3개는
 [`deploy/food-images-stack.json`](../deploy/food-images-stack.json)에 정의되어 있다.
-개발 스택의 정책 3개는 2026-10-22 생성했으며 역할 연결은 아직 수행하지 않았다.
+개발 스택의 정책 3개는 2026-10-22 생성했다. 현재 이 버킷·CloudFront는 개발·운영 공용이며,
+2026-10-24 Batch 읽기 정책을 운영 EC2 역할에 연결했다.
 업로드 정책은 2026-10-23 `S3IAMUser`에 직접 연결했다.
-운영 정책은 생성 전이다. 환경별 CloudFormation 출력의 ARN을 사용한다.
+별도 운영 버킷·정책을 만들지 않고 공용 스택 출력의 ARN을 사용한다.
 환경별 생성과 역할 연결은 [음식 이미지 인프라 구성](food-image-infrastructure.md)을 따른다.
 2026-10-23 템플릿에 추가한 게시 검증용 `s3:GetBucketVersioning`·`cloudfront:GetDistribution`은
 실제 개발 정책에 반영했다. [승인 이미지 게시 절차](food-image-publication.md)를 따른다.

@@ -188,6 +188,43 @@ aws cloudformation describe-stacks \
 관리자가 대상 역할과 환경을 확인한 뒤 필요한 정책만 연결한다.
 운영 Batch가 현재 EC2 역할을 사용하면 그 역할의 기존 ECR·SSM 정책을 유지하고 읽기 정책만 추가한다.
 동일 EC2의 컨테이너별 IAM 격리가 보장되는 것은 아니므로 Backend에 S3 권한이 전혀 없다고 간주하지 않는다.
+
+2026-10-24 최초 점검에서 운영 EC2 상세·보안 탭과 IAM 역할 화면을 읽기 전용으로 확인했다.
+연결 역할은 `recommend-food-ec2-role`이며 권한 정책은 `AmazonSSMManagedInstanceCore`,
+`RecommendFoodEcrPull` 두 개다. 음식 이미지 읽기 정책은 아직 연결되지 않았다.
+운영 서버의 환경변수 파일·실행 중인 컨테이너도 SSM 세션에서 읽기 전용으로 확인했다.
+실제 값이나 다른 비밀 값을 출력하지 않고 필요한 키의 존재·일치 여부만 집계했다.
+
+| 검사 | 결과 |
+| --- | --- |
+| `backend.env`, `batch.env` | 모두 존재, 파일 권한 각각 `600` |
+| Backend `FOOD_IMAGES_BASE_URL` | 파일·실행 컨테이너 모두 미설정 |
+| Batch `FOOD_IMAGE_STORAGE_TYPE` | 파일·실행 컨테이너 모두 미설정 |
+| Batch `FOOD_IMAGES_S3_BUCKET` | 파일·실행 컨테이너 모두 미설정 |
+| Batch `AWS_REGION` | 파일·실행 컨테이너 모두 미설정 |
+| 실행 중인 Backend·Batch | 각각 1개 |
+| 컨테이너 환경변수의 고정 AWS access key·secret key·session token | 두 컨테이너 모두 없음 |
+
+같은 날 사용자 최종 승인 후 root 관리 콘솔에서 공용 스택의 `BatchReadPolicyArn` 정책을
+`recommend-food-ec2-role`에 연결했다. 성공 알림과 정책 총 3개를 확인했으며 기존 SSM·ECR 정책은 유지됐다.
+실제 읽기 정책은 공용 버킷 `assets/images/foods/*`의 `s3:GetObject`와 해당 버킷 전체의
+`s3:ListBucket`만 포함한다. 업로드·삭제·캐시 무효화 정책은 연결하지 않았다.
+
+SSM에서 `backend.env`에 공용 `FOOD_IMAGES_BASE_URL` 1개, `batch.env`에
+`FOOD_IMAGE_STORAGE_TYPE=s3`, 공용 `FOOD_IMAGES_S3_BUCKET`, `AWS_REGION=ap-northeast-2`를 추가했다.
+기존 두 파일의 바이트가 접두사로 그대로 보존되고 파일 권한이 `600`임을 확인했으며,
+추가 항목을 다시 읽어 값 일치·각 키 1개를 검증했다. 실제 식별자와 비밀 값은 문서에 기록하지 않는다.
+
+실행 중인 Batch의 네트워크 네임스페이스에서 호스트 AWS CLI를 실행해
+`recommend-food-ec2-role`의 임시 자격 증명 사용과 김치전 WebP의 S3 HEAD 성공을 확인했다.
+검사 프로세스는 고정 AWS 환경변수를 제거하고 로컬 config·credentials 파일을 사용하지 않았다.
+응답은 `image/webp`, 212,362바이트로 게시 manifest와 일치했다.
+이는 네트워크·역할 접근 검사이며 새 Batch Java SDK의 운영 기동 검증을 대신하지 않는다.
+없는 키의 404와 새 애플리케이션 실제 동작은 배포 후 검증 대상이다.
+
+컨테이너 재기동·배포·Batch Job 실행은 수행하지 않았으므로 실행 컨테이너의 이미지 설정은 아직 이전 상태다.
+추가한 env는 다음 컨테이너 재생성 시 적용된다. 점검용 SSM 세션은 종료했다.
+
 개발 역할에 운영 정책을 연결하지 않고 업로드·invalidation 정책을 Batch 역할에 연결하지 않는다.
 업로드 권한은 승인 여부를 판별하지 못하므로 실제 덮어쓰기 방지는 후속 업로드 도구에서 구현한다.
 
