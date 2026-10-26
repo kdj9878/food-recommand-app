@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../config/api_constants.dart';
+import '../config/development_api_proxy.dart';
 
 /// 공통 HTTP 클라이언트에 전달하는 API 요청
 class ApiRequest {
@@ -75,14 +76,25 @@ class IoApiClient implements ApiClient {
   ///
   /// Debug 빌드는 Backend 브레이크포인트 대기를 위해 10분, Profile과
   /// Release 빌드는 사용자 요청 보호를 위해 5초를 기본값으로 사용.
-  const IoApiClient({this.timeout = defaultTimeout});
+  const IoApiClient({
+    this.timeout = defaultTimeout,
+    this.proxy = const DevelopmentApiProxy(),
+  });
+
+  /// 개발·프로파일에서만 적용할 Backend 프록시, 릴리스에서는 무시
+  final DevelopmentApiProxy proxy;
 
   /// 연결, 응답, 본문 수신에 공통 적용하는 제한 시간
   final Duration timeout;
 
   @override
   Future<ApiResponse> send(ApiRequest apiRequest) async {
+    final proxyDirective = proxy.resolve();
     final client = HttpClient()..connectionTimeout = timeout;
+    if (proxyDirective != null) {
+      // 프록시 장애 시 직접 연결로 우회하지 않아 차단 검증 결과 보존
+      client.findProxy = (_) => proxyDirective;
+    }
     try {
       final request = await client
           .openUrl(apiRequest.method.value, apiRequest.uri)

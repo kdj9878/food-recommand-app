@@ -14,6 +14,7 @@ class PersonalDataProcessingConsentService extends ChangeNotifier {
 
   bool _personalizedAdsAllowed = false;
   bool _crashDiagnosticsAllowed = false;
+  int _diagnosticsRevision = 0;
   Future<void> Function(bool enabled)? _crashDiagnosticsHandler;
 
   /// 맞춤형 광고와 광고 식별자 처리 허용 여부.
@@ -28,12 +29,11 @@ class PersonalDataProcessingConsentService extends ChangeNotifier {
 
   /// Crashlytics 수집 설정 변경 함수 연결.
   ///
-  /// 연결 직후 현재 오류·진단 동의 상태 전달.
+  /// 연결 직후에는 동의 미확정 상태를 전달하지 않고 서버 조회·게스트 확정까지 대기
   Future<void> setCrashDiagnosticsHandler(
     Future<void> Function(bool enabled) handler,
   ) async {
     _crashDiagnosticsHandler = handler;
-    await handler(_crashDiagnosticsAllowed);
   }
 
   /// 서버에서 조회한 현재 선택 동의 목록 반영.
@@ -56,6 +56,7 @@ class PersonalDataProcessingConsentService extends ChangeNotifier {
     await _update(
       personalizedAdsAllowed: personalizedAdsAllowed,
       crashDiagnosticsAllowed: crashDiagnosticsAllowed,
+      forceDiagnosticsUpdate: true,
     );
   }
 
@@ -79,12 +80,14 @@ class PersonalDataProcessingConsentService extends ChangeNotifier {
     await _update(
       personalizedAdsAllowed: false,
       crashDiagnosticsAllowed: false,
+      forceDiagnosticsUpdate: true,
     );
   }
 
   Future<void> _update({
     bool? personalizedAdsAllowed,
     bool? crashDiagnosticsAllowed,
+    bool forceDiagnosticsUpdate = false,
   }) async {
     final previousPersonalizedAdsAllowed = _personalizedAdsAllowed;
     final nextPersonalizedAdsAllowed =
@@ -93,14 +96,23 @@ class PersonalDataProcessingConsentService extends ChangeNotifier {
         crashDiagnosticsAllowed ?? _crashDiagnosticsAllowed;
     final adsChanged =
         nextPersonalizedAdsAllowed != previousPersonalizedAdsAllowed;
-    final diagnosticsChanged =
-        nextCrashDiagnosticsAllowed != _crashDiagnosticsAllowed;
+    final diagnosticsRequested =
+        crashDiagnosticsAllowed != null || forceDiagnosticsUpdate;
+    final diagnosticsRevision = diagnosticsRequested
+        ? ++_diagnosticsRevision
+        : _diagnosticsRevision;
 
-    if (diagnosticsChanged) {
+    if (!nextCrashDiagnosticsAllowed) {
+      // 비동기 보고서 정리 중 새 오류가 기록되지 않도록 철회 즉시 차단
+      _crashDiagnosticsAllowed = false;
+    }
+    if (diagnosticsRequested) {
       await _crashDiagnosticsHandler?.call(nextCrashDiagnosticsAllowed);
     }
     _personalizedAdsAllowed = nextPersonalizedAdsAllowed;
-    _crashDiagnosticsAllowed = nextCrashDiagnosticsAllowed;
+    if (diagnosticsRevision == _diagnosticsRevision) {
+      _crashDiagnosticsAllowed = nextCrashDiagnosticsAllowed;
+    }
     if (adsChanged) {
       notifyListeners();
     }

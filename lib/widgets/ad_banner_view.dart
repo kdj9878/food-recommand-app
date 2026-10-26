@@ -3,6 +3,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../app/app_constants.dart';
 import '../config/ad_unit_ids.dart';
+import '../services/ad_lifecycle_trace.dart';
 import '../services/personal_data_processing_consent_service.dart';
 
 /// 음식 상세 화면 하단에 표시하는 작은 배너 광고.
@@ -16,6 +17,7 @@ class AdBannerView extends StatefulWidget {
 
 class _AdBannerViewState extends State<AdBannerView> {
   BannerAd? _ad;
+  AdLifecycleTrace? _adTrace;
   bool _isLoaded = false;
   int _requestRevision = 0;
 
@@ -34,6 +36,7 @@ class _AdBannerViewState extends State<AdBannerView> {
       _handleAdvertisingConsentChanged,
     );
     _ad?.dispose();
+    _adTrace?.log('dispose_requested', reason: 'widget_disposed');
     super.dispose();
   }
 
@@ -67,25 +70,42 @@ class _AdBannerViewState extends State<AdBannerView> {
 
   void _loadAd() {
     final requestRevision = _requestRevision;
+    final request = PersonalDataProcessingConsentService.instance
+        .createAdRequest();
+    final trace = AdLifecycleTrace(
+      format: 'banner',
+      revision: requestRevision,
+      nonPersonalized: request.nonPersonalizedAds == true,
+    );
+    trace.log('load_started');
     final ad = BannerAd(
       adUnitId: AdUnitIds.detailBanner,
       size: AdSize.banner,
-      request: PersonalDataProcessingConsentService.instance.createAdRequest(),
+      request: request,
       listener: BannerAdListener(
         onAdLoaded: (ad) {
+          trace.log('loaded');
           if (!mounted || requestRevision != _requestRevision) {
+            trace.log(
+              'dispose_requested',
+              reason: !mounted ? 'widget_disposed' : 'stale_response',
+            );
             ad.dispose();
             return;
           }
           setState(() {
             _ad = ad as BannerAd;
+            _adTrace = trace;
             _isLoaded = true;
           });
         },
         onAdFailedToLoad: (ad, error) {
+          trace.log('load_failed');
+          trace.log('dispose_requested', reason: 'load_failed');
           debugPrint('AdMob 배너를 불러오지 못했습니다: $error');
           ad.dispose();
         },
+        onAdImpression: (_) => trace.log('impression'),
       ),
     );
 
@@ -94,6 +114,8 @@ class _AdBannerViewState extends State<AdBannerView> {
 
   void _handleAdvertisingConsentChanged() {
     _requestRevision += 1;
+    _adTrace?.log('dispose_requested', reason: 'consent_changed');
+    _adTrace = null;
     _ad?.dispose();
     _ad = null;
     _isLoaded = false;

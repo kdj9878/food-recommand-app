@@ -9,37 +9,7 @@ import '../config/build_features.dart';
 import '../firebase_options_dev.dart' as firebase_dev;
 import '../firebase_options_prod.dart' as firebase_prod;
 import '../services/personal_data_processing_consent_service.dart';
-
-/// 오류·진단 동의 변경에 필요한 Crashlytics SDK 경계.
-abstract interface class CrashDiagnosticsClient {
-  /// 미전송 상태로 기기에 보관된 오류 보고서 삭제.
-  Future<void> deleteUnsentReports();
-
-  /// Crashlytics 자동 수집 허용 상태 변경.
-  Future<void> setCollectionEnabled(bool enabled);
-}
-
-/// 동의 상태에 맞춰 Crashlytics 수집과 미전송 보고서 정리 순서를 제어.
-class CrashDiagnosticsConsentController {
-  /// [client]를 사용하는 오류·진단 동의 제어기 생성.
-  const CrashDiagnosticsConsentController(this.client);
-
-  /// Crashlytics SDK에 적용할 클라이언트.
-  final CrashDiagnosticsClient client;
-
-  /// [enabled] 상태에 맞춰 수집 설정과 기존 보고서 정리.
-  Future<void> apply(bool enabled) async {
-    if (enabled) {
-      // 미동의 기간에 기기에 보관된 보고서의 사후 전송 방지
-      await client.deleteUnsentReports();
-      await client.setCollectionEnabled(true);
-      return;
-    }
-    await client.setCollectionEnabled(false);
-    // 철회 전에 생성됐지만 아직 전송되지 않은 보고서 폐기
-    await client.deleteUnsentReports();
-  }
-}
+import '../services/crash_diagnostics_consent_controller.dart';
 
 /// Firebase Crashlytics SDK 호출을 동의 제어 경계로 연결.
 class _FirebaseCrashDiagnosticsClient implements CrashDiagnosticsClient {
@@ -54,9 +24,14 @@ class _FirebaseCrashDiagnosticsClient implements CrashDiagnosticsClient {
   Future<void> deleteUnsentReports() => crashlytics.deleteUnsentReports();
 
   @override
-  /// Crashlytics 자동 수집 허용 상태 변경.
-  Future<void> setCollectionEnabled(bool enabled) =>
-      crashlytics.setCrashlyticsCollectionEnabled(enabled);
+  Future<void> disableAutomaticCollection() =>
+      crashlytics.setCrashlyticsCollectionEnabled(false);
+
+  @override
+  Future<bool> checkForUnsentReports() => crashlytics.checkForUnsentReports();
+
+  @override
+  Future<void> sendUnsentReports() => crashlytics.sendUnsentReports();
 }
 
 /// 예상하지 못한 프레임워크 및 비동기 오류를 전역 오류 경계로 전달.
@@ -88,7 +63,9 @@ Future<void> configureGlobalErrorHandling() async {
   final crashlytics = FirebaseCrashlytics.instance;
   final consentController = CrashDiagnosticsConsentController(
     _FirebaseCrashDiagnosticsClient(crashlytics),
+    SharedPreferencesCrashDiagnosticsSessionStore(),
   );
+  await consentController.initialize();
   await PersonalDataProcessingConsentService.instance
       .setCrashDiagnosticsHandler(consentController.apply);
   await crashlytics.setCustomKey('environment', environment);

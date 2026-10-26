@@ -460,7 +460,10 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       builder: (context) {
         return AlertDialog(
           title: const Text('Crashlytics 테스트'),
-          content: const Text('테스트 충돌을 전송하기 위해 앱이 강제 종료됩니다. 계속하시겠습니까?'),
+          content: const Text(
+            '새 테스트 충돌로 앱이 강제 종료됩니다. 현재 동의와 실행 적격성에 따라 '
+            '다음 실행에서 보고서를 전송하거나 폐기합니다. 계속하시겠습니까?',
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
