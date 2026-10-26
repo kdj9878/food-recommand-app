@@ -1,9 +1,64 @@
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/models/consent_type.dart';
 import 'package:recommend_food_app/models/optional_consent.dart';
 import 'package:recommend_food_app/services/personal_data_processing_consent_service.dart';
 
 void main() {
+  test('활성화 대기 중 철회는 SDK에 전달되고 오래된 활성화 완료가 상태를 되돌리지 않음', () async {
+    final service = PersonalDataProcessingConsentService();
+    final grant = Completer<void>();
+    final states = <bool>[];
+    await service.setCrashDiagnosticsHandler((enabled) async {
+      states.add(enabled);
+      if (enabled) await grant.future;
+    });
+    final pending = service.applyDecision(ConsentType.crashDiagnostics, true);
+    await service.applyDecision(ConsentType.crashDiagnostics, false);
+    grant.complete();
+    await pending;
+    expect(states, [true, false]);
+    expect(service.crashDiagnosticsAllowed, isFalse);
+  });
+  test('다른 동의 유형은 광고·진단 처리를 활성화하지 않음', () async {
+    final service = PersonalDataProcessingConsentService();
+    await service.applyConsents([
+      for (final type in [
+        ConsentType.googleProfile,
+        ConsentType.serviceTerms,
+        ConsentType.privacyProcessing,
+        ConsentType.historyUsage,
+      ])
+        _consent(type, agreed: true),
+    ]);
+    expect(service.personalizedAdsAllowed, isFalse);
+    expect(service.crashDiagnosticsAllowed, isFalse);
+  });
+  test('연결 시 서버 복원 전 임시 미동의를 전달하지 않고 빈 동의 복원은 전달', () async {
+    final service = PersonalDataProcessingConsentService();
+    final states = <bool>[];
+    await service.setCrashDiagnosticsHandler(
+      (enabled) async => states.add(enabled),
+    );
+    expect(states, isEmpty);
+    await service.applyConsents([]);
+    expect(states, [false]);
+    await service.reset();
+    expect(states, [false, false]);
+  });
+
+  test('철회 비동기 작업 중에도 새 오류 기록은 즉시 차단', () async {
+    final service = PersonalDataProcessingConsentService();
+    final deletion = Completer<void>();
+    await service.setCrashDiagnosticsHandler((enabled) async {
+      if (!enabled) await deletion.future;
+    });
+    await service.applyDecision(ConsentType.crashDiagnostics, true);
+    final revoke = service.applyDecision(ConsentType.crashDiagnostics, false);
+    expect(service.crashDiagnosticsAllowed, isFalse);
+    deletion.complete();
+    await revoke;
+  });
   test('선택 동의가 없으면 비맞춤형 광고 요청을 생성한다', () {
     final service = PersonalDataProcessingConsentService();
 
@@ -27,7 +82,7 @@ void main() {
 
     expect(service.createAdRequest().nonPersonalizedAds, isFalse);
     expect(service.crashDiagnosticsAllowed, isTrue);
-    expect(crashDiagnosticsStates, [false, true]);
+    expect(crashDiagnosticsStates, [true]);
   });
 
   test('철회와 초기화가 개인화 처리를 즉시 비활성화한다', () async {
@@ -47,7 +102,7 @@ void main() {
     expect(service.crashDiagnosticsAllowed, isFalse);
     expect(service.createAdRequest().nonPersonalizedAds, isTrue);
     expect(advertisingChanges, 2);
-    expect(crashDiagnosticsStates, [false, true, false]);
+    expect(crashDiagnosticsStates, [true, false]);
   });
 
   test('Crashlytics 적용이 실패하면 로컬 동의 상태를 유지한다', () async {

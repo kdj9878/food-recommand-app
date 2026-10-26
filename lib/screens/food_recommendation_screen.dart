@@ -460,7 +460,10 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       builder: (context) {
         return AlertDialog(
           title: const Text('Crashlytics 테스트'),
-          content: const Text('테스트 충돌을 전송하기 위해 앱이 강제 종료됩니다. 계속하시겠습니까?'),
+          content: const Text(
+            '새 테스트 충돌로 앱이 강제 종료됩니다. 현재 동의와 실행 적격성에 따라 '
+            '다음 실행에서 보고서를 전송하거나 폐기합니다. 계속하시겠습니까?',
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -522,9 +525,9 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     unawaited(widget.onLikedFoodsButtonTutorialCompleted?.call());
   }
 
-  /// 프로필 메뉴를 닫고 설정 화면으로 이동.
+  /// 메뉴 위에 설정을 표시하고 탈퇴·가입 안내 완료 시 메뉴까지 닫기
   Future<void> _openSettingsScreen() async {
-    Navigator.of(context).pop();
+    var tutorialCompleted = false;
     final result = await Navigator.of(context).push<SettingsResult>(
       createSlidePageRoute<SettingsResult>(
         SettingsScreen(
@@ -532,7 +535,10 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
           authRepository: widget.authRepository,
           userProfile: _userProfile,
           showRecommendationSettingsTutorial: _showPostSignupTutorial,
-          onRecommendationSettingsSaved: widget.onPostSignupTutorialCompleted,
+          onRecommendationSettingsSaved: () async {
+            await widget.onPostSignupTutorialCompleted?.call();
+            tutorialCompleted = true;
+          },
           onHistoryUsageConsentChanged: (_) async {
             _loadRecommendedFoods();
           },
@@ -541,6 +547,10 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     );
     if (!mounted) {
       return;
+    }
+    // 탈퇴 후 계정 메뉴 노출 방지 및 가입 안내의 다음 단계로 복귀
+    if (result is SettingsAccountDeleted || tutorialCompleted) {
+      Navigator.of(context).pop();
     }
     switch (result) {
       case SettingsAccountDeleted():

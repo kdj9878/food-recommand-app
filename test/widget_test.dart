@@ -572,6 +572,46 @@ void main() {
     expect(find.text('추천받을 음식의 요리 유형'), findsNothing);
   });
 
+  for (final systemBack in [false, true]) {
+    testWidgets('설정에서 ${systemBack ? '시스템' : '상단'} 뒤로 가기를 누르면 메뉴로 복귀', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const RecommendFoodApp(
+          userProfile: UserProfile.signedIn(name: '회원 이름'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('프로필 메뉴'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('설정'));
+      await tester.pumpAndSettle();
+
+      if (systemBack) {
+        await tester.binding.handlePopRoute();
+      } else {
+        await tester.pageBack();
+      }
+      await tester.pumpAndSettle();
+
+      expect(find.text('메뉴'), findsOneWidget);
+      expect(find.text('로그아웃'), findsOneWidget);
+      expect(find.byType(SettingsScreen), findsNothing);
+      expect(find.byType(FoodHeroCard), findsNothing);
+
+      // 복귀한 메뉴에서 설정 재진입과 로그아웃 동작 확인
+      await tester.tap(find.text('설정'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('로그아웃'));
+      await tester.pumpAndSettle();
+      expect(find.text('로그인'), findsOneWidget);
+      expect(find.text('메뉴'), findsNothing);
+    });
+  }
+
   testWidgets('설정에서 계정을 삭제하면 로그아웃 상태로 전환', (tester) async {
     final processingConsent = PersonalDataProcessingConsentService.instance;
     await processingConsent.reset();

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../config/ad_unit_ids.dart';
+import 'ad_lifecycle_trace.dart';
 import 'personal_data_processing_consent_service.dart';
 
 /// 추천 리스트 초기화 흐름에서 사용하는 전면 광고 로더.
@@ -16,6 +17,7 @@ class InterstitialAdService {
   }
 
   InterstitialAd? _ad;
+  AdLifecycleTrace? _adTrace;
   bool _isLoading = false;
   int _requestRevision = 0;
 
@@ -27,19 +29,31 @@ class InterstitialAdService {
 
     _isLoading = true;
     final requestRevision = _requestRevision;
+    final request = PersonalDataProcessingConsentService.instance
+        .createAdRequest();
+    final trace = AdLifecycleTrace(
+      format: 'interstitial',
+      revision: requestRevision,
+      nonPersonalized: request.nonPersonalizedAds == true,
+    );
+    trace.log('load_started');
     InterstitialAd.load(
       adUnitId: AdUnitIds.recommendationResetInterstitial,
-      request: PersonalDataProcessingConsentService.instance.createAdRequest(),
+      request: request,
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
+          trace.log('loaded');
           if (requestRevision != _requestRevision) {
+            trace.log('dispose_requested', reason: 'stale_response');
             ad.dispose();
             return;
           }
           _isLoading = false;
           _ad = ad;
+          _adTrace = trace;
         },
         onAdFailedToLoad: (error) {
+          trace.log('load_failed');
           if (requestRevision != _requestRevision) {
             return;
           }
@@ -60,9 +74,15 @@ class InterstitialAdService {
     }
 
     _ad = null;
+    final trace = _adTrace;
+    _adTrace = null;
     final closed = Completer<void>();
     ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdShowedFullScreenContent: (_) => trace?.log('shown'),
+      onAdImpression: (_) => trace?.log('impression'),
       onAdDismissedFullScreenContent: (ad) {
+        trace?.log('dismissed');
+        trace?.log('dispose_requested', reason: 'dismissed');
         ad.dispose();
         if (!closed.isCompleted) {
           closed.complete();
@@ -70,6 +90,8 @@ class InterstitialAdService {
         load();
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
+        trace?.log('show_failed');
+        trace?.log('dispose_requested', reason: 'show_failed');
         debugPrint('AdMob 전면 광고를 표시하지 못했습니다: $error');
         ad.dispose();
         if (!closed.isCompleted) {
@@ -78,11 +100,13 @@ class InterstitialAdService {
         load();
       },
     );
+    trace?.log('show_requested');
     ad.show();
 
     await closed.future.timeout(
       const Duration(seconds: 30),
       onTimeout: () {
+        trace?.log('dispose_requested', reason: 'show_timeout');
         ad.dispose();
         load();
       },
@@ -95,12 +119,16 @@ class InterstitialAdService {
       _handleAdvertisingConsentChanged,
     );
     _ad?.dispose();
+    _adTrace?.log('dispose_requested', reason: 'service_disposed');
+    _adTrace = null;
     _ad = null;
   }
 
   void _handleAdvertisingConsentChanged() {
     _requestRevision += 1;
     _isLoading = false;
+    _adTrace?.log('dispose_requested', reason: 'consent_changed');
+    _adTrace = null;
     _ad?.dispose();
     _ad = null;
     load();
