@@ -14,6 +14,7 @@
 | [Google 프로필 정보 활용 동의](consents/google-profile.md) | People API 성별·출생연도 선택 수집과 국외 처리에 관한 대외 게시 최종 원문 |
 | [맞춤형 광고 활용 동의](consents/personalized-ads.md) | Google Mobile Ads 맞춤형 광고와 국외 처리에 관한 대외 게시 최종 원문 |
 | [오류·진단 데이터 처리 동의](consents/crash-diagnostics.md) | Firebase Crashlytics 처리위탁·국외 이전에 관한 대외 게시 최종 원문 |
+| [수동 전송·취소 한계 반영 오류·진단 동의](versions/crash-diagnostics-consent-2026-11-21.md) | 2026년 11월 21일 시행 예정 원문. 동의 확인 후 수동 전송과 GDT 인계 이후 취소 한계 안내 |
 | [서비스 이용약관](service-terms.md) | 2026년 9월 1일 시행 중인 대외 게시 원문 |
 | [Apple 로그인 반영 서비스 이용약관](versions/service-terms-2026-11-21.md) | 2026년 11월 21일 시행 예정 원문 |
 | [서비스 이용약관 검토 초안](service-terms-draft.md) | 최종 원문 확정 전 검토 이력을 보존하는 비게시 초안 |

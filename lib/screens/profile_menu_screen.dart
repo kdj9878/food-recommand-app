@@ -20,7 +20,7 @@ class ProfileMenuScreen extends StatefulWidget {
   /// 로그아웃 메뉴를 눌렀을 때 실행할 동작.
   final VoidCallback onLogoutPressed;
 
-  /// Debug 빌드에서 Crashlytics 테스트 충돌을 실행할 때 호출.
+  /// 개발·내부 테스트 빌드의 수동 충돌 메뉴를 눌렀을 때 호출
   final VoidCallback? onCrashlyticsTestPressed;
 
   /// 추천 조건 설정 메뉴 안내 표시 여부

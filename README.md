@@ -205,6 +205,13 @@ iOS는 빌드 모드에 따라 Firebase 프로젝트를 구분합니다.
 | Debug | 개발 |
 | Profile / Release | 운영 |
 | `crashlyticsTest` flavor | 개발 |
+| Release + `ENABLE_INTERNAL_CRASH_TEST=true` | 운영 (내부 전용 충돌 메뉴) |
+
+운영 Bundle ID를 유지한 내부 전용 TestFlight Archive 생성은
+`bash scripts/build-internal-testflight.sh <미사용 빌드 번호>`로 실행합니다.
+내부 옵션은 Firebase·Backend를 바꾸지 않으며 IPA 업로드는 자동 실행하지 않습니다.
+필수 내부 배포 제한, 실제 업데이트 검증과 일반 출시 빌드 분리 절차는
+[내부 TestFlight 충돌 검증](docs/privacy/internal-testflight-crash-verification.md)을 참고합니다.
 
 `Flutter Crashlytics Test - Device`는 개발 Firebase 프로젝트에서 강제 충돌
 수집을 확인하기 위한 Profile 구성입니다. 일반 앱 기능 확인에는 Debug 구성을

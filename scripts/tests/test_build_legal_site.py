@@ -17,7 +17,7 @@ class BuildLegalSiteTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "legal"
             manifest = build_legal_site.build(output)
-            self.assertEqual(8, len(manifest["documents"]))
+            self.assertEqual(9, len(manifest["documents"]))
             for document in manifest["documents"]:
                 source = build_legal_site.ROOT / document["source"]
                 self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), document["sha256"])
@@ -60,12 +60,38 @@ class BuildLegalSiteTest(unittest.TestCase):
                 (output / "consents/history-usage/2026-09-01/index.html").read_bytes(),
                 (output / "consents/history-usage/index.html").read_bytes(),
             )
+            self.assertEqual(
+                (output / "consents/crash-diagnostics/2026-09-01/index.html").read_bytes(),
+                (output / "consents/crash-diagnostics/index.html").read_bytes(),
+            )
             versions = {(item["type"], item["version"]) for item in manifest["documents"]}
             self.assertTrue((output / "terms/2026-11-21/index.html").is_file())
             self.assertTrue((output / "privacy/2026-11-21/index.html").is_file())
             self.assertIn(("SERVICE_TERMS", "2026-09-01"), versions)
             self.assertIn(("SERVICE_TERMS", "2026-11-21"), versions)
             self.assertNotIn(("HISTORY_USAGE", "2026-11-21"), versions)
+            self.assertIn(("CRASH_DIAGNOSTICS", "2026-11-21"), versions)
+
+    def test_new_crash_consent_matches_registration_and_preserves_old_snapshot(self):
+        """새 선택 동의의 UTC 시각·버전 URL·해시와 기존 게시 원문 보존 검증."""
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "legal"
+            manifest = build_legal_site.build(output)
+            document = next(
+                d for d in manifest["documents"]
+                if d["type"] == "CRASH_DIAGNOSTICS" and d["version"] == "2026-11-21"
+            )
+            self.assertEqual(document["effectiveAt"], "2026-11-20T15:00:00Z")
+            migration = (build_legal_site.ROOT / "backend/src/main/resources/db/migration/"
+                         "V8__register_2026_11_21_crash_diagnostics_consent.sql").read_text()
+            self.assertIn(document["versionUrl"], migration)
+            self.assertIn(document["sha256"], migration)
+            self.assertIn("'2026-11-20 15:00:00.000000'", migration)
+            old_snapshot = "consents/crash-diagnostics/2026-09-01/index.html"
+            self.assertEqual(
+                (build_legal_site.OUTPUT / old_snapshot).read_bytes(),
+                (output / old_snapshot).read_bytes(),
+            )
 
     def test_rejects_replacing_versioned_document(self):
         """이미 생성된 날짜 버전의 다른 내용 덮어쓰기 거부."""
