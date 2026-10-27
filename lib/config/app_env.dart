@@ -48,6 +48,13 @@ class AppEnv {
   /// 백엔드 API 기본 URL.
   String get apiBaseUrl => _values['API_BASE_URL'] ?? '';
 
+  /// 운영 iOS 음식 상세 배너 광고 단위
+  String get iosBannerAdUnitId => _values['ADMOB_IOS_BANNER_ID'] ?? '';
+
+  /// 운영 iOS 추천 목록 전면 광고 단위
+  String get iosInterstitialAdUnitId =>
+      _values['ADMOB_IOS_INTERSTITIAL_ID'] ?? '';
+
   static Map<String, String> _parse(String content) {
     final values = <String, String>{};
     for (final rawLine in content.split('\n')) {

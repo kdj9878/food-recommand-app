@@ -95,6 +95,13 @@ Xcode의 일반 Profile/Release 설정도 `.env.prod`를 포함하므로 값에 
 운영 파일이 없거나 필수 OAuth ID가 비어 있으면 앱 초기화를 중단합니다.
 빌드 전에 두 환경파일이 모두 필요하며 `.env.prod`는 Git에 올리지 않습니다.
 
+iOS 운영 광고 설정은 `.env.prod`의 `ADMOB_IOS_APP_ID`,
+`ADMOB_IOS_BANNER_ID`, `ADMOB_IOS_INTERSTITIAL_ID`에 지정합니다.
+앱 ID는 Xcode의 Info.plist에, 광고 단위 ID는 Flutter 초기화 시 적용됩니다.
+세 값은 같은 AdMob 앱에서 발급받으며, 계정 변경 시 모두 교체하고 새 빌드를 배포합니다.
+Debug/Profile은 Google 테스트 광고 단위를 사용하며 Debug의 네이티브 앱 ID도 테스트용입니다.
+Release에서 광고 단위 설정이 누락되거나 잘못되면 설정 오류 화면을 표시합니다.
+
 Debug/Profile 빌드의 `API_BASE_URL`은 선택된 환경파일, `--dart-define`, 플랫폼별 개발
 기본값 순서로 결정됩니다. `.env`에 값이 있으면
 `--dart-define=API_BASE_URL=...`보다 우선하므로 VS Code 실행 구성의 주소를
