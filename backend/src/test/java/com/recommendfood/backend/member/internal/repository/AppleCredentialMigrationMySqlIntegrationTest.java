@@ -36,6 +36,7 @@ class AppleCredentialMigrationMySqlIntegrationTest {
                 .dataSource(dataSource)
                 .locations("classpath:db/migration")
                 .validateMigrationNaming(true)
+                .target("8")
                 .load()
                 .migrate();
         JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);

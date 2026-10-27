@@ -37,7 +37,7 @@ class CrashDiagnosticsConsentMigrationMySqlIntegrationTest {
                 """;
         var before = jdbc.queryForList(existingDocuments);
 
-        Flyway.configure().dataSource(dataSource).load().migrate();
+        Flyway.configure().dataSource(dataSource).target("8").load().migrate();
 
         assertThat(jdbc.queryForList(existingDocuments)).isEqualTo(before);
         assertThat(jdbc.queryForObject("select count(*) from consent_documents", Integer.class))

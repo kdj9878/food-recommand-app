@@ -1,16 +1,19 @@
 {
   "siteTitle": "메추리 법적 문서",
-  "version": "2026-09-01",
-  "effectiveAt": "2026-08-31T15:00:00Z",
+  "version": "2026-10-27",
+  "effectiveAt": "2026-10-26T15:00:00Z",
   "documents": [
-    {"type":"SERVICE_TERMS","source":"docs/privacy/service-terms.md","path":"terms","title":"서비스 이용약관","version":"2026-09-01","effectiveAt":"2026-08-31T15:00:00Z"},
+    {"type":"SERVICE_TERMS","source":"docs/privacy/service-terms.md","path":"terms","title":"서비스 이용약관","version":"2026-09-01","effectiveAt":"2026-08-31T15:00:00Z","current":false},
+    {"type":"SERVICE_TERMS","source":"docs/privacy/versions/service-terms-2026-10-27.md","path":"terms","title":"서비스 이용약관","version":"2026-10-27","effectiveAt":"2026-10-26T15:00:00Z"},
     {"type":"SERVICE_TERMS","source":"docs/privacy/versions/service-terms-2026-11-21.md","path":"terms","title":"서비스 이용약관","version":"2026-11-21","effectiveAt":"2026-11-20T15:00:00Z","current":false},
-    {"type":"PRIVACY_POLICY","source":"docs/privacy/privacy-policy.md","path":"privacy","title":"개인정보 처리방침","version":"2026-09-01","effectiveAt":"2026-08-31T15:00:00Z"},
+    {"type":"PRIVACY_POLICY","source":"docs/privacy/privacy-policy.md","path":"privacy","title":"개인정보 처리방침","version":"2026-09-01","effectiveAt":"2026-08-31T15:00:00Z","current":false},
+    {"type":"PRIVACY_POLICY","source":"docs/privacy/versions/privacy-policy-2026-10-27.md","path":"privacy","title":"개인정보 처리방침","version":"2026-10-27","effectiveAt":"2026-10-26T15:00:00Z"},
     {"type":"PRIVACY_POLICY","source":"docs/privacy/versions/privacy-policy-2026-11-21.md","path":"privacy","title":"개인정보 처리방침","version":"2026-11-21","effectiveAt":"2026-11-20T15:00:00Z","current":false},
     {"type":"HISTORY_USAGE","source":"docs/privacy/consents/history-usage.md","path":"consents/history-usage","title":"검색·행동 이력 활용 동의","version":"2026-09-01","effectiveAt":"2026-08-31T15:00:00Z"},
     {"type":"GOOGLE_PROFILE","source":"docs/privacy/consents/google-profile.md","path":"consents/google-profile","title":"Google 프로필 정보 활용 동의","version":"2026-09-01","effectiveAt":"2026-08-31T15:00:00Z"},
     {"type":"PERSONALIZED_ADS","source":"docs/privacy/consents/personalized-ads.md","path":"consents/personalized-ads","title":"맞춤형 광고 활용 동의","version":"2026-09-01","effectiveAt":"2026-08-31T15:00:00Z"},
-    {"type":"CRASH_DIAGNOSTICS","source":"docs/privacy/consents/crash-diagnostics.md","path":"consents/crash-diagnostics","title":"오류·진단 데이터 처리 동의","version":"2026-09-01","effectiveAt":"2026-08-31T15:00:00Z"},
+    {"type":"CRASH_DIAGNOSTICS","source":"docs/privacy/consents/crash-diagnostics.md","path":"consents/crash-diagnostics","title":"오류·진단 데이터 처리 동의","version":"2026-09-01","effectiveAt":"2026-08-31T15:00:00Z","current":false},
+    {"type":"CRASH_DIAGNOSTICS","source":"docs/privacy/versions/crash-diagnostics-consent-2026-10-27.md","path":"consents/crash-diagnostics","title":"오류·진단 데이터 처리 동의","version":"2026-10-27","effectiveAt":"2026-10-26T15:00:00Z"},
     {"type":"CRASH_DIAGNOSTICS","source":"docs/privacy/versions/crash-diagnostics-consent-2026-11-21.md","path":"consents/crash-diagnostics","title":"오류·진단 데이터 처리 동의","version":"2026-11-21","effectiveAt":"2026-11-20T15:00:00Z","current":false}
   ]
 }

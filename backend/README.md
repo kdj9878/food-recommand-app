@@ -368,3 +368,7 @@ GoogleDataTransport 인계 후 취소 한계를 안내하는 새 선택 동의 �
 전환하지 않는다. 원문 게시 → 마이그레이션 적용 → 시행일 대표 URL 전환 순서를 따른다.
 자세한 내용은 [동의 문서 마이그레이션](../docs/database/consent-document-confirmation-migration.md)과
 `src/main/resources/db/migration/README.md` 참고. API 형식과 이력 활용 동의 정책 버전은 변경하지 않는다.
+
+V9는 결정 이력이 없는 11월 예정 문서 3건의 등록 데이터를 2026-10-27 시행으로 보정한다.
+영구 스키마·Java 변경 없이 ID를 유지하며, 선행 조건이 다르면 UPDATE 전에 중단한다.
+10월 문서 URL을 먼저 배포·검증하고 migration 적용 후 동의 API와 대표 URL을 확인한다.

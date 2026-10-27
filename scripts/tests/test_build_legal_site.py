@@ -17,7 +17,7 @@ class BuildLegalSiteTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "legal"
             manifest = build_legal_site.build(output)
-            self.assertEqual(9, len(manifest["documents"]))
+            self.assertEqual(12, len(manifest["documents"]))
             for document in manifest["documents"]:
                 source = build_legal_site.ROOT / document["source"]
                 self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), document["sha256"])
@@ -43,17 +43,17 @@ class BuildLegalSiteTest(unittest.TestCase):
             self.assertEqual(1, parsed["schemaVersion"])
 
     def test_current_aliases_preserve_effective_documents_before_transition(self):
-        """대표 URL은 시행 중인 문서를 유지하고 새 필수 문서는 버전 URL로 생성."""
+        """대표 URL은 10월 개정 문서로 전환하고 기존 날짜 버전은 보존."""
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "legal"
             manifest = build_legal_site.build(output)
 
             self.assertEqual(
-                (output / "terms/2026-09-01/index.html").read_bytes(),
+                (output / "terms/2026-10-27/index.html").read_bytes(),
                 (output / "terms/index.html").read_bytes(),
             )
             self.assertEqual(
-                (output / "privacy/2026-09-01/index.html").read_bytes(),
+                (output / "privacy/2026-10-27/index.html").read_bytes(),
                 (output / "privacy/index.html").read_bytes(),
             )
             self.assertEqual(
@@ -61,7 +61,7 @@ class BuildLegalSiteTest(unittest.TestCase):
                 (output / "consents/history-usage/index.html").read_bytes(),
             )
             self.assertEqual(
-                (output / "consents/crash-diagnostics/2026-09-01/index.html").read_bytes(),
+                (output / "consents/crash-diagnostics/2026-10-27/index.html").read_bytes(),
                 (output / "consents/crash-diagnostics/index.html").read_bytes(),
             )
             versions = {(item["type"], item["version"]) for item in manifest["documents"]}
@@ -102,6 +102,29 @@ class BuildLegalSiteTest(unittest.TestCase):
             versioned.write_text("변조", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "게시된 버전 원문 변경 금지"):
                 build_legal_site.build(output)
+
+    def test_october_revision_dates_and_preserved_published_snapshots(self):
+        """오늘 시행 3종의 UTC·본문 날짜 및 9월·11월 원문 보존 검증."""
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "legal"
+            manifest = build_legal_site.build(output)
+            revised = [d for d in manifest["documents"] if d["version"] == "2026-10-27"]
+            migration = (build_legal_site.ROOT / "backend/src/main/resources/db/migration/"
+                         "V9__reschedule_unaccepted_legal_documents_to_2026_10_27.sql").read_text()
+            self.assertEqual(3, len(revised))
+            for document in revised:
+                self.assertEqual("2026-10-26T15:00:00Z", document["effectiveAt"])
+                source = (build_legal_site.ROOT / document["source"]).read_text()
+                self.assertIn("시행일: 2026년 10월 27일", source)
+                self.assertIn(document["versionUrl"], source)
+                self.assertIn(document["sha256"], migration)
+                self.assertIn(document["versionUrl"], migration)
+            for document in manifest["documents"]:
+                if document["version"] == "2026-10-27":
+                    continue
+                relative = document["versionUrl"].split("/legal/", 1)[1] + "/index.html"
+                self.assertEqual((build_legal_site.OUTPUT / relative).read_bytes(),
+                                 (output / relative).read_bytes())
 
 
 if __name__ == "__main__":
