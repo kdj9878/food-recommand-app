@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../config/api_config.dart';
+import '../config/ad_unit_ids.dart';
 import '../config/app_env.dart';
 import '../config/build_features.dart';
 import '../models/user_profile.dart';
@@ -133,6 +134,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
   /// 튜토리얼 플래그는 서로 독립적이므로 병렬 조회해 시작 시간을 줄임
   Future<Widget> _createApp() async {
     final env = await AppEnv.load();
+    AdUnitIds.configure(env);
     final apiConfig = ApiConfig(baseUrl: env.apiBaseUrl);
     apiConfig.validate();
     final sessionStore = SecureAuthSessionStore();
