@@ -72,6 +72,15 @@
       "sha256": "9f6f3dd2f0eb479c0dd9a1f6c6ad0ab8ea977528e7fd0fa5b66a71cf9e56d7c0",
       "url": "https://meochuri.xyz/legal/consents/crash-diagnostics",
       "versionUrl": "https://meochuri.xyz/legal/consents/crash-diagnostics/2026-09-01"
+    },
+    {
+      "type": "CRASH_DIAGNOSTICS",
+      "version": "2026-11-21",
+      "effectiveAt": "2026-11-20T15:00:00Z",
+      "source": "docs/privacy/versions/crash-diagnostics-consent-2026-11-21.md",
+      "sha256": "0ed269c1d924feda100435ef9af706baf33d8a77fac7aeaf99dc51edd505b1a0",
+      "url": "https://meochuri.xyz/legal/consents/crash-diagnostics",
+      "versionUrl": "https://meochuri.xyz/legal/consents/crash-diagnostics/2026-11-21"
     }
   ]
 }

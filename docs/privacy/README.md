@@ -14,6 +14,7 @@
 | [Google 프로필 정보 활용 동의](consents/google-profile.md) | People API 성별·출생연도 선택 수집과 국외 처리에 관한 대외 게시 최종 원문 |
 | [맞춤형 광고 활용 동의](consents/personalized-ads.md) | Google Mobile Ads 맞춤형 광고와 국외 처리에 관한 대외 게시 최종 원문 |
 | [오류·진단 데이터 처리 동의](consents/crash-diagnostics.md) | Firebase Crashlytics 처리위탁·국외 이전에 관한 대외 게시 최종 원문 |
+| [수동 전송·취소 한계 반영 오류·진단 동의](versions/crash-diagnostics-consent-2026-11-21.md) | 2026년 11월 21일 시행 예정 원문. 동의 확인 후 수동 전송과 GDT 인계 이후 취소 한계 안내 |
 | [서비스 이용약관](service-terms.md) | 2026년 9월 1일 시행 중인 대외 게시 원문 |
 | [Apple 로그인 반영 서비스 이용약관](versions/service-terms-2026-11-21.md) | 2026년 11월 21일 시행 예정 원문 |
 | [서비스 이용약관 검토 초안](service-terms-draft.md) | 최종 원문 확정 전 검토 이력을 보존하는 비게시 초안 |
@@ -24,6 +25,7 @@
 | [Apple 로그인 반영 개인정보 처리방침](versions/privacy-policy-2026-11-21.md) | 2026년 11월 21일 시행 예정 원문 |
 | [개인정보 처리방침 게시 초안](privacy-policy-draft.md) | 최종 원문 확정 전 검토 이력을 보존하는 비게시 초안 |
 | [스토어 데이터 신고 점검표](store-data-disclosure.md) | App Store App Privacy와 Google Play Data Safety 신고 후보 및 검증 절차 |
+| [Google 광고 SDK 추적 신고 지원 답변](google-mobile-ads-sdk-support-response.md) | 현재 ATT 미승인 구성의 Device ID 추적 No 근거, 정적 매니페스트 보존과 심사 Notes 문구 |
 | [외부 사업자 개인정보 처리 및 국외 이전 확정 체크리스트](external-provider-overseas-transfer-checklist.md) | Google 연동 서비스의 데이터 흐름, 법적 분류와 국외 이전 세부사항 확정 절차 |
 
 API 요청·응답 형식은 [`../api/`](../api/README.md), 앱 화면 동작은

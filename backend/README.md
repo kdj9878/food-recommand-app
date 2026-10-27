@@ -360,3 +360,11 @@ HTML 리포트는 `backend/build/reports/jacoco/test/html/index.html`에서 확�
 - API에는 음식 영문명 `englishName`을 노출하지 않습니다. 영문명은 DB 내부 값과 이미지 URL 생성에 사용합니다.
 - 요리 유형 옵션 코드는 `KR`, `JP`, `CN`, `WEST`, `SEA`, `MX` 같은 코드 값을 사용합니다.
 - `.env`는 Git 추적에서 제외됩니다.
+### 오류·진단 선택 동의 2026-11-21 버전
+
+`V8__register_2026_11_21_crash_diagnostics_consent.sql`은 자동 전송 비활성화와
+GoogleDataTransport 인계 후 취소 한계를 안내하는 새 선택 동의 문서를 등록한다.
+기존 동의의 자동 승계 없이 시행일부터 새 문서에 대한 동의가 필요하며, 필수 가입 동의로
+전환하지 않는다. 원문 게시 → 마이그레이션 적용 → 시행일 대표 URL 전환 순서를 따른다.
+자세한 내용은 [동의 문서 마이그레이션](../docs/database/consent-document-confirmation-migration.md)과
+`src/main/resources/db/migration/README.md` 참고. API 형식과 이력 활용 동의 정책 버전은 변경하지 않는다.

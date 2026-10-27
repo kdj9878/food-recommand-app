@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
@@ -17,6 +16,7 @@ import '../navigation/slide_page_route.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../services/auth_flow.dart';
+import '../services/crash_diagnostics_test_action.dart';
 import '../services/food_image_preloader.dart';
 import '../services/interstitial_ad_service.dart';
 import '../services/personal_data_processing_consent_service.dart';
@@ -430,8 +430,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
           ProfileMenuScreen(
             onSettingsPressed: _openSettingsScreen,
             showSettingsTutorial: showSettingsTutorial,
-            onCrashlyticsTestPressed:
-                (kDebugMode || BuildFeatures.crashlyticsTestEnabled)
+            onCrashlyticsTestPressed: BuildFeatures.showCrashTestMenu()
                 ? _showCrashlyticsTestDialog
                 : null,
             onLogoutPressed: () async {
@@ -452,7 +451,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     );
   }
 
-  /// Debug 빌드에서 Crashlytics 수집 확인을 위한 강제 충돌을 실행.
+  /// 개발·내부 테스트 빌드에서 사용자 확인 후 테스트 충돌 실행
   Future<void> _showCrashlyticsTestDialog() async {
     Navigator.of(context).pop();
     final shouldCrash = await showDialog<bool>(
@@ -478,7 +477,13 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       },
     );
     if (shouldCrash == true) {
-      FirebaseCrashlytics.instance.crash();
+      final crashlytics = FirebaseCrashlytics.instance;
+      await CrashDiagnosticsTestAction(
+        setCustomKey: (key, value) => crashlytics.setCustomKey(key, value),
+        crash: () async {
+          crashlytics.crash();
+        },
+      ).run(internalTest: BuildFeatures.internalCrashTestEnabled);
     }
   }
 

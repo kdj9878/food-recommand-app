@@ -34,6 +34,18 @@ credential 암호문을 이 테이블로 옮기며, 성공한 작업은 즉시 �
 `V7__add_apple_credential_key_version_index.sql`은 재암호화 배치가 활성 키와 다른 credential을
 키 버전과 회원 ID 순서로 제한 조회하도록 `(key_version, member_id)` 인덱스를 추가한다.
 
+`V8__register_2026_11_21_crash_diagnostics_consent.sql`은 수동 전송·동의 철회 및
+GoogleDataTransport 인계 이후 취소 한계를 반영한 오류·진단 선택 동의 새 버전을 등록한다.
+시행일은 한국 시간 2026년 11월 21일 0시, 저장 시각은 `2026-11-20 15:00:00 UTC`다.
+기존 문서·결정 이력을 수정하지 않으며 선택 동의이므로 필수 재확인 버전은 지정하지 않는다.
+기존 9월 문서에 대한 동의가 새 문서의 동의로 자동 승계되지 않으며, 시행 후 앱에서 새 문서에
+동의하기 전에는 오류·진단 처리 미동의로 조회된다. 변경하지 않은 이력 활용 동의 버전과
+`HISTORY_USAGE_CONSENT_POLICY_VERSION`은 유지한다.
+
+배포 순서는 새 날짜 URL 게시·원문 해시 확인 → V8 적용 → 시행일에 대표 URL 전환이다.
+시행 전에는 `legal-site/documents.json`의 새 오류·진단 문서를 `current:false`로 유지한다.
+게시된 기존 날짜 URL과 이미 적용한 V2·V6 마이그레이션은 수정하지 않는다.
+
 기존 데이터가 있는 운영 DB에서는 첫 Backend 기동 시 `baseline-on-migrate`가
 현재 스키마를 버전 `1`로 등록하고 V1 실행을 건너뛴다. 빈 DB에서는 V1을 적용한
 후 Hibernate `ddl-auto=validate`로 엔티티 매핑과 스키마의 일치 여부를 검증한다.

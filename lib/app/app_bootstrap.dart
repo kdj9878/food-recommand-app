@@ -7,6 +7,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../config/api_config.dart';
 import '../config/app_env.dart';
+import '../config/build_features.dart';
 import '../models/user_profile.dart';
 import '../repositories/api_auth_repository.dart';
 import '../repositories/apple_sign_in_authenticator.dart';
@@ -115,6 +116,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
   }
 
   Future<void> _preparePlatformServices() async {
+    BuildFeatures.validate();
     if (!_errorHandlingConfigured) {
       await configureGlobalErrorHandling();
       _errorHandlingConfigured = true;
