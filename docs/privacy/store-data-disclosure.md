@@ -6,9 +6,13 @@
 복사하는 정답표가 아니다. Apple은 앱 자체 코드뿐 아니라 포함된 제3자 SDK의 처리를 함께
 신고하도록 요구한다.
 
-2026-10-25 재검토: Device ID 추적 사용 `No`는 콘솔에 저장된 미확정 초안이다.
-SDK 13.3.0·ATT 미요청·Publisher first-party ID 활성화 구성 전체에 대한 비추적 보장을
-공개 자료에서 확인하지 못했으므로, 아래 확인을 끝내기 전 App Privacy 공개·제출 보류.
+2026-10-27 후속 확인: Google Mobile Ads SDK / Sellside Support가 SDK 13.3.0·ATT 미승인·
+Publisher first-party ID 활성화·공통 계정 ID 미전달 구성에서 Device ID 추적 `No` 신고 가능하다고
+답변했다. 기존 미확정 사유는 제공자 답변 확보로 해소하며, 현재 구성의 `No` 유지 근거로 기록한다.
+수집·연결·목적 신고는 유지하고 SDK 매니페스트는 변경하지 않는다. 같은 날 사용자 요청과
+최종 정확성·준수 약정 동의 확인 후 App Privacy Publish를 완료했다. 최종 출시 빌드 대조와
+앱 버전 심사 제출은 별도 단계다.
+[지원 답변과 심사 Notes 문구](google-mobile-ads-sdk-support-response.md) 참조.
 
 출시 빌드마다 다음 순서로 점검한다.
 
@@ -46,7 +50,7 @@ Apple은 계정뿐 아니라 기기나 제3자 파트너가 식별할 수 있는
 | --- | --- | --- | --- | --- | --- |
 | Contact Info / Name·Email Address·Phone Number | GoogleSignIn SDK 선언 | App Functionality | SDK 선언상 예 | 아니요 | 앱 Backend에는 전송·저장하지 않음. Apple 로그인은 이름·이메일 scope를 요청하지 않음. 최종 통합 리포트와 실제 SDK 처리 대조 |
 | Identifiers / User ID | 회원 UUID, Google·Apple 외부 ID | App Functionality | 예 | 아니요 | 계정·세션·동의 증명과 Apple token 철회. Apple refresh token은 계정 연결용 인증 정보로 암호화 저장되며 광고·분석에 사용하지 않음 |
-| Identifiers / Device ID | 앱 생성 기기 ID, GoogleSignIn·광고 SDK 식별자 | App Functionality, Third-Party Advertising, Developer's Advertising or Marketing, Analytics | 예 | 미확정, 콘솔 초안은 아니요 | 광고 SDK 추적 선언과 초안 답변의 차이 미해소. 아래 재검토 결과 참조 |
+| Identifiers / Device ID | 앱 생성 기기 ID, GoogleSignIn·광고 SDK 식별자 | App Functionality, Third-Party Advertising, Developer's Advertising or Marketing, Analytics | 예 | 아니요 (현재 구성의 지원 답변 근거) | 2026-10-27 SDK 지원 회신 확인. 정적 매니페스트는 보존하고 최종 빌드와 심사 Notes 대조 |
 | Location / Coarse Location | GoogleSignIn, Google Mobile Ads와 UMP SDK 선언 | App Functionality, Third-Party Advertising, Developer's Advertising or Marketing, Analytics | 일부 SDK 선언상 예 | 아니요 | 앱에서 위치 권한·위치 API를 직접 사용하지 않음. SDK 실제 전송 확인 |
 | Search History | 앱 내 검색어·조건 | Product Personalization, App Functionality | 예 | 아니요 | 이력 활용 동의 시에만 서버 저장 |
 | Usage Data / Product Interaction | 좋아요, 음식 선택, 추천 노출·선택, 광고 상호작용 | App Functionality, Product Personalization, Third-Party Advertising, Developer's Advertising or Marketing, Analytics | 예 | 아니요 | 앱 기능 이력과 광고 SDK 자료를 분리 검토 |
@@ -123,9 +127,10 @@ privacy report를 생성해 위 표, 실제 네트워크 캡처와 App Store Con
   비맞춤형 RTB 요청의 user agent·축약 IP 주소 등이 전달될 수 있음
 - Google Mobile Ads의 IDFA 사용 조건 미충족, Publisher first-party ID·IDFV 등 앱·개발자 범위 식별자는 처리 가능
 - 현재 요청은 비맞춤형 또는 일반 요청이며 제한 광고와 Google 인증 CMP는 미구현
-- 맞춤형 광고 동의 시 Google이 앱 데이터를 제3자 데이터와 결합하는 범위 미확정
-- Google Mobile Ads 매니페스트가 Device ID를 추적으로 선언하므로 App Store Connect의
-  `Data Used to Track You` 제외 여부를 최종 통합 Privacy Report와 실제 광고 요청으로 확정 필요
+- 맞춤형 광고 자체 동의와 ATT 승인은 별개. 현재 구성의 타사 데이터 결합·추적 No 신고에 관한
+  Google SDK 지원 답변을 2026-10-27 확보했으며 이후 설정 변경 시 재검토
+- Google Mobile Ads 매니페스트의 Device ID 추적 선언은 그대로 유지. 최종 통합 Privacy Report의
+  정적 선언과 실제 신고의 차이는 지원 답변을 근거로 App Review Notes에 설명
 
 현재 앱은 ATT를 요청하지 않아 IDFA 기반 앱·웹 간 추적 조건을 충족하지 않는다. 그러나 Google
 Mobile Ads가 Publisher first-party ID·IDFV 등 앱·개발자 범위 식별자와 광고 상호작용을 처리하고
@@ -140,6 +145,14 @@ App Store Connect에서 선택된 iOS `1.0.0` 빌드 `5`에 대해 Device ID 수
 `Analytics`, `Third-Party Advertising`, `Developer's Advertising or Marketing`이다.
 이 목적 목록은 자체 인증 세션 처리와 포함된 SDK의 선언을 합친 범위다.
 App Privacy 전체 `Publish`는 실행하지 않았다.
+
+후속 상태 (2026-10-27): 사용자 요청으로 14개 데이터 유형과 Device ID 목적 4개·연결 Yes·
+추적 No를 UI에서 확인했다. 최종 공개 약정에 대한 사용자 동의를 받은 뒤 Publish를 실행했고
+`Published a few seconds ago` 표시를 확인했다. 미리보기는 Contact Info, Usage Data,
+Identifiers, Search History, Location, Other Data를 연결 데이터로, Diagnostics를 비연결 데이터로
+표시하며 추적 데이터 영역은 없다. 개인정보 처리방침 URL은 `https://meochuri.xyz/legal/privacy`다.
+이 작업은 App Privacy 응답 공개이며 앱 버전의 Add for Review·심사 제출·출시가 아니다.
+Distribution은 여전히 1.0.0 Prepare for Submission이며 이 작업에서 선택 빌드를 변경하지 않았다.
 
 판단에 사용한 증거는 다음과 같다.
 
@@ -163,7 +176,8 @@ App Privacy 전체 `Publish`는 실행하지 않았다.
 분류했으나, 이 추론만으로 SDK 전체의 비추적을 확정할 수 없어 미확정 초안으로 정정했다.
 광고 사업자에게 데이터가 전혀 전달되지 않는다는 의미가 아니며,
 `ATT 미요청 = 비추적` 또는 `퍼스트 파티 ID 활성화 = 추적`이라는 단순 등식도 사용하지 않는다.
-SDK 범용 선언과 실제 구성 사이의 차이는 해소되지 않은 확인 항목으로 유지한다.
+당시에는 SDK 범용 선언과 실제 구성 사이의 차이를 미해소 항목으로 유지했다.
+2026-10-27 제공자 회신으로 현재 구성의 추적 No 신고 근거를 확보했으며, SDK 정적 선언은 보존한다.
 
 검증 한계: 광고 철회 후 NPA 요청과 개발용 Crashlytics 동의 흐름은 아래 범위에서 관찰했으나,
 최초 미동의·배포 빌드 전체 및 Google·구매자의 서버 내부 처리는 검증 완료 상태가 아니다.
@@ -205,7 +219,9 @@ Device ID `No` 신고 가능 여부와 필요한 추가 제한 설정을 확인�
 빌드 5의 Xcode 통합 Privacy Report PDF를 첨부했다. SDK 구성, NPA·일반 요청 양쪽의 데이터
 결합 범위, ATT 상태별 추적 여부, Device ID `No` 신고 가능 여부와 필요한 제한 설정,
 목적별 처리 및 추후 ATT 도입 시 초기화 순서를 질문했다.
-아직 제공자의 개별 확인 답변을 받은 상태는 아니며 추적 판정은 미확정으로 유지한다.
+당시에는 개별 확인 답변 전이라 미확정으로 유지했다. 2026-10-27 사용자 제공
+Sellside Support 회신으로 현재 구성의 Device ID 추적 No 신고 근거를 확보했다.
+공식 문서와 회신의 적용 범위를 구분한 [후속 기록](google-mobile-ads-sdk-support-response.md) 참조.
 
 판단 근거:
 
@@ -270,8 +286,10 @@ App Store용 Archive와 동일한 실행 환경으로 간주하지 않는다.
 | 게스트 광고 NPA | 2026-10-25 사용자 제공 개발 앱 요청 이력에서 `interstitial_mb` 전면 광고 2건과 `320x50_mb` 배너 1건 모두 `npa=1`, HTTP 200·Complete 확인. 앞선 미관찰은 사용자 확인상 iPhone 프록시 비활성화 때문. 최초 설치 상태·운영 배포 빌드까지 검증한 것으로 확대하지 않음 |
 | 로그인·광고 동의 후 요청 전환 | 같은 날 사용자 제공 개발 앱 이력에서 `320x50_mb` 배너 2건·`interstitial_mb` 전면 광고 1건 모두 URL에 `npa` 없음, HTTP 200·Complete 확인. 게스트 이력의 `npa=1`과 비교해 명시적 NPA 신호 제거 확인. 실제 맞춤형 광고 제공·모든 개인정보 제한 해제·ATT 승인·비추적 여부의 증명은 아님 |
 | 전면 광고의 늦은 응답 폐기 | 개발·프로파일 로그에서 20:59:59 기존 `#1 npa=0` 요청, 21:00:10 철회 후 `#2 npa=1` 요청, 21:00:25 새 응답 완료, 21:00:28 기존 응답 완료 직후 `dispose_requested reason=stale_response`, 21:00:33 새 광고 `#2`의 `shown`·`impression` 확인. 기존 요청 취소·네이티브 해제 완료의 증명은 아님 |
+| 7번 준비된 전면 광고의 철회 시 폐기 | 2026-10-26 사용자가 `Flutter Crashlytics Test - Device` 프로파일 빌드에서 안내된 모든 통과 기준 확인. 철회 전 기존 광고의 `loaded`, 철회 시 같은 번호의 `dispose_requested reason=consent_changed`, 새 `npa=1` 광고의 로드·표시·노출 및 기존 번호의 표시 요청·표시 없음 확인으로 기록. 개별 시각·추가 로그 캡처는 미제공. 앞서 확인한 늦은 응답 폐기와 함께 안내한 7번 전면 광고 시나리오 완료이며 운영 Release 광고·네이티브 해제 완료·전송 취소까지 확대하지 않음 |
 | 내부 TestFlight의 운영 Firebase 정상 수신 | 2026-10-26 사용자가 내부 TestFlight 배포·Crashlytics 메뉴 노출에 이어 운영 Firebase 보고서 수신을 확인. 내부 Release의 정상 전송 경로 확인이며 빌드 번호·충돌 시각·표식 캡처는 미제공. 기존 자동 모드 보고서 전환·운영 철회 검증 통과로 확대하지 않음 |
 | 내부 TestFlight의 동의 철회 후 미전송 | 2026-10-26 사용자가 같은 내부 TestFlight 빌드에서 동의 철회 후 충돌·재실행 시 보고서 미수신을 확인. 내부 Release의 철회 경로 확인이며 개별 충돌 시각·관찰 기간·캡처는 미제공. 기존 큐 취소·자동 모드 전환·최종 출시 빌드 검증과 구분 |
+| 3번 로그아웃·계정 전환 | 2026-10-26 사용자가 안내한 로그아웃·게스트 재실행 관찰 및 동의 ON인 A에서 로그아웃 후 동의 OFF인 B로 로그인·테스트 충돌·재실행 순서를 진행하고 운영 Firebase 보고서 미수신을 확인했다고 보고. 이 시나리오는 사용자 확인 완료. 서버 동의 삭제를 뜻하지 않으며, 게스트의 새 충돌 생성·이전 계정의 미전송 보고서 전환·GDT 큐 취소까지 검증한 것으로 확대하지 않음. 개별 시각·관찰 기간·캡처는 미제공 |
 | 수동 모드에서 동의 조회 실패 시 보고서 전송 보류 | `API_PROXY`를 추가한 뒤 사용자가 안내된 모든 통과 기준에 문제가 없음을 확인 (2026-10-25). 동의 API 차단·실패, 실패 중 보고서 업로드 미관찰·Firebase 미수신 및 차단 해제 후 새 충돌 수신을 수행 확인으로 기록. 이번 확인의 개별 시각·추가 캡처는 미제공. 기존 자동 전송 큐 취소·운영 배포 빌드 검증으로 확대하지 않음 |
 | 개발 Crashlytics 동의 후 충돌 | 16:33:17 테스트 충돌 이벤트 수신 확인 |
 | 철회 중 충돌·재동의 | 16:39 충돌은 재실행 후 16:45까지 미수신, 재동의·재실행 후에도 미수신 유지. 이후 새 충돌 수신으로 수집 재개 확인 |
@@ -339,11 +357,18 @@ SDK가 실행당 한 번 처리하는 send/delete 결정을 반복하지 않으�
 4. 보고서 조회 대기 중 철회·수동 전송 시작 전 철회 시 전송 차단 확인
 5. 수동 전송 후 네트워크 차단 → 철회 → 재시도는 GDT 인계 이후 취소 불가인 SDK 제약으로 기록
 
-운영 Bundle ID의 8번 업데이트 검증은 개발 flavor와 구분한 내부 전용 TestFlight 빌드로 진행한다.
-`ENABLE_INTERNAL_CRASH_TEST`는 충돌 메뉴만 열고 운영 Firebase·Backend를 유지하며,
-전송 동의·적격성 제어를 우회하지 않는다. 빌드·배포·기존 보고서 준비의 한계는
-[내부 TestFlight 충돌 검증](internal-testflight-crash-verification.md)에 기록한다.
-기능 준비를 실제 TestFlight 업데이트 검증 통과로 표시하지 않는다 (2026-10-26).
+8번 기존 자동 수집 설치의 전환 검증은 **첫 일반 출시의 필수 항목에서 해당 없음**으로 정리한다
+(2026-10-27). 사용자 확인상 첫 출시부터 자동 수집 false를 사용하고 자동 수집 true 버전을
+일반 사용자에게 배포한 이력이 없다는 전제다. 이전 자동 모드 빌드를 사용한 내부 테스트 설치는
+일반 신규 설치와 구분하며 SDK의 첫 전환 실행 제약은 주의사항으로 보존한다.
+이는 전환 테스트 통과나 취소 한계 해소가 아니라 출시 대상에 해당 상태가 없다는 판정이다.
+기존 상태를 보존해야 하는 내부 테스터는 false 저장 이후 후속 실행을 구분해 확인한다.
+운영 Bundle ID의 정상 수신·철회 미수신은 별도 내부 TestFlight 검증 결과로 유지한다.
+[내부 TestFlight 충돌 검증](internal-testflight-crash-verification.md) 참조.
+
+9번 최종 출시 빌드 확인은 [최종 출시 점검 순서](release-verification-checklist.md)에 따라
+테스트 옵션을 끈 새 Archive·출시 가능한 배포·정상 기능·공개 문서·신고를 대조한다.
+App Privacy 공개 완료와 내부 테스트 통과를 최종 출시 빌드 확인 완료로 대신하지 않는다.
 
 4번의 `checkForUnsentReports()` 대기 중 철회는 제어기 테스트에서 조회 결과를 보류한 뒤
 `apply(false)`를 먼저 적용하는 방식으로 검증한다. 전송 0회·삭제 1회·실행 적격 false를
@@ -363,7 +388,7 @@ GDT 인계 이후 공개 취소 API가 없고 `deleteUnsentReports()`가 GDT 큐
 확인했다. 전송 Future 완료도 서버 수신 완료를 의미하지 않는다.
 지원팀은 자동 수집 상시 false와 동의 확인 후 실행당 한 번 send/delete 결정을 권장했다.
 기존 override true 설치는 첫 전환 실행에 자동 전송될 수 있고, false를 저장한 이후
-후속 실행부터 비활성화로 시작한다. 이 사실은 8번의 첫 실행 예외·후속 실행 검증과
+후속 실행부터 비활성화로 시작한다. 이 사실은 내부 테스트 설치의 첫 실행 예외·후속 실행 확인과
 철회 안내의 보장 범위에 반영하며, 기존 큐 취소는 답변 대기 항목에서 확정된 SDK 제약으로 변경한다.
 
 2026-11-21 시행 예정 [오류·진단 동의서](versions/crash-diagnostics-consent-2026-11-21.md)에
@@ -414,8 +439,8 @@ Safety 신고를 당시 빌드와 최신 정책 기준으로 새로 검토한다
 - [x] Apple 로그인 포함 unsigned Release 앱에서 플러그인과 Privacy Manifest 24개 포함 재검토
 - [x] 배포 서명된 최종 archive에서 Xcode 통합 Privacy Report를 생성하고 App Store Connect 신고와 대조
   (2026-10-25, 업로드된 `1.0.0 (5)`, 14개 유형 대조. Device ID 추적 선언 차이와 검증 한계는 위 기록 참조)
-- [ ] SDK 13.3.0·ATT 미요청·퍼스트 파티 ID 활성화 및 일반/NPA 요청 양쪽의 추적 범위를
-  Google SDK 지원에 확인하고 Device ID 초안 답변 확정
+- [x] SDK 13.3.0·ATT 미요청·퍼스트 파티 ID 활성화 구성에 대한 Google SDK 지원 회신 확보,
+  현재 구성의 Device ID 추적 No 유지 근거 정리 (2026-10-27). 최종 빌드 대조·심사 Notes 반영은 별도
 - [ ] 선택 동의 전·철회 후 네트워크 요청 캡처로 광고·Crashlytics 동작 확인
 - [x] 새 수동 전송 모드의 Crashlytics 동의 후 수신 및 미동의·철회 후 미전송 확인
   (2026-10-25 사용자 실기기 확인. 기존 전송 큐 취소와 배포 빌드 전체 검증은 제외)
