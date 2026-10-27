@@ -12,6 +12,15 @@
     },
     {
       "type": "SERVICE_TERMS",
+      "version": "2026-10-27",
+      "effectiveAt": "2026-10-26T15:00:00Z",
+      "source": "docs/privacy/versions/service-terms-2026-10-27.md",
+      "sha256": "ecac3c26f48cc503ca5810a51800205621f3f66da6fd78ff3725c91f1c627ec2",
+      "url": "https://meochuri.xyz/legal/terms",
+      "versionUrl": "https://meochuri.xyz/legal/terms/2026-10-27"
+    },
+    {
+      "type": "SERVICE_TERMS",
       "version": "2026-11-21",
       "effectiveAt": "2026-11-20T15:00:00Z",
       "source": "docs/privacy/versions/service-terms-2026-11-21.md",
@@ -27,6 +36,15 @@
       "sha256": "43583d69da04d6c7020a043ab3da66ad9e7ccaf1d4e652a5e6445e9d968b8243",
       "url": "https://meochuri.xyz/legal/privacy",
       "versionUrl": "https://meochuri.xyz/legal/privacy/2026-09-01"
+    },
+    {
+      "type": "PRIVACY_POLICY",
+      "version": "2026-10-27",
+      "effectiveAt": "2026-10-26T15:00:00Z",
+      "source": "docs/privacy/versions/privacy-policy-2026-10-27.md",
+      "sha256": "38106167f5fa46db2dda2a0105e66dd342dee7d19b84875fe5b98a754204477c",
+      "url": "https://meochuri.xyz/legal/privacy",
+      "versionUrl": "https://meochuri.xyz/legal/privacy/2026-10-27"
     },
     {
       "type": "PRIVACY_POLICY",
@@ -72,6 +90,15 @@
       "sha256": "9f6f3dd2f0eb479c0dd9a1f6c6ad0ab8ea977528e7fd0fa5b66a71cf9e56d7c0",
       "url": "https://meochuri.xyz/legal/consents/crash-diagnostics",
       "versionUrl": "https://meochuri.xyz/legal/consents/crash-diagnostics/2026-09-01"
+    },
+    {
+      "type": "CRASH_DIAGNOSTICS",
+      "version": "2026-10-27",
+      "effectiveAt": "2026-10-26T15:00:00Z",
+      "source": "docs/privacy/versions/crash-diagnostics-consent-2026-10-27.md",
+      "sha256": "a7dc6b064451bff587165fc3c29d1d7594e24a35b9d7f28dd1352c61776d7001",
+      "url": "https://meochuri.xyz/legal/consents/crash-diagnostics",
+      "versionUrl": "https://meochuri.xyz/legal/consents/crash-diagnostics/2026-10-27"
     },
     {
       "type": "CRASH_DIAGNOSTICS",
