@@ -9,6 +9,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -135,6 +136,17 @@ class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException exception) {
         return badRequest(exception.getMessage(), List.of());
+    }
+
+    /**
+     * 요청 파라미터의 숫자 등 타입 변환 실패를 공통 검증 오류로 변환한다.
+     *
+     * @param exception 요청 파라미터 타입 변환 오류
+     * @return 내부 변환 정보를 노출하지 않는 HTTP 400 응답
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<ApiErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException exception) {
+        return badRequest("Invalid request parameter.", List.of());
     }
 
     /**

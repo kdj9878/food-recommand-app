@@ -32,6 +32,7 @@ import com.recommendfood.backend.searchhistory.FoodRecommendationEventRecorder;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -165,6 +166,7 @@ class FoodController {
      * @param cuisineTypeCodes 추천 대상 요리 유형 코드
      * @param categoryCodes 추천 대상 카테고리 코드
      * @param response 인증된 추천의 노출 식별자를 전달할 HTTP 응답
+     * @param excludedFoodIds 최근 추천에서 제외할 음식 ID, 최대 30개
      * @return 요청된 개수만큼의 추천 음식 목록.
      *         각 추천 항목은 음식의 카테고리, 이름, 간단한 설명을 포함한다.
      */
@@ -177,17 +179,17 @@ class FoodController {
             @RequestParam(defaultValue = "10") @Min(1) @Max(10) int limit,
             @RequestParam(required = false) Set<String> cuisineTypeCodes,
             @RequestParam(required = false) Set<String> categoryCodes,
+            @RequestParam(required = false) @Size(max = 30) Set<@Min(1) Long> excludedFoodIds,
             HttpServletResponse response
     ) {
         UUID memberId = authorizationHeader == null || authorizationHeader.isBlank()
                 ? null
                 : jwtTokenService.extractMemberId(authorizationHeader);
-        FoodRecommendationResult result = recommendationService.recommend(
-                memberId,
-                limit,
-                cuisineTypeCodes,
-                categoryCodes
-        );
+        FoodRecommendationResult result = excludedFoodIds == null || excludedFoodIds.isEmpty()
+                ? recommendationService.recommend(memberId, limit, cuisineTypeCodes, categoryCodes)
+                : recommendationService.recommendExcluding(
+                        memberId, limit, cuisineTypeCodes, categoryCodes, excludedFoodIds
+                );
         List<FoodRecommendationSummary> recommendations = result.recommendations();
         if (result.type() == FoodRecommendationType.PERSONALIZED
                 && !recommendations.isEmpty()) {

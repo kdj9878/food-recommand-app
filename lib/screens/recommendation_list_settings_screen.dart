@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../utils/user_error_message.dart';
 import '../app/app_constants.dart';
 import '../models/member_recommendation_preferences.dart';
 import '../models/recommendation_option.dart';
@@ -171,7 +172,9 @@ class _RecommendationListSettingsScreenState
     } on FoodApiException catch (error) {
       _showLoadError(error.message);
     } catch (error) {
-      _showLoadError(error.toString());
+      _showLoadError(
+        userErrorMessage(error, fallback: '추천 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'),
+      );
     }
   }
 
@@ -235,7 +238,9 @@ class _RecommendationListSettingsScreenState
     } on AuthException catch (error) {
       _showSaveError(error.message);
     } catch (error) {
-      _showSaveError(error.toString());
+      _showSaveError(
+        userErrorMessage(error, fallback: '추천 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'),
+      );
     }
   }
 

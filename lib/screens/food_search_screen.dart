@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../utils/user_error_message.dart';
 import '../app/app_constants.dart';
 import '../models/food_item.dart';
 import '../models/food_search_filter.dart';
@@ -102,7 +103,9 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     } on FoodApiException catch (error) {
       _showOptionsError(error.message);
     } catch (error) {
-      _showOptionsError(error.toString());
+      _showOptionsError(
+        userErrorMessage(error, fallback: '검색 조건을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'),
+      );
     }
   }
 
@@ -204,7 +207,9 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       if (!mounted || requestId != _searchRequestId) {
         return;
       }
-      _showSearchError(error.toString());
+      _showSearchError(
+        userErrorMessage(error, fallback: '검색 결과를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'),
+      );
     }
   }
 

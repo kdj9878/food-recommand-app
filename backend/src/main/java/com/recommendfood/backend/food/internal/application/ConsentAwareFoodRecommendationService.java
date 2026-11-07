@@ -89,6 +89,39 @@ public class ConsentAwareFoodRecommendationService {
     }
 
     /**
+     * 최근 목록의 음식을 제외한 추천 결과를 조회한다.
+     *
+     * <p>제외 개수만큼 후보를 추가 조회해 최종 목록을 제한하기 전에 제외한다.
+     * 후보가 부족하면 더 짧은 목록을 반환하며 제외된 음식을 다시 채우지 않는다.</p>
+     *
+     * @param memberId 인증 회원 ID 또는 {@code null}
+     * @param limit 최종 추천 최대 개수
+     * @param cuisineTypeCodes 추천 대상 요리 유형 코드
+     * @param categoryCodes 추천 대상 카테고리 코드
+     * @param excludedFoodIds 제외할 음식 ID 집합, 최대 30개
+     * @return 제외 조건과 기존 인증·동의 정책을 적용한 결과
+     */
+    public FoodRecommendationResult recommendExcluding(
+            UUID memberId,
+            int limit,
+            Set<String> cuisineTypeCodes,
+            Set<String> categoryCodes,
+            Set<Long> excludedFoodIds
+    ) {
+        Set<Long> excluded = excludedFoodIds == null ? Set.of() : excludedFoodIds;
+        FoodRecommendationResult result = recommend(
+                memberId, limit + excluded.size(), cuisineTypeCodes, categoryCodes
+        );
+        return new FoodRecommendationResult(
+                result.type(),
+                result.recommendations().stream()
+                        .filter(food -> !excluded.contains(food.id()))
+                        .limit(limit)
+                        .toList()
+        );
+    }
+
+    /**
      * 개인 이력을 사용하지 않는 공통 추천 결과를 생성한다.
      *
      * @param type 공통 추천을 선택한 사유

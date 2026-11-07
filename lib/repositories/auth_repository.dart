@@ -86,7 +86,7 @@ class AuthCanceledException extends AuthException {
 /// 인증 세션 만료를 사용자 흐름에 전달하는 예외
 class SessionExpiredAuthException extends AuthException {
   /// 고정된 세션 만료 메시지를 사용하는 인증 예외 생성
-  const SessionExpiredAuthException() : super('로그인 세션이 만료되었습니다.');
+  const SessionExpiredAuthException() : super('다시 로그인이 필요해요. 로그인 후 이용해 주세요.');
 }
 
 /// 앱 시작 중 기존 로그인 상태를 복원하지 못한 예외

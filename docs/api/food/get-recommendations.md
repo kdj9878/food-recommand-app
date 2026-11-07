@@ -20,6 +20,7 @@ GET /api/foods/recommendations?limit=10&cuisineTypeCodes=KR&categoryCodes=NOODLE
 | `limit` | integer | 아니요 | `10` | 1 이상 10 이하 |
 | `cuisineTypeCodes` | string[] | 아니요 | 없음 | 요리 유형 코드 집합 |
 | `categoryCodes` | string[] | 아니요 | 없음 | 카테고리 코드 집합 |
+| `excludedFoodIds` | integer[] | 아니요 | 없음 | 최근 추천에서 제외할 음식 ID 집합, 양수 최대 30개 |
 
 집합 파라미터는 반복 파라미터 또는 Spring이 변환할 수 있는 쉼표 구분 형식으로 전달할 수 있다.
 
@@ -49,6 +50,10 @@ PNG는 로컬 원본 식별 경로이며 CloudFront의 PNG 파일을 요청하�
 
 조건에 맞는 음식이 없으면 빈 배열을 반환한다.
 
+`excludedFoodIds`는 공통·개인화 추천 모두에 적용한다. 제외 개수만큼 추가 후보를
+조회한 뒤 제외하고 `limit`개로 제한한다. 남은 후보가 적으면 짧은 목록 또는 빈 배열을
+반환하며 제외한 음식으로 채우지 않는다. 노출 ID는 제외 후 최종 목록을 기준으로 생성한다.
+
 인증된 추천 결과가 비어 있지 않으면 응답 헤더에 다음 식별자를 포함한다.
 
 ```http
@@ -76,6 +81,7 @@ X-Recommendation-Exposure-Id: 9f1683a4-0ca2-4fa0-a6dd-127adbb648df
 | --- | --- |
 | `400 Bad Request` | `limit`이 1 미만 또는 10 초과 |
 | `400 Bad Request` | `limit`을 정수로 변환할 수 없거나 집합 파라미터를 바인딩할 수 없음 |
+| `400 Bad Request` | 제외 음식 ID가 양수가 아니거나 정수 변환 불가 또는 집합 크기가 30개 초과 |
 | `401 Unauthorized` | 전달된 인증 토큰이 유효하지 않음 |
 | `500 Internal Server Error` | 처리되지 않은 추천 조회 오류 |
 

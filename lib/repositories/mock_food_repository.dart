@@ -17,7 +17,9 @@ class MockFoodRepository implements FoodRepository {
   @override
   Future<List<FoodItem>> getRecommendedFoods({
     RecommendationFilter filter = const RecommendationFilter(),
-  }) async => mockFoods;
+  }) async => mockFoods
+      .where((food) => !filter.excludedFoodIds.contains(food.id))
+      .toList();
 
   @override
   Future<FoodItem> getFoodDetail(FoodItem food) async {
@@ -93,7 +95,7 @@ class MockFoodRepository implements FoodRepository {
 
   @override
   Future<RecommendationPreferences> getRecommendationPreferences() async {
-    throw const FoodApiException('추천 음식 설정 옵션은 API 연동에서만 제공됩니다.');
+    throw const FoodApiException('추천 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
   }
 
   @override

@@ -30,19 +30,21 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
   bool _isInitialized = false;
   GoogleSignInAccount? _account;
 
-  /// [provider] Google 인증 결과를 SSO 계정으로 변환.
+  /// [provider]의 Google 인증 결과를 SSO 계정으로 변환
+  ///
+  /// 사용자 취소 시 `null`, SDK 초기화·로그인 실패 시 상세 원문을 제외한
+  /// 사용자 안내 메시지의 [AuthException] 발생
   @override
   Future<SsoAccount?> authenticate(AuthProvider provider) async {
     if (provider.id != AuthProvider.google.id) {
       throw AuthException('${provider.label} 로그인은 아직 지원하지 않습니다.');
     }
 
-    await _initialize();
-    if (!_googleSignIn.supportsAuthenticate()) {
-      throw const AuthException('이 플랫폼에서는 Google 로그인 방식을 사용할 수 없습니다.');
-    }
-
     try {
+      await _initialize();
+      if (!_googleSignIn.supportsAuthenticate()) {
+        throw const AuthException('이 기기에서는 Google 로그인을 사용할 수 없어요.');
+      }
       final account = await _googleSignIn.authenticate();
       _account = account;
       return SsoAccount(
@@ -56,9 +58,7 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
       if (error.code == GoogleSignInExceptionCode.canceled) {
         return null;
       }
-      throw AuthException(
-        'Google 로그인에 실패했습니다. ${error.description ?? ''}'.trim(),
-      );
+      throw const AuthException('Google 로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
   }
 
@@ -93,7 +93,7 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
     } on TimeoutException {
       throw const AuthException('Google 프로필 정보를 불러오지 못했습니다.');
     } on FormatException {
-      throw const AuthException('Google 프로필 응답 형식이 올바르지 않습니다.');
+      throw const AuthException('Google 프로필 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
   }
 

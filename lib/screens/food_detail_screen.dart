@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../utils/user_error_message.dart';
 import '../app/app_constants.dart';
 import '../controllers/food_detail_controller.dart';
 import '../models/food_item.dart';
@@ -250,9 +251,16 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            userErrorMessage(
+              error,
+              fallback: '음식 상세 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+            ),
+          ),
+        ),
+      );
     }
   }
 
@@ -298,9 +306,16 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            userErrorMessage(
+              error,
+              fallback: '좋아요를 변경하지 못했어요. 잠시 후 다시 시도해 주세요.',
+            ),
+          ),
+        ),
+      );
     }
   }
 
