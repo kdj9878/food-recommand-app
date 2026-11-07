@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/config/api_config.dart';
+import 'package:recommend_food_app/data/mock_foods.dart';
 import 'package:recommend_food_app/config/api_constants.dart';
 import 'package:recommend_food_app/repositories/api_client.dart';
 import 'package:recommend_food_app/repositories/api_food_repository.dart';
@@ -9,6 +10,87 @@ import 'package:recommend_food_app/models/food_search_filter.dart';
 import 'package:recommend_food_app/services/pending_behavior_event_queue.dart';
 
 void main() {
+  final operations =
+      <(String, Future<dynamic> Function(ApiFoodRepository), String)>[
+        (
+          '일반 추천',
+          (repository) => repository.getRecommendedFoods(),
+          '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+        ),
+        (
+          '개인화 추천',
+          (repository) => repository.getPersonalizedRecommendedFoods(),
+          '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+        ),
+        (
+          '추천 설정',
+          (repository) => repository.getRecommendationPreferences(),
+          '추천 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+        ),
+        (
+          '검색',
+          (repository) => repository.searchFoods(const FoodSearchFilter()),
+          '검색 결과를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+        ),
+        (
+          '검색 조건',
+          (repository) => repository.getFoodSearchOptions(),
+          '검색 조건을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+        ),
+        (
+          '상세',
+          (repository) => repository.getFoodDetail(mockFoods.first),
+          '음식 상세 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+        ),
+        (
+          '좋아요 목록',
+          (repository) => repository.getLikedFoods(),
+          '좋아요 한 음식을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+        ),
+        (
+          '먹방',
+          (repository) => repository.getMukbangVideos(mockFoods.first),
+          '먹방 영상을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+        ),
+      ];
+  for (final (label, operation, message) in operations) {
+    for (final failure in ['connection', 'timeout', 'http', 'format']) {
+      test('$label $failure 오류는 기능별 재시도 안내 표시', () async {
+        final repository = ApiFoodRepository(
+          sessionStore: MemoryAuthSessionStore()
+            ..saveAccessToken('access-token'),
+          apiClient: failure == 'connection'
+              ? _ThrowingApiClient(
+                  const ApiConnectionException('internal-reason'),
+                )
+              : failure == 'timeout'
+              ? _ThrowingApiClient(const ApiTimeoutException('internal-reason'))
+              : _FakeApiClient(
+                  ApiResponse(
+                    statusCode: failure == 'http' ? 503 : 200,
+                    body: 'internal-sensitive-reason',
+                  ),
+                ),
+        );
+
+        await expectLater(
+          operation(repository),
+          throwsA(
+            isA<FoodApiException>().having(
+              (error) => error.message,
+              'message',
+              failure == 'connection' &&
+                      label.contains('추천') &&
+                      !label.contains('설정')
+                  ? '음식 추천을 불러오지 못했어요. 인터넷 연결을 확인하거나 잠시 후 다시 시도해 주세요.'
+                  : message,
+            ),
+          ),
+        );
+      });
+    }
+  }
+
   test('CloudFront 절대 이미지 URL은 API 주소를 붙이지 않고 보존', () async {
     final repository = ApiFoodRepository(
       apiConfig: const ApiConfig(baseUrl: 'https://api.example.com'),
@@ -76,11 +158,33 @@ void main() {
         isA<FoodApiException>().having(
           (error) => error.message,
           'message',
-          '추천 음식 서버에 연결할 수 없습니다.',
+          '음식 추천을 불러오지 못했어요. 인터넷 연결을 확인하거나 잠시 후 다시 시도해 주세요.',
         ),
       ),
     );
   });
+
+  for (final personalized in [false, true]) {
+    test('${personalized ? '개인화' : '일반'} 추천 시간 초과 시 재시도 안내 문구 반환', () async {
+      final repository = ApiFoodRepository(
+        sessionStore: MemoryAuthSessionStore()..saveAccessToken('access-token'),
+        apiClient: _ThrowingApiClient(const ApiTimeoutException('시간 초과')),
+      );
+
+      await expectLater(
+        personalized
+            ? repository.getPersonalizedRecommendedFoods()
+            : repository.getRecommendedFoods(),
+        throwsA(
+          isA<FoodApiException>().having(
+            (error) => error.message,
+            'message',
+            '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+          ),
+        ),
+      );
+    });
+  }
 
   test('인증 토큰과 확정 검색 조건으로 검색 이력을 저장', () async {
     final sessionStore = MemoryAuthSessionStore()

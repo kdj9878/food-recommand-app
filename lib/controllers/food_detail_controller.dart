@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../utils/user_error_message.dart';
 import '../models/food_item.dart';
 import '../models/mukbang_video.dart';
 import '../models/sort_option.dart';
@@ -208,7 +209,10 @@ class FoodDetailController extends ChangeNotifier {
       _mukbangVideosError = null;
     } catch (error) {
       if (requestId != _mukbangVideosRequestId) return;
-      _mukbangVideosError = error.toString();
+      _mukbangVideosError = userErrorMessage(
+        error,
+        fallback: '먹방 영상을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      );
     } finally {
       // 오래된 요청이 최신 요청의 로딩 표시를 종료하지 않도록 차단
       if (requestId == _mukbangVideosRequestId) {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../utils/user_error_message.dart';
 import '../app/app_constants.dart';
 import '../models/food_item.dart';
 import '../models/user_profile.dart';
@@ -246,6 +247,8 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
     try {
       await removeFuture;
     } catch (error) {
+      // 즉시 실패해도 닫힌 Dismissible이 트리에서 제거된 뒤 목록 복원
+      await WidgetsBinding.instance.endOfFrame;
       if (!mounted) {
         return;
       }
@@ -258,9 +261,16 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
         ];
         _visibleItemCount = _initialVisibleItemCount(_likedFoods.length);
       });
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            userErrorMessage(
+              error,
+              fallback: '좋아요를 해제하지 못했어요. 잠시 후 다시 시도해 주세요.',
+            ),
+          ),
+        ),
+      );
     }
   }
 
@@ -286,9 +296,16 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
         _likedFoods = previousFoods;
         _visibleItemCount = _initialVisibleItemCount(_likedFoods.length);
       });
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            userErrorMessage(
+              error,
+              fallback: '좋아요를 해제하지 못했어요. 잠시 후 다시 시도해 주세요.',
+            ),
+          ),
+        ),
+      );
     }
   }
 
@@ -343,7 +360,10 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
       }
       setState(() {
         _isLoading = false;
-        _loadError = error.toString();
+        _loadError = userErrorMessage(
+          error,
+          fallback: '좋아요 한 음식을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+        );
       });
     }
   }

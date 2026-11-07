@@ -12,6 +12,24 @@ import 'package:recommend_food_app/repositories/history_usage_consent_repository
 import 'helpers/test_food_repository.dart';
 
 void main() {
+  test('예상하지 못한 추천 오류는 원문을 숨기고 재시도 성공 시 오류 초기화', () async {
+    final repository = _RecoveringFoodRepository();
+    final controller = FoodRecommendationController(
+      foodRepository: repository,
+      authRepository: const MockAuthRepository(),
+    );
+    addTearDown(controller.dispose);
+
+    await controller.load(isLoggedIn: false);
+    expect(controller.errorMessage, '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+    expect(controller.isLoading, isFalse);
+    expect(controller.hasFoods, isFalse);
+
+    await controller.load(isLoggedIn: false);
+    expect(controller.errorMessage, isNull);
+    expect(controller.hasFoods, isTrue);
+  });
+
   test('추천 목록을 10개로 제한하고 현재 위치를 관리', () async {
     final controller = FoodRecommendationController(
       foodRepository: const TestFoodRepository(),
@@ -103,6 +121,21 @@ void main() {
     expect(repository.selectionCallCount, 0);
     controller.dispose();
   });
+}
+
+class _RecoveringFoodRepository extends TestFoodRepository {
+  bool failed = false;
+
+  @override
+  Future<List<FoodItem>> getRecommendedFoods({
+    RecommendationFilter filter = const RecommendationFilter(),
+  }) async {
+    if (!failed) {
+      failed = true;
+      throw StateError('internal-sensitive-reason');
+    }
+    return mockFoods;
+  }
 }
 
 class _PersonalizedFoodRepository extends TestFoodRepository

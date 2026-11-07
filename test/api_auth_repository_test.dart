@@ -10,12 +10,43 @@ import 'package:recommend_food_app/models/sign_up_profile.dart';
 import 'package:recommend_food_app/models/sso_account.dart';
 import 'package:recommend_food_app/models/user_profile.dart';
 import 'package:recommend_food_app/repositories/api_auth_repository.dart';
+import 'package:recommend_food_app/repositories/api_client.dart';
 import 'package:recommend_food_app/repositories/auth_repository.dart';
 import 'package:recommend_food_app/repositories/auth_session_store.dart';
 import 'package:recommend_food_app/repositories/auth_token_refresh_service.dart';
 import 'package:recommend_food_app/repositories/sso_authenticator.dart';
 
 void main() {
+  for (final error in [
+    const ApiConnectionException('internal-sensitive-reason'),
+    const ApiTimeoutException('internal-sensitive-reason'),
+  ]) {
+    test('인증 요청 ${error.runtimeType} 발생 시 내부 원인 미노출', () async {
+      final repository = ApiAuthRepository(
+        authenticator: _TestAuthenticator(
+          account: const SsoAccount(
+            provider: AuthProvider.google,
+            idToken: 'id-token',
+          ),
+        ),
+        deviceId: 'device-1',
+        platform: 'ios',
+        sessionStore: MemoryAuthSessionStore(),
+        apiClient: _FailingApiClient(error),
+      );
+      await expectLater(
+        repository.getConsentDocuments(),
+        throwsA(
+          isA<AuthException>().having(
+            (error) => error.message,
+            'message',
+            '요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.',
+          ),
+        ),
+      );
+    });
+  }
+
   for (final status in [400, 401, 403, 429, 500, 502, 503]) {
     test('인증 서버 $status 응답은 내부 사유 대신 안전한 안내만 표시', () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -46,9 +77,7 @@ void main() {
           isA<AuthException>().having(
             (error) => error.message,
             'message',
-            status >= 500
-                ? '서버에 일시적인 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.'
-                : '인증 서버 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+            '요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.',
           ),
         ),
       );
@@ -902,6 +931,15 @@ class _TestTokenRefresher implements AuthTokenRefresher {
 
   @override
   Future<bool> refresh() async => false;
+}
+
+class _FailingApiClient implements ApiClient {
+  _FailingApiClient(this.error);
+
+  final Object error;
+
+  @override
+  Future<ApiResponse> send(ApiRequest request) async => throw error;
 }
 
 class _TestAuthenticator implements SsoAuthenticator {

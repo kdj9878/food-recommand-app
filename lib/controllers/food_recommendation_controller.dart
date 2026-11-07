@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../utils/user_error_message.dart';
 import '../models/food_item.dart';
 import '../models/food_recommendation_result.dart';
 import '../models/recommendation_filter.dart';
@@ -88,7 +89,10 @@ class FoodRecommendationController extends ChangeNotifier {
         // 오래된 요청의 실패 메시지도 현재 화면 상태에 반영하지 않음
         return;
       }
-      _errorMessage = error.toString();
+      _errorMessage = userErrorMessage(
+        error,
+        fallback: '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      );
       _isLoading = false;
       notifyListeners();
     }

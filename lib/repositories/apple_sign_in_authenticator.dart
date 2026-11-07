@@ -55,7 +55,7 @@ class AppleSignInAuthenticator implements SsoAuthenticator {
 
     final rawNonce = _generateRawNonce();
     if (rawNonce.length < 32 || rawNonce.length > 128) {
-      throw const AuthException('Apple 로그인 요청을 안전하게 생성하지 못했습니다.');
+      throw const AuthException('Apple 로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
 
     try {
@@ -65,7 +65,7 @@ class AppleSignInAuthenticator implements SsoAuthenticator {
       if (identityToken == null ||
           identityToken.isEmpty ||
           authorizationCode.isEmpty) {
-        throw const AuthException('Apple 로그인 응답이 올바르지 않습니다. 다시 시도해 주세요.');
+        throw const AuthException('Apple 로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
       }
       return SsoAccount(
         provider: provider,

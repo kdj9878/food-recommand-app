@@ -112,7 +112,7 @@ class ApiAuthRepository
 
     final isRegistered = response['registered'];
     if (isRegistered is! bool) {
-      throw const AuthException('로그인 응답 형식이 올바르지 않습니다.');
+      throw const AuthException('로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
     final accessToken = isRegistered ? _accessTokenFromJson(response) : null;
     if (accessToken != null) {
@@ -233,7 +233,7 @@ class ApiAuthRepository
       path: '/api/me/privacy/history-usage-consent',
       body: {'consented': consented, 'policyVersion': policyVersion},
       failureMessage: '이력 활용 동의 상태를 변경하지 못했습니다.',
-      invalidResponseMessage: '이력 활용 동의 응답 형식이 올바르지 않습니다.',
+      invalidResponseMessage: '이력 활용 동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
       authorized: true,
     );
     final result = _historyUsageConsentFromJson(response);
@@ -249,7 +249,7 @@ class ApiAuthRepository
       method: ApiHttpMethod.get,
       path: '/api/privacy/consent-documents',
       failureMessage: '개인정보 동의 문서를 불러오지 못했습니다.',
-      invalidResponseMessage: '개인정보 동의 문서 응답 형식이 올바르지 않습니다.',
+      invalidResponseMessage: '동의 문서를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
     );
     return response.map(_consentDocumentFromJson).toList(growable: false);
   }
@@ -260,7 +260,7 @@ class ApiAuthRepository
       method: ApiHttpMethod.get,
       path: '/api/me/privacy/required-consents',
       failureMessage: '필수 동의 문서를 불러오지 못했습니다.',
-      invalidResponseMessage: '필수 동의 문서 응답 형식이 올바르지 않습니다.',
+      invalidResponseMessage: '필수 동의 문서를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
       authorized: true,
     );
     return response.map(_consentDocumentFromJson).toList(growable: false);
@@ -283,7 +283,7 @@ class ApiAuthRepository
       method: ApiHttpMethod.get,
       path: '/api/me/privacy/optional-consents',
       failureMessage: '개인정보 선택 동의를 불러오지 못했습니다.',
-      invalidResponseMessage: '개인정보 선택 동의 응답 형식이 올바르지 않습니다.',
+      invalidResponseMessage: '선택 동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
       authorized: true,
     );
     return response.map(_optionalConsentFromJson).toList(growable: false);
@@ -300,7 +300,7 @@ class ApiAuthRepository
       path: '/api/me/privacy/optional-consents/$encodedDocumentId',
       body: {'agreed': agreed},
       failureMessage: '개인정보 선택 동의를 변경하지 못했습니다.',
-      invalidResponseMessage: '개인정보 선택 동의 응답 형식이 올바르지 않습니다.',
+      invalidResponseMessage: '선택 동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
       authorized: true,
     );
     return _optionalConsentFromJson(response);
@@ -432,8 +432,8 @@ class ApiAuthRepository
       method: ApiHttpMethod.post,
       path: path,
       body: body,
-      failureMessage: '인증 서버 요청에 실패했습니다.',
-      invalidResponseMessage: '인증 응답 형식이 올바르지 않습니다.',
+      failureMessage: '요청을 완료하지 못했어요.',
+      invalidResponseMessage: '로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.',
     );
   }
 
@@ -446,7 +446,7 @@ class ApiAuthRepository
       path: path,
       body: body,
       failureMessage: '프로필 변경 요청에 실패했습니다.',
-      invalidResponseMessage: '프로필 변경 응답 형식이 올바르지 않습니다.',
+      invalidResponseMessage: '프로필 변경을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.',
       authorized: true,
     );
   }
@@ -456,7 +456,7 @@ class ApiAuthRepository
       method: ApiHttpMethod.get,
       path: path,
       failureMessage: '프로필 정보를 불러오지 못했습니다.',
-      invalidResponseMessage: '프로필 응답 형식이 올바르지 않습니다.',
+      invalidResponseMessage: '프로필 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
       authorized: true,
     );
   }
@@ -548,7 +548,7 @@ class ApiAuthRepository
       } on SessionExpiredException {
         throw const SessionExpiredAuthException();
       } on SessionRefreshException {
-        throw const AuthException('로그인 세션을 갱신할 수 없습니다.');
+        throw const AuthException('다시 로그인이 필요해요. 로그인 후 이용해 주세요.');
       }
     }
     return _sendJsonAttempt(
@@ -583,9 +583,7 @@ class ApiAuthRepository
       }
       if (!response.isSuccessful) {
         // 서버 응답 본문에는 내부 인증 실패 사유가 포함될 수 있어 표시 대상에서 제외
-        final message = response.statusCode >= HttpStatus.internalServerError
-            ? '서버에 일시적인 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.'
-            : '$failureMessage 잠시 후 다시 시도해 주세요.';
+        final message = '$failureMessage 잠시 후 다시 시도해 주세요.';
         developer.log(
           'request_failed: method=${method.value}, path=$path, '
           'status=${response.statusCode}',
@@ -596,9 +594,9 @@ class ApiAuthRepository
       }
       return responseBody;
     } on ApiConnectionException {
-      throw const AuthException('인증 서버에 연결할 수 없습니다.');
+      throw const AuthException('요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
     } on ApiTimeoutException {
-      throw const AuthException('인증 서버 응답이 지연되고 있습니다.');
+      throw const AuthException('요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
   }
 
@@ -625,7 +623,7 @@ class ApiAuthRepository
     final consented = json['consented'];
     final currentPolicyVersion = json['currentPolicyVersion'];
     if (consented is! bool || currentPolicyVersion is! String) {
-      throw const AuthException('이력 활용 동의 응답 형식이 올바르지 않습니다.');
+      throw const AuthException('이력 활용 동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
     DateTime? date(String key) {
       final value = json[key];
@@ -651,7 +649,7 @@ class ApiAuthRepository
     final effectiveAt = _dateTimeFromJson(json, 'effectiveAt');
     final contentUrl = _httpsUriFromJson(json, 'contentUrl');
     if (required is! bool) {
-      throw const AuthException('개인정보 동의 문서 응답 형식이 올바르지 않습니다.');
+      throw const AuthException('동의 문서를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
     return ConsentDocument(
       id: id,
@@ -667,7 +665,7 @@ class ApiAuthRepository
   OptionalConsent _optionalConsentFromJson(Map<String, Object?> json) {
     final agreed = json['agreed'];
     if (agreed is! bool) {
-      throw const AuthException('개인정보 선택 동의 응답 형식이 올바르지 않습니다.');
+      throw const AuthException('선택 동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
     return OptionalConsent(
       documentId: _requiredString(json, 'documentId'),
@@ -685,7 +683,7 @@ class ApiAuthRepository
     final value = json['type'];
     final type = value is String ? ConsentType.tryParse(value) : null;
     if (type == null) {
-      throw const AuthException('개인정보 동의 응답 형식이 올바르지 않습니다.');
+      throw const AuthException('동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
     return type;
   }
@@ -693,7 +691,7 @@ class ApiAuthRepository
   String _requiredString(Map<String, Object?> json, String key) {
     final value = json[key];
     if (value is! String || value.trim().isEmpty) {
-      throw const AuthException('개인정보 동의 응답 형식이 올바르지 않습니다.');
+      throw const AuthException('동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
     return value;
   }
@@ -701,7 +699,7 @@ class ApiAuthRepository
   DateTime _dateTimeFromJson(Map<String, Object?> json, String key) {
     final value = _nullableDateTimeFromJson(json, key);
     if (value == null) {
-      throw const AuthException('개인정보 동의 응답 형식이 올바르지 않습니다.');
+      throw const AuthException('동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
     return value;
   }
@@ -712,11 +710,11 @@ class ApiAuthRepository
       return null;
     }
     if (value is! String) {
-      throw const AuthException('개인정보 동의 응답 형식이 올바르지 않습니다.');
+      throw const AuthException('동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
     final date = DateTime.tryParse(value);
     if (date == null) {
-      throw const AuthException('개인정보 동의 응답 형식이 올바르지 않습니다.');
+      throw const AuthException('동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
     return date;
   }
@@ -725,7 +723,7 @@ class ApiAuthRepository
     final value = _requiredString(json, key);
     final uri = Uri.tryParse(value);
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
-      throw const AuthException('개인정보 동의 응답 형식이 올바르지 않습니다.');
+      throw const AuthException('동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
     return uri;
   }
@@ -733,11 +731,11 @@ class ApiAuthRepository
   List<String> _stringListFromJson(Map<String, Object?> json, String key) {
     final value = json[key];
     if (value is! List) {
-      throw const AuthException('추천 음식 설정 응답 형식이 올바르지 않습니다.');
+      throw const AuthException('추천 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
     return value.map((item) {
       if (item is! String) {
-        throw const AuthException('추천 음식 설정 응답 형식이 올바르지 않습니다.');
+        throw const AuthException('추천 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
       }
       return item;
     }).toList();
@@ -746,7 +744,7 @@ class ApiAuthRepository
   String _accessTokenFromJson(Map<String, Object?> json) {
     final accessToken = json['accessToken'];
     if (accessToken is! String || accessToken.trim().isEmpty) {
-      throw const AuthException('인증 토큰 응답 형식이 올바르지 않습니다.');
+      throw const AuthException('로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
     return accessToken;
   }
@@ -754,7 +752,7 @@ class ApiAuthRepository
   String _refreshTokenFromJson(Map<String, Object?> json) {
     final token = json['refreshToken'];
     if (token is! String || token.trim().isEmpty) {
-      throw const AuthException('Refresh token 응답 형식이 올바르지 않습니다.');
+      throw const AuthException('로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
     return token;
   }

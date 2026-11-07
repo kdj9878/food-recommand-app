@@ -250,11 +250,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('appleLoginButton')));
     await tester.pumpAndSettle();
 
-    expect(find.text('인증 서버에 연결할 수 없습니다.'), findsOneWidget);
+    expect(find.text('요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
     expect(find.text('Apple로 계속하기'), findsOneWidget);
     expect(repository.signInCount, 1);
     expect(diagnosticEvents, [
-      'authentication_failed:apple:인증 서버에 연결할 수 없습니다.',
+      'authentication_failed:apple:요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.',
     ]);
 
     expect(find.byType(AlertDialog), findsOneWidget);
@@ -298,7 +298,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('appleLoginButton')));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text('인증 서버에 연결할 수 없습니다.').hitTestable(), findsOneWidget);
+    expect(
+      find.text('요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.').hitTestable(),
+      findsOneWidget,
+    );
     await tester.tap(find.text('확인'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
@@ -326,7 +329,7 @@ class _FailingAppleAuthRepository extends MockAuthRepository {
   @override
   Future<AuthSession> signInWithProvider(AuthProvider provider) {
     signInCount += 1;
-    throw const AuthException('인증 서버에 연결할 수 없습니다.');
+    throw const AuthException('요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
   }
 }
 
