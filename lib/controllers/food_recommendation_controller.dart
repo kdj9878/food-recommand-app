@@ -20,6 +20,9 @@ class FoodRecommendationController extends ChangeNotifier {
        _authRepository = authRepository;
 
   static const _maxRecommendationCount = 10;
+  static const _recentListCount = 3;
+
+  final List<Set<String>> _recentFoodLists = [];
 
   final FoodRepository _foodRepository;
   final AuthRepository _authRepository;
@@ -64,6 +67,8 @@ class FoodRecommendationController extends ChangeNotifier {
   /// 로그인 회원은 서버 추천 조건과 개인화 API를 사용하고 게스트는 일반 추천을
   /// 사용함 이전 요청보다 늦게 완료된 응답은 요청 ID로 무시하며, 새 목록이
   /// 적용될 때 선택 이벤트의 멱등 전송 상태도 초기화함
+  /// 최근 3개 목록은 제외하고, 후보가 없으면 오래된 목록부터 제외 해제
+  /// 실패하거나 무시된 응답은 제외 기간에 반영하지 않으며 이력은 메모리에만 보관
   Future<void> load({required bool isLoggedIn}) async {
     final requestId = ++_requestId;
     _isLoading = true;
@@ -71,8 +76,20 @@ class FoodRecommendationController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await _loadRecommendations(isLoggedIn: isLoggedIn);
-      if (requestId != _requestId) {
+      var skippedLists = 0;
+      var result = await _loadRecommendations(
+        isLoggedIn: isLoggedIn,
+        excludedFoodIds: _excludedFoodIds(skippedLists),
+      );
+      while (result.foods.isEmpty && skippedLists < _recentFoodLists.length) {
+        if (requestId != _requestId || _disposed) return;
+        skippedLists += 1;
+        result = await _loadRecommendations(
+          isLoggedIn: isLoggedIn,
+          excludedFoodIds: _excludedFoodIds(skippedLists),
+        );
+      }
+      if (requestId != _requestId || _disposed) {
         // 새로 시작한 조회 결과를 오래된 응답이 덮어쓰지 않도록 무시
         return;
       }
@@ -80,6 +97,12 @@ class FoodRecommendationController extends ChangeNotifier {
           .take(_maxRecommendationCount)
           .toList(growable: false);
       _recommendationExposureId = result.exposureId;
+      if (_foods.isNotEmpty) {
+        _recentFoodLists.add(_foods.map((food) => food.id).toSet());
+        if (_recentFoodLists.length > _recentListCount) {
+          _recentFoodLists.removeAt(0);
+        }
+      }
       _selectionDeliveryTracker.clear();
       _currentIndex = 0;
       _isLoading = false;
@@ -98,24 +121,34 @@ class FoodRecommendationController extends ChangeNotifier {
     }
   }
 
+  List<String> _excludedFoodIds(int skippedLists) => _recentFoodLists
+      .skip(skippedLists)
+      .expand((ids) => ids)
+      .toSet()
+      .toList(growable: false);
+
   /// 인증 상태와 회원이 명시적으로 저장한 추천 조건에 따라 조회 경로를 선택
   ///
   /// 추천 음식 리스트 설정은 검색 이력 기반 개인화 동의와 무관하게 항상 우선
   /// 적용. 이력 활용 동의는 서버의 개인화 점수 적용 및 이벤트 기록 여부만 결정.
   Future<FoodRecommendationResult> _loadRecommendations({
     required bool isLoggedIn,
+    required List<String> excludedFoodIds,
   }) async {
     final consentRepository = _authRepository;
     if (!isLoggedIn) {
       _historyUsageConsented = false;
       return FoodRecommendationResult(
-        foods: await _foodRepository.getRecommendedFoods(),
+        foods: await _foodRepository.getRecommendedFoods(
+          filter: RecommendationFilter(excludedFoodIds: excludedFoodIds),
+        ),
       );
     }
     final preferences = await _authRepository.getRecommendationPreferences();
     final filter = RecommendationFilter(
       cuisineTypes: preferences.cuisineTypeCodes,
       categories: preferences.categoryCodes,
+      excludedFoodIds: excludedFoodIds,
     );
     if (consentRepository is! HistoryUsageConsentRepository) {
       // 동의 확장 계약이 없는 테스트·대체 저장소는 기존 회원 추천 계약을 유지

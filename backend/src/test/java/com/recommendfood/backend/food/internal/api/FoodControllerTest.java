@@ -98,6 +98,62 @@ class FoodControllerTest {
                 .andExpect(jsonPath("$.tags[0].name").value("매운맛"));
     }
 
+    @DisplayName("추천 요청의 최근 음식 제외 조건을 전달한다")
+    @Test
+    void recommendationsPassExclusions() throws Exception {
+        given(recommendationService.recommendExcluding(null, 10, null, null, Set.of(1L, 2L)))
+                .willReturn(new FoodRecommendationResult(
+                        FoodRecommendationType.COMMON_UNAUTHENTICATED, List.of()
+                ));
+        mockMvc.perform(get("/api/foods/recommendations")
+                        .param("excludedFoodIds", "1", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+        verify(recommendationService).recommendExcluding(null, 10, null, null, Set.of(1L, 2L));
+    }
+
+    @Test
+    void recommendationsRejectInvalidExclusions() throws Exception {
+        for (String invalid : List.of("0", "-1", "text")) {
+            mockMvc.perform(get("/api/foods/recommendations")
+                            .param("excludedFoodIds", invalid))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.status").value(400));
+        }
+        String[] tooManyIds = java.util.stream.LongStream.rangeClosed(1, 31)
+                .mapToObj(Long::toString).toArray(String[]::new);
+        mockMvc.perform(get("/api/foods/recommendations")
+                        .param("excludedFoodIds", tooManyIds))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void emptyExclusionsKeepExistingRecommendationPath() throws Exception {
+        given(recommendationService.recommend(null, 10, null, null))
+                .willReturn(new FoodRecommendationResult(
+                        FoodRecommendationType.COMMON_UNAUTHENTICATED, List.of()
+                ));
+        mockMvc.perform(get("/api/foods/recommendations").param("excludedFoodIds", ""))
+                .andExpect(status().isOk());
+        verify(recommendationService).recommend(null, 10, null, null);
+    }
+
+    @Test
+    void fullyExcludedPersonalizedResultsDoNotRecordExposure() throws Exception {
+        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        given(jwtTokenService.extractMemberId("Bearer access-token")).willReturn(memberId);
+        given(recommendationService.recommendExcluding(memberId, 10, null, null, Set.of(1L)))
+                .willReturn(new FoodRecommendationResult(
+                        FoodRecommendationType.PERSONALIZED, List.of()
+                ));
+        mockMvc.perform(get("/api/foods/recommendations")
+                        .header("Authorization", "Bearer access-token")
+                        .param("excludedFoodIds", "1"))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist("X-Recommendation-Exposure-Id"));
+        org.mockito.Mockito.verifyNoInteractions(recommendationEventRecorder);
+    }
+
     @DisplayName("추천 음식 목록을 조회하면 필터를 전달하고 응답 포맷으로 반환한다")
     @Test
     void recommendationsReturnsMappedFoodsAndPassesFilters() throws Exception {

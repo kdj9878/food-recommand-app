@@ -185,6 +185,9 @@ class ApiFoodRepository
     RecommendationFilter filter,
   ) {
     final queryParameters = <String, Object>{'limit': '10'};
+    if (filter.excludedFoodIds.isNotEmpty) {
+      queryParameters['excludedFoodIds'] = filter.excludedFoodIds;
+    }
     if (filter.cuisineTypes.isNotEmpty) {
       queryParameters['cuisineTypeCodes'] = filter.cuisineTypes;
     }

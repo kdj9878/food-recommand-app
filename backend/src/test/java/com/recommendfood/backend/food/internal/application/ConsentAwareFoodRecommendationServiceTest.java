@@ -56,6 +56,51 @@ class ConsentAwareFoodRecommendationServiceTest {
         );
     }
 
+    @Test
+    void excludesRecentFoodsBeforeLimitingCommonResults() {
+        FoodRecommendationSummary second = new FoodRecommendationSummary(
+                2L, "KR", "SOUP", "된장찌개", "찌개", "/images/2.webp"
+        );
+        FoodRecommendationSummary third = new FoodRecommendationSummary(
+                3L, "KR", "SOUP", "순두부찌개", "찌개", "/images/3.webp"
+        );
+        given(foodService.getRecommendedFoods(2, null, null))
+                .willReturn(List.of(FOOD, second, third));
+
+        FoodRecommendationResult result = recommendationService.recommendExcluding(
+                null, 1, null, null, Set.of(1L)
+        );
+
+        assertThat(result.recommendations()).containsExactly(second);
+        assertThat(result.type()).isEqualTo(FoodRecommendationType.COMMON_UNAUTHENTICATED);
+    }
+
+    @Test
+    void excludesPersonalizedResultsAndKeepsRecommendationType() {
+        given(consentReader.hasConsent(MEMBER_ID)).willReturn(true);
+        given(foodService.getPersonalizedRecommendedFoods(MEMBER_ID, 3, null, null))
+                .willReturn(List.of(FOOD));
+
+        FoodRecommendationResult result = recommendationService.recommendExcluding(
+                MEMBER_ID, 2, null, null, Set.of(1L)
+        );
+
+        assertThat(result.recommendations()).isEmpty();
+        assertThat(result.type()).isEqualTo(FoodRecommendationType.PERSONALIZED);
+    }
+
+    @Test
+    void missingExclusionsUseExistingCandidateCountForNonConsentingMember() {
+        given(consentReader.hasConsent(MEMBER_ID)).willReturn(false);
+        given(foodService.getRecommendedFoods(2, null, null)).willReturn(List.of(FOOD));
+        assertThat(recommendationService.recommendExcluding(
+                MEMBER_ID, 2, null, null, null
+        ).recommendations()).containsExactly(FOOD);
+        assertThat(recommendationService.recommendExcluding(
+                MEMBER_ID, 2, null, null, Set.of()
+        ).recommendations()).containsExactly(FOOD);
+    }
+
     @DisplayName("미인증 요청은 동의와 선호도를 조회하지 않고 공통 추천을 제공한다")
     @Test
     void recommendReturnsCommonRecommendationForUnauthenticatedRequest() {

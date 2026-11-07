@@ -7,9 +7,31 @@ import 'package:recommend_food_app/repositories/api_food_repository.dart';
 import 'package:recommend_food_app/repositories/auth_session_store.dart';
 import 'package:recommend_food_app/repositories/food_repository.dart';
 import 'package:recommend_food_app/models/food_search_filter.dart';
+import 'package:recommend_food_app/models/recommendation_filter.dart';
 import 'package:recommend_food_app/services/pending_behavior_event_queue.dart';
 
 void main() {
+  for (final personalized in [false, true]) {
+    test('추천 제외 음식 ID를 반복 파라미터로 전달: 개인화=$personalized', () async {
+      final client = _FakeApiClient(
+        const ApiResponse(statusCode: 200, body: '[]'),
+      );
+      final repository = ApiFoodRepository(
+        apiClient: client,
+        sessionStore: MemoryAuthSessionStore()..saveAccessToken('access-token'),
+      );
+      const filter = RecommendationFilter(excludedFoodIds: ['1', '2']);
+      if (personalized) {
+        await repository.getPersonalizedRecommendedFoods(filter: filter);
+      } else {
+        await repository.getRecommendedFoods(filter: filter);
+      }
+      expect(client.lastRequest?.uri.queryParametersAll['excludedFoodIds'], [
+        '1',
+        '2',
+      ]);
+    });
+  }
   final operations =
       <(String, Future<dynamic> Function(ApiFoodRepository), String)>[
         (

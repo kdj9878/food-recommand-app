@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/controllers/food_recommendation_controller.dart';
 import 'package:recommend_food_app/data/mock_foods.dart';
@@ -12,6 +14,85 @@ import 'package:recommend_food_app/repositories/history_usage_consent_repository
 import 'helpers/test_food_repository.dart';
 
 void main() {
+  test('최근 3개 목록은 제외하고 네 번째 초기화에서 다시 허용', () async {
+    final repository = _RotatingFoodRepository(5);
+    final controller = FoodRecommendationController(
+      foodRepository: repository,
+      authRepository: const MockAuthRepository(),
+    );
+    addTearDown(controller.dispose);
+    for (final expectedId in ['1', '2', '3', '4', '1']) {
+      await controller.load(isLoggedIn: false);
+      expect(controller.currentFood.id, expectedId);
+    }
+    expect(repository.filters.last.excludedFoodIds, ['2', '3', '4']);
+  });
+
+  test('후보가 소진되면 가장 오래된 목록부터 제외 해제', () async {
+    final repository = _RotatingFoodRepository(2);
+    final controller = FoodRecommendationController(
+      foodRepository: repository,
+      authRepository: const MockAuthRepository(),
+    );
+    addTearDown(controller.dispose);
+    await controller.load(isLoggedIn: false);
+    await controller.load(isLoggedIn: false);
+    await controller.load(isLoggedIn: false);
+    expect(controller.currentFood.id, '1');
+    expect(repository.filters[2].excludedFoodIds, ['1', '2']);
+    expect(repository.filters[3].excludedFoodIds, ['2']);
+  });
+
+  test('실패한 초기화는 최근 목록을 만료시키지 않고 재시도 시 같은 제외 조건 사용', () async {
+    final repository = _RotatingFoodRepository(5);
+    final controller = FoodRecommendationController(
+      foodRepository: repository,
+      authRepository: const MockAuthRepository(),
+    );
+    addTearDown(controller.dispose);
+    await controller.load(isLoggedIn: false);
+    repository.failNext = true;
+    await controller.load(isLoggedIn: false);
+    expect(controller.currentFood.id, '1');
+    await controller.load(isLoggedIn: false);
+    expect(repository.filters[1].excludedFoodIds, ['1']);
+    expect(repository.filters[2].excludedFoodIds, ['1']);
+    expect(controller.currentFood.id, '2');
+  });
+
+  test('늦게 도착한 빈 응답은 제외 해제 재요청이나 이력 변경 없이 무시', () async {
+    final repository = _RotatingFoodRepository(5);
+    final controller = FoodRecommendationController(
+      foodRepository: repository,
+      authRepository: const MockAuthRepository(),
+    );
+    addTearDown(controller.dispose);
+    await controller.load(isLoggedIn: false);
+    final delayed = Completer<List<FoodItem>>();
+    repository.delayed = delayed;
+    final previous = controller.load(isLoggedIn: false);
+    await controller.load(isLoggedIn: false);
+    delayed.complete([]);
+    await previous;
+    expect(repository.filters, hasLength(3));
+    expect(controller.currentFood.id, '2');
+    await controller.load(isLoggedIn: false);
+    expect(repository.filters.last.excludedFoodIds, ['1', '2']);
+  });
+
+  test('회원 개인화 요청에도 최근 목록 제외 조건 전달', () async {
+    final repository = _PersonalizedFoodRepository();
+    final controller = FoodRecommendationController(
+      foodRepository: repository,
+      authRepository: const MockAuthRepository(),
+    );
+    addTearDown(controller.dispose);
+    await controller.load(isLoggedIn: true);
+    final ids = controller.foods.map((food) => food.id).toList();
+    await controller.load(isLoggedIn: true);
+    expect(repository.lastPersonalizedFilter?.excludedFoodIds, ids);
+  });
+
   test('예상하지 못한 추천 오류는 원문을 숨기고 재시도 성공 시 오류 초기화', () async {
     final repository = _RecoveringFoodRepository();
     final controller = FoodRecommendationController(
@@ -121,6 +202,48 @@ void main() {
     expect(repository.selectionCallCount, 0);
     controller.dispose();
   });
+}
+
+class _RotatingFoodRepository extends TestFoodRepository {
+  _RotatingFoodRepository(int count)
+    : candidates = List.generate(
+        count,
+        (index) => FoodItem(
+          id: '${index + 1}',
+          name: '음식 $index',
+          cuisineType: 'KR',
+          shortDescription: '',
+          description: '',
+          imageUrl: '',
+          tags: [],
+          videos: [],
+        ),
+      );
+
+  final List<FoodItem> candidates;
+  final List<RecommendationFilter> filters = [];
+  bool failNext = false;
+  Completer<List<FoodItem>>? delayed;
+
+  @override
+  Future<List<FoodItem>> getRecommendedFoods({
+    RecommendationFilter filter = const RecommendationFilter(),
+  }) async {
+    filters.add(filter);
+    if (failNext) {
+      failNext = false;
+      throw StateError('test failure');
+    }
+    final pending = delayed;
+    if (pending != null) {
+      delayed = null;
+      return pending.future;
+    }
+    return candidates
+        .where((food) => !filter.excludedFoodIds.contains(food.id))
+        .take(1)
+        .toList();
+  }
 }
 
 class _RecoveringFoodRepository extends TestFoodRepository {

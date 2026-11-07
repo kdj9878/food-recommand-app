@@ -17,7 +17,9 @@ class MockFoodRepository implements FoodRepository {
   @override
   Future<List<FoodItem>> getRecommendedFoods({
     RecommendationFilter filter = const RecommendationFilter(),
-  }) async => mockFoods;
+  }) async => mockFoods
+      .where((food) => !filter.excludedFoodIds.contains(food.id))
+      .toList();
 
   @override
   Future<FoodItem> getFoodDetail(FoodItem food) async {
