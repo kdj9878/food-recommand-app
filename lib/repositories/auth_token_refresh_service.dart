@@ -8,6 +8,8 @@ import 'auth_session_store.dart';
 /// Refresh Token rotation과 갱신된 토큰 저장을 한 곳에서 관리.
 abstract interface class AuthTokenRefresher {
   /// Refresh Token으로 세션을 갱신하고 성공 여부를 반환
+  ///
+  /// 버전 정책이 갱신을 거부하면 인증 정보를 유지하고 [AppUpdateRequiredException] 발생
   Future<bool> refresh();
 
   /// 진행 중이거나 저장된 토큰 갱신 세대를 무효화
@@ -35,6 +37,7 @@ class AuthTokenRefreshService implements AuthTokenRefresher {
   ///
   /// 동시에 호출되면 진행 중인 Future를 공유함 토큰 부재, 서버 오류,
   /// 응답 형식 오류, 저장 실패는 세션을 정리하고 `false`로 반환함
+  /// HTTP 426은 세션을 유지하고 [AppUpdateRequiredException]으로 전달
   @override
   Future<bool> refresh() {
     final existing = _refreshInFlight;
@@ -70,6 +73,11 @@ class AuthTokenRefreshService implements AuthTokenRefresher {
           jsonBody: {'refreshToken': refreshToken},
         ),
       );
+      if (response.statusCode == 426) {
+        // 앱 호환성 거부는 유효한 Refresh Token의 만료를 의미하지 않는 응답
+        if (generation != _generation) return false;
+        throw const AppUpdateRequiredException();
+      }
       if (!response.isSuccessful) {
         // 만료 또는 서버 오류 응답의 Refresh Token을 반복 사용하지 않음
         return _clearFailedSession(generation);

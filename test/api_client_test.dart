@@ -6,8 +6,70 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/config/api_constants.dart';
 import 'package:recommend_food_app/config/development_api_proxy.dart';
 import 'package:recommend_food_app/repositories/api_client.dart';
+import 'package:recommend_food_app/models/app_client_metadata.dart';
+import 'package:recommend_food_app/services/app_version_signals.dart';
 
 void main() {
+  test('앱 버전 헤더를 전송하고 426만 전체 업데이트 신호로 전달', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final received = <String?>[];
+    server.listen((request) async {
+      received.add(request.headers.value('X-App-Platform'));
+      received.add(request.headers.value('X-App-Version'));
+      request.response.statusCode = request.uri.path == '/unauthorized'
+          ? 401
+          : 426;
+      await request.response.close();
+    });
+    const metadata = AppClientMetadata(platform: 'ios', version: '1.0.1');
+    const client = IoApiClient(appMetadata: metadata);
+    final previous = AppVersionSignals.rejectedRequests.value;
+    final response = await client.send(
+      ApiRequest(
+        method: ApiHttpMethod.get,
+        uri: _serverUri(server, '/protected'),
+      ),
+    );
+    expect(response.statusCode, 426);
+    expect(received, ['ios', '1.0.1']);
+    expect(AppVersionSignals.rejectedRequests.value, previous + 1);
+    await client.send(
+      ApiRequest(
+        method: ApiHttpMethod.get,
+        uri: _serverUri(server, '/unauthorized'),
+      ),
+    );
+    await client.send(
+      ApiRequest(
+        method: ApiHttpMethod.get,
+        uri: _serverUri(server, '/api/app/version-policy'),
+      ),
+    );
+    expect(AppVersionSignals.rejectedRequests.value, previous + 1);
+  });
+
+  test('기본 클라이언트도 시작 시 설정된 앱 버전 정보 공유', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    addTearDown(() => AppClientMetadata.current = null);
+    AppClientMetadata.current = const AppClientMetadata(
+      platform: 'android',
+      version: '1.2.3',
+    );
+    String? platform;
+    server.listen((request) async {
+      platform = request.headers.value('X-App-Platform');
+      await request.response.close();
+    });
+    await const IoApiClient().send(
+      ApiRequest(
+        method: ApiHttpMethod.get,
+        uri: _serverUri(server, '/api/test'),
+      ),
+    );
+    expect(platform, 'android');
+  });
   test('프록시를 경유하여 동의 조회 실패 응답을 전달', () async {
     final proxyServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => proxyServer.close(force: true));

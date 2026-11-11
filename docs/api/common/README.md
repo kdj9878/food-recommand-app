@@ -1,6 +1,23 @@
 # 공통 API 규약
 
-`common` 모듈은 독립적인 HTTP 엔드포인트를 제공하지 않는다. 모든 모듈에 적용되는 요청 추적, 인증 헤더 및 오류 응답 형식을 정의한다.
+`common` 모듈은 모든 모듈에 적용되는 요청 추적, 인증 헤더, 오류 응답 형식과 앱 버전 정책을 정의한다.
+
+- [앱 버전 정책 조회](get-app-version-policy.md): `GET /api/app/version-policy?platform=ios`
+
+## 앱 버전 헤더
+
+모바일 앱은 로그인 전부터 모든 API 요청에 다음 헤더를 전달한다.
+
+```http
+X-App-Platform: ios
+X-App-Version: 1.2.0
+```
+
+플랫폼은 `ios`, `android`, 버전은 빌드 번호 없는 `major.minor.patch`다.
+서버 버전 차단을 활성화한 보호 경로는 최소 지원 버전 미만의 요청에 `426 Upgrade Required`를 반환한다.
+헤더가 없거나 잘못된 경우도 차단하며 인증 오류로 처리하거나 토큰을 갱신하지 않는다.
+정책 API와 OPTIONS 요청은 버전 차단 대상에서 제외한다.
+설정과 점진적 활성화 절차는 [정책 API 문서](get-app-version-policy.md)를 따른다.
 
 ## Request ID
 
@@ -61,6 +78,7 @@ Authorization: Bearer {accessToken}
 | --- | --- |
 | `400 Bad Request` | 요청 본문·파라미터 검증 실패 또는 잘못된 인자 |
 | `401 Unauthorized` | 인증 헤더 또는 토큰 검증 실패 |
+| `426 Upgrade Required` | 보호 API의 최소 지원 버전 미충족 또는 버전 헤더 누락·오류 |
 | `500 Internal Server Error` | 처리되지 않은 서버 오류 |
 
 처리되지 않은 오류의 상세 예외 메시지와 스택 트레이스는 응답에 노출하지 않는다.

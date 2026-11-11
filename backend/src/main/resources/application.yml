@@ -49,6 +49,20 @@ management:
         include: health,info
 
 app:
+  version-policy:
+    protected-paths: ${APP_VERSION_PROTECTED_PATHS:/api/**}
+    ios:
+      enabled: ${APP_VERSION_IOS_ENABLED:false}
+      enforce-api-version: ${APP_VERSION_IOS_ENFORCE_API_VERSION:false}
+      latest-version: ${APP_VERSION_IOS_LATEST_VERSION:}
+      minimum-supported-version: ${APP_VERSION_IOS_MINIMUM_SUPPORTED_VERSION:}
+      store-url: ${APP_VERSION_IOS_STORE_URL:}
+    android:
+      enabled: ${APP_VERSION_ANDROID_ENABLED:false}
+      enforce-api-version: ${APP_VERSION_ANDROID_ENFORCE_API_VERSION:false}
+      latest-version: ${APP_VERSION_ANDROID_LATEST_VERSION:}
+      minimum-supported-version: ${APP_VERSION_ANDROID_MINIMUM_SUPPORTED_VERSION:}
+      store-url: ${APP_VERSION_ANDROID_STORE_URL:}
   privacy:
     history-usage-consent:
       policy-version: ${HISTORY_USAGE_CONSENT_POLICY_VERSION:2026-09-01}

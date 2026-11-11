@@ -21,14 +21,20 @@ void main() {
     final skipTopRight = tester.getTopRight(find.text('건너뛰기'));
     expect(skipTopRight.dx, greaterThan(700));
     final skipBottom = tester.getBottomRight(find.text('건너뛰기')).dy;
-    final cardTop = tester.getTopLeft(find.byType(FoodHeroCard)).dy;
+    final cardTop = tester
+        .getTopLeft(find.byType(FoodHeroCard).hitTestable())
+        .dy;
     expect(skipBottom, lessThan(cardTop));
 
-    await tester.fling(find.byType(FoodHeroCard), const Offset(-300, 0), 1200);
+    await tester.fling(
+      find.byType(FoodHeroCard).hitTestable(),
+      const Offset(-300, 0),
+      1200,
+    );
     await tester.pumpAndSettle();
     expect(find.text('추천 카드를 눌러보세요'), findsOneWidget);
 
-    await tester.tap(find.byType(FoodHeroCard));
+    await tester.tap(find.byType(FoodHeroCard).hitTestable());
     await tester.pumpAndSettle();
     expect(find.text('상세 탭을 직접 눌러보세요'), findsOneWidget);
 

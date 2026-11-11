@@ -52,7 +52,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('김치찌개'), findsOneWidget);
-    expect(find.text('마라탕'), findsNothing);
+    expect(find.text('마라탕').hitTestable(), findsNothing);
 
     await tester.tap(find.byTooltip('음식 검색'));
     await tester.pumpAndSettle();

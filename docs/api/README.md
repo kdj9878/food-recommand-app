@@ -6,7 +6,7 @@
 
 | 모듈 | 문서 | 현재 HTTP API |
 | --- | --- | --- |
-| `common` | [공통 API 규약](common/README.md) | 공통 헤더와 오류 응답 |
+| `common` | [공통 API 규약](common/README.md) | 앱 버전 정책, 공통 헤더와 오류 응답 |
 | `food` | [음식 API](food/README.md) | 있음 |
 | `likes` | [좋아요 API](likes/README.md) | 있음 |
 | `member` | [회원 및 인증 API](member/README.md) | 있음 |

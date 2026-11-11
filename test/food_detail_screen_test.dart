@@ -14,7 +14,7 @@ void main() {
   testWidgets('음식 상세 탭과 레시피를 표시', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FoodHeroCard));
+    await tester.tap(find.byType(FoodHeroCard).hitTestable());
     await tester.pumpAndSettle();
 
     expect(find.text('설명'), findsOneWidget);
@@ -30,7 +30,7 @@ void main() {
   testWidgets('비회원이 좋아요 버튼을 누르면 Google 로그인 모달을 표시', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FoodHeroCard));
+    await tester.tap(find.byType(FoodHeroCard).hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('음식 좋아요'));
     await tester.pumpAndSettle();
@@ -48,7 +48,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FoodHeroCard));
+    await tester.tap(find.byType(FoodHeroCard).hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('음식 좋아요'));
     await tester.pumpAndSettle();
@@ -66,7 +66,7 @@ void main() {
     await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(FoodHeroCard));
+    await tester.tap(find.byType(FoodHeroCard).hitTestable());
     await tester.pumpAndSettle();
 
     expect(foodRepository.detailCallCount, 1);
@@ -76,7 +76,7 @@ void main() {
   testWidgets('먹방 영상 탭에 백엔드 정렬 옵션을 표시', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FoodHeroCard));
+    await tester.tap(find.byType(FoodHeroCard).hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.text('먹방 영상'));
     await tester.pumpAndSettle();
@@ -94,7 +94,7 @@ void main() {
     final foodRepository = DeferredMukbangFoodRepository();
     await tester.pumpWidget(RecommendFoodApp(foodRepository: foodRepository));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FoodHeroCard));
+    await tester.tap(find.byType(FoodHeroCard).hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.text('먹방 영상'));
     await tester.pump();
@@ -119,7 +119,7 @@ void main() {
   testWidgets('목록 끝까지 스크롤하면 먹방 영상을 추가로 불러옴', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FoodHeroCard));
+    await tester.tap(find.byType(FoodHeroCard).hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.text('먹방 영상'));
     await tester.pumpAndSettle();

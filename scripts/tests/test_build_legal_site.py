@@ -5,12 +5,56 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts import build_legal_site
 
 
 class BuildLegalSiteTest(unittest.TestCase):
     """문서 경로, 원문 해시와 출력 안전성 검증."""
+
+    def test_developer_site_includes_current_page_and_only_displayed_assets(self):
+        """승인한 소개 페이지와 광고 제거 이미지를 기존 배포물에 포함."""
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "legal"
+            build_legal_site.build(output)
+            developer = output / "developer"
+            source = build_legal_site.DEVELOPER_SOURCE
+            self.assertEqual((source / "index.html").read_bytes(),
+                             (developer / "index.html").read_bytes())
+            names = {p.name for p in (developer / "assets").iterdir()}
+            self.assertEqual({"app-icon.png", "kimchi-jjigae.jpg", "app-recommendations.jpg",
+                              "app-food-detail-no-ad.jpg", "app-favorites.jpg", "app-roulette.jpg"}, names)
+            for name in names:
+                self.assertEqual((source / "assets" / name).read_bytes(),
+                                 (developer / "assets" / name).read_bytes())
+            page = (developer / "index.html").read_text()
+            self.assertIn('href="https://meochuri.xyz/"', page)
+            self.assertIn("좋아요와 룰렛은 로그인 후 이용할 수 있어요.", page)
+            self.assertEqual(3, page.count("https://apps.apple.com/kr/app/id6825155650"))
+            self.assertNotIn("오늘은 어떤 맛이 끌리나요?", page)
+
+    def test_developer_site_rejects_external_and_escaping_image_paths(self):
+        """원본 디렉터리 외부 파일이 공개 배포물에 포함되는 상황 방지."""
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "source"
+            source.mkdir()
+            for relative in ("https://example.com/image.png", "assets/../../private.png"):
+                with self.subTest(relative=relative):
+                    (source / "index.html").write_text(f'<img src="{relative}">')
+                    with patch.object(build_legal_site, "DEVELOPER_SOURCE", source):
+                        with self.assertRaisesRegex(ValueError, "assets/ 내부"):
+                            build_legal_site.build_developer_site(Path(temp) / "output")
+
+    def test_developer_site_fails_when_referenced_image_is_missing(self):
+        """이미지 누락을 숨기지 않고 배포 전 생성 단계에서 중단."""
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "source"
+            source.mkdir()
+            (source / "index.html").write_text('<img src="assets/missing.jpg">')
+            with patch.object(build_legal_site, "DEVELOPER_SOURCE", source):
+                with self.assertRaises(FileNotFoundError):
+                    build_legal_site.build_developer_site(Path(temp) / "output")
 
     def test_builds_all_versioned_documents_with_source_hashes(self):
         """모든 확정 원문의 버전 페이지와 동일 바이트 해시 생성."""

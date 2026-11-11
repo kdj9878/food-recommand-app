@@ -25,7 +25,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.personalizedRecommendationCount, 1);
-    await tester.tap(find.byType(FoodHeroCard));
+    await tester.tap(find.byType(FoodHeroCard).hitTestable());
     await tester.pumpAndSettle();
     expect(repository.recommendationExposureId, 'exposure-id');
     expect(repository.recommendationPosition, 0);
