@@ -2,6 +2,13 @@
 
 음식 추천 앱을 지원하는 Spring Boot 백엔드입니다. Spring Modulith 기반 모듈러 모놀리스로 구성되어 있으며, 음식/먹방 영상/회원/좋아요와 음식 검색 이력 기능을 제공합니다.
 
+앱 버전 정책은 인증 없는 `GET /api/app/version-policy?platform=ios|android`로 제공합니다.
+플랫폼별 최신·최소 지원 버전과 스토어 주소를 배포 환경에서 관리하며, 기본값은 비활성입니다.
+`APP_VERSION_<IOS|ANDROID>_ENFORCE_API_VERSION`을 활성화하면 보호 경로에서
+`X-App-Platform`, `X-App-Version` 헤더를 검사해 구버전 요청을 기존 오류 형식의 HTTP 426으로 거부합니다.
+변수 목록, 경로별 차단, 스토어 공개 후 활성화와 롤백 절차는
+[앱 버전 정책 API](../docs/api/common/get-app-version-policy.md)를 참고합니다.
+
 추천 API는 `excludedFoodIds`(양수 ID 최대 30개)로 최근 추천 음식 제외를 지원합니다.
 공통·개인화 추천 모두 최종 목록과 노출 기록에 동일한 제외 조건을 적용합니다.
 후보 부족 시 목록이 짧아질 수 있으며 앱에서 오래된 목록부터 제외를 해제합니다.

@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 
 import '../config/api_constants.dart';
 import '../config/development_api_proxy.dart';
+import '../models/app_client_metadata.dart';
+import '../services/app_version_signals.dart';
 
 /// 공통 HTTP 클라이언트에 전달하는 API 요청
 class ApiRequest {
@@ -79,6 +81,7 @@ class IoApiClient implements ApiClient {
   const IoApiClient({
     this.timeout = defaultTimeout,
     this.proxy = const DevelopmentApiProxy(),
+    this.appMetadata,
   });
 
   /// 개발·프로파일에서만 적용할 Backend 프록시, 릴리스에서는 무시
@@ -86,6 +89,9 @@ class IoApiClient implements ApiClient {
 
   /// 연결, 응답, 본문 수신에 공통 적용하는 제한 시간
   final Duration timeout;
+
+  /// 테스트 또는 별도 세션의 앱 정보, 미지정 시 시작 시 초기화된 공통 정보 사용
+  final AppClientMetadata? appMetadata;
 
   @override
   Future<ApiResponse> send(ApiRequest apiRequest) async {
@@ -100,6 +106,11 @@ class IoApiClient implements ApiClient {
           .openUrl(apiRequest.method.value, apiRequest.uri)
           .timeout(timeout);
       final accessToken = apiRequest.accessToken;
+      final metadata = appMetadata ?? AppClientMetadata.current;
+      if (metadata != null) {
+        request.headers.set('X-App-Platform', metadata.platform);
+        request.headers.set('X-App-Version', metadata.version);
+      }
       if (accessToken != null) {
         request.headers.set(
           HttpHeaders.authorizationHeader,
@@ -113,6 +124,10 @@ class IoApiClient implements ApiClient {
       }
 
       final response = await request.close().timeout(timeout);
+      if (response.statusCode == HttpStatus.upgradeRequired &&
+          apiRequest.uri.path != '/api/app/version-policy') {
+        AppVersionSignals.rejectedRequests.value++;
+      }
       final body = await response
           .transform(utf8.decoder)
           .join()
@@ -154,4 +169,10 @@ class ApiTimeoutException implements Exception {
 
   /// 시간 초과의 원본 예외
   final Object cause;
+}
+
+/// 토큰 갱신이 버전 정책에 의해 거부되어 기존 인증 정보를 유지해야 하는 예외
+class AppUpdateRequiredException implements Exception {
+  /// 인증 실패와 구분하는 필수 업데이트 예외 생성
+  const AppUpdateRequiredException();
 }

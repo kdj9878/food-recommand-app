@@ -19,6 +19,7 @@ Flutter 앱의 구조, 주요 사용자 흐름, 로컬 정책과 테스트 방�
 | 10 | [화면 이동](screen-navigation.md) | 화면 관계와 반환 데이터 |
 | 11 | [튜토리얼과 온보딩](tutorial-and-onboarding.md) | 노출 조건과 완료 상태 |
 | 12 | [테스트 가이드](testing-guide.md) | 테스트 범위, 실행 명령, 작성 기준 |
+| 13 | [앱 업데이트 안내](app-update-flow.md) | 서버 버전 정책, 필수 업데이트와 API 차단 |
 
 개인정보 동의 항목과 서버의 수집·삭제 기준은
 [이력 활용 동의와 추천 운영 정책](../privacy/history-usage-consent-policy.md)을 따른다.

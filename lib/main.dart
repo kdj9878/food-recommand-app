@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import 'app/app_bootstrap.dart';
 import 'app/app_constants.dart';
+import 'widgets/app_version_gate.dart';
 
 /// 음식 추천 Flutter 앱을 시작.
 Future<void> main() async {
@@ -13,7 +14,7 @@ Future<void> main() async {
   try {
     await _cacheLaunchImage();
   } finally {
-    runApp(const AppBootstrap());
+    runApp(AppVersionGate(builder: (_) => const AppBootstrap()));
     binding.allowFirstFrame();
   }
 }

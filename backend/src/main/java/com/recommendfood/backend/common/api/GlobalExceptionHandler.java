@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.common.ApiForbiddenException;
 import com.recommendfood.backend.common.ExternalServiceUnavailableException;
+import com.recommendfood.backend.common.version.AppUpdateRequiredException;
 
 /**
  * 애플리케이션 전역에서 발생하는 예외를 처리하기 위한 핸들러 클래스.
@@ -27,6 +28,14 @@ import com.recommendfood.backend.common.ExternalServiceUnavailableException;
 @Slf4j
 @RestControllerAdvice
 class GlobalExceptionHandler {
+
+    /** 최소 지원 버전을 만족하지 못한 요청을 기존 오류 형식의 426으로 변환한다. */
+    @ExceptionHandler(AppUpdateRequiredException.class)
+    ResponseEntity<ApiErrorResponse> handleUpdateRequired(AppUpdateRequiredException exception) {
+        HttpStatus status = HttpStatus.UPGRADE_REQUIRED;
+        return ResponseEntity.status(status).body(ApiErrorResponse.of(
+                status.value(), status.getReasonPhrase(), exception.getMessage(), List.of()));
+    }
 
     /**
      * API 인증 관련 예외를 처리하고 클라이언트에게 적절한 응답을 반환한다.
