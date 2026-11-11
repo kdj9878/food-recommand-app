@@ -108,8 +108,11 @@ class _HorizontalSwipePagerState extends State<HorizontalSwipePager>
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final pageDistance = width * 0.8;
-        final cardWidth = width * 0.82;
+        const sideScale = 0.9;
+        final cardWidth = width * 0.88;
+        // 사진 미리보기 폭을 제한해 양옆 카드의 텍스트 여백 보호
+        final previewWidth = (width * 0.035).clamp(0.0, 12.0);
+        final pageDistance = (width + cardWidth * sideScale) / 2 - previewWidth;
         return AbsorbPointer(
           absorbing: _isSettling,
           child: GestureDetector(
@@ -154,7 +157,7 @@ class _HorizontalSwipePagerState extends State<HorizontalSwipePager>
                         bottom: 0,
                         width: cardWidth,
                         child: Transform.scale(
-                          scale: 1 - distance * 0.1,
+                          scale: 1 - distance * (1 - sideScale),
                           child: ExcludeSemantics(
                             excluding: page != 0,
                             child: IgnorePointer(

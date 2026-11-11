@@ -15,7 +15,7 @@ Flutter 앱의 계층별 책임과 데이터 흐름을 설명한다. 모바일�
 | `lib/repositories/` | 앱과 API·인증 SDK 사이의 경계 | `ApiFoodRepository`, `ApiAuthRepository` |
 | `lib/services/` | 저장소 정책과 독립 기능 | 행동 이벤트 큐, 온보딩 상태, 광고 |
 | `lib/models/` | 화면과 Repository가 교환하는 불변 데이터 | `FoodItem`, `UserProfile`, 검색 필터 |
-| `lib/widgets/` | 여러 화면에서 재사용하는 UI | 음식 카드, 헤더, 튜토리얼 오버레이 |
+| `lib/widgets/` | 여러 화면에서 재사용하는 UI | 음식 카드, `HorizontalSwipePager` 캐러셀, 헤더, 튜토리얼 오버레이 |
 
 ## 의존성 방향
 
