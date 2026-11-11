@@ -24,11 +24,13 @@ import 'package:recommend_food_app/repositories/auth_repository.dart';
 import 'package:recommend_food_app/repositories/food_repository.dart';
 import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
 import 'package:recommend_food_app/screens/liked_foods_screen.dart';
+import 'package:recommend_food_app/screens/food_recommendation_screen.dart';
 import 'package:recommend_food_app/screens/recommendation_list_settings_screen.dart';
 import 'package:recommend_food_app/screens/settings_screen.dart';
 import 'package:recommend_food_app/services/personal_data_processing_consent_service.dart';
 import 'package:recommend_food_app/widgets/auth_action_button.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
+import 'package:recommend_food_app/widgets/horizontal_swipe_pager.dart';
 
 import 'helpers/test_food_repository.dart';
 
@@ -62,11 +64,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.fling(find.byType(FoodHeroCard), const Offset(-320, 0), 1200);
+    await tester.fling(
+      find.byType(FoodHeroCard).hitTestable(),
+      const Offset(-320, 0),
+      1200,
+    );
     await tester.pumpAndSettle();
     expect(find.text('테스트 음식 2'), findsOneWidget);
 
-    await tester.tap(find.byType(FoodHeroCard));
+    await tester.tap(find.byType(FoodHeroCard).hitTestable());
     await tester.pumpAndSettle();
     final callsAfterOpeningDetail = foodRepository.callCount;
 
@@ -83,7 +89,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(FoodHeroCard));
+    await tester.tap(find.byType(FoodHeroCard).hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('음식 좋아요'));
     await tester.pumpAndSettle();
@@ -597,7 +603,7 @@ void main() {
       expect(find.text('메뉴'), findsOneWidget);
       expect(find.text('로그아웃'), findsOneWidget);
       expect(find.byType(SettingsScreen), findsNothing);
-      expect(find.byType(FoodHeroCard), findsNothing);
+      expect(find.byType(FoodHeroCard).hitTestable(), findsNothing);
 
       // 복귀한 메뉴에서 설정 재진입과 로그아웃 동작 확인
       await tester.tap(find.text('설정'));
@@ -802,15 +808,110 @@ void main() {
     await tester.pumpWidget(const RecommendFoodApp());
     await tester.pumpAndSettle();
 
-    await tester.fling(find.byType(FoodHeroCard), const Offset(-320, 0), 1200);
+    await tester.fling(
+      find.byType(FoodHeroCard).hitTestable(),
+      const Offset(-320, 0),
+      1200,
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('마라탕'), findsOneWidget);
 
-    await tester.fling(find.byType(FoodHeroCard), const Offset(320, 0), 1200);
+    await tester.fling(
+      find.byType(FoodHeroCard).hitTestable(),
+      const Offset(320, 0),
+      1200,
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('김치찌개'), findsOneWidget);
+  });
+
+  testWidgets('손가락을 누른 상태에서 다음·이전 음식을 표시하고 느린 드래그로 이동', (tester) async {
+    await tester.pumpWidget(const RecommendFoodApp());
+    await tester.pumpAndSettle();
+
+    for (final direction in [-1.0, 1.0]) {
+      final currentName = direction < 0 ? '김치찌개' : '마라탕';
+      final adjacentName = direction < 0 ? '마라탕' : '김치찌개';
+      final origin = tester.getCenter(find.byType(FoodHeroCard).hitTestable());
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(FoodHeroCard).hitTestable()),
+      );
+      await gesture.moveBy(Offset(direction * 25, 0));
+      await gesture.moveBy(Offset(direction * 250, 0));
+      await tester.pump(const Duration(seconds: 2));
+
+      expect(find.text(currentName), findsOneWidget);
+      expect(find.text(adjacentName), findsOneWidget);
+      final current = find.ancestor(
+        of: find.text(currentName),
+        matching: find.byType(FoodHeroCard),
+      );
+      final adjacent = find.ancestor(
+        of: find.text(adjacentName),
+        matching: find.byType(FoodHeroCard),
+      );
+      expect(tester.getCenter(current).dx - origin.dx, direction * 250);
+      expect(
+        (tester.getCenter(adjacent).dx - tester.getCenter(current).dx).abs(),
+        closeTo(
+          tester.getSize(find.byType(HorizontalSwipePager)).width * 0.8,
+          0.1,
+        ),
+      );
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(find.text(adjacentName), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(FoodHeroCard).hitTestable(),
+          matching: find.text(currentName),
+        ),
+        findsNothing,
+      );
+    }
+  });
+
+  testWidgets('복귀 드래그는 안내를 유지하고 전환 완료 후에만 튜토리얼 진행', (tester) async {
+    var dismissed = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FoodRecommendationScreen(
+          foodRepository: const TestFoodRepository(),
+          authRepository: MockAuthRepository(),
+          showGestureHint: true,
+          onGestureHintDismissed: () => dismissed++,
+          showCoreTutorial: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(FoodHeroCard).hitTestable()),
+    );
+    await gesture.moveBy(const Offset(-25, 0));
+    await gesture.moveBy(const Offset(-50, 0));
+    await tester.pump(const Duration(seconds: 2));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.text('카드를 좌우로 밀어보세요'), findsOneWidget);
+    expect(dismissed, 0);
+    expect(find.text('김치찌개'), findsOneWidget);
+
+    await tester.fling(
+      find.byType(FoodHeroCard).hitTestable(),
+      const Offset(-320, 0),
+      1200,
+    );
+    await tester.pump();
+    expect(find.text('카드를 좌우로 밀어보세요'), findsOneWidget);
+    expect(dismissed, 0);
+    await tester.pumpAndSettle();
+    expect(find.text('추천 카드를 눌러보세요'), findsOneWidget);
+    expect(find.text('마라탕'), findsOneWidget);
+    expect(dismissed, 1);
   });
 
   testWidgets('추천 음식은 10개로 제한하고 양쪽 끝에서 목록을 초기화', (tester) async {
@@ -822,8 +923,20 @@ void main() {
     expect(foodRepository.callCount, 1);
     expect(find.text('테스트 음식 1'), findsOneWidget);
 
-    await tester.fling(find.byType(FoodHeroCard), const Offset(320, 0), 1200);
+    await tester.fling(
+      find.byType(FoodHeroCard).hitTestable(),
+      const Offset(320, 0),
+      1200,
+    );
     await tester.pump();
+
+    for (
+      var frame = 0;
+      frame < 20 && find.text('추천 리스트를 다시 불러오는 중').evaluate().isEmpty;
+      frame++
+    ) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
 
     expect(find.text('추천 리스트를 다시 불러오는 중'), findsOneWidget);
 
@@ -834,7 +947,7 @@ void main() {
 
     for (var index = 0; index < 9; index++) {
       await tester.fling(
-        find.byType(FoodHeroCard),
+        find.byType(FoodHeroCard).hitTestable(),
         const Offset(-320, 0),
         1200,
       );
@@ -844,8 +957,20 @@ void main() {
     expect(find.text('테스트 음식 10'), findsOneWidget);
     expect(find.text('테스트 음식 11'), findsNothing);
 
-    await tester.fling(find.byType(FoodHeroCard), const Offset(-320, 0), 1200);
+    await tester.fling(
+      find.byType(FoodHeroCard).hitTestable(),
+      const Offset(-320, 0),
+      1200,
+    );
     await tester.pump();
+
+    for (
+      var frame = 0;
+      frame < 20 && find.text('추천 리스트를 다시 불러오는 중').evaluate().isEmpty;
+      frame++
+    ) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
 
     expect(find.text('추천 리스트를 다시 불러오는 중'), findsOneWidget);
 

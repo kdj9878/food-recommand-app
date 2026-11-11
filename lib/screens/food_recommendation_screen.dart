@@ -21,6 +21,7 @@ import '../services/food_image_preloader.dart';
 import '../services/interstitial_ad_service.dart';
 import '../services/personal_data_processing_consent_service.dart';
 import '../widgets/food_hero_card.dart';
+import '../widgets/horizontal_swipe_pager.dart';
 import '../widgets/feature_coach_overlay.dart';
 import '../widgets/login_prompt_sheet.dart';
 import '../widgets/recommendation_header.dart';
@@ -300,6 +301,19 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
 
     if (!_recommendationController.movePrevious()) {
       _resetRecommendations();
+    }
+  }
+
+  /// 음식 전환 완료 시 제스처 안내를 닫고 스와이프 튜토리얼을 다음 단계로 이동
+  void _handleSwipeCompleted({required bool next}) {
+    _dismissGestureHint();
+    if (_coreTutorialController.step == RecommendationCoreTutorialStep.swipe) {
+      _advanceCoreTutorial(RecommendationCoreTutorialEvent.cardSwiped);
+    }
+    if (next) {
+      _showNextFood();
+    } else {
+      _showPreviousFood();
     }
   }
 
@@ -636,6 +650,8 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final foods = _recommendationController.foods;
+    final currentIndex = _recommendationController.currentIndex;
     final coreTutorialStep = _coreTutorialController.step;
     final coreTutorialConfig = coreTutorialStep == null
         ? null
@@ -645,44 +661,34 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
         : Stack(
             fit: StackFit.expand,
             children: [
-              GestureDetector(
-                onTap: _handleRecommendationTap,
-                onHorizontalDragEnd: (details) {
-                  final velocity = details.primaryVelocity ?? 0;
-                  if (velocity.abs() > 120) {
-                    _dismissGestureHint();
-                    if (coreTutorialStep ==
-                        RecommendationCoreTutorialStep.swipe) {
-                      _advanceCoreTutorial(
-                        RecommendationCoreTutorialEvent.cardSwiped,
-                      );
-                    }
-                  }
-                  if (velocity < -120) {
-                    _showNextFood();
-                  } else if (velocity > 120) {
-                    _showPreviousFood();
-                  }
-                },
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 260),
-                  transitionBuilder: (child, animation) {
-                    final offset = Tween<Offset>(
-                      begin: const Offset(0.18, 0),
-                      end: Offset.zero,
-                    ).animate(animation);
-                    return FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(position: offset, child: child),
-                    );
-                  },
-                  child: _isResettingRecommendations
-                      ? const _RecommendationResetLoadingCard(
-                          key: ValueKey('recommendationResetLoading'),
-                        )
-                      : FoodHeroCard(key: ValueKey(_food.name), food: _food),
+              if (_isResettingRecommendations)
+                const _RecommendationResetLoadingCard(
+                  key: ValueKey('recommendationResetLoading'),
+                )
+              else
+                HorizontalSwipePager(
+                  key: ObjectKey(_recommendationController.foods),
+                  current: FoodHeroCard(food: _food),
+                  previous: currentIndex > 0
+                      ? FoodHeroCard(food: foods[currentIndex - 1])
+                      : const _RecommendationRefreshCard(),
+                  next: currentIndex < foods.length - 1
+                      ? FoodHeroCard(food: foods[currentIndex + 1])
+                      : const _RecommendationRefreshCard(),
+                  beforePrevious: currentIndex > 1
+                      ? FoodHeroCard(food: foods[currentIndex - 2])
+                      : currentIndex == 1
+                      ? const _RecommendationRefreshCard()
+                      : null,
+                  afterNext: currentIndex < foods.length - 2
+                      ? FoodHeroCard(food: foods[currentIndex + 2])
+                      : currentIndex == foods.length - 2
+                      ? const _RecommendationRefreshCard()
+                      : null,
+                  onTap: _handleRecommendationTap,
+                  onNext: () => _handleSwipeCompleted(next: true),
+                  onPrevious: () => _handleSwipeCompleted(next: false),
                 ),
-              ),
               if (_showGestureHint)
                 const Positioned(
                   top: 24,
@@ -1029,6 +1035,31 @@ class _RecommendationErrorCard extends StatelessWidget {
               FilledButton(onPressed: onRetry, child: const Text('다시 시도')),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RecommendationRefreshCard extends StatelessWidget {
+  const _RecommendationRefreshCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.refresh_rounded, size: 40, color: AppColors.accent),
+            SizedBox(height: 12),
+            Text('새로운 추천 보기'),
+          ],
         ),
       ),
     );
