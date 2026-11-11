@@ -12,6 +12,7 @@ on:
       - deploy/**
       - legal-site/public/legal/**
       - legal-site/documents.json
+      - website-draft/**
       - scripts/build_legal_site.py
       - Dockerfile.backend
       - Dockerfile.batch

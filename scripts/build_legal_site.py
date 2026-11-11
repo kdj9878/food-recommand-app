@@ -8,6 +8,7 @@ import hashlib
 import html
 import json
 import re
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -15,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "legal-site/documents.json"
 OUTPUT = ROOT / "legal-site/public/legal"
 SUPPORT_SOURCE = ROOT / "docs/support.md"
+DEVELOPER_SOURCE = ROOT / "website-draft"
 LINK_PATTERN = re.compile(r"\[([^]]+)]\(((?:https?://|mailto:)[^)]+)\)")
 
 
@@ -155,7 +157,22 @@ def build(destination: Path) -> dict:
     support_target = destination / "support/index.html"
     support_target.parent.mkdir(parents=True, exist_ok=True)
     support_target.write_text(support_page(support_body, support_toc), encoding="utf-8")
+    build_developer_site(destination / "developer")
     return manifest
+
+
+def build_developer_site(destination: Path) -> None:
+    """개발자 사이트 HTML과 참조 이미지만 기존 정적 배포물에 포함."""
+    source = (DEVELOPER_SOURCE / "index.html").read_text(encoding="utf-8")
+    destination.mkdir(parents=True, exist_ok=True)
+    (destination / "index.html").write_text(source, encoding="utf-8")
+    for relative in set(re.findall(r'<img\b[^>]*\bsrc="([^"]+)"', source)):
+        asset = (DEVELOPER_SOURCE / relative).resolve()
+        if not relative.startswith("assets/") or not asset.is_relative_to((DEVELOPER_SOURCE / "assets").resolve()):
+            raise ValueError(f"개발자 사이트 이미지 경로는 assets/ 내부여야 합니다: {relative}")
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(asset, target)
 
 
 def _write_index(destination: Path, config: dict, documents: list[dict], title: str, canonical: str) -> None:
