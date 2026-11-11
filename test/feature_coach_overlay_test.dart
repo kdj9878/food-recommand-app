@@ -11,10 +11,10 @@ void main() {
       const Rect.fromLTWH(210, 160, 48, 48),
       const Rect.fromLTWH(18, 118, 354, 78),
       const Rect.fromLTWH(330, 76, 48, 48),
+      const Rect.fromLTWH(48, 140, 294, 600),
+      const Rect.fromLTWH(48, 700, 294, 60),
     ]) {
-      testWidgets('상단 강조 영역 아래 오른쪽에 건너뛰기 배치: $safeTop, $spotlight', (
-        tester,
-      ) async {
+      testWidgets('강조 영역 오른쪽에 건너뛰기 정렬: $safeTop, $spotlight', (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
@@ -43,7 +43,11 @@ void main() {
         );
 
         final skip = tester.getRect(find.widgetWithText(TextButton, '건너뛰기'));
-        expect(skip.top, spotlight.inflate(4).bottom + 12);
+        if (spotlight.bottom < 844 * 0.5) {
+          expect(skip.top, spotlight.inflate(4).bottom + 12);
+        } else {
+          expect(skip.bottom, lessThan(spotlight.top));
+        }
         expect(
           skip.right,
           spotlight.right + 4 <= 378 ? spotlight.right + 4 : 378,

@@ -5,6 +5,82 @@ import 'package:recommend_food_app/services/onboarding_progress_store.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
 
 void main() {
+  for (final size in [const Size(390, 844), const Size(320, 568)]) {
+    testWidgets('온보딩이 일반 화면의 카드 크기를 유지하고 강조 영역이 실제 카드와 일치: $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPadding);
+
+      await tester.pumpWidget(
+        RecommendFoodApp(
+          onboardingProgressStore: _FakeOnboardingProgressStore(),
+          showOnboarding: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final normalCard = tester.getRect(
+        find.byType(FoodHeroCard).hitTestable(),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+
+      await tester.pumpWidget(
+        RecommendFoodApp(
+          onboardingProgressStore: _FakeOnboardingProgressStore(),
+          showOnboarding: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      void expectCardSpotlight() {
+        final card = tester.getRect(find.byType(FoodHeroCard).hitTestable());
+        final spotlight = tester.getRect(
+          find.byKey(const ValueKey('featureCoachSpotlight')),
+        );
+        final message = tester.getRect(
+          find.byKey(const ValueKey('featureCoachMessage')),
+        );
+        expect(spotlight, card);
+        expect(
+          tester.getRect(find.widgetWithText(TextButton, '건너뛰기')).right,
+          spotlight.right,
+        );
+        expect(spotlight.width, lessThan(size.width - 50));
+        expect(card, normalCard);
+        expect(message.bottom, lessThanOrEqualTo(size.height - 34));
+        expect(tester.takeException(), isNull);
+      }
+
+      expectCardSpotlight();
+      await tester.fling(
+        find.byType(FoodHeroCard).hitTestable(),
+        const Offset(-300, 0),
+        1200,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('추천 카드를 눌러보세요'), findsOneWidget);
+      expectCardSpotlight();
+
+      tester.view.physicalSize = Size(size.width, size.height + 100);
+      await tester.pumpAndSettle();
+      final resizedCard = tester.getRect(
+        find.byType(FoodHeroCard).hitTestable(),
+      );
+      expect(
+        tester.getRect(find.byKey(const ValueKey('featureCoachSpotlight'))),
+        resizedCard,
+      );
+      expect(resizedCard.topLeft, normalCard.topLeft);
+      expect(resizedCard.width, normalCard.width);
+      expect(resizedCard.height, normalCard.height + 100);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('실제 추천 화면에서 핵심 사용법을 순서대로 안내', (tester) async {
     final progressStore = _FakeOnboardingProgressStore();
     await tester.pumpWidget(
@@ -18,6 +94,7 @@ void main() {
 
     expect(find.text('카드를 좌우로 밀어보세요'), findsOneWidget);
     expect(find.text('건너뛰기'), findsOneWidget);
+    await tester.pumpAndSettle();
     final skipTopRight = tester.getTopRight(find.text('건너뛰기'));
     expect(skipTopRight.dx, greaterThan(700));
     final skipBottom = tester.getBottomRight(find.text('건너뛰기')).dy;

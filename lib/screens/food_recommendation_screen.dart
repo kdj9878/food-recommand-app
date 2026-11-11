@@ -679,7 +679,14 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
               else
                 HorizontalSwipePager(
                   key: ObjectKey(_recommendationController.foods),
-                  current: FoodHeroCard(food: _food),
+                  current: CoachSpotlightTarget(
+                    onRectChanged: (rect) {
+                      if (mounted && _recommendationCardRect != rect) {
+                        setState(() => _recommendationCardRect = rect);
+                      }
+                    },
+                    child: FoodHeroCard(food: _food),
+                  ),
                   previous: currentIndex > 0
                       ? FoodHeroCard(food: foods[currentIndex - 1])
                       : const _RecommendationRefreshCard(),
@@ -772,19 +779,12 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
                     ),
                     const SizedBox(height: 18),
                     Expanded(
-                      child: CoachSpotlightTarget(
-                        onRectChanged: (rect) {
-                          if (mounted && _recommendationCardRect != rect) {
-                            setState(() => _recommendationCardRect = rect);
-                          }
-                        },
-                        child: _RecommendationBody(
-                          isLoading: _recommendationController.isLoading,
-                          errorMessage: _recommendationController.errorMessage,
-                          hasFoods: _recommendationController.hasFoods,
-                          onRetry: _loadRecommendedFoods,
-                          child: recommendationContent,
-                        ),
+                      child: _RecommendationBody(
+                        isLoading: _recommendationController.isLoading,
+                        errorMessage: _recommendationController.errorMessage,
+                        hasFoods: _recommendationController.hasFoods,
+                        onRetry: _loadRecommendedFoods,
+                        child: recommendationContent,
                       ),
                     ),
                     const SizedBox(height: 16),
