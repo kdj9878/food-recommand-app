@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recommend_food_app/models/user_profile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/screens/profile_menu_screen.dart';
 import 'package:recommend_food_app/widgets/feature_coach_overlay.dart';
@@ -129,6 +130,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: ProfileMenuScreen(
+            userProfile: const UserProfile.signedIn(),
             onSettingsPressed: () => settingsTapCount += 1,
             onReleaseNotesPressed: () => releaseNotesTapCount += 1,
             onCrashlyticsTestPressed: () => crashlyticsTapCount += 1,
@@ -160,6 +162,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ProfileMenuScreen(
+          userProfile: const UserProfile.signedIn(),
           onSettingsPressed: () => settingsTapCount += 1,
           onReleaseNotesPressed: () {},
           onLogoutPressed: () {},

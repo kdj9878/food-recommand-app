@@ -435,7 +435,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     return null;
   }
 
-  /// 프로필 메뉴를 새 화면으로 표시.
+  /// 로그인 여부에 맞는 공통 메뉴를 새 화면으로 표시
   void _openProfileMenu() {
     final showSettingsTutorial = _showPostSignupTutorial;
     if (_showPostSignupProfileTutorial) {
@@ -444,38 +444,36 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       });
     }
 
-    unawaited(
-      Navigator.of(context).push<void>(
-        createSlidePageRoute<void>(
-          ProfileMenuScreen(
-            onSettingsPressed: _openSettingsScreen,
-            onReleaseNotesPressed: () {
-              Navigator.of(context).push<void>(
-                createSlidePageRoute<void>(
-                  ReleaseNotesScreen(repository: widget.releaseNotesRepository),
-                ),
-              );
-            },
-            showSettingsTutorial: showSettingsTutorial,
-            onCrashlyticsTestPressed: BuildFeatures.showCrashTestMenu()
-                ? _showCrashlyticsTestDialog
-                : null,
-            onLogoutPressed: () async {
-              Navigator.of(context).pop();
-              await widget.authRepository.signOut();
-              await PersonalDataProcessingConsentService.instance.reset();
-              if (!mounted) {
-                return;
-              }
-              setState(() {
-                _userProfile = const UserProfile.guest();
-              });
-              _loadRecommendedFoods();
-            },
-          ),
-        ),
+    final route = createSlidePageRoute<void>(
+      ProfileMenuScreen(
+        userProfile: _userProfile,
+        onSettingsPressed: _openSettingsScreen,
+        onReleaseNotesPressed: () {
+          Navigator.of(context).push<void>(
+            createSlidePageRoute<void>(
+              ReleaseNotesScreen(repository: widget.releaseNotesRepository),
+            ),
+          );
+        },
+        showSettingsTutorial: showSettingsTutorial,
+        onCrashlyticsTestPressed: BuildFeatures.showCrashTestMenu()
+            ? _showCrashlyticsTestDialog
+            : null,
+        onLogoutPressed: () async {
+          Navigator.of(context).pop();
+          await widget.authRepository.signOut();
+          await PersonalDataProcessingConsentService.instance.reset();
+          if (!mounted) {
+            return;
+          }
+          setState(() {
+            _userProfile = const UserProfile.guest();
+          });
+          _loadRecommendedFoods();
+        },
       ),
     );
+    unawaited(Navigator.of(context).push<void>(route));
   }
 
   /// 개발·내부 테스트 빌드에서 사용자 확인 후 테스트 충돌 실행

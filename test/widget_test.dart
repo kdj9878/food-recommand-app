@@ -109,11 +109,11 @@ void main() {
     expect(find.text('메뉴 아이콘을 눌러주세요'), findsOneWidget);
   });
 
-  testWidgets('로그아웃 상태이면 로그인 버튼을 표시', (tester) async {
+  testWidgets('로그아웃 상태이면 로그인 버튼과 공통 메뉴를 표시', (tester) async {
     await tester.pumpWidget(const RecommendFoodApp());
 
     expect(find.text('로그인'), findsOneWidget);
-    expect(find.byIcon(Icons.menu_rounded), findsNothing);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
   });
 
   testWidgets('로그인 버튼을 누르면 즉시 로그인하지 않고 Google 로그인 모달을 표시', (tester) async {
@@ -124,8 +124,55 @@ void main() {
 
     expect(find.text('로그인이 필요합니다'), findsOneWidget);
     expect(find.text('Google로 계속하기'), findsOneWidget);
-    expect(find.byIcon(Icons.menu_rounded), findsNothing);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
   });
+
+  for (final cancel in [true, false]) {
+    testWidgets('비로그인 메뉴에는 업데이트만 표시하고 상단에서 로그인: 취소=$cancel', (tester) async {
+      await tester.pumpWidget(
+        const RecommendFoodApp(
+          authRepository: MockAuthRepository(isRegistered: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('메뉴'));
+      await tester.pumpAndSettle();
+      expect(find.text('설정'), findsNothing);
+      expect(find.text('로그아웃'), findsNothing);
+      expect(find.text('업데이트 내역'), findsOneWidget);
+      expect(find.text('로그인'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('로그인'));
+      await tester.pumpAndSettle();
+      expect(find.text('로그인이 필요합니다'), findsOneWidget);
+      expect(find.text('업데이트 내역'), findsNothing);
+      if (cancel) {
+        tester.state<NavigatorState>(find.byType(Navigator)).pop();
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('메뉴'));
+        await tester.pumpAndSettle();
+        expect(find.text('설정'), findsNothing);
+        expect(find.text('로그인'), findsNothing);
+        expect(find.text('업데이트 내역'), findsOneWidget);
+      } else {
+        await tester.tap(find.text('Google로 계속하기'));
+        await tester.pumpAndSettle();
+        expect(find.text('로그인'), findsNothing);
+        await tester.tap(find.byTooltip('프로필 메뉴'));
+        await tester.pumpAndSettle();
+        expect(find.text('설정'), findsOneWidget);
+        await tester.tap(find.text('로그아웃'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('메뉴'));
+        await tester.pumpAndSettle();
+        expect(find.text('설정'), findsNothing);
+        expect(find.text('업데이트 내역'), findsOneWidget);
+        expect(find.text('로그아웃'), findsNothing);
+        expect(find.text('로그인'), findsNothing);
+      }
+    });
+  }
 
   testWidgets('등록되지 않은 Google 계정이면 별도 이름 입력 없이 가입', (tester) async {
     await tester.pumpWidget(
@@ -643,7 +690,7 @@ void main() {
 
     expect(findAppLogo(), findsOneWidget);
     expect(find.text('로그인'), findsOneWidget);
-    expect(find.byIcon(Icons.menu_rounded), findsNothing);
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
     expect(processingConsent.personalizedAdsAllowed, isFalse);
     expect(processingConsent.createAdRequest().nonPersonalizedAds, isTrue);
     expect(processingConsent.crashDiagnosticsAllowed, isFalse);

@@ -22,30 +22,38 @@ ReleaseNote _note(int id, {String? version}) => ReleaseNote(
 );
 
 void main() {
-  testWidgets('추천 화면에서 메뉴를 열어 실제 업데이트 화면으로 이동', (tester) async {
-    final repository = _Repository()
-      ..handler = (_) async => ReleaseNotesPage(items: [_note(1)]);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: FoodRecommendationScreen(
-          foodRepository: TestFoodRepository(),
-          authRepository: const MockAuthRepository(),
-          userProfile: const UserProfile.signedIn(),
-          releaseNotesRepository: repository,
+  for (final loggedIn in [false, true]) {
+    testWidgets('추천 메뉴에서 업데이트 화면으로 이동: 로그인=$loggedIn', (tester) async {
+      final repository = _Repository()
+        ..handler = (_) async => ReleaseNotesPage(items: [_note(1)]);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: FoodRecommendationScreen(
+            foodRepository: TestFoodRepository(),
+            authRepository: const MockAuthRepository(),
+            userProfile: UserProfile(isLoggedIn: loggedIn),
+            releaseNotesRepository: repository,
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('프로필 메뉴'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('업데이트 내역'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ReleaseNotesScreen), findsOneWidget);
-    expect(repository.cursors, [null]);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('설정'), findsOneWidget);
-  });
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(loggedIn ? '프로필 메뉴' : '메뉴'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('업데이트 내역'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReleaseNotesScreen), findsOneWidget);
+      expect(repository.cursors, [null]);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('업데이트 내역').hitTestable(), findsOneWidget);
+      expect(find.text('설정'), loggedIn ? findsOneWidget : findsNothing);
+      if (!loggedIn) {
+        expect(find.text('설정'), findsNothing);
+        expect(find.text('로그아웃'), findsNothing);
+        expect(find.text('로그인'), findsNothing);
+      }
+    });
+  }
 
   testWidgets('설정 바로 아래 메뉴로 진입 후 뒤로 가면 메뉴 복귀', (tester) async {
     final repository = _Repository()
@@ -54,6 +62,7 @@ void main() {
       MaterialApp(
         home: Builder(
           builder: (context) => ProfileMenuScreen(
+            userProfile: const UserProfile.signedIn(),
             onSettingsPressed: () {},
             onLogoutPressed: () {},
             onReleaseNotesPressed: () => Navigator.of(context).push(

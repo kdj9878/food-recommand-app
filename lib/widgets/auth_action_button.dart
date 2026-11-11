@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../app/app_constants.dart';
 import '../models/user_profile.dart';
 
-/// 로그인 상태에 따라 로그인 버튼 또는 프로필 메뉴 아이콘을 표시하는 위젯.
+/// 공통 메뉴와 비로그인 사용자의 로그인 버튼을 표시하는 위젯
 class AuthActionButton extends StatelessWidget {
   /// 사용자 상태와 로그인 버튼 동작을 받는 인증 액션 위젯을 생성
   const AuthActionButton({
@@ -19,40 +19,45 @@ class AuthActionButton extends StatelessWidget {
   /// 비로그인 상태에서 로그인 버튼을 눌렀을 때 실행할 동작.
   final VoidCallback onLoginPressed;
 
-  /// 로그인 상태에서 메뉴 아이콘을 눌렀을 때 실행할 동작.
+  /// 로그인 여부와 무관하게 메뉴 아이콘을 눌렀을 때 실행할 동작
   final VoidCallback onProfilePressed;
 
   @override
   Widget build(BuildContext context) {
-    if (!userProfile.isLoggedIn) {
-      return SizedBox(
-        height: 44,
-        child: FilledButton(
-          onPressed: onLoginPressed,
-          style: FilledButton.styleFrom(
-            backgroundColor: Colors.black,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!userProfile.isLoggedIn) ...[
+          SizedBox(
+            height: 44,
+            child: FilledButton(
+              onPressed: onLoginPressed,
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.black,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+              ),
+              child: const Text(
+                '로그인',
+                style: TextStyle(fontWeight: FontWeight.w900),
+              ),
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 18),
           ),
-          child: const Text(
-            '로그인',
-            style: TextStyle(fontWeight: FontWeight.w900),
+          const SizedBox(width: 8),
+        ],
+        SizedBox(
+          width: 48,
+          height: 48,
+          child: IconButton(
+            onPressed: onProfilePressed,
+            tooltip: userProfile.isLoggedIn ? '프로필 메뉴' : '메뉴',
+            icon: const Icon(Icons.menu_rounded, color: AppColors.ink),
           ),
         ),
-      );
-    }
-
-    return SizedBox(
-      width: 48,
-      height: 48,
-      child: IconButton(
-        onPressed: onProfilePressed,
-        tooltip: '프로필 메뉴',
-        icon: const Icon(Icons.menu_rounded, color: AppColors.ink),
-      ),
+      ],
     );
   }
 }

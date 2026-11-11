@@ -32,7 +32,7 @@ class RecommendationHeader extends StatelessWidget {
   /// 로그인 버튼을 눌렀을 때 실행할 동작.
   final VoidCallback onLoginPressed;
 
-  /// 프로필 버튼을 눌렀을 때 실행할 동작.
+  /// 로그인 여부와 무관하게 공통 메뉴를 여는 동작
   final VoidCallback onProfilePressed;
 
   /// 검색 버튼의 화면 좌표가 변경될 때 실행할 콜백
