@@ -30,7 +30,6 @@ import 'package:recommend_food_app/screens/settings_screen.dart';
 import 'package:recommend_food_app/services/personal_data_processing_consent_service.dart';
 import 'package:recommend_food_app/widgets/auth_action_button.dart';
 import 'package:recommend_food_app/widgets/food_hero_card.dart';
-import 'package:recommend_food_app/widgets/horizontal_swipe_pager.dart';
 
 import 'helpers/test_food_repository.dart';
 
@@ -835,6 +834,12 @@ void main() {
       final currentName = direction < 0 ? '김치찌개' : '마라탕';
       final adjacentName = direction < 0 ? '마라탕' : '김치찌개';
       final origin = tester.getCenter(find.byType(FoodHeroCard).hitTestable());
+      final adjacentBeforeDrag = find.ancestor(
+        of: find.text(adjacentName),
+        matching: find.byType(FoodHeroCard),
+      );
+      final pageDistance = (tester.getCenter(adjacentBeforeDrag).dx - origin.dx)
+          .abs();
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(FoodHeroCard).hitTestable()),
       );
@@ -855,10 +860,7 @@ void main() {
       expect(tester.getCenter(current).dx - origin.dx, direction * 250);
       expect(
         (tester.getCenter(adjacent).dx - tester.getCenter(current).dx).abs(),
-        closeTo(
-          tester.getSize(find.byType(HorizontalSwipePager)).width * 0.8,
-          0.1,
-        ),
+        closeTo(pageDistance, 0.1),
       );
 
       await gesture.up();

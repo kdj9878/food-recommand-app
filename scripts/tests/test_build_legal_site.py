@@ -23,7 +23,7 @@ class BuildLegalSiteTest(unittest.TestCase):
             self.assertEqual((source / "index.html").read_bytes(),
                              (developer / "index.html").read_bytes())
             names = {p.name for p in (developer / "assets").iterdir()}
-            self.assertEqual({"app-icon.png", "kimchi-jjigae.jpg", "app-recommendations.jpg",
+            self.assertEqual({"app-icon.png", "kimchi-jjigae.jpg", "app-recommendations-carousel.jpg",
                               "app-food-detail-no-ad.jpg", "app-favorites.jpg", "app-roulette.jpg"}, names)
             for name in names:
                 self.assertEqual((source / "assets" / name).read_bytes(),

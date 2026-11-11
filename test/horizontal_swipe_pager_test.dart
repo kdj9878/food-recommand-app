@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/widgets/horizontal_swipe_pager.dart';
+import 'package:recommend_food_app/widgets/food_hero_card.dart';
+import 'package:recommend_food_app/data/mock_foods.dart';
 
 void main() {
   var nextCalls = 0;
@@ -46,8 +48,53 @@ void main() {
       expect(side.width, lessThan(current.width));
     }
     expect(current.center, viewport.center);
-    expect(current.width, closeTo(viewport.width * 0.82, 0.1));
+    expect(current.width, closeTo(viewport.width * 0.88, 0.1));
   });
+
+  for (final width in [270.0, 340.0, 380.0, 750.0]) {
+    testWidgets('중앙 카드 확대 후 양옆 사진만 노출하고 텍스트는 화면 밖 유지 ($width)', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: width,
+              height: 550,
+              child: HorizontalSwipePager(
+                current: FoodHeroCard(food: mockFoods[1]),
+                previous: FoodHeroCard(
+                  key: const ValueKey('previousPreview'),
+                  food: mockFoods[0],
+                ),
+                next: FoodHeroCard(
+                  key: const ValueKey('nextPreview'),
+                  food: mockFoods[2],
+                ),
+                onPrevious: () {},
+                onNext: () {},
+                onTap: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final viewport = tester.getRect(find.byType(HorizontalSwipePager));
+      for (final name in ['previousPreview', 'nextPreview']) {
+        final side = find.byKey(ValueKey(name));
+        final visible = tester.getRect(side).intersect(viewport);
+        expect(visible.width, greaterThan(0));
+        expect(visible.width, lessThanOrEqualTo(12.01));
+        final labels = find.descendant(of: side, matching: find.byType(Text));
+        expect(labels, findsWidgets);
+        for (var index = 0; index < labels.evaluate().length; index++) {
+          expect(
+            tester.getRect(labels.at(index)).overlaps(viewport),
+            isFalse,
+          );
+        }
+      }
+    });
+  }
 
   for (final next in [false, true]) {
     testWidgets('양옆 미리보기를 누르면 중앙으로 이동하고 상세 탭 미실행 ($next)', (tester) async {
@@ -74,6 +121,7 @@ void main() {
         ValueKey(direction < 0 ? 'next' : 'previous'),
       );
       final oldNeighborSize = tester.getRect(neighbor).size;
+      final pageDistance = (tester.getCenter(neighbor).dx - origin.dx).abs();
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(HorizontalSwipePager)),
       );
@@ -87,7 +135,7 @@ void main() {
           .dx;
       final neighborX = tester.getCenter(neighbor).dx;
       expect(currentX - origin.dx, closeTo(direction * 100, 0.1));
-      expect((neighborX - currentX).abs(), closeTo(240, 0.1));
+      expect((neighborX - currentX).abs(), closeTo(pageDistance, 0.1));
       expect(
         tester.getRect(neighbor).width,
         greaterThan(oldNeighborSize.width),
