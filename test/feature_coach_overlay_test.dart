@@ -123,12 +123,14 @@ void main() {
   testWidgets('프로필 튜토리얼에서는 설정 메뉴만 선택 가능', (tester) async {
     var settingsTapCount = 0;
     var crashlyticsTapCount = 0;
+    var releaseNotesTapCount = 0;
 
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: ProfileMenuScreen(
             onSettingsPressed: () => settingsTapCount += 1,
+            onReleaseNotesPressed: () => releaseNotesTapCount += 1,
             onCrashlyticsTestPressed: () => crashlyticsTapCount += 1,
             onLogoutPressed: () {},
             showSettingsTutorial: true,
@@ -139,9 +141,11 @@ void main() {
     await tester.pump();
 
     await tester.tap(find.text('Crashlytics 테스트'), warnIfMissed: false);
+    await tester.tap(find.text('업데이트 내역'), warnIfMissed: false);
     await tester.pump();
 
     expect(crashlyticsTapCount, 0);
+    expect(releaseNotesTapCount, 0);
 
     await tester.tap(find.text('설정'));
     await tester.pump();
@@ -157,6 +161,7 @@ void main() {
       MaterialApp(
         home: ProfileMenuScreen(
           onSettingsPressed: () => settingsTapCount += 1,
+          onReleaseNotesPressed: () {},
           onLogoutPressed: () {},
           showSettingsTutorial: true,
         ),

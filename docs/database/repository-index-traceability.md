@@ -12,6 +12,17 @@
 `EXPLAIN`을 확인해야 한다. 운영 프로파일의 `ddl-auto=validate`는 인덱스를 생성하지 않으므로
 신규 인덱스는 운영 스키마 변경 절차로 별도 반영한다.
 
+## 서비스 업데이트
+
+| Repository 작업 | 주요 조건과 정렬 | 지원 인덱스·제약 |
+| --- | --- | --- |
+| `UpdateRepository.findPublished`, `findBefore` | `published_at <= asOf`, 후속 페이지는 `(published_at, id)` 미만, 두 컬럼 DESC 정렬 | `idx_service_update_published (published_at, id)` 역방향 순회 |
+| 변경 설명 일괄 조회 | `update_id IN (...)`, `change_order` 순서 | `service_update_changes` PK `(update_id, change_order)` |
+
+V10에서 처음 생성하는 테이블로 기존 인덱스와 중복되지 않는다. 상세 설명은 페이지 조회 후
+최대 50개 부모 단위로 batch fetch하여 컬렉션 fetch join으로 인한 메모리 페이지 처리를 피한다.
+실제 데이터 증가 시 두 페이지 조회의 `EXPLAIN`으로 인덱스 선택과 정렬 비용을 확인한다.
+
 ## 음식과 상세 콘텐츠
 
 | Repository 작업 | 주요 조건과 정렬 | 지원 인덱스·제약 |

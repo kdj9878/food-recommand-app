@@ -15,6 +15,7 @@ import '../navigation/settings_result.dart';
 import '../navigation/slide_page_route.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
+import '../repositories/release_notes_repository.dart';
 import '../services/auth_flow.dart';
 import '../services/crash_diagnostics_test_action.dart';
 import '../services/food_image_preloader.dart';
@@ -30,6 +31,7 @@ import 'food_search_screen.dart';
 import 'liked_foods_screen.dart';
 import 'profile_menu_screen.dart';
 import 'settings_screen.dart';
+import 'release_notes_screen.dart';
 
 /// 추천 음식 카드를 한 번에 하나씩 보여주는 메인 화면.
 class FoodRecommendationScreen extends StatefulWidget {
@@ -37,6 +39,7 @@ class FoodRecommendationScreen extends StatefulWidget {
   const FoodRecommendationScreen({
     required this.foodRepository,
     required this.authRepository,
+    this.releaseNotesRepository = const ApiReleaseNotesRepository(),
     this.userProfile = const UserProfile.guest(),
     this.showGestureHint = false,
     this.onGestureHintDismissed,
@@ -59,6 +62,9 @@ class FoodRecommendationScreen extends StatefulWidget {
 
   /// 인증 기능을 제공하는 저장소.
   final AuthRepository authRepository;
+
+  /// 메뉴에서 공개 업데이트 내역을 조회하는 저장소
+  final ReleaseNotesRepository releaseNotesRepository;
 
   /// 상단 인증 영역에 표시할 사용자 상태.
   final UserProfile userProfile;
@@ -443,6 +449,13 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
         createSlidePageRoute<void>(
           ProfileMenuScreen(
             onSettingsPressed: _openSettingsScreen,
+            onReleaseNotesPressed: () {
+              Navigator.of(context).push<void>(
+                createSlidePageRoute<void>(
+                  ReleaseNotesScreen(repository: widget.releaseNotesRepository),
+                ),
+              );
+            },
             showSettingsTutorial: showSettingsTutorial,
             onCrashlyticsTestPressed: BuildFeatures.showCrashTestMenu()
                 ? _showCrashlyticsTestDialog

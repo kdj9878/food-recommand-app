@@ -9,6 +9,7 @@ class ProfileMenuScreen extends StatefulWidget {
   const ProfileMenuScreen({
     required this.onSettingsPressed,
     required this.onLogoutPressed,
+    required this.onReleaseNotesPressed,
     this.onCrashlyticsTestPressed,
     this.showSettingsTutorial = false,
     super.key,
@@ -16,6 +17,9 @@ class ProfileMenuScreen extends StatefulWidget {
 
   /// 설정 메뉴를 눌렀을 때 실행할 동작.
   final VoidCallback onSettingsPressed;
+
+  /// 업데이트 내역 메뉴를 눌렀을 때 실행할 동작
+  final VoidCallback onReleaseNotesPressed;
 
   /// 로그아웃 메뉴를 눌렀을 때 실행할 동작.
   final VoidCallback onLogoutPressed;
@@ -86,6 +90,11 @@ class _ProfileMenuScreenState extends State<ProfileMenuScreen> {
                     icon: Icons.settings_rounded,
                     onPressed: _openSettings,
                   ),
+                ),
+                _ProfileMenuItem(
+                  label: '업데이트 내역',
+                  icon: Icons.history_rounded,
+                  onPressed: widget.onReleaseNotesPressed,
                 ),
                 if (widget.onCrashlyticsTestPressed case final onPressed?)
                   _ProfileMenuItem(
