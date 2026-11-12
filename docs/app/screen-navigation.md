@@ -10,13 +10,15 @@ AppBootstrap
           │   └─ FoodDetailScreen
           ├─ FoodDetailScreen
           ├─ 로그인 / 자동 회원가입 / 선택 동의
+          ├─ LikedFoodsScreen (회원)
+          │   ├─ FoodDetailScreen
+          │   └─ LikedFoodsRouletteScreen
+          │       └─ FoodDetailScreen
           └─ ProfileMenuScreen
-              ├─ LikedFoodsScreen
-              │   ├─ FoodDetailScreen
-              │   └─ LikedFoodsRouletteScreen
-              │       └─ FoodDetailScreen
-              └─ SettingsScreen
-                  ├─ ProfileEditScreen
+              ├─ ReleaseNotesScreen (전체 사용자)
+              ├─ 로그아웃 (회원)
+              └─ SettingsScreen (회원)
+                  ├─ PrivacyConsentSettingsScreen
                   └─ RecommendationListSettingsScreen
 ```
 
@@ -28,6 +30,7 @@ AppBootstrap
 | `FoodSearchScreen` | Repository, 사용자 프로필 | 상세 화면에서 변경된 `UserProfile?` |
 | `FoodDetailScreen` | 음식, Repository, 사용자 프로필 | 로그인·회원가입 후 갱신된 `UserProfile?` |
 | `ProfileMenuScreen` | 사용자 프로필, 메뉴 콜백 | 콜백으로 상위 화면이 이동 처리 |
+| `ReleaseNotesScreen` | 공개 내역 Repository | 반환 없음, 뒤로 가면 메뉴 복귀 |
 | `LikedFoodsScreen` | Repository, 사용자 프로필 | 룰렛·상세에서 갱신된 프로필 전달 |
 | `LikedFoodsRouletteScreen` | 좋아요 음식 2개 이상 | 상세 화면에서 갱신된 `UserProfile?` |
 | `SettingsScreen` | Repository, 사용자 프로필 | `SettingsResult` |
@@ -40,8 +43,12 @@ AppBootstrap
 - 좌우 드래그나 양옆 미리보기 사진 선택은 캐러셀의 현재 음식만 변경한다. 음식 전환 완료 후 중앙 카드를 다시 선택해야 상세 화면이 열린다.
 - 검색 버튼은 음식 검색 화면을 연다.
 - 게스트의 로그인 버튼은 로그인·회원가입 흐름을 실행한다.
-- 회원의 프로필 버튼은 프로필 메뉴를 바텀시트로 표시한다.
-- 프로필 메뉴에서 좋아요 목록 또는 설정 화면으로 이동한다.
+- 메뉴 아이콘은 로그인 여부와 무관하게 공통 메뉴 화면을 슬라이드 전환으로 연다.
+- 게스트는 상단 로그인 버튼과 메뉴 아이콘을 함께 표시하며, 메뉴에는 업데이트 내역만 표시된다.
+- 회원 메뉴에는 설정·업데이트 내역·로그아웃이 표시된다. 좋아요 목록은 상단 하트 버튼으로 연다.
+- 로그인은 상단 로그인 버튼에서 실행한다. 취소하면 게스트 상태가 유지되며,
+  성공 후 메뉴를 다시 열면 회원 메뉴가 표시된다.
+- 업데이트 내역은 인증 없이 조회하고, 뒤로 가면 직전 메뉴로 복귀한다.
 
 상세·검색·좋아요 화면에서 로그인이 완료되면 변경된 프로필을 상위 화면으로 반환해
 루트 사용자 상태를 즉시 갱신한다.
@@ -62,7 +69,7 @@ AppBootstrap
 
 - 일반적인 상세 진입에는 `MaterialPageRoute`를 사용한다.
 - 메뉴 성격의 화면에는 공통 `createSlidePageRoute` 전환을 사용한다.
-- 로그인 안내와 프로필 메뉴는 현재 맥락을 유지하기 위해 바텀시트를 사용한다.
+- 로그인 안내는 바텀시트를 사용하고 공통 메뉴는 독립 화면을 사용한다.
 - 비동기 화면 반환 후에는 `mounted`를 확인한 뒤 현재 화면 상태를 갱신한다.
 
 ## 변경 시 확인사항

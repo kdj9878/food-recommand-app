@@ -1,21 +1,30 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
+import '../models/user_profile.dart';
 import '../widgets/feature_coach_overlay.dart';
 
-/// 로그인 사용자의 계정 메뉴 항목을 표시하는 화면.
+/// 로그인 여부에 따라 공개 메뉴와 계정 메뉴를 표시하는 화면
 class ProfileMenuScreen extends StatefulWidget {
   /// 메뉴별 동작을 받는 프로필 화면을 생성
   const ProfileMenuScreen({
+    required this.userProfile,
     required this.onSettingsPressed,
     required this.onLogoutPressed,
+    required this.onReleaseNotesPressed,
     this.onCrashlyticsTestPressed,
     this.showSettingsTutorial = false,
     super.key,
   });
 
+  /// 계정 메뉴 표시 여부를 결정하는 로그인 상태
+  final UserProfile userProfile;
+
   /// 설정 메뉴를 눌렀을 때 실행할 동작.
   final VoidCallback onSettingsPressed;
+
+  /// 업데이트 내역 메뉴를 눌렀을 때 실행할 동작
+  final VoidCallback onReleaseNotesPressed;
 
   /// 로그아웃 메뉴를 눌렀을 때 실행할 동작.
   final VoidCallback onLogoutPressed;
@@ -51,7 +60,7 @@ class _ProfileMenuScreenState extends State<ProfileMenuScreen> {
   @override
   Widget build(BuildContext context) {
     return FeatureCoachOverlay(
-      isVisible: _showSettingsTutorial,
+      isVisible: _showSettingsTutorial && widget.userProfile.isLoggedIn,
       spotlightPadding: 0,
       spotlightBuilder: (size) =>
           _settingsRect ??
@@ -75,17 +84,23 @@ class _ProfileMenuScreenState extends State<ProfileMenuScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CoachSpotlightTarget(
-                  onRectChanged: (rect) {
-                    if (mounted && _settingsRect != rect) {
-                      setState(() => _settingsRect = rect);
-                    }
-                  },
-                  child: _ProfileMenuItem(
-                    label: '설정',
-                    icon: Icons.settings_rounded,
-                    onPressed: _openSettings,
+                if (widget.userProfile.isLoggedIn)
+                  CoachSpotlightTarget(
+                    onRectChanged: (rect) {
+                      if (mounted && _settingsRect != rect) {
+                        setState(() => _settingsRect = rect);
+                      }
+                    },
+                    child: _ProfileMenuItem(
+                      label: '설정',
+                      icon: Icons.settings_rounded,
+                      onPressed: _openSettings,
+                    ),
                   ),
+                _ProfileMenuItem(
+                  label: '업데이트 내역',
+                  icon: Icons.history_rounded,
+                  onPressed: widget.onReleaseNotesPressed,
                 ),
                 if (widget.onCrashlyticsTestPressed case final onPressed?)
                   _ProfileMenuItem(
@@ -93,11 +108,12 @@ class _ProfileMenuScreenState extends State<ProfileMenuScreen> {
                     icon: Icons.warning_amber_rounded,
                     onPressed: onPressed,
                   ),
-                _ProfileMenuItem(
-                  label: '로그아웃',
-                  icon: Icons.logout_rounded,
-                  onPressed: widget.onLogoutPressed,
-                ),
+                if (widget.userProfile.isLoggedIn)
+                  _ProfileMenuItem(
+                    label: '로그아웃',
+                    icon: Icons.logout_rounded,
+                    onPressed: widget.onLogoutPressed,
+                  ),
               ],
             ),
           ),

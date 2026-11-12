@@ -19,7 +19,7 @@ public class AppVersionWebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new AppVersionInterceptor(properties))
                 .addPathPatterns(properties.protectedPaths())
-                .excludePathPatterns("/api/app/version-policy");
+                .excludePathPatterns("/api/app/version-policy", "/api/updates");
     }
 
 }

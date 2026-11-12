@@ -137,9 +137,10 @@ class _FeatureCoachOverlayState extends State<FeatureCoachOverlay> {
         : isTopSpotlight
         ? spotlightRRect.bottom + 12
         : (spotlight.top - 44).clamp(screenPadding.top + 2, double.infinity);
-    final skipRight = isTopSpotlight
-        ? (screenSize.width - spotlightRRect.right).clamp(12.0, double.infinity)
-        : 12.0;
+    final skipRight = (screenSize.width - spotlightRRect.right).clamp(
+      12.0,
+      double.infinity,
+    );
     final messageBottom = isBottomSpotlight
         ? screenSize.height - spotlight.top + 16
         : screenPadding.bottom + 4;
@@ -219,6 +220,7 @@ class _FeatureCoachOverlayState extends State<FeatureCoachOverlay> {
                               color: AppColors.ink,
                               fontSize: 17,
                               fontWeight: FontWeight.w900,
+                              decoration: TextDecoration.none,
                             ),
                           ),
                           if (instruction != null) ...[
@@ -230,6 +232,7 @@ class _FeatureCoachOverlayState extends State<FeatureCoachOverlay> {
                                 color: AppColors.muted,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
+                                decoration: TextDecoration.none,
                               ),
                             ),
                           ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recommend_food_app/models/user_profile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/screens/profile_menu_screen.dart';
 import 'package:recommend_food_app/widgets/feature_coach_overlay.dart';
@@ -10,10 +11,10 @@ void main() {
       const Rect.fromLTWH(210, 160, 48, 48),
       const Rect.fromLTWH(18, 118, 354, 78),
       const Rect.fromLTWH(330, 76, 48, 48),
+      const Rect.fromLTWH(48, 140, 294, 600),
+      const Rect.fromLTWH(48, 700, 294, 60),
     ]) {
-      testWidgets('상단 강조 영역 아래 오른쪽에 건너뛰기 배치: $safeTop, $spotlight', (
-        tester,
-      ) async {
+      testWidgets('강조 영역 오른쪽에 건너뛰기 정렬: $safeTop, $spotlight', (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
@@ -42,7 +43,11 @@ void main() {
         );
 
         final skip = tester.getRect(find.widgetWithText(TextButton, '건너뛰기'));
-        expect(skip.top, spotlight.inflate(4).bottom + 12);
+        if (spotlight.bottom < 844 * 0.5) {
+          expect(skip.top, spotlight.inflate(4).bottom + 12);
+        } else {
+          expect(skip.bottom, lessThan(spotlight.top));
+        }
         expect(
           skip.right,
           spotlight.right + 4 <= 378 ? spotlight.right + 4 : 378,
@@ -123,12 +128,15 @@ void main() {
   testWidgets('프로필 튜토리얼에서는 설정 메뉴만 선택 가능', (tester) async {
     var settingsTapCount = 0;
     var crashlyticsTapCount = 0;
+    var releaseNotesTapCount = 0;
 
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: ProfileMenuScreen(
+            userProfile: const UserProfile.signedIn(),
             onSettingsPressed: () => settingsTapCount += 1,
+            onReleaseNotesPressed: () => releaseNotesTapCount += 1,
             onCrashlyticsTestPressed: () => crashlyticsTapCount += 1,
             onLogoutPressed: () {},
             showSettingsTutorial: true,
@@ -139,9 +147,11 @@ void main() {
     await tester.pump();
 
     await tester.tap(find.text('Crashlytics 테스트'), warnIfMissed: false);
+    await tester.tap(find.text('업데이트 내역'), warnIfMissed: false);
     await tester.pump();
 
     expect(crashlyticsTapCount, 0);
+    expect(releaseNotesTapCount, 0);
 
     await tester.tap(find.text('설정'));
     await tester.pump();
@@ -156,7 +166,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ProfileMenuScreen(
+          userProfile: const UserProfile.signedIn(),
           onSettingsPressed: () => settingsTapCount += 1,
+          onReleaseNotesPressed: () {},
           onLogoutPressed: () {},
           showSettingsTutorial: true,
         ),

@@ -34,6 +34,25 @@ class BuildLegalSiteTest(unittest.TestCase):
             self.assertEqual(3, page.count("https://apps.apple.com/kr/app/id6825155650"))
             self.assertNotIn("오늘은 어떤 맛이 끌리나요?", page)
 
+    def test_developer_site_publishes_verified_admob_snippet_as_plain_text(self):
+        """확인한 계정 스니펫의 줄바꿈과 내용이 변경 없이 배포물에 포함."""
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "developer"
+            build_legal_site.build_developer_site(output)
+            source = (build_legal_site.DEVELOPER_SOURCE / "app-ads.txt").read_bytes()
+            self.assertEqual(source, (output / "app-ads.txt").read_bytes())
+            self.assertRegex(source.decode(), r"\Agoogle\.com, pub-\d{16}, DIRECT, f08c47fec0942fa0\n\Z")
+
+    def test_developer_site_fails_when_admob_snippet_is_missing(self):
+        """광고 판매자 파일 누락 시 인증 파일 없는 산출물의 배포 차단."""
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "source"
+            source.mkdir()
+            (source / "index.html").write_text("<html lang=ko></html>")
+            with patch.object(build_legal_site, "DEVELOPER_SOURCE", source):
+                with self.assertRaises(FileNotFoundError):
+                    build_legal_site.build_developer_site(Path(temp) / "output")
+
     def test_developer_site_rejects_external_and_escaping_image_paths(self):
         """원본 디렉터리 외부 파일이 공개 배포물에 포함되는 상황 방지."""
         with tempfile.TemporaryDirectory() as temp:

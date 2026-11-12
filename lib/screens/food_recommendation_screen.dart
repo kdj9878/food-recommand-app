@@ -15,6 +15,7 @@ import '../navigation/settings_result.dart';
 import '../navigation/slide_page_route.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
+import '../repositories/release_notes_repository.dart';
 import '../services/auth_flow.dart';
 import '../services/crash_diagnostics_test_action.dart';
 import '../services/food_image_preloader.dart';
@@ -30,6 +31,7 @@ import 'food_search_screen.dart';
 import 'liked_foods_screen.dart';
 import 'profile_menu_screen.dart';
 import 'settings_screen.dart';
+import 'release_notes_screen.dart';
 
 /// 추천 음식 카드를 한 번에 하나씩 보여주는 메인 화면.
 class FoodRecommendationScreen extends StatefulWidget {
@@ -37,6 +39,7 @@ class FoodRecommendationScreen extends StatefulWidget {
   const FoodRecommendationScreen({
     required this.foodRepository,
     required this.authRepository,
+    this.releaseNotesRepository = const ApiReleaseNotesRepository(),
     this.userProfile = const UserProfile.guest(),
     this.showGestureHint = false,
     this.onGestureHintDismissed,
@@ -59,6 +62,9 @@ class FoodRecommendationScreen extends StatefulWidget {
 
   /// 인증 기능을 제공하는 저장소.
   final AuthRepository authRepository;
+
+  /// 메뉴에서 공개 업데이트 내역을 조회하는 저장소
+  final ReleaseNotesRepository releaseNotesRepository;
 
   /// 상단 인증 영역에 표시할 사용자 상태.
   final UserProfile userProfile;
@@ -429,7 +435,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     return null;
   }
 
-  /// 프로필 메뉴를 새 화면으로 표시.
+  /// 로그인 여부에 맞는 공통 메뉴를 새 화면으로 표시
   void _openProfileMenu() {
     final showSettingsTutorial = _showPostSignupTutorial;
     if (_showPostSignupProfileTutorial) {
@@ -438,31 +444,36 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       });
     }
 
-    unawaited(
-      Navigator.of(context).push<void>(
-        createSlidePageRoute<void>(
-          ProfileMenuScreen(
-            onSettingsPressed: _openSettingsScreen,
-            showSettingsTutorial: showSettingsTutorial,
-            onCrashlyticsTestPressed: BuildFeatures.showCrashTestMenu()
-                ? _showCrashlyticsTestDialog
-                : null,
-            onLogoutPressed: () async {
-              Navigator.of(context).pop();
-              await widget.authRepository.signOut();
-              await PersonalDataProcessingConsentService.instance.reset();
-              if (!mounted) {
-                return;
-              }
-              setState(() {
-                _userProfile = const UserProfile.guest();
-              });
-              _loadRecommendedFoods();
-            },
-          ),
-        ),
+    final route = createSlidePageRoute<void>(
+      ProfileMenuScreen(
+        userProfile: _userProfile,
+        onSettingsPressed: _openSettingsScreen,
+        onReleaseNotesPressed: () {
+          Navigator.of(context).push<void>(
+            createSlidePageRoute<void>(
+              ReleaseNotesScreen(repository: widget.releaseNotesRepository),
+            ),
+          );
+        },
+        showSettingsTutorial: showSettingsTutorial,
+        onCrashlyticsTestPressed: BuildFeatures.showCrashTestMenu()
+            ? _showCrashlyticsTestDialog
+            : null,
+        onLogoutPressed: () async {
+          Navigator.of(context).pop();
+          await widget.authRepository.signOut();
+          await PersonalDataProcessingConsentService.instance.reset();
+          if (!mounted) {
+            return;
+          }
+          setState(() {
+            _userProfile = const UserProfile.guest();
+          });
+          _loadRecommendedFoods();
+        },
       ),
     );
+    unawaited(Navigator.of(context).push<void>(route));
   }
 
   /// 개발·내부 테스트 빌드에서 사용자 확인 후 테스트 충돌 실행
@@ -668,7 +679,14 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
               else
                 HorizontalSwipePager(
                   key: ObjectKey(_recommendationController.foods),
-                  current: FoodHeroCard(food: _food),
+                  current: CoachSpotlightTarget(
+                    onRectChanged: (rect) {
+                      if (mounted && _recommendationCardRect != rect) {
+                        setState(() => _recommendationCardRect = rect);
+                      }
+                    },
+                    child: FoodHeroCard(food: _food),
+                  ),
                   previous: currentIndex > 0
                       ? FoodHeroCard(food: foods[currentIndex - 1])
                       : const _RecommendationRefreshCard(),
@@ -761,19 +779,12 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
                     ),
                     const SizedBox(height: 18),
                     Expanded(
-                      child: CoachSpotlightTarget(
-                        onRectChanged: (rect) {
-                          if (mounted && _recommendationCardRect != rect) {
-                            setState(() => _recommendationCardRect = rect);
-                          }
-                        },
-                        child: _RecommendationBody(
-                          isLoading: _recommendationController.isLoading,
-                          errorMessage: _recommendationController.errorMessage,
-                          hasFoods: _recommendationController.hasFoods,
-                          onRetry: _loadRecommendedFoods,
-                          child: recommendationContent,
-                        ),
+                      child: _RecommendationBody(
+                        isLoading: _recommendationController.isLoading,
+                        errorMessage: _recommendationController.errorMessage,
+                        hasFoods: _recommendationController.hasFoods,
+                        onRetry: _loadRecommendedFoods,
+                        child: recommendationContent,
                       ),
                     ),
                     const SizedBox(height: 16),

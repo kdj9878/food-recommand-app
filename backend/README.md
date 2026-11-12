@@ -2,6 +2,15 @@
 
 음식 추천 앱을 지원하는 Spring Boot 백엔드입니다. Spring Modulith 기반 모듈러 모놀리스로 구성되어 있으며, 음식/먹방 영상/회원/좋아요와 음식 검색 이력 기능을 제공합니다.
 
+업데이트 내역은 독립적인 `updates` 모듈의 인증 없는 `GET /api/updates`로 제공합니다.
+앱 출시·서버 기능 개선·음식 추가를 함께 등록할 수 있으며 앱 버전은 선택입니다.
+공개 시각이 지난 항목을 최신순 커서 페이지로 제공하며, 상세 변경도 목록에 포함합니다.
+이 API는 최소 앱 버전 검사에서도 제외합니다.
+[API 계약](../docs/api/updates/get-updates.md)과
+[V10·V11 마이그레이션·등록 절차](../docs/database/service-updates.md)를 참고합니다.
+V11 데이터 마이그레이션으로 1.0.0~1.0.2의 기존 주요 변경도 함께 등록합니다.
+초기 내역의 날짜는 스토어 출시일과 구분한 내역 공개일입니다.
+
 앱 버전 정책은 인증 없는 `GET /api/app/version-policy?platform=ios|android`로 제공합니다.
 플랫폼별 최신·최소 지원 버전과 스토어 주소를 배포 환경에서 관리하며, 기본값은 비활성입니다.
 `APP_VERSION_<IOS|ANDROID>_ENFORCE_API_VERSION`을 활성화하면 보호 경로에서
