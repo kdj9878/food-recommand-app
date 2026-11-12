@@ -3,7 +3,7 @@
 `docs/privacy/`의 확정 Markdown을 단일 원문으로 사용해 `https://meochuri.xyz/legal/`에 게시할 정적 HTML을 생성한다.
 `docs/support.md`에서는 앱 스토어에 제출할 `https://meochuri.xyz/support` 고객지원 페이지를 생성한다.
 `website-draft/index.html`은 메추리 개발자 웹사이트의 편집 원본이며, `https://meochuri.xyz/`에서 제공한다.
-생성 시 HTML과 실제 참조 이미지만 `public/legal/developer/`에 포함한다. 해당 디렉터리는 직접 편집하지 않는다.
+생성 시 HTML, 실제 참조 이미지와 `app-ads.txt`를 `public/legal/developer/`에 포함한다. 해당 디렉터리는 직접 편집하지 않는다.
 
 ## 생성과 검증
 
@@ -26,6 +26,7 @@ python3 -m unittest scripts.tests.test_build_legal_site
 - `meochuri.xyz/legal/` 전용 Nginx server block에서 정적 문서 제공
 - 같은 정적 배포 디렉터리의 고객지원 페이지를 `meochuri.xyz/support`로 제공
 - 루트 `/`는 개발자 소개 페이지, `/assets/`는 해당 페이지의 이미지 제공
+- `/app-ads.txt`는 개발자 사이트의 광고 판매자 인증 파일을 `text/plain; charset=utf-8`로 제공
 - `website-draft/` 변경도 기존 `main` 배포 워크플로의 실행 조건에 포함
 - `tls.sh`에서 `api.meochuri.xyz`와 `meochuri.xyz`를 포함하는 SAN 인증서 발급·갱신
 
@@ -43,6 +44,11 @@ python3 -m unittest scripts.tests.test_build_legal_site
 배포 후 루트 페이지, 이미지, `/support`, `/legal/privacy`, `/legal/terms`의 HTTP 응답을 확인한다.
 App Store Connect의 마케팅 URL에는 `https://meochuri.xyz/`를 사용한다.
 
-이 소개 페이지 배포만으로 AdMob 인증이 완료되지는 않는다. AdMob이 제공하는 최신 계정용
-코드 스니펫을 확인한 뒤 별도로 `/app-ads.txt`를 게시하고, App Store에 개발자 웹사이트가
-반영되면 AdMob에서 업데이트 확인을 실행한다. 계정용 스니펫을 추측해 생성하지 않는다.
+`website-draft/app-ads.txt`는 2026-11-12 AdMob의 `app-ads.txt 설정 방법` 화면에서 확인한
+현재 계정용 코드 스니펫이다. 게시자 ID는 공개 인증 파일에 필요한 값이며 비밀 인증키가 아니다.
+원문을 수정하면 생성·검증 명령으로 배포물을 함께 갱신한다. 계정 변경 시 AdMob 화면에서
+스니펫을 다시 확인하고, 기존 값을 추측해 대체하지 않는다.
+
+배포 후 `https://meochuri.xyz/app-ads.txt`가 리디렉션 없이 HTTP 200과 일반 텍스트로
+응답하며 원본 파일과 내용이 같은지 확인한다. App Store의 개발자 웹사이트가 반영되면
+AdMob에서 업데이트 확인을 실행한다. 공개 파일 게시와 AdMob의 크롤링·인증 완료는 별개다.

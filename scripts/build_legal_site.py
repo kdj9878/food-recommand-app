@@ -162,7 +162,7 @@ def build(destination: Path) -> dict:
 
 
 def build_developer_site(destination: Path) -> None:
-    """개발자 사이트 HTML과 참조 이미지만 기존 정적 배포물에 포함."""
+    """개발자 사이트 HTML·참조 이미지와 광고 판매자 인증 파일 포함."""
     source = (DEVELOPER_SOURCE / "index.html").read_text(encoding="utf-8")
     destination.mkdir(parents=True, exist_ok=True)
     (destination / "index.html").write_text(source, encoding="utf-8")
@@ -173,6 +173,7 @@ def build_developer_site(destination: Path) -> None:
         target = destination / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(asset, target)
+    shutil.copyfile(DEVELOPER_SOURCE / "app-ads.txt", destination / "app-ads.txt")
 
 
 def _write_index(destination: Path, config: dict, documents: list[dict], title: str, canonical: str) -> None:
