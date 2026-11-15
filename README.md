@@ -6,7 +6,7 @@
 승인된 로컬 PNG 원본은 보존하며 표시용 WebP의 생성·경로·설정 계약은
 [WebP 운영 가이드](docs/food-image-optimization.md)를 따릅니다.
 Backend 실행에는 `FOOD_IMAGES_BASE_URL`에 환경별 HTTPS 이미지 origin을 반드시 설정해야 합니다.
-Backend는 이미지 파일을 직접 제공하지 않고 URL만 반환합니다. Batch는 local/S3 모드로 신규 음식의 이미지 존재를 확인합니다.
+Backend는 이미지 파일을 직접 제공하지 않고 URL만 반환합니다. 음식 등록·수정은 로컬 관리 웹이 생성한 Flyway로 반영하며, Batch는 DB 음식의 영상만 수집합니다.
 신규·교체 게시와 배포 확인은 [승인 이미지 S3 게시](docs/food-image-publication.md)를 참고합니다.
 과거 이전·검증 경과는 [Notion S3 이전 기록](https://app.notion.com/p/6cc02e5184fb83db87e8015b1f88edf8)에서 관리합니다.
 

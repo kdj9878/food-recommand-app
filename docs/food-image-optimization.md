@@ -46,27 +46,23 @@ S3 체크섬·암호화·콘텐츠 유형과 CloudFront 전체 GET 해시 검증
 [Notion S3 이전 기록](https://app.notion.com/p/6cc02e5184fb83db87e8015b1f88edf8)에서 관리한다.
 기존 원격 PNG의 정리는 전환·복구 범위를 확인한 별도 작업이다.
 
-## Backend·Batch 설정
+## Backend 설정
 
-개발과 운영 Backend·Batch에 동일한 설정을 적용한다.
+개발과 운영 Backend에 이미지 origin을 설정한다. 배치는 DB 음식의 영상만 수집하며 이미지 저장소에 접근하지 않는다.
 
 ```dotenv
 # Backend
 FOOD_IMAGES_BASE_URL=<공용_CloudFront_HTTPS_origin>
 
-# Batch
-FOOD_IMAGE_STORAGE_TYPE=s3
-FOOD_IMAGES_S3_BUCKET=<공용_음식_이미지_버킷>
-AWS_REGION=ap-northeast-2
 ```
 
-이미지 형식을 고르는 환경변수 없이 Backend·S3 모드 Batch 모두 WebP만 사용한다.
+이미지 형식을 고르는 환경변수 없이 Backend는 WebP URL을 사용한다.
 업로더와 교체 함수 모두 PNG를 AWS 호출 전에 거부하고 이전 PNG CLI의 `--apply`도 차단한다.
 WebP 누락 시 PNG로 되돌아가지 않는다. Backend는 표준 음식 PNG 상대 경로를
 WebP 경로로 변환하고 외부 절대 URL은 보존한다.
-S3 모드 Batch는 WebP 게시 여부를 HEAD로 확인하며 PNG만 있는 신규 음식은 등록하지 않는다.
-`local` 모드는 기존 로컬 PNG 존재 검사 그대로이며 공용 S3 게시 검증을 대신하지 않는다.
-Backend는 S3 자격 증명 없이 URL만 반환한다. Batch 실행 주체는 공용 버킷의 읽기 권한만 필요하다.
+관리 웹의 신규 음식 Flyway를 배포하기 전에 WebP 게시와 제공 검증을 완료한다.
+배치의 S3 HEAD 검사는 제거되었으므로 이미지 게시 완료를 배포 절차에서 확인한다.
+Backend는 S3 자격 증명 없이 URL만 반환한다. 새 배치는 이미지 읽기 권한이 필요하지 않다.
 로컬 검증용 SSO 사용자와 운영 EC2 역할은 별도로 유지한다.
 운영 서버의 실제 env·실행 역할 연결과 배포는 [서버 배포 절차](server-deployment-pipeline.md)를 따른다.
 

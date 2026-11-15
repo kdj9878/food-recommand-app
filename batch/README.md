@@ -11,16 +11,15 @@ YouTube 먹방 영상 수집과 검색 결과 정리를 API 서버와 분리한 
 - Spring Data Redis
 - MySQL 8.x
 - YouTube Data API
-- AWS SDK for Java 2.x (S3)
 
 ## 역할
 
-- `seed/cuisines/*.json`에서 요리 유형별 수집 대상 음식과 AI 레시피 선택
+- DB의 `foods`에서 요리 유형·ID 순서로 영상 수집 대상 선택
 - 요리 유형별 cursor 기반 순환 수집
 - YouTube `search.list`로 새 검색 결과 수집
 - 기존 검색 이력과 새 video ID 병합
 - YouTube `videos.list`를 50개씩 batch 조회
-- `foods`, `food_ai_recipes`, `mukbang_videos`, 검색 이력, cursor 테이블 upsert
+- `mukbang_videos`, 검색 이력, cursor 테이블 upsert (음식·태그·레시피 변경 없음)
 - `mukbang_search_results` 검색 이력 retention 정리
 - 회원별 음식 검색 이력 최근성 점수 집계
 - 보존 기간이 지난 개인화 추천 품질 집계 정리
@@ -46,9 +45,6 @@ REDIS_TIMEOUT=1s
 YOUTUBE_API_KEY=...
 MUKBANG_COLLECTION_ENABLED=true
 MUKBANG_SEARCH_RESULT_RETENTION_ENABLED=true
-FOOD_IMAGE_STORAGE_TYPE=local
-FOOD_IMAGES_S3_BUCKET=
-AWS_REGION=
 MEMBER_TOMBSTONE_RETENTION_ENABLED=true
 MEMBER_TOMBSTONE_RETENTION_CRON=0 0 7 * * *
 MEMBER_TOMBSTONE_RETENTION_PERIOD=90d
@@ -160,8 +156,8 @@ IDE에서 직접 실행할 때는 `src/main/resources/application.yml`이 실행
 
 기본 스케줄은 매일 새벽 3시입니다.
 
-`seed/cuisines/{cuisineType}.json`에 음식을 추가하거나 수정한 뒤 선택, YouTube 수집과
-DB 반영까지 이어지는 상세 흐름은
+음식 관리는 로컬 관리 웹에서 새 Flyway SQL로 반영합니다. 신규 음식도 영상 수집 전에 등록하며,
+배치는 시드 파일이나 이미지 저장소에 접근하지 않습니다. 전환과 영상 수집 흐름은
 [음식 카테고리 시드 추가 및 반영 흐름](../docs/food-category-seed-processing-flow.md)을 참고합니다.
 
 ```yaml
@@ -170,69 +166,26 @@ mukbang:
     enabled: true
     run-on-startup: false
     cron: "0 0 3 * * *"
-    seed-directory: ../seed/cuisines
-    food-image-directory: ../assets/images/foods
     query-template: "{food} 먹방"
     videos-per-food: 50
     food-limit-per-category: 5
     quota-limit-units: 4000
 ```
 
-DB에 아직 없는 신규 음식은 설정된 저장소에 `englishName` 기반 PNG 이미지가 있을 때만
-YouTube 검색과 음식·AI 레시피·검색 결과·영상 데이터 반영을 수행합니다.
-기존 음식은 이미지 저장소를 조회하지 않고 기존 수집 흐름을 유지합니다.
-이미지가 없으면 해당 실행에서는 건너뛰며, 커서가 다시 순환해 왔을 때 재확인합니다.
+DB에 등록된 음식을 요리 유형·ID 오름차순으로 읽고 기존 인덱스 커서로 순환합니다.
+커서 스키마와 `food-limit-per-category` 설정명은 유지합니다. 시드 순서와 DB ID 순서는 다를 수
+있으므로 전환 직후 일부 음식은 재수집될 수 있습니다. DB가 비어 있으면 외부 API 호출 없이 종료합니다.
 
-### 이미지 저장소
+음식·설명·태그·레시피·이미지 URL은 관리 웹이 생성한 Flyway에서 관리합니다.
+배치는 음식 행을 생성하거나 갱신하지 않습니다. 운영 스키마 변경은 필요하지 않습니다.
+전환 전 시드의 미등록 음식 조회와 등록 SQL 출력 방법은
+[음식 관리 및 수집 흐름](../docs/food-category-seed-processing-flow.md)을 참고합니다.
 
-| 설정 | 기본값·조건 |
-| --- | --- |
-| `FOOD_IMAGE_STORAGE_TYPE` | `local` 기본, AWS 배포에서는 `s3` |
-| `FOOD_IMAGES_S3_BUCKET` | `s3` 모드 필수, 이미지 전용 버킷 |
-| `AWS_REGION` | `s3` 모드 필수, 현재 인프라는 `ap-northeast-2` |
-| `mukbang.collection.food-image-directory` | `local` 모드의 PNG 디렉터리 |
-
-`local`은 기존 `food-image-directory` 아래의 일반 파일을 확인하며 AWS 설정이나 인증이 필요하지 않습니다.
-`s3`는 `assets/images/foods/{slug}.png` 키를 `HeadObject`로 확인합니다.
-DB에는 기존 `/assets/images/foods/{slug}.png` 상대 경로를 유지하며 이미지 본문 다운로드나 업로드는 수행하지 않습니다.
-지원하지 않는 모드, S3 버킷·리전 누락 또는 빈 값은 시작 시 실패합니다. S3 모드에서 로컬 디렉터리는 필요하지 않습니다.
-
-S3의 `404`만 이미지 누락으로 처리합니다. `403` 등 권한 오류와 인증·통신 오류는 Job을 실패시키고
-해당 실행의 DB 변경과 커서 이동을 롤백합니다. SDK 표준 재시도는 일시 오류에 대해 최초 요청 포함 최대 3회이며,
-연결 제한 2초, 시도당 제한 5초, 전체 API 호출 제한 20초를 적용합니다.
-정책은 [AWS SDK 재시도](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/retry-strategy.html)를 따릅니다.
-
-인증은 SDK 기본 자격 증명 체인을 사용하고 운영에서는 EC2 역할의 임시 자격 증명을 사용합니다.
-이미지 접두사의 `s3:GetObject`와 이미지 전용 버킷의 `s3:ListBucket`이 필요합니다.
-후자는 없는 이미지의 `404`와 권한 부족 `403`을 구분하기 위한 권한이며 쓰기 권한은 필요하지 않습니다.
-관리 정책과 연결 대상은 [AWS IAM 정책 목록](../docs/aws-iam-policies.md),
-리소스·실행 역할 확인 기준은 [이미지 배포·교체 확인](../docs/food-image-publication.md#배포교체-확인)을 참고합니다.
-회귀 테스트는 로컬 HTTP 대역과 테스트용 자격 증명을 사용합니다.
-
-#### 로컬 개발 버킷의 실제 HEAD 검증
-
-`FoodImageS3LiveTest`는 애플리케이션을 기동하지 않고 실제 저장소 설정과
-`S3FoodImageAvailability`만 사용합니다. DB·Redis·수집 Job에 접근하지 않고 S3 HEAD 요청만 실행합니다.
-일반 테스트에서는 건너뛰며 다음 변수를 명시한 경우에만 AWS에 요청합니다.
-
-```bash
-AWS_PROFILE='<개발_이미지_읽기_전용_프로필>' \
-AWS_REGION=ap-northeast-2 \
-FOOD_IMAGES_S3_BUCKET='<개발_음식_이미지_버킷>' \
-FOOD_IMAGE_S3_LIVE_CHECK=true \
-./gradlew test --tests 'com.recommendfood.batch.config.FoodImageS3LiveTest' --rerun-tasks
-```
-
-개발 전용 읽기 역할의 임시 자격 증명을 준비하고 먼저 같은 프로필의 STS 호출 주체를 확인합니다.
-운영 DB 터널용 프로필이나 업로드 사용자의 자격 증명을 대신 사용하지 않습니다.
-버킷은 `recommend-food-food-images-dev-<suffix>-<account>` 형식, 리전은 서울만 허용합니다.
-기존 김치전 이미지는 존재하고 `food-image-live-check-missing.png`는 없는 상태가 전제입니다.
-테스트는 기존 이미지의 `true`, 없는 이미지의 `false`를 검증하며 `403`·인증 오류 등은 실패합니다.
-이 검사는 쓰기 거부나 컨테이너의 인증까지 검증하지 않습니다.
-SSO 로그인과 STS 확인에는 같은 읽기 전용 프로필을 사용합니다.
-기존 DB 터널용 SSO 세션·credentials 파일은 유지하며 Java SDK의 SSO 인증에는 `sso`·`ssooidc` 모듈이 필요합니다.
-쓰기·삭제 거부는 정책 시뮬레이션 등 객체를 변경하지 않는 방식으로 별도 확인합니다.
-과거 구성·실행 결과는 [Notion S3 이전 기록](https://app.notion.com/p/6cc02e5184fb83db87e8015b1f88edf8)에서 관리합니다.
+기존 `FOOD_IMAGE_STORAGE_TYPE`, `FOOD_IMAGES_S3_BUCKET`, `AWS_REGION`,
+`seed-directory`, `food-image-directory`는 배치에서 사용하지 않습니다.
+기존 환경 파일은 보존해도 됩니다. 이미지 게시·검증은 음식 등록 배포 전에
+[이미지 게시 절차](../docs/food-image-publication.md)에 따라 수행합니다.
+배치의 S3 HEAD 검사와 AWS SDK 의존성은 제거되었습니다.
 
 수집 Job:
 
@@ -562,7 +515,7 @@ cd batch
 ./gradlew bootJar
 ```
 
-빌드 결과 JAR를 백그라운드에서 실행합니다. 작업 디렉터리를 `batch`로 두어야 `../seed/...`와 `../logs/...` 경로가 정상 해석됩니다.
+빌드 결과 JAR를 백그라운드에서 실행합니다. 로그의 `../logs/...` 경로를 위해 작업 디렉터리를 `batch`로 둡니다.
 
 ```bash
 cd batch
@@ -623,5 +576,5 @@ HTML 리포트는 `batch/build/reports/jacoco/test/html/index.html`에서 확인
 ## 개발 메모
 
 - 음식 분류는 `country`가 아니라 `cuisineType`/`cuisine_type` 명칭을 사용합니다.
-- `food-limit-per-category` 설정명은 기존 호환성을 위해 유지하지만, seed 최상위 그룹은 요리 유형입니다.
+- `food-limit-per-category` 설정명은 기존 호환성을 위해 유지하지만, DB 음식 선택 그룹은 요리 유형입니다.
 - YouTube API quota 사용량은 수집 로그에 남습니다.

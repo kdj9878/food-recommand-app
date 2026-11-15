@@ -105,10 +105,6 @@ class ValidateDeployEnvTest(unittest.TestCase):
             "https://images.example.com:", "https://images.example.com:0", "https://images.example.com:65536",
             "https://images.example.com:abc", "https://images.example.com:443:443", "https://images.example.com\\path",
             "https://" + "a" * 64 + ".example.com", "https://" + ".".join(["a" * 63] * 4)]]
-        cases += [("batch", "FOOD_IMAGE_STORAGE_TYPE", value) for value in ["local", "invalid", "", " "]]
-        cases += [("batch", "FOOD_IMAGES_S3_BUCKET", value) for value in ["", " ", "https://bucket", "BadBucket",
-                  "ab", "a" * 64, "bucket..name", "bucket.-name", "bucket-.name", "127.0.0.1"]]
-        cases += [("batch", "AWS_REGION", value) for value in ["", " ", "us-east-1"]]
         for target, key, value in cases:
             with self.subTest(target=target, key=key, value=value):
                 self.write_valid_files()
@@ -118,8 +114,7 @@ class ValidateDeployEnvTest(unittest.TestCase):
                 self.assertNotEqual(0, result.returncode)
                 self.assertIn(key, result.stderr)
                 self.assertNotIn(self.secret_marker, result.stdout + result.stderr)
-        for target, key in [("backend", "FOOD_IMAGES_BASE_URL"), ("batch", "FOOD_IMAGE_STORAGE_TYPE"),
-                            ("batch", "FOOD_IMAGES_S3_BUCKET"), ("batch", "AWS_REGION")]:
+        for target, key in [("backend", "FOOD_IMAGES_BASE_URL")]:
             with self.subTest(target=target, key=key):
                 self.write_valid_files()
                 path = self.backend_env if target == "backend" else self.batch_env
@@ -137,6 +132,14 @@ class ValidateDeployEnvTest(unittest.TestCase):
 
         self.assertNotEqual(0, result.returncode)
         self.assertIn("batch env file is missing or empty", result.stderr)
+
+    def test_batch_no_longer_requires_image_storage(self):
+        self.write_valid_files()
+        contents = self.batch_env.read_text()
+        self.batch_env.write_text("\n".join(line for line in contents.splitlines()
+                                           if not line.startswith(("FOOD_IMAGE", "AWS_REGION="))) + "\n")
+        result = self.run_validator()
+        self.assertEqual(0, result.returncode, result.stderr)
 
     def test_accepts_consistent_apple_configuration(self):
         self.write_valid_files()
