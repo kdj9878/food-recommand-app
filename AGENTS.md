@@ -159,7 +159,7 @@ ON mukbang_search_results (cuisine_type, food_name, query, result_order, id)
   - `backend`: Backend 공통 또는 여러 Backend 모듈에 걸친 변경
   - `batch`: Spring Batch
   - `common`: 공통 JPA 엔티티와 `common-module`
-  - `food`, `member`, `auth`, `likes`, `searchhistory`, `settings`: 해당 Backend 도메인 또는 기능 모듈
+  - `food`, `member`, `auth`, `likes`, `searchhistory`: 해당 Backend 도메인 또는 기능 모듈
   - `database`: 스키마, 인덱스와 데이터베이스 문서
   - `seed`: 음식 시드와 시드 처리 계약
   - `automation`: Codex 자동화와 자동화 스크립트
@@ -167,13 +167,13 @@ ON mukbang_search_results (cuisine_type, food_name, query, result_order, id)
   - `build`: 빌드, 의존성, CI와 개발 도구 설정
   - `project`: 저장소 루트 또는 세 개 이상의 영역에 걸친 변경
 - 목록에 없는 scope가 변경 영역을 더 정확히 표현하면 기존 명명 방식과 충돌하지 않는 소문자 영문으로 추가할 수 있다.
-- `privacy`는 현재 모듈명이 아니므로 scope로 사용하지 않는다. 개인정보 동의 변경은 실제 영향 영역에 따라 `member`, `auth`, `settings` 또는 `app`을 사용하고, 여러 영역에 걸친 정책 문서 변경은 `project`를 사용한다.
+- `privacy`는 현재 모듈명이 아니므로 scope로 사용하지 않는다. 개인정보 동의 변경은 실제 영향 영역에 따라 `member`, `auth` 또는 `app`을 사용하고, 여러 영역에 걸친 정책 문서 변경은 `project`를 사용한다.
 - 여러 영역을 함께 변경하더라도 커밋의 핵심 목적을 나타내는 scope 하나만 사용한다. 핵심 영역을 정하기 어려운 횡단 변경은 `project`를 사용한다.
 - 제목은 변경 목적이 드러나는 간결한 한국어 명사형으로 작성하고 마침표를 붙이지 않는다.
 - 본문이 필요하면 한국어 bullet로 변경 이유, 주요 동작과 검증 사항을 작성한다.
 - 예시:
   - `feat(food): 음식 이미지 추천 기능 추가`
-  - `fix(settings): 정책 전문 이동 범위 수정`
+  - `fix(app): 정책 전문 이동 범위 수정`
   - `refactor(seed): 요리 유형별 시드 관리 구조 통합`
   - `test(batch): 먹방 수집 재시도 시나리오 추가`
   - `docs(automation): 음식 이미지 생성 운영 절차 문서화`

@@ -271,7 +271,6 @@ DB 경로와 공통 엔티티는 변경하지 않으며 Backend가 S3 조회나 
 - `likes`: 좋아요 음식 조회/등록/삭제
 - `member`: SSO 인증, 회원 프로필, 추천 선호도
 - `searchhistory`: 회원이 확정한 음식 검색 저장, 검색 조건 정규화 및 Redis 기반 중복 방지
-- `settings`: 앱 설정
 
 ### 공통 모듈
 
@@ -349,12 +348,6 @@ DB 경로와 공통 엔티티는 변경하지 않으며 Backend가 S3 조회나 
 검색·추천 결과 선택 이벤트와 추천 노출 수집은 구현되어 있으며, 상세 조회·좋아요·먹방
 조회 이벤트는 후속 범위입니다. 이벤트 수집과 보존 기준은 루트의
 [`docs/mvp/food-search-history/event-retention-policy.md`](../docs/mvp/food-search-history/event-retention-policy.md)를 따릅니다.
-
-### 설정 모듈
-
-`settings` 모듈은 앱 설정 기능을 위한 모듈 경계를 예약합니다. 현재는 Spring Modulith 모듈 선언만 존재하며 API, 애플리케이션 서비스 및 영속 엔티티는 구현되어 있지 않습니다.
-
-향후 앱 설정 기능을 추가할 때 회원 프로필이나 음식 추천 규칙에 설정 데이터를 직접 섞지 않고 이 모듈 안에서 관리합니다.
 
 `ModulithStructureTest`에서 Spring Modulith 모듈 경계를 검증합니다.
 
