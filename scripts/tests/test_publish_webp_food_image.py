@@ -7,13 +7,13 @@ import unittest
 from unittest.mock import patch
 
 import publish_webp_food_image as webp
-import test_publish_food_image as original
+import test_food_image_publication as original
 from test_upload_food_images import BUCKET, BASE_URL
 
 
 class PublishWebpFoodImageTest(unittest.TestCase):
     def setUp(self):
-        self.fixture = original.PublishFoodImageTest()
+        self.fixture = original.FoodImagePublicationTest()
         self.fixture.setUp()
         self.root = self.fixture.root
         self.key = "assets/images/foods/webp-v1/japchae.webp"

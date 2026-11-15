@@ -206,7 +206,7 @@ python3 scripts/food_image_assets.py approve-new-image \
 9. 음식마다 `python3 scripts/food_image_assets.py validate-review --english-name <englishName>`을
    실행한 뒤 `python3 scripts/food_image_assets.py validate`와
    `python3 -m unittest discover -s scripts/tests -p 'test_*.py'`를 실행합니다.
-   검증된 신규 음식에는 `python3 scripts/publish_food_image.py --english-name <englishName>`으로
+   검증된 신규 음식에는 `python3 scripts/inspect_food_image.py --english-name <englishName>`으로
    AWS 요청 없는 게시 계획도 확인합니다.
 10. 로컬 후보와 평가 파일, 승인된 최종 이미지, 실패 또는 사람 검토가 필요한 항목을 보고하고,
     커밋이나 운영 반영은 수행하지 않습니다.
@@ -345,7 +345,7 @@ python3 scripts/food_image_assets.py apply-regeneration \
 `apply-regeneration`은 `APPROVED` 상태에서만 실행되며 현재 이미지 해시, 평가, 선택 후보 해시와
 PNG 규격을 다시 검사합니다. 성공하면 상태를 `COMPLETED`로 바꾸고 최종 이미지 해시를 기록합니다.
 이는 로컬 적용 완료 상태입니다. S3 게시 완료는 별도 도구의 `verified` 결과로 확인합니다.
-적용 후 `python3 scripts/publish_food_image.py --english-name <englishName> --request-id <requestId>`로
+적용 후 `python3 scripts/inspect_food_image.py --english-name <englishName> --request-id <requestId>`로
 승인 이력과 최종 해시가 일치하는지 확인하고, 명시적 게시 실행은 [승인 이미지 S3 게시](../food-image-publication.md)를 따릅니다.
 예약 작업은 `approve-regeneration`을 대신 실행하지 않습니다.
 

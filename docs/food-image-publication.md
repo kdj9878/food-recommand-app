@@ -6,7 +6,7 @@
 
 이 문서는 생성·승인된 로컬 결과의 게시·교체·복구 절차를 관리한다.
 `scripts/publish_webp_food_image.py`는 음식 한 개씩 처리하며 기본 동작은 AWS 요청과 파일 변경이 없는 계획 출력이다.
-`scripts/publish_food_image.py`는 로컬 PNG 승인 계획 확인용이며 `--apply`를 거부한다.
+`scripts/inspect_food_image.py`는 로컬 PNG 승인 계획 확인용이며 `--apply`를 거부한다.
 별도 이름의 운영 버킷과 root는 도구에서 거부하며 현재 공용 버킷 이름은 기존 생성 이름을 유지한다.
 
 ## 승인과 게시의 구분
@@ -109,7 +109,7 @@ Flutter·브라우저 내부 캐시는 별도이므로 실제 앱의 교체 표�
 AWS CLI 인증이 준비된 로컬 환경에서 실행한다.
 실행에는 다음 파일이 필요하다.
 
-- `scripts/publish_webp_food_image.py`, `scripts/publish_food_image.py`, `scripts/food_image_assets.py`, `scripts/upload_food_images.py`
+- `scripts/publish_webp_food_image.py`, `scripts/food_image_publication.py`, `scripts/food_image_assets.py`, `scripts/upload_food_images.py`
 - `seed/cuisines/`와 교체 시 `seed/food-image-regeneration-requests.json`
 - 대상 `assets/images/foods/{englishName}.png`
 - 대상 `artifacts/food-image-review/{englishName}/`의 시각 명세·후보·평가

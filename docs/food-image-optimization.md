@@ -86,7 +86,7 @@ dry-run 후 게시 대상과 `--apply`를 추가한다. 교체에는 승인된 `
 이전 산출물과 manifest를 보존해야 승인된 이전 PNG 해시를 실제 이전 WebP 해시에 연결할 수 있다.
 WebP만 조건부 쓰기하고 이전 VersionId·ETag를 기록한 뒤 **WebP 경로**를 무효화한다.
 같은 URL의 Flutter 메모리 캐시 갱신은 별도이며 공용 경로 교체는 개발·운영에 함께 영향을 준다.
-기존 `publish_food_image.py` CLI는 승인 계획 확인만 허용하며 `--apply`를 거부한다.
+`inspect_food_image.py` CLI는 승인 계획 확인만 허용하며 `--apply`를 거부한다.
 
 원본 변환으로 네트워크 전송량은 줄지만 첫 연결 지연이나 연속 스와이프 대기가 모두 사라지는 것은 아니다.
 기기·캐시와 배포 확인은 [게시 운영 가이드](food-image-publication.md#배포교체-확인)를 따른다.
