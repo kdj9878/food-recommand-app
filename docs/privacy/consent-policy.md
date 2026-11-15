@@ -11,7 +11,7 @@
 - 세부 데이터 항목: [개인정보 데이터 인벤토리](data-inventory.md)
 - 개인화 이력 처리: [이력 활용 동의와 추천 운영 정책](history-usage-consent-policy.md)
 - Google 프로필 처리: [Google 프로필 정보 활용 정책](google-profile-consent-policy.md)
-- 대외 게시 초안: [개인정보 처리방침 게시 초안](privacy-policy-draft.md)
+- 대외 게시 원문과 버전: [개인정보 및 동의 정책 문서](README.md)
 - 스토어 신고 점검: [스토어 데이터 신고 점검표](store-data-disclosure.md)
 
 ## 2. 기본 원칙

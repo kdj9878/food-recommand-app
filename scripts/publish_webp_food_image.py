@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-import publish_food_image as publication
+import food_image_publication as publication
 import upload_food_images as upload
 
 

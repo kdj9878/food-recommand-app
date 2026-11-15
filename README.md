@@ -2,15 +2,13 @@
 
 음식 추천 Flutter 앱입니다. Spring Boot 백엔드와 Spring Batch 수집 서버를 함께 사용합니다.
 
-음식 이미지 저장소 이전은 [S3·CloudFront 저장·제공 설계](docs/food-image-storage-design.md)를
-기준으로 진행합니다. 개발 인프라 생성과 이미지 62개 업로드·해시 검증, Backend URL 변환 구현을 마쳤습니다.
-Batch의 local/S3 이미지 존재 확인도 구현했으며 실제 AWS 실행 역할 검증은 배포 전에 수행합니다.
+음식 이미지는 비공개 S3에 게시하고 CloudFront로 제공합니다.
+승인된 로컬 PNG 원본은 보존하며 표시용 WebP의 생성·경로·설정 계약은
+[WebP 운영 가이드](docs/food-image-optimization.md)를 따릅니다.
 Backend 실행에는 `FOOD_IMAGES_BASE_URL`에 환경별 HTTPS 이미지 origin을 반드시 설정해야 합니다.
-Backend는 음식 이미지 파일을 직접 제공하지 않으며 실제 환경 설정과 배포는 아직 수행하지 않았습니다.
-실제 AWS 구성 절차는 [음식 이미지 인프라 구성](docs/food-image-infrastructure.md)을 참고합니다.
-개발 이미지 전송과 검증 결과는 [개발 음식 이미지 업로드](docs/food-image-upload.md)에 기록합니다.
-이후 승인된 신규 이미지와 재생성 결과의 게시 도구는 [승인 이미지 S3 게시](docs/food-image-publication.md)를 참고합니다.
-앱 캐시 검증 결과와 환경별 배포 진입 조건은 [음식 이미지 전환 검증](docs/food-image-rollout.md)에 정리합니다.
+Backend는 이미지 파일을 직접 제공하지 않고 URL만 반환합니다. Batch는 local/S3 모드로 신규 음식의 이미지 존재를 확인합니다.
+신규·교체 게시와 배포 확인은 [승인 이미지 S3 게시](docs/food-image-publication.md)를 참고합니다.
+과거 이전·검증 경과는 [Notion S3 이전 기록](https://app.notion.com/p/6cc02e5184fb83db87e8015b1f88edf8)에서 관리합니다.
 
 ## 구성
 
@@ -242,7 +240,7 @@ SDK가 이미 전송 처리한 보고서의 취소와 이전 자동 수집 설�
 
 iOS 실기기에서 앱을 완전히 종료한 뒤 홈 화면에서 다시 여는 검증에는 Profile 빌드가 필요합니다.
 Debug 앱은 이 방식의 재실행이 제한됩니다. 개발 앱 ID·Firebase와 로컬 Backend를 유지하는
-실행 명령은 [음식 이미지 기기 검증](docs/food-image-device-verification.md)을 참고합니다.
+실제 기기 확인 기준은 [이미지 배포·교체 확인](docs/food-image-publication.md#배포교체-확인)을 참고합니다.
 
 광고는 Debug/Profile에서 Google 테스트 광고 단위를 사용합니다. iOS Release는
 운영 광고 단위를 사용하고 Android는 현재 Release에서도 테스트 광고 단위를

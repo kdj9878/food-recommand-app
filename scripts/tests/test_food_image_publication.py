@@ -10,10 +10,12 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import publish_food_image as publish
+import food_image_publication as publish
+import inspect_food_image as inspection
 import upload_food_images as upload
 from test_food_image_assets import write_png, png_chunk
 from test_upload_food_images import BUCKET, BASE_URL, metadata
@@ -59,7 +61,7 @@ class FakeReplacementAws:
         raise AssertionError(operation)
 
 
-class PublishFoodImageTest(unittest.TestCase):
+class FoodImagePublicationTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name).resolve()
@@ -131,7 +133,7 @@ class PublishFoodImageTest(unittest.TestCase):
             {"version": 1, "requests": requests if requests is not None else [self.request]}))
 
     def main(self, *args):
-        return publish.main(["--root", str(self.root), "--english-name", "japchae", *args])
+        return inspection.main(["--root", str(self.root), "--english-name", "japchae", *args])
 
     def replace(self, plan, aws):
         with patch.object(upload, "verify_delivery") as delivery:
@@ -326,7 +328,7 @@ class PublishFoodImageTest(unittest.TestCase):
         self.assertFalse(any(op == "put-object" for _, op, _ in aws.calls))
 
     def test_script_entrypoints_default_to_dry_run(self):
-        script = Path(publish.__file__)
+        script = Path(inspection.__file__)
         args = [str(script), "--root", str(self.root), "--english-name", "japchae"]
         with patch.object(sys, "argv", args), self.assertRaises(SystemExit) as result:
             runpy.run_path(str(script), run_name="__main__")

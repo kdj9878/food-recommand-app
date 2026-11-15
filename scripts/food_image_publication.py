@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""로컬 PNG 승인 계획 확인과 WebP 게시 도구의 공통 승인·교체 검증."""
+"""음식 이미지의 공통 승인 검증과 WebP 교체·복구 이력 관리."""
 
 from __future__ import annotations
 
-import argparse
 import base64
 import hashlib
 import json
@@ -11,7 +10,6 @@ import os
 import re
 import struct
 import subprocess
-import sys
 import time
 import zlib
 from pathlib import Path
@@ -197,28 +195,3 @@ def replace(plan: dict, snapshot: Path, bucket: str, base_url: str, distribution
     upload.verify_delivery(origin, entry)
     record(journal, {"event": "verified", "publication": publication, "invalidationId": invalidation["Id"]})
     return {"mode": "replace", "verified": 1, "sha256": entry["sha256"]}
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=assets.ROOT)
-    parser.add_argument("--english-name", required=True)
-    parser.add_argument("--request-id")
-    parser.add_argument("--apply", action="store_true")
-    args = parser.parse_args(argv)
-    try:
-        root = args.root.resolve(strict=True)
-        plan = prepare(root, args.english_name, args.request_id)
-        if args.apply:
-            print("PNG 직접 게시 금지: publish_webp_food_image.py를 사용하세요.", file=sys.stderr)
-            return 1
-        print(json.dumps(plan, ensure_ascii=False))
-        return 0
-    except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError):
-        # AWS 원문 응답·인증정보·실제 대상 식별자의 로그 유출 방지
-        print("게시 실패: 승인 파일, 설정, 원격 상태와 로컬 복구 이력을 확인하세요. 기존 이력은 보존됩니다.", file=sys.stderr)
-        return 1
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

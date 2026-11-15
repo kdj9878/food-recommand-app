@@ -364,7 +364,7 @@ Backend의 활성 암호화 키 버전이 키 링에 포함되어 있는지 검�
 `AWS_REGION=ap-northeast-2`가 필수다. 누락·빈 값·중복·잘못된 값은 배포를 중단한다.
 Batch의 `local` 기본 모드는 로컬 개발용이며 서버 배포 검사에서는 허용하지 않는다.
 검증기는 네트워크 요청이나 `.env` 수정을 하지 않으므로 실제 리소스 대응·IAM 접근 확인은
-[음식 이미지 전환 검증](food-image-rollout.md)의 별도 항목을 수행한다.
+[이미지 배포·교체 확인](food-image-publication.md#배포교체-확인)의 별도 항목을 수행한다.
 
 ```bash
 cd /opt/recommend-food/app

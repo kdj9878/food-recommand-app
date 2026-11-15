@@ -23,7 +23,7 @@ Pull request 제목은 다음 형식을 사용합니다.
 
 ```text
 feat(food): 음식 이미지 추천 기능 추가
-fix(settings): 개인정보 동의 상태 동기화 오류 수정
+fix(member): 개인정보 동의 상태 동기화 오류 수정
 refactor(batch): 먹방 수집 처리 구조 개선
 docs(database): 검색 이력 인덱스 운영 절차 추가
 ```
@@ -52,7 +52,7 @@ docs(database): 검색 이력 인덱스 운영 절차 추가
 - `backend`: Backend 공통 또는 여러 Backend 모듈
 - `batch`: Spring Batch
 - `common`: 공통 JPA 엔티티와 Common module
-- `food`, `member`, `auth`, `likes`, `searchhistory`, `settings`: 해당 Backend 도메인 또는 기능 모듈
+- `food`, `member`, `auth`, `likes`, `searchhistory`: 해당 Backend 도메인 또는 기능 모듈
 - `database`: 스키마, 인덱스와 데이터베이스 문서
 - `seed`: 음식 시드와 시드 처리 계약
 - `automation`: Codex 자동화와 자동화 스크립트
