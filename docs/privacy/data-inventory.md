@@ -164,7 +164,7 @@ Range를 아동 계정 자동 판별에 사용하지 않는다. 연령을 추정
 ## 9. 관련 문서
 
 - [개인정보 처리 및 동의 정책](consent-policy.md)
-- [개인정보 처리방침 게시 초안](privacy-policy-draft.md)
+- [개인정보 처리방침 개정 원문](versions/privacy-policy-2026-10-27.md)
 - [스토어 데이터 신고 점검표](store-data-disclosure.md)
 - [Google 프로필 정보 활용 정책](google-profile-consent-policy.md)
 - [이력 활용 동의와 추천 운영 정책](history-usage-consent-policy.md)

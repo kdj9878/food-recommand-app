@@ -788,8 +788,8 @@ Android 광고 ID와 Google Play Data Safety 점검은 현재 출시 범위에�
 
 ### 3.6 대외 문서와 콘솔 신고 반영
 
-- [x] **출시 전 필수** — `privacy-policy-draft.md`의 현재 권장 처리 분류 표 갱신
-- [x] **출시 전 필수** — `privacy-policy-draft.md`의 국외 처리 흐름과 미확정 항목 갱신
+- [x] **출시 전 필수** — 개인정보 처리방침 게시 초안 검토 당시 권장 처리 분류 표 갱신
+- [x] **출시 전 필수** — 개인정보 처리방침 게시 초안 검토 당시 국외 처리 흐름과 미확정 항목 갱신
 - [x] **출시 전 필수** — `data-inventory.md`의 현재 권장 분류와 미확정 항목 갱신
 - [x] **출시 전 필수** — `consent-policy.md`의 동의 근거와 철회 동작 갱신
 - [ ] **출시 전 필수** — App Store App Privacy 신고 갱신

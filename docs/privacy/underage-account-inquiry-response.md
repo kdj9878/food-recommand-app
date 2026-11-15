@@ -252,7 +252,7 @@ cd backend
 
 - [개인정보 처리 및 동의 정책](consent-policy.md)
 - [개인정보 데이터 인벤토리](data-inventory.md)
-- [서비스 이용약관 초안](service-terms-draft.md)
+- [서비스 이용약관 개정 원문](versions/service-terms-2026-10-27.md)
 - [회원 탈퇴 API](../api/member/delete-member.md)
 - [앱 인증 흐름](../app/authentication-flow.md)
 - [앱 로컬 저장소 정책](../app/local-storage-policy.md)
