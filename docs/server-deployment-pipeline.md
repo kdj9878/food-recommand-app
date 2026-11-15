@@ -342,9 +342,6 @@ APPLE_TOKEN_REVOCATION_MAX_BACKOFF=6h
 HISTORY_USAGE_CONSENT_POLICY_VERSION=2026-09-01
 MUKBANG_COLLECTION_ENABLED=true
 MUKBANG_SEARCH_RESULT_RETENTION_ENABLED=true
-FOOD_IMAGE_STORAGE_TYPE=s3
-FOOD_IMAGES_S3_BUCKET=<ENVIRONMENT_FOOD_IMAGE_BUCKET>
-AWS_REGION=ap-northeast-2
 ```
 
 Backend와 Batch의 `HISTORY_USAGE_CONSENT_POLICY_VERSION`은 반드시 같은 값으로
@@ -359,10 +356,12 @@ Backend의 활성 암호화 키 버전이 키 링에 포함되어 있는지 검�
 표시하고 실제 값은 출력하지 않는다. 수동으로 사전 점검할 때도 같은 검증기를 사용한다.
 
 음식 이미지 설정도 컨테이너 교체 전에 검증한다. Backend의 `FOOD_IMAGES_BASE_URL`은
-인증정보·경로·쿼리·fragment 없는 HTTPS DNS origin이어야 한다. Batch 배포는
-`FOOD_IMAGE_STORAGE_TYPE=s3`, 비어 있지 않은 유효 DNS 형식의 버킷 이름과
-`AWS_REGION=ap-northeast-2`가 필수다. 누락·빈 값·중복·잘못된 값은 배포를 중단한다.
-Batch의 `local` 기본 모드는 로컬 개발용이며 서버 배포 검사에서는 허용하지 않는다.
+인증정보·경로·쿼리·fragment 없는 HTTPS DNS origin이어야 한다. 누락·빈 값·중복·잘못된 값은 배포를 중단한다.
+새 Batch는 DB 음식의 영상만 수집하므로 이미지 저장소 설정이나 S3 권한이 필요하지 않다.
+기존 batch.env와 템플릿에 남아 있는 FOOD_IMAGE_STORAGE_TYPE, FOOD_IMAGES_S3_BUCKET,
+이미지 검사 목적의 AWS_REGION은 사용하지 않는다. 기존 환경 파일과 IAM 연결은 자동 변경하지 않는다.
+신규 음식 등록 마이그레이션을 배포하기 전에 WebP 게시·제공 검증을 완료하고 기존 수집 배치를 중지한다.
+시드 미등록 음식 확인과 전환 순서는 [음식 관리 및 수집 흐름](food-category-seed-processing-flow.md)을 따른다.
 검증기는 네트워크 요청이나 `.env` 수정을 하지 않으므로 실제 리소스 대응·IAM 접근 확인은
 [이미지 배포·교체 확인](food-image-publication.md#배포교체-확인)의 별도 항목을 수행한다.
 

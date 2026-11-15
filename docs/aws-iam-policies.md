@@ -1,5 +1,9 @@
 # AWS IAM 정책 목록
 
+음식 관리 분리 이후 Batch는 이미지 저장소에 접근하지 않으므로 이미지 읽기 권한이 필요하지 않다.
+기존 Batch 이미지 읽기 정책 파일과 실제 IAM 연결은 전환 기록으로 보존하며 자동 삭제하지 않는다.
+이미지 게시 역할의 권한은 별도로 유지한다.
+
 이 문서는 음식 추천 서비스의 IAM 정책 계약과 역할별 연결 기준을 정리한다.
 실제 생성·연결·로그인·권한 검증 결과는 [Notion AWS 초기 구축 이력](https://app.notion.com/p/41902e5184fb81198de8d23a3fd4acb4)에서 관리한다.
 아래 연결 대상은 설계 기준이며 현재 AWS의 연결·검증 상태를 조회한 결과가 아니다. 실제 AWS 계정 ID와 EC2 instance ID는 문서에 고정하지 않고 다음
@@ -24,9 +28,9 @@ placeholder를 사용한다.
 | `RecommendFoodEcrPull` | 고객 관리형 | `recommend-food-ec2-role` | EC2에서 Backend·Batch 이미지 pull |
 | `RecommendFoodGitHubDeploy` | 고객 관리형 | `RecommendFoodGitHubDeployRole` | GitHub Actions의 ECR push·SSM 배포 |
 | `AmazonSSMManagedInstanceCore` | AWS 관리형 | `recommend-food-ec2-role` | EC2를 Systems Manager managed node로 운영 |
-| 공용 스택 `BatchReadPolicyArn` | 고객 관리형 | 실제 Batch 실행 역할 | 공용 음식 이미지 경로 읽기·버킷 목록 조회 |
+| 공용 스택 `BatchReadPolicyArn` | 고객 관리형 | 전환 이전 Batch 실행 역할 | 과거 이미지 읽기 정책. 신규 Batch에서는 불필요 |
 | `RecommendFoodInfrastructureManagement` | 고객 관리형 | 음식 이미지 인프라 관리 주체 | 기존 스택·관련 정책 버전 관리 |
-| `RecommendFoodBatchDevRead` | Identity Center inline | 개발 읽기 전용 SSO 주체 | 개발 이미지 GetObject·버킷 ListBucket, DB 터널 세션과 분리 |
+| `RecommendFoodBatchDevRead` | Identity Center inline | 전환 이전 개발 읽기 전용 SSO 주체 | 과거 이미지 조회 정책. 신규 Batch에서는 불필요 |
 
 ### 음식 이미지 관리·게시·읽기 권한
 
