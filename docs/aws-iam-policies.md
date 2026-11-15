@@ -11,8 +11,8 @@ placeholder를 사용한다.
 
 모든 리소스는 서울 리전 `ap-northeast-2`를 기준으로 한다.
 
-사용자별 실제 연결 정책, 인라인 정책과 권한 범위는
-[AWS 사용자별 권한 현황](aws-iam-users.md)을 참고한다. 기존 AWS 관리형 정책 중에는
+사용자별 연결 정책, 인라인 정책과 권한 범위의 과거 조사 결과는
+[Notion AWS 권한 조사 기록](https://app.notion.com/p/41902e5184fb81ab81e6e2b91e65e710)을 참고한다. 기존 AWS 관리형 정책 중에는
 리전·프로젝트 한정 조건 없이 `Resource: *`를 허용하는 정책도 있으므로 구분한다.
 
 2026-10-24 로컬 Batch 검증용 SSO 권한 세트 `RecommendFoodBatchDevRead`를 별도
@@ -21,7 +21,7 @@ DB 터널 할당만 유지했다. 정책 원본은
 [`deploy/food-images-batch-dev-sso-policy.json`](../deploy/food-images-batch-dev-sso-policy.json)이며,
 개발 이미지 `GetObject`와 개발 버킷 `ListBucket`만 허용한다. 세션은 1시간이다.
 이 정책은 Identity Center의 inline policy로 배포하며 기존 DB 터널 권한과 분리한다.
-실제 로컬 검사와 정책 시뮬레이션 결과는 [로컬 Batch 검증](food-image-local-batch-verification.md)을 참고한다.
+실제 로컬 검사와 정책 시뮬레이션 결과는 [Notion S3 이전 기록](https://app.notion.com/p/6cc02e5184fb83db87e8015b1f88edf8)을 참고한다.
 
 ## 정책 현황
 
@@ -76,14 +76,16 @@ CloudShell의 호출 주체와 대상 스택 조회를 확인했으며 이후 �
 2026-10-24 Batch 읽기 정책을 운영 EC2 역할에 연결했다.
 업로드 정책은 2026-10-23 `S3IAMUser`에 직접 연결했다.
 별도 운영 버킷·정책을 만들지 않고 공용 스택 출력의 ARN을 사용한다.
-환경별 생성과 역할 연결은 [음식 이미지 인프라 구성](food-image-infrastructure.md)을 따른다.
+인프라 구성은 [`deploy/food-images-stack.json`](../deploy/food-images-stack.json),
+역할 연결·접근 확인은 [이미지 배포·교체 확인](food-image-publication.md#배포교체-확인)을 따른다.
 2026-10-23 템플릿에 추가한 게시 검증용 `s3:GetBucketVersioning`·`cloudfront:GetDistribution`은
 실제 개발 정책에 반영했다. [승인 이미지 게시 절차](food-image-publication.md)를 따른다.
 
 음식 이미지 업로드 작업용 CloudShell 권한은
 [`deploy/food-images-cloudshell-policy.json`](../deploy/food-images-cloudshell-policy.json)이다.
 2026-10-22 사용자 승인 후 업로드 작업용 IAM 사용자에 별도 inline 정책으로 추가하고 재조회 검증했다.
-[개발 이미지 업로드 절차](food-image-upload.md)에서 대상과 실행 범위를 확인한다.
+[Notion S3 이전 기록](https://app.notion.com/p/6cc02e5184fb83db87e8015b1f88edf8)에서 당시 대상과 실행 범위를 확인한다.
+현재 신규·교체 게시 절차는 [승인 이미지 게시](food-image-publication.md)를 따른다.
 
 ## 1. RecommendFoodEcrBootstrap
 
@@ -278,3 +280,7 @@ AWS가 관리하는 정책으로, EC2 instance role `recommend-food-ec2-role`에
 - IAM 사용자와 EC2에 장기 access key 저장 금지
 - 정책 변경 후 IAM Policy Simulator 또는 실제 최소 동작으로 검증
 - 사용이 끝난 bootstrap 권한은 유지 필요성을 검토한 뒤 축소
+- 사용자별 현재 연결 정책·연결 방식·리소스·리전·조건과 MFA·자격 증명 상태는 변경 전에 재확인. 과거 조사 결과를 현재 실효 권한으로 간주하지 않음
+- SCP·리소스 정책·세션 정책·명시적 Deny를 함께 검토하고, 콘솔 사용자 권한·EC2 역할·DB SQL 권한을 구분
+- 관리·이미지 업로드·Batch 읽기·DB 터널 주체와 세션을 분리하고 기존 ECR·SSM·DB 터널 권한 보존
+- 권한 변경 결과는 정책 이름·연결 방식·허용 범위·검증한 동작과 미검증 항목을 Notion 기록에 남기고 정책 원본과 대조. 실제 식별자·인증정보는 기록하지 않음

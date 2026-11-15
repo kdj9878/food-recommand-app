@@ -261,8 +261,8 @@ Backend의 로컬 음식 이미지 제공 경로는 제거했으며, 복구 시�
 DB 경로와 공통 엔티티는 변경하지 않으며 Backend가 S3 조회나 이미지 프록시를 수행하지 않습니다.
 실제 환경 설정과 운영 전환은 별도 배포 단계에서 수행합니다.
 
-개발 인프라와 업로드 결과는 [음식 이미지 인프라 구성](../docs/food-image-infrastructure.md),
-[이미지 업로드](../docs/food-image-upload.md)를 참고합니다.
+이미지 설정과 경로 계약은 [WebP 운영 가이드](../docs/food-image-optimization.md),
+게시·복구와 배포 확인은 [승인 이미지 S3 게시](../docs/food-image-publication.md)를 참고합니다.
 
 ## 모듈
 

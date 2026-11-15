@@ -1,14 +1,12 @@
 # 승인 음식 이미지의 공용 S3 게시
 
-2026-10-24 이후 개발·운영 공용 버킷에는 WebP만 신규 게시한다.
+개발·운영 공용 버킷에는 WebP만 신규 게시한다.
 새 게시·교체는 `scripts/publish_webp_food_image.py`와
 [WebP 변환 절차](food-image-optimization.md)를 사용한다. PNG 원본은 로컬에 보존한다.
 
-7단계는 생성·승인된 로컬 결과와 S3 게시를 연결한다.
+이 문서는 생성·승인된 로컬 결과의 게시·교체·복구 절차를 관리한다.
 `scripts/publish_webp_food_image.py`는 음식 한 개씩 처리하며 기본 동작은 AWS 요청과 파일 변경이 없는 계획 출력이다.
 `scripts/publish_food_image.py`는 로컬 PNG 승인 계획 확인용이며 `--apply`를 거부한다.
-개발 AWS 정책 갱신과 `S3IAMUser`의 제한 업로드 정책 연결은 2026-10-23 완료했다.
-캐시 무효화 정책 연결이나 이미지 교체는 수행하지 않았다.
 별도 이름의 운영 버킷과 root는 도구에서 거부하며 현재 공용 버킷 이름은 기존 생성 이름을 유지한다.
 
 ## 승인과 게시의 구분
@@ -103,10 +101,8 @@ Flutter·브라우저 내부 캐시는 별도이므로 실제 앱의 교체 표�
 
 기존 업로드 정책 외에 교체 실행에는 `s3:GetBucketVersioning`과 해당 배포의
 `cloudfront:GetDistribution`, `cloudfront:CreateInvalidation`, `cloudfront:GetInvalidation`이 필요하다.
-로컬 템플릿에는 버킷 한정 `GetBucketVersioning`과 배포 한정 `GetDistribution`을 추가했다.
-개발 스택에는 2026-10-23 관리 IAM 사용자로 반영하고 `UPDATE_COMPLETE`를 확인했다.
-업로드·캐시 무효화 정책의 기본 버전은 각각 `v2`다. 업로드 정책만 `S3IAMUser`에 연결했고
-캐시 무효화 정책은 미연결이다. 역할 연결은 실제 대상 검토 후 별도 수행한다.
+정책 원본은 [`deploy/food-images-stack.json`](../deploy/food-images-stack.json)이며,
+실행 전에 실제 배포된 정책과 연결 대상을 확인한다. 역할 연결은 실제 대상 검토 후 별도 수행한다.
 기존 광범위 S3 권한이나 CloudShell 사용 승인이 CloudFront 권한 추가 승인을 뜻하지 않는다.
 
 게시 도구는 PNG 승인 산출물을 로컬에서 읽는다. PNG를 원격으로 전달하지 않도록
@@ -129,11 +125,44 @@ AWS CLI 인증이 준비된 로컬 환경에서 실행한다.
 
 ## 구현 검증
 
-2026-10-23 기존 PNG 게시 구현 검증 이후 WebP 전용 게시로 전환했다.
-현재 경량화·업로드 검증 결과는 [WebP 전환 검증](food-image-optimization.md)을 기준으로 확인한다.
 승인 누락·점수 미달·원본 변경·경로 탈출·심볼릭 링크, 조건부 쓰기 충돌,
 복구 버전 불일치·이력 손상, 무효화 지연 후 재개와 원격 대상 불일치를 확인한다.
-AWS·HTTP 요청은 회귀 테스트에서 대역을 사용한다. 기존 이미지 62개의 WebP 신규 게시·CDN 검증은 완료했으며 재생성 이미지의 실제 원격 교체는 수행하지 않았다.
+AWS·HTTP 요청은 회귀 테스트에서 대역을 사용한다. 자동 테스트 통과만으로 실제 원격 게시·교체 검증을 대신하지 않는다.
+
+## 배포·교체 확인
+
+인프라·권한·환경설정은 실제 실행 대상에서 확인하며 과거 이전 기록의 완료 상태를 재사용하지 않는다.
+
+| 확인 대상 | 기준 |
+| --- | --- |
+| 스택·원본 | 스택 정상 상태, CloudFront `Deployed`, 비공개 S3·OAC, SSE-S3·버전 관리와 HTTPS 확인 |
+| 리소스 대응 | 스택 Outputs의 `BucketName`, `DistributionId`, `FoodImagesBaseUrl`과 실제 S3 원본·게시 대상 일치 |
+| 권한 연결 | `BatchReadPolicyArn`은 Batch 실행 주체에 읽기만 허용, `UploadPolicyArn`·`InvalidationPolicyArn`은 해당 게시 주체에 필요한 범위만 연결 |
+| SDK 접근 | 최종 배포 이미지·Compose의 실제 Batch 프로세스에서 기존 WebP HEAD 성공·없는 키 404·권한 오류 실패 확인 |
+| 배포 구성 | 비루트 사용자, 마운트·네트워크, 실행 컨테이너의 이미지 설정 반영 확인. CLI 접근 성공으로 Java SDK 인증 검증을 대신하지 않음 |
+| API·CDN | 검색·추천·상세·좋아요의 절대 WebP URL과 CDN GET 200·형식·전체 해시 대조 |
+| 실제 기기 | 추천·상세·검색 후 상세·좋아요·룰렛 정상 표시와 실패 플레이스홀더·나머지 기능 유지 |
+| 교체·복구 | 이전 VersionId·ETag와 해시 확보, 조건부 쓰기·invalidation 완료·새 GET 해시 및 복구 절차 확인 |
+
+권한 연결 시 기존 ECR·SSM·DB 터널 권한을 보존하고 업로드·삭제 권한을 Batch 역할에 추가하지 않는다.
+같은 EC2의 Backend·Batch는 인스턴스 역할만으로 컨테이너별 권한 격리가 보장되지 않는다.
+S3 직접 익명 접근 차단과 CloudFront 공개 이미지 접근은 별도로 확인한다.
+
+환경설정 파일은 존재와 필요한 키부터 확인하고 최소 항목만 수정한다. 비밀 값이나 전체 Compose 구성을 출력하지 않는다.
+`validate-env.sh`의 형식 검사는 실제 리소스 대응·권한 검증을 대신하지 않는다.
+운영 반영은 [서버 배포 절차](server-deployment-pipeline.md)의 `develop -> main` PR·필수 CI·명시적 병합 지시를 따른다.
+
+실제 기기 재시작 검증에는 개발 앱 ID·Firebase·로컬 API가 일치하는 Profile 빌드를 사용하고 기존 앱·세션·저장 데이터를 초기화하지 않는다.
+Debug 앱의 홈 화면 재실행 제한과 API 전체 실패·캐시 재사용을 이미지 오류 표시 검증으로 오인하지 않는다.
+실패 조건은 HTTP 404·잘못된 이미지 본문 등의 재현 방법과 결과를 기록하며 실제 S3 객체 삭제나 DB 경로 변경으로 시험하지 않는다.
+교체 전 이미지를 본 앱과 완전히 종료·재시작한 앱을 비교한다. CloudFront invalidation과 응답의 TTL은 Flutter 메모리 캐시를 제거하지 않는다.
+
+과거 기록의 미완료 범위는 [Notion S3 이전 기록](https://app.notion.com/p/6cc02e5184fb83db87e8015b1f88edf8)에서 관리한다.
+기기 실패 조건·원격 교체와 캐시·최종 배포 환경, 운영 서버 PNG 원본 해시 대조,
+신규 게시·다른 버킷 및 삭제 거부 실요청, 김치전의 로컬 API와 전체 Job 검증은
+실행 환경과 승인 범위에 맞춰 수행 여부·결과 또는 제외 근거를 기록한다.
+검증을 위해 승인 없는 교체·테스트 객체 생성·Job 실행을 수행하지 않는다.
 
 관련 문서: [생성·승인 운영](automation/food-image-generation-automation.md),
-[기존 개발 이미지 업로드](food-image-upload.md), [인프라와 역할](food-image-infrastructure.md).
+[WebP 운영 가이드](food-image-optimization.md),
+[Notion S3 이전 기록](https://app.notion.com/p/6cc02e5184fb83db87e8015b1f88edf8).

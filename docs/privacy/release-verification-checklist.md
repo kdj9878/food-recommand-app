@@ -103,7 +103,7 @@ Archive를 사용하며, 내부 옵션이 켜진 기존 Archive를 재사용하�
 
 - Distribution에서 내부 테스트 빌드 대신 검증한 최종 빌드 선택, 버전과 빌드 번호 재확인
 - Google 광고 SDK의 정적 추적 선언과 실제 비추적 구성 설명을 App Review Notes에 추가
-  ([확인된 문구](google-mobile-ads-sdk-support-response.md))
+  ([확인된 문구](https://app.notion.com/p/41902e5184fb8142b1e8d48f3b754088))
 - 리뷰 계정·연락처·스크린샷·가격·배포 지역 등 기존 제출 항목 재확인
 - 개정 문서 3종의 시행일을 2026-10-27로 조정. 새 날짜 URL과 대표 URL 배포 후
   공개 문서·DB 동의 버전·시행일·해시 일치 확인. 기존 11월 예약의 DB 등록 정합성은 별도 확인

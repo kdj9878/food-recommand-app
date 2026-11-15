@@ -79,7 +79,8 @@ ECR 저장소 두 개를 생성하는 단계에는 다음 고객 관리형 정�
 각 책임에 맞는 별도의 최소 권한 정책을 사용한다. 초기 IAM 구성을 위해 임시로
 추가한 bootstrap 권한은 구성이 끝나면 제거한다.
 현재 사용 중인 전체 정책은 [AWS IAM 정책 목록](aws-iam-policies.md)에서 관리한다.
-각 IAM 사용자의 담당 용도와 실제 연결 권한은 [AWS 사용자별 권한 현황](aws-iam-users.md)을 따른다.
+각 IAM 사용자의 담당 용도와 연결 권한의 과거 조사 결과는 [Notion AWS 권한 조사 기록](https://app.notion.com/p/41902e5184fb81ab81e6e2b91e65e710)을 참고한다.
+실행 전 현재 연결 정책과 호출 주체는 [정책 점검 원칙](aws-iam-policies.md#정책-점검-원칙)에 따라 재확인한다.
 
 ## 3. CloudShell 열기
 

@@ -31,7 +31,7 @@
 | [개인정보 처리방침 이전 원문](privacy-policy.md) | 2026년 9월 1일 버전 보존 |
 | [Apple 로그인 반영 개인정보 처리방침](versions/privacy-policy-2026-10-27.md) | 2026년 10월 27일 개정 원문 |
 | [스토어 데이터 신고 점검표](store-data-disclosure.md) | App Store App Privacy와 Google Play Data Safety 신고 후보 및 검증 절차 |
-| [Google 광고 SDK 추적 신고 지원 답변](google-mobile-ads-sdk-support-response.md) | 현재 ATT 미승인 구성의 Device ID 추적 No 근거, 정적 매니페스트 보존과 심사 Notes 문구 |
+| [Google 광고 SDK 추적 신고 지원 답변](https://app.notion.com/p/41902e5184fb8142b1e8d48f3b754088) | 현재 ATT 미승인 구성의 Device ID 추적 No 근거, 정적 매니페스트 보존과 심사 Notes 문구 |
 | [외부 사업자 개인정보 처리 및 국외 이전 확정 체크리스트](external-provider-overseas-transfer-checklist.md) | Google 연동 서비스의 데이터 흐름, 법적 분류와 국외 이전 세부사항 확정 절차 |
 
 API 요청·응답 형식은 [`../api/`](../api/README.md), 앱 화면 동작은

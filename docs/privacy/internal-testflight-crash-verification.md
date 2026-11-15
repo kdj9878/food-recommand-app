@@ -79,7 +79,7 @@ false를 적용하므로, 아래 기존 설치 전환(8번)은 **첫 일반 출�
 - Firebase 지원 사례 10434129 답변에서 GDT 인계 이후 공개 취소 API가 없음을 확인했다.
   기존 큐 취소는 확정된 SDK 제약이며, 첫 전환 실행에 저장된 자동 수집 true가 적용될 수 있다.
   false 저장 이후 후속 실행의 비활성화와 구분해 기록한다.
-  [지원 답변 요약](firebase-crashlytics-support-inquiry.md) 참고.
+  [지원 답변 요약](https://app.notion.com/p/41902e5184fb816fac0fefa2048d4a01) 참고.
 
 2026-10-26 구현 검증: `flutter analyze` 통과, 전체 Flutter 테스트 275개 통과,
 내부 빌드 인자·export 제한·잘못된 인자 차단 테스트 4개 통과. 새 제어 코드와 충돌 실행

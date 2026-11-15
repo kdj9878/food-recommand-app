@@ -12,7 +12,13 @@ Publisher first-party ID 활성화·공통 계정 ID 미전달 구성에서 Devi
 수집·연결·목적 신고는 유지하고 SDK 매니페스트는 변경하지 않는다. 같은 날 사용자 요청과
 최종 정확성·준수 약정 동의 확인 후 App Privacy Publish를 완료했다. 최종 출시 빌드 대조와
 앱 버전 심사 제출은 별도 단계다.
-[지원 답변과 심사 Notes 문구](google-mobile-ads-sdk-support-response.md) 참조.
+[지원 답변과 심사 Notes 문구](https://app.notion.com/p/41902e5184fb8142b1e8d48f3b754088) 참조.
+
+지원 회신은 해당 SDK 버전·ATT·식별자·광고 소스 구성에 한정한다. SDK·ATT·광고 소스·계정 식별자 전달을 변경하면 재검토하며,
+추적 `No`를 식별자 미수집·익명 처리로 해석하지 않는다. SDK의 `PrivacyInfo.xcprivacy`와 서명은 수정하지 않는다.
+Crashlytics의 철회는 새 전송 결정 차단과 SDK 보관 보고서 폐기 범위이며 GoogleDataTransport에 이미 인계된 보고서의 업로드·재시도 취소를 보장하지 않는다.
+Flutter의 전송 Future 완료도 서버 수신 완료를 뜻하지 않는다. 자동 수집은 상시 비활성화하고 서버 동의 복원 뒤 실행당 한 번 적격 보고서의 전송·삭제를 결정한다.
+저장된 자동 수집 override가 있는 기존 설치의 첫 전환 실행과 이후 비활성화 실행을 구분한다.
 
 출시 빌드마다 다음 순서로 점검한다.
 
@@ -221,7 +227,7 @@ Device ID `No` 신고 가능 여부와 필요한 추가 제한 설정을 확인�
 목적별 처리 및 추후 ATT 도입 시 초기화 순서를 질문했다.
 당시에는 개별 확인 답변 전이라 미확정으로 유지했다. 2026-10-27 사용자 제공
 Sellside Support 회신으로 현재 구성의 Device ID 추적 No 신고 근거를 확보했다.
-공식 문서와 회신의 적용 범위를 구분한 [후속 기록](google-mobile-ads-sdk-support-response.md) 참조.
+공식 문서와 회신의 적용 범위를 구분한 [후속 기록](https://app.notion.com/p/41902e5184fb8142b1e8d48f3b754088) 참조.
 
 판단 근거:
 
@@ -382,7 +388,7 @@ Firebase 공식 문의 양식에 SDK 버전·재현 단계와 전송 큐 취소�
 지원 문의 상태: **Case 10434129 담당자 기술 답변 확인** (2026-10-26).
 첨부된 Firebase 자동 접수 이메일 PDF에서 사례 번호와 문의 수신 확인을 확인했다.
 이전 자동 제출 세 차례는 서버 오류로 실패했으며 개발 프로젝트 선택·본문 축약 후에도 동일했다.
-[작성한 문의 본문과 상태](firebase-crashlytics-support-inquiry.md)를 보존했다.
+[작성한 문의 본문과 상태](https://app.notion.com/p/41902e5184fb816fac0fefa2048d4a01)를 보존했다.
 사용자는 작성한 문서의 본문을 그대로 전송했다고 확인했다. 이후 제공한 담당자 답변에서
 GDT 인계 이후 공개 취소 API가 없고 `deleteUnsentReports()`가 GDT 큐를 삭제하지 않음을
 확인했다. 전송 Future 완료도 서버 수신 완료를 의미하지 않는다.
