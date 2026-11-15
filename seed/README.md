@@ -2,6 +2,17 @@
 
 `cuisines/` 아래에서 요리 유형별 음식 기본 정보와 선택적인 AI 레시피를 함께 관리합니다.
 
+전체 음식은 **[음식 카탈로그](FOOD_CATALOG.md)**에서 요리 유형별로 한눈에 확인할 수 있습니다.
+카탈로그에는 전체 음식 이름, 카테고리, 로컬 PNG와 AI 레시피 유무가 표시됩니다.
+JSON 또는 이미지 변경 후 저장소 루트에서 갱신합니다.
+
+```bash
+python3 scripts/build_food_catalog.py
+python3 scripts/build_food_catalog.py --check
+```
+
+`--check`는 파일을 수정하지 않고 최신성을 검사하며, 갱신이 필요하면 종료 코드 1을 반환합니다.
+
 - 파일명은 `cuisineType`의 소문자 값과 일치해야 합니다. 예: `KR` → `kr.json`
 - 새 음식은 해당 파일의 `foods` 배열 끝에 추가합니다. 중간 삽입이나 순서 변경은 배치 커서의 다음 대상에 영향을 줍니다.
 - AI 레시피가 필요한 음식은 같은 객체에 `aiRecipe`를 추가합니다.

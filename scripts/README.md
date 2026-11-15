@@ -12,6 +12,7 @@
 | [merge-pr.sh](merge-pr.sh) | PR 상태와 CI 결과를 확인한 뒤 `main`으로 병합 |
 | [build-internal-testflight.sh](build-internal-testflight.sh) | 내부 TestFlight 검증용 iOS Archive와 IPA 생성 |
 | [build_legal_site.py](build_legal_site.py) | 법적 문서·고객지원·개발자 정적 사이트 생성 및 최신성 검사 |
+| [build_food_catalog.py](build_food_catalog.py) | 음식 JSON에서 요리 유형별 전체 목록·이미지·레시피 유무 문서 생성 및 `--check` 최신성 검사 |
 | [food_image_assets.py](food_image_assets.py) | 음식 PNG 누락·규격·검토 검사와 후보 승인·재생성 요청 관리 |
 | [optimize_food_images.py](optimize_food_images.py) | PNG 원본에서 WebP 파생본과 업로드 manifest 생성 |
 | [inspect_food_image.py](inspect_food_image.py) | 로컬 PNG 승인 상태 검사와 게시 계획 출력 |
