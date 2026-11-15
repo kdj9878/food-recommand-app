@@ -1,21 +1,24 @@
-# EC2 호스트 초기 구성
+# EC2 호스트 재구축·복구 준비
 
 이 문서는 음식 추천 서비스의 Backend, Batch, MySQL과 Redis를 단일 EC2에서
-운영하기 위해 수행한 호스트 초기 구성, Docker 실행 환경 준비와 MySQL·Redis
-컨테이너 기동 절차를 정리한다.
+운영하기 위한 호스트·Docker·데이터 저장소의 재구축 및 복구 확인 절차다.
+과거 사양과 실제 설치·재부팅 결과는 [Notion AWS 초기 구축 이력](https://app.notion.com/p/41902e5184fb81198de8d23a3fd4acb4)에서 관리한다.
+기존 디스크·Swap·설정·데이터 볼륨을 먼저 확인하고 이미 구성된 항목의 초기 생성 명령을 반복하지 않는다.
 
-## 완료 구성
+## 구성 기준
+
+아래는 기존 배포 구조의 재구축 기준이며 현재 호스트를 조회한 결과가 아니다.
+실제 대상의 OS·아키텍처·디스크·자원과 Compose 설정을 대조한 뒤 적용한다.
+설치 버전과 바이너리는 대상 환경에 맞게 확인하며 과거 설치 성공을 현재 검증으로 사용하지 않는다.
 
 - 운영체제: Amazon Linux 2023
-- 인스턴스 유형: `t3.medium`
 - vCPU: 2
 - 메모리: 약 4 GiB
 - 루트 EBS: gp3 30 GiB
 - 루트 파일시스템: XFS
 - Swap: 2 GiB
 - 원격 관리: AWS Systems Manager Session Manager
-- Docker Engine: 25.x
-- Docker Compose: 5.x 플러그인
+- Docker Engine과 Compose 플러그인: 대상 환경에서 호환 버전 확인
 - MySQL: 8.4
 - Redis: 7.4
 - 데이터 저장소 노출 범위: EC2 loopback 전용
@@ -251,14 +254,20 @@ MYSQL_APP_SECRET="$(openssl rand -hex 32)"
 REDIS_SECRET="$(openssl rand -hex 32)"
 ```
 
-Compose가 읽을 `.env` 파일을 생성한다.
+Compose가 읽을 `.env`는 새 구축 대상에서 파일이 없을 때만 생성한다.
+기존 `.env`·심볼릭 링크가 있으면 아래 생성 구간을 생략하고 기존 값과 권한을 보존한다.
+필요한 설정 변경은 대상 키를 확인한 뒤 최소 범위로 수행한다.
 
 ```bash
-printf '%s\n' \
-  "MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_SECRET}" \
-  "MYSQL_PASSWORD=${MYSQL_APP_SECRET}" \
-  "REDIS_PASSWORD=${REDIS_SECRET}" \
-  > .env
+(
+  umask 077
+  set -C
+  printf '%s\n' \
+    "MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_SECRET}" \
+    "MYSQL_PASSWORD=${MYSQL_APP_SECRET}" \
+    "REDIS_PASSWORD=${REDIS_SECRET}" \
+    > .env
+)
 unset MYSQL_ROOT_SECRET MYSQL_APP_SECRET REDIS_SECRET
 chmod 600 .env
 ```
@@ -441,13 +450,9 @@ sudo docker compose exec mysql sh -c \
   -e "SELECT VERSION(), @@character_set_server, @@collation_server;"'
 ```
 
-검증한 값은 다음과 같다.
-
-```text
-MySQL: 8.4.11
-character_set_server: utf8mb4
-collation_server: utf8mb4_unicode_ci
-```
+`VERSION()`은 사용 중인 이미지의 MySQL 8.4 계열과 일치해야 하며,
+서버 문자셋 `utf8mb4`와 collation `utf8mb4_unicode_ci`를 확인한다.
+실제 응답 버전과 확인 결과는 Notion 구축 이력에 기록한다.
 
 MySQL CLI가 비밀번호 명령행 사용 경고를 출력할 수 있지만 실제 비밀번호 값은
 화면에 출력하지 않는다.
@@ -501,7 +506,7 @@ sudo docker compose ps
 sudo ss -lntp | grep -E ':(3306|6379)\b'
 ```
 
-실제 검증 결과는 다음과 같다.
+다음 조건을 기준으로 복구 여부를 확인하고 실제 결과를 기록한다.
 
 - `/swapfile` 2 GiB 자동 활성화
 - Docker 서비스 `active`
@@ -531,7 +536,7 @@ sudo docker compose ps
 sudo ss -lntp | grep -E ':(3306|6379)\b'
 ```
 
-다음 조건을 모두 만족해야 Docker와 데이터 저장소 설치를 진행할 수 있다.
+대상 구성 기준과 아래 설치·복구 완료 조건을 대조한다. 과거 점검의 성공 상태를 재사용하지 않는다.
 
 - 전체 메모리 약 4 GiB
 - vCPU 2개
@@ -545,3 +550,10 @@ sudo ss -lntp | grep -E ':(3306|6379)\b'
 - Redis `127.0.0.1:6379` 바인딩
 - Session Manager 접속 성공
 - 보안 그룹에서 불필요한 SSH 22번 인바운드 제거
+
+## 구축·복구 결과 기록
+
+[Notion AWS 초기 구축 이력](https://app.notion.com/p/41902e5184fb81198de8d23a3fd4acb4)에 실행 시점·대상 환경·적용 버전과 변경 범위,
+디스크·파일시스템·Swap·서비스·컨테이너·포트 확인 결과 및 미검증 항목을 기록한다.
+재시작·영속성 테스트·호스트 재부팅은 실제 서비스 영향과 실행 범위를 확인한 뒤 수행한다.
+실제 운영 식별자·환경설정 원문·비밀번호·인증정보는 기록하지 않는다.

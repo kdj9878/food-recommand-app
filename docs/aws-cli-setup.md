@@ -16,8 +16,9 @@ CloudShell에서 수행하고, EC2 내부 작업은 Systems Manager Session Mana
 ### 로컬 macOS
 
 저장소와 소스 코드를 관리하는 환경이다. 이 프로젝트의 AWS 계정 관리 작업에는
-로컬 AWS 자격 증명을 사용하지 않는다. AWS CLI를 설치해도 인증 정보 없이 서울
-리전 설정만 유지한다.
+로컬 장기 access key를 새로 발급하지 않는다. 계정 관리 작업은 CloudShell을 사용하고,
+개발 S3 읽기·운영 DB 터널은 목적별 SSO 프로필과 임시 세션을 구분한다.
+기존 `~/.aws/config`·`~/.aws/credentials`·SSO 세션·토큰 파일은 보존한다.
 
 ### EC2 Session Manager
 
@@ -31,10 +32,9 @@ EC2 instance role의 임시 자격 증명으로 ECR 이미지를 pull하고 배�
 CloudShell에는 root 사용자가 아니라 관리 작업용 IAM 사용자로 접속한다. IAM
 사용자에는 Console 접근과 MFA를 설정하고 access key는 발급하지 않는다.
 
-음식 이미지 인프라 관리용 별도 `RecommendFoodAdmin`은 생성·정책 연결을 완료했다.
-초기 정책은 기존 음식 이미지 스택·정책 갱신 범위로 제한하며 콘솔·MFA 설정과
-로그인 검증도 완료했다. 현재 상태는 [AWS IAM 정책 목록](aws-iam-policies.md)을 확인한다.
-`S3IAMUser`는 이미지 업로드·조회 작업용으로 구분한다.
+관리·이미지 업로드·Batch 읽기·DB 터널은 필요한 권한과 실행 주체를 구분한다.
+현재 연결 정책과 호출 주체는 [정책 점검 원칙](aws-iam-policies.md#정책-점검-원칙)에 따라 확인한다.
+관리 사용자 생성·정책 연결·로그인 확인 경과는 [Notion AWS 초기 구축 이력](https://app.notion.com/p/41902e5184fb81198de8d23a3fd4acb4)에서 관리한다.
 
 ECR 저장소 두 개를 생성하는 단계에는 다음 고객 관리형 정책을 사용할 수 있다.
 `<AWS_ACCOUNT_ID>`를 실제 12자리 AWS 계정 번호로 교체한다.
@@ -166,51 +166,24 @@ aws ecr describe-repositories \
 
 두 저장소가 표시되고 `TagPolicy`가 모두 `IMMUTABLE`이면 생성이 완료된 것이다.
 
-## 6. 로컬 macOS AWS 설정 정리
+## 6. 로컬 macOS AWS 설정 확인
 
-CloudShell을 사용하므로 로컬 Mac에는 AWS access key가 필요하지 않다.
+계정 관리에는 CloudShell을 사용하므로 로컬 장기 access key를 준비할 필요가 없다.
+개발 읽기·DB 터널의 기존 SSO 프로필은 각각의 용도에 맞게 유지한다.
+프로필과 환경변수의 적용 우선순위를 확인하되 자격 증명 원문은 출력하지 않는다.
 
 ```bash
 aws configure list
-```
 
-정상적인 로컬 상태는 다음과 같다.
-
-```text
-profile       <not set>
-access_key    <not set>
-secret_key    <not set>
-region        ap-northeast-2
-```
-
-오래된 access key가 `shared-credentials-file`에서 발견되면 먼저 백업한다.
-
-```bash
-cp ~/.aws/credentials ~/.aws/credentials.backup
-vim ~/.aws/credentials
-```
-
-사용하지 않는 `[default]` 구역의 `aws_access_key_id`,
-`aws_secret_access_key`와 `aws_session_token`을 삭제하고 `:wq`로 저장한다.
-
-환경변수에 자격 증명이 남아 있는지는 실제 값을 출력하지 않고 이름만 확인한다.
-
-```bash
 env | sed -n 's/^\(AWS_[A-Z0-9_]*\)=.*/\1 is set/p'
 ```
 
-설정되어 있다면 현재 terminal에서 제거한다.
+자격 증명이 없을 때 로컬 STS가 인증 오류를 반환하는 것과, SSO 로그인이 필요한 개발 읽기·DB 터널을 구분한다.
+각 SSO 작업은 해당 프로필의 로그인·STS 호출 주체를 확인하고 관리·업로드용 자격 증명으로 대신하지 않는다.
 
-```bash
-unset AWS_ACCESS_KEY_ID
-unset AWS_SECRET_ACCESS_KEY
-unset AWS_SESSION_TOKEN
-unset AWS_SECURITY_TOKEN
-unset AWS_PROFILE
-```
-
-로컬 자격 증명을 제거한 후 로컬에서 `aws sts get-caller-identity`가 자격 증명
-오류를 반환하는 것은 정상이다. AWS 계정 작업은 CloudShell에서 실행한다.
+과거 초기 설정 예시를 따라 `~/.aws/credentials`를 비우거나 기본 구역·SSO 세션을 일괄 삭제하지 않는다.
+정리가 필요하면 대상 프로필·키·환경변수와 사용 여부를 먼저 확인하고 복구 가능한 상태에서 필요한 항목만 변경한다.
+기존 값을 알 수 없거나 복구를 보장할 수 없으면 변경을 중단한다.
 
 ## 7. EC2에서 AWS CLI 확인
 
@@ -281,3 +254,6 @@ aws sts get-caller-identity \
 - [AWS CLI v2 설치 또는 업데이트](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
 - [AWS CLI 인증과 자격 증명 방식](https://docs.aws.amazon.com/cli/latest/userguide/cli-chap-authentication.html)
 - [Amazon ECR IAM 정책 예시](https://docs.aws.amazon.com/AmazonECR/latest/userguide/security_iam_id-based-policy-examples.html)
+
+초기 사용자 준비·정책 연결·로그인 확인 결과는 [Notion AWS 초기 구축 이력](https://app.notion.com/p/41902e5184fb81198de8d23a3fd4acb4)에 기록한다.
+예상 출력과 실제 실행 결과를 구분하고, 과거 세션의 성공을 현재 인증·실효 권한으로 간주하지 않는다.
