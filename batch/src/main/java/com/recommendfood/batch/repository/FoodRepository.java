@@ -14,6 +14,13 @@ import org.springframework.data.repository.query.Param;
 public interface FoodRepository extends JpaRepository<Food, Long> {
 
     /**
+     * 영상 수집 대상으로 사용할 등록 음식을 안정적인 순서로 조회한다.
+     *
+     * @return 요리 유형과 ID 오름차순 음식 목록
+     */
+    List<Food> findAllByOrderByCuisineTypeAscIdAsc();
+
+    /**
      * 정규화된 음식명과 정확히 일치하는 음식을 한 번에 조회한다.
      *
      * @param normalizedNames 소문자로 정규화된 음식명
