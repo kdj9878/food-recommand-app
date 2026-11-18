@@ -9,11 +9,16 @@ import static org.mockito.Mockito.verify;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -76,7 +81,7 @@ class ConsentAwareFoodRecommendationServiceTest {
     }
 
     @Test
-    void excludesPersonalizedResultsAndKeepsRecommendationType() {
+    void fillsPersonalizedResultsWithRecentFoodsAndKeepsRecommendationType() {
         given(consentReader.hasConsent(MEMBER_ID)).willReturn(true);
         given(foodService.getPersonalizedRecommendedFoods(MEMBER_ID, 3, null, null))
                 .willReturn(List.of(FOOD));
@@ -85,7 +90,7 @@ class ConsentAwareFoodRecommendationServiceTest {
                 MEMBER_ID, 2, null, null, Set.of(1L)
         );
 
-        assertThat(result.recommendations()).isEmpty();
+        assertThat(result.recommendations()).containsExactly(FOOD);
         assertThat(result.type()).isEqualTo(FoodRecommendationType.PERSONALIZED);
     }
 
@@ -99,6 +104,68 @@ class ConsentAwareFoodRecommendationServiceTest {
         assertThat(recommendationService.recommendExcluding(
                 MEMBER_ID, 2, null, null, Set.of()
         ).recommendations()).containsExactly(FOOD);
+    }
+
+    @DisplayName("인증·동의와 무관하게 새 음식을 우선하며 최대 10개를 유지하고 부족하면 전부 표시")
+    @ParameterizedTest
+    @MethodSource("candidateCountsAndRecommendationTypes")
+    void prioritizesUnseenFoodsAndMaintainsListSize(
+            int candidateCount,
+            int excludedCount,
+            FoodRecommendationType type
+    ) {
+        Set<String> cuisineTypes = Set.of("JP");
+        Set<String> categories = Set.of("RICE", "NOODLES");
+        UUID memberId = type == FoodRecommendationType.COMMON_UNAUTHENTICATED
+                ? null : MEMBER_ID;
+        if (memberId != null) {
+            given(consentReader.hasConsent(memberId))
+                    .willReturn(type == FoodRecommendationType.PERSONALIZED);
+        }
+        List<FoodRecommendationSummary> candidates = IntStream.rangeClosed(1, candidateCount)
+                .mapToObj(id -> new FoodRecommendationSummary(
+                        (long) id, "JP", "RICE", "음식" + id, "설명", "/images/" + id + ".webp"
+                )).toList();
+        Set<Long> excluded = IntStream.rangeClosed(1, excludedCount)
+                .mapToObj(id -> (long) id).collect(java.util.stream.Collectors.toSet());
+        int fetchLimit = 10 + excludedCount;
+        List<FoodRecommendationSummary> fetched = candidates.stream().limit(fetchLimit).toList();
+        if (type == FoodRecommendationType.PERSONALIZED) {
+            given(foodService.getPersonalizedRecommendedFoods(
+                    memberId, fetchLimit, cuisineTypes, categories
+            )).willReturn(fetched);
+        } else {
+            given(foodService.getRecommendedFoods(fetchLimit, cuisineTypes, categories))
+                    .willReturn(fetched);
+        }
+
+        FoodRecommendationResult result = recommendationService.recommendExcluding(
+                memberId, 10, cuisineTypes, categories, excluded
+        );
+
+        assertThat(result.type()).isEqualTo(type);
+        assertThat(result.recommendations()).hasSize(Math.min(10, candidateCount));
+        List<Long> ids = result.recommendations().stream().map(FoodRecommendationSummary::id).toList();
+        assertThat(ids).doesNotHaveDuplicates();
+        int unseenCount = Math.min(10, Math.max(0, candidateCount - excludedCount));
+        assertThat(ids.subList(0, unseenCount)).allMatch(id -> !excluded.contains(id));
+        assertThat(ids.subList(unseenCount, ids.size())).allMatch(excluded::contains);
+        if (candidateCount <= 10) {
+            assertThat(ids).containsExactlyInAnyOrderElementsOf(
+                    candidates.stream().map(FoodRecommendationSummary::id).toList()
+            );
+        }
+        if (candidateCount == 12 && excludedCount == 8) {
+            assertThat(ids).containsExactly(9L, 10L, 11L, 12L, 1L, 2L, 3L, 4L, 5L, 6L);
+        }
+    }
+
+    private static Stream<Arguments> candidateCountsAndRecommendationTypes() {
+        return IntStream.of(0, 1, 9, 10, 11, 12, 40).boxed().flatMap(count ->
+                IntStream.of(0, 8, 10, 30).boxed().flatMap(excludedCount ->
+                        Stream.of(FoodRecommendationType.values())
+                                .map(type -> Arguments.of(count, excludedCount, type)))
+        );
     }
 
     @DisplayName("미인증 요청은 동의와 선호도를 조회하지 않고 공통 추천을 제공한다")

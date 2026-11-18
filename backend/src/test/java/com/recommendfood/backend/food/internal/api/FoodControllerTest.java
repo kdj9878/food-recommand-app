@@ -34,6 +34,7 @@ import com.recommendfood.backend.food.internal.application.FoodRecommendationRes
 import com.recommendfood.backend.food.internal.application.FoodResponseMapper;
 import com.recommendfood.backend.food.internal.application.FoodService;
 import com.recommendfood.backend.food.internal.records.FoodOptionResponse;
+import com.recommendfood.backend.food.internal.records.FoodTagOptionResponse;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationSummary;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationResult;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationType;
@@ -88,14 +89,15 @@ class FoodControllerTest {
     void searchOptionsReturnsCuisineTypesCategoriesAndTags() throws Exception {
         given(foodOptionService.cuisineTypes()).willReturn(List.of(new FoodOptionResponse("KR", "한식")));
         given(foodOptionService.categories()).willReturn(List.of(new FoodOptionResponse("SOUP", "국물")));
-        given(foodOptionService.tags()).willReturn(List.of(new FoodOptionResponse("SPICY", "매운맛")));
+        given(foodOptionService.tags()).willReturn(List.of(new FoodTagOptionResponse("SPICY", "매운맛", "FLAVOR")));
 
         mockMvc.perform(get("/api/foods/search-options"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cuisineTypes[0].code").value("KR"))
                 .andExpect(jsonPath("$.categories[0].code").value("SOUP"))
                 .andExpect(jsonPath("$.tags[0].code").value("SPICY"))
-                .andExpect(jsonPath("$.tags[0].name").value("매운맛"));
+                .andExpect(jsonPath("$.tags[0].name").value("매운맛"))
+                .andExpect(jsonPath("$.tags[0].groupCode").value("FLAVOR"));
     }
 
     @DisplayName("추천 요청의 최근 음식 제외 조건을 전달한다")
@@ -139,7 +141,7 @@ class FoodControllerTest {
     }
 
     @Test
-    void fullyExcludedPersonalizedResultsDoNotRecordExposure() throws Exception {
+    void emptyPersonalizedResultsDoNotRecordExposure() throws Exception {
         UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
         given(jwtTokenService.extractMemberId("Bearer access-token")).willReturn(memberId);
         given(recommendationService.recommendExcluding(memberId, 10, null, null, Set.of(1L)))
@@ -152,6 +154,37 @@ class FoodControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist("X-Recommendation-Exposure-Id"));
         org.mockito.Mockito.verifyNoInteractions(recommendationEventRecorder);
+    }
+
+    @DisplayName("최근 음식으로 보충된 최종 목록 순서대로 응답하고 노출을 기록한다")
+    @Test
+    void recordsExposureForFinalListIncludingRecentFoods() throws Exception {
+        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        UUID exposureId = UUID.fromString("22222222-2222-2222-2222-222222222222");
+        FoodRecommendationSummary unseen = new FoodRecommendationSummary(
+                2L, "JP", "RICE", "텐동", "설명", "/images/2.webp"
+        );
+        FoodRecommendationSummary recent = new FoodRecommendationSummary(
+                1L, "JP", "RICE", "규동", "설명", "/images/1.webp"
+        );
+        given(jwtTokenService.extractMemberId("Bearer access-token")).willReturn(memberId);
+        given(recommendationService.recommendExcluding(memberId, 10, null, null, Set.of(1L)))
+                .willReturn(new FoodRecommendationResult(
+                        FoodRecommendationType.PERSONALIZED, List.of(unseen, recent)
+                ));
+        given(recommendationEventRecorder.recordExposure(
+                memberId, List.of(2L, 1L)
+        )).willReturn(Optional.of(exposureId));
+
+        mockMvc.perform(get("/api/foods/recommendations")
+                        .header("Authorization", "Bearer access-token")
+                        .param("excludedFoodIds", "1"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Recommendation-Exposure-Id", exposureId.toString()))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value("2"))
+                .andExpect(jsonPath("$[1].id").value("1"));
+        verify(recommendationEventRecorder).recordExposure(memberId, List.of(2L, 1L));
     }
 
     @DisplayName("추천 음식 목록을 조회하면 필터를 전달하고 응답 포맷으로 반환한다")

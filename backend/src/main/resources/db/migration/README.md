@@ -66,3 +66,35 @@ GoogleDataTransport 인계 이후 취소 한계를 반영한 오류·진단 선�
 10월 날짜 URL·SHA-256 배포 확인 → V9 적용 → 대표 URL·동의 API 확인 순서로 진행한다.
 적용 후 동의가 발생했다면 역방향 UPDATE로 원문 의미를 변경하지 말고 후속 버전을 등록한다.
 실패한 MySQL migration은 원인과 데이터 무변경을 확인한 뒤 별도 승인하에 repair·재실행한다.
+
+### V12__manage_food_catalog
+
+로컬 음식 관리 도구에서 생성한 데이터 변경. 음식 ID를 보존한 수정 및 연결 데이터 삭제.
+신규 음식은 이 Flyway에서 태그·레시피와 함께 등록. 배치는 DB 음식의 영상만 수집. 삭제 후 행동 이력은 기존 보존 정책 유지.
+MySQL 8.4 사전 검증 및 백업 후 배포 필요.
+
+### V13: 음식 태그 분류 추가
+
+`V13__add_food_tag_group.sql`은 `food_tag_options`에
+`group_code VARCHAR(32) NOT NULL DEFAULT 'OTHER'` 컬럼을 추가한다.
+기존 태그 코드·이름·음식 연결은 보존하고 알려진 태그의 분류만 초기화한다.
+초기 분류 목록에 없는 태그와 분류를 지정하지 않은 신규 태그는 `OTHER`를 사용한다.
+
+허용 분류는 `INGREDIENT`, `MEAL_CHARACTERISTICS`, `COOKING_METHOD`, `FLAVOR`,
+`TEXTURE_TEMPERATURE`, `FOOD_FORM`, `SAUCE`, `DINING_CONTEXT`, `OTHER`다.
+CHECK 제약은 대소문자를 구분하여 알 수 없는 코드와 소문자 입력을 거부하며 NULL도 허용하지 않는다.
+전체 옵션을 기본 키 코드 순으로 조회하므로 별도 인덱스는 추가하지 않는다.
+
+태그 옵션·음식 연결 백업 및 MySQL 8.4 검증 → V13 적용 → 새 Backend 배포 →
+관리 웹의 DB 태그 목록 새로고침 순서로 진행한다. 이후 태그 관리에서 분류를 선택·수정하고
+음식 추가·수정 화면은 DB 분류를 기준으로 태그를 묶는다.
+운영은 `ddl-auto=validate`를 사용하므로 애플리케이션이 컬럼을 자동 생성한다고 가정하지 않는다.
+ALTER TABLE의 메타데이터 잠금과 MySQL DDL의 암묵적 커밋을 고려하여 적용한다.
+
+상세 적용·검증 절차는 [음식 태그 분류 컬럼](../../../../../../docs/database/food-tag-group.md)을 참고한다.
+
+### V14__manage_food_catalog
+
+로컬 음식 관리 도구에서 생성한 데이터 변경. 음식 ID를 보존한 수정 및 연결 데이터 삭제.
+신규 음식은 이 Flyway에서 태그·레시피와 함께 등록. 배치는 DB 음식의 영상만 수집. 삭제 후 행동 이력은 기존 보존 정책 유지.
+MySQL 8.4 사전 검증 및 백업 후 배포 필요.

@@ -87,7 +87,7 @@ class FoodController {
      *
      * <p>
      * 요리 유형 옵션, 음식 카테고리 옵션, 태그 옵션의 데이터를 포함한다. 각각의 옵션 목록은 정렬된
-     * {@code FoodOptionResponse} 객체로 구성되며, 클라이언트는 이를 활용하여 검색 필터를 설정할 수 있다.
+     * 옵션 응답으로 구성되며, 태그에는 관리용 분류 코드도 포함한다.
      * </p>
      *
      * @return {@code FoodSearchOptionsResponse} 객체.
