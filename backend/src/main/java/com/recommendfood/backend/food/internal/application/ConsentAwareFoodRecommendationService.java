@@ -1,5 +1,6 @@
 package com.recommendfood.backend.food.internal.application;
 
+import java.util.Comparator;
 import java.util.Set;
 import java.util.UUID;
 
@@ -89,17 +90,18 @@ public class ConsentAwareFoodRecommendationService {
     }
 
     /**
-     * 최근 목록의 음식을 제외한 추천 결과를 조회한다.
+     * 최근 목록에 없는 음식을 우선하고 부족한 수만 최근 음식으로 채운다.
      *
-     * <p>제외 개수만큼 후보를 추가 조회해 최종 목록을 제한하기 전에 제외한다.
-     * 후보가 부족하면 더 짧은 목록을 반환하며 제외된 음식을 다시 채우지 않는다.</p>
+     * <p>제외 개수만큼 후보를 추가 조회하고 최근 목록에 없는 음식을 먼저 배치한다.
+     * 각 그룹 안에서는 기존 무작위·개인화 추천 순서를 유지한다. 설정에 맞는 음식이
+     * 충분하면 요청 개수를 유지하고, 부족하면 해당 음식을 전부 반환한다.</p>
      *
      * @param memberId 인증 회원 ID 또는 {@code null}
      * @param limit 최종 추천 최대 개수
      * @param cuisineTypeCodes 추천 대상 요리 유형 코드
      * @param categoryCodes 추천 대상 카테고리 코드
-     * @param excludedFoodIds 제외할 음식 ID 집합, 최대 30개
-     * @return 제외 조건과 기존 인증·동의 정책을 적용한 결과
+     * @param excludedFoodIds 우선 제외할 음식 ID 집합, 최대 30개. 개수 부족 시 다시 포함
+     * @return 최근 음식 우선 제외와 기존 인증·동의 정책을 적용한 최종 추천 목록
      */
     public FoodRecommendationResult recommendExcluding(
             UUID memberId,
@@ -109,13 +111,17 @@ public class ConsentAwareFoodRecommendationService {
             Set<Long> excludedFoodIds
     ) {
         Set<Long> excluded = excludedFoodIds == null ? Set.of() : excludedFoodIds;
+        if (excluded.isEmpty()) {
+            return recommend(memberId, limit, cuisineTypeCodes, categoryCodes);
+        }
         FoodRecommendationResult result = recommend(
                 memberId, limit + excluded.size(), cuisineTypeCodes, categoryCodes
         );
         return new FoodRecommendationResult(
                 result.type(),
                 result.recommendations().stream()
-                        .filter(food -> !excluded.contains(food.id()))
+                        // 최근에 없는 후보를 우선하고 부족한 자리만 최근 음식으로 보충
+                        .sorted(Comparator.comparing(food -> excluded.contains(food.id())))
                         .limit(limit)
                         .toList()
         );
