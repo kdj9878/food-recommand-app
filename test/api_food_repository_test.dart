@@ -11,6 +11,22 @@ import 'package:recommend_food_app/models/recommendation_filter.dart';
 import 'package:recommend_food_app/services/pending_behavior_event_queue.dart';
 
 void main() {
+  test('검색 태그 분류 필드가 추가되어도 기존 코드와 이름을 파싱', () async {
+    final client = _FakeApiClient(
+      const ApiResponse(
+        statusCode: 200,
+        body: '{"cuisineTypes":[],"categories":[],"tags":'
+            '[{"code":"PORK","name":"돼지고기","groupCode":"INGREDIENT"}]}',
+      ),
+    );
+    final repository = ApiFoodRepository(apiClient: client);
+
+    final options = await repository.getFoodSearchOptions();
+
+    expect(options.tags.single.code, 'PORK');
+    expect(options.tags.single.name, '돼지고기');
+    expect(client.lastRequest?.uri.path, '/api/foods/search-options');
+  });
   for (final personalized in [false, true]) {
     test('추천 제외 음식 ID를 반복 파라미터로 전달: 개인화=$personalized', () async {
       final client = _FakeApiClient(

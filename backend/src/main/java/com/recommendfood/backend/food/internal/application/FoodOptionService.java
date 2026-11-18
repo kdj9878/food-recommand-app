@@ -10,6 +10,7 @@ import com.recommendfood.backend.food.internal.domain.FoodCuisineTypeOption;
 import com.recommendfood.backend.food.internal.domain.FoodOption;
 import com.recommendfood.backend.food.internal.domain.FoodTagOption;
 import com.recommendfood.backend.food.internal.records.FoodOptionResponse;
+import com.recommendfood.backend.food.internal.records.FoodTagOptionResponse;
 import com.recommendfood.backend.food.internal.repository.FoodCategoryOptionRepository;
 import com.recommendfood.backend.food.internal.repository.FoodCuisineTypeOptionRepository;
 import com.recommendfood.backend.food.internal.repository.FoodTagOptionRepository;
@@ -133,21 +134,15 @@ public class FoodOptionService {
     }
 
     /**
-     * 모든 태그 옵션 데이터를 조회하여 응답 객체 목록으로 반환하는 메서드.
+     * 태그 코드·표시 이름·DB에 저장된 관리용 분류를 조회한다.
      *
-     * <p>
-     * 이 메서드는 {@code FoodTagOption} 엔티티를 조회한 후, 각 엔티티를 응답 형식인
-     * {@code FoodOptionResponse}로 변환하여 정렬된 목록으로 반환한다.
-     * 조회는 옵션 코드({@code optionCd}) 기준으로 오름차순 정렬된다.
-     * </p>
-     *
-     * @return 정렬된 {@code FoodOptionResponse} 객체의 리스트.
-     *         조회 결과가 없을 경우 빈 리스트를 반환한다.
+     * @return 옵션 코드 오름차순 목록. 태그가 없으면 빈 목록
      */
     @Transactional(readOnly = true)
-    public List<FoodOptionResponse> tags() {
+    public List<FoodTagOptionResponse> tags() {
         return tagOptionRepository.findAllByOrderByOptionCdAsc().stream()
-                .map(this::toResponse)
+                .map(option -> new FoodTagOptionResponse(
+                        option.getOptionCd(), option.getOptionName(), option.getGroupCode().name()))
                 .toList();
     }
 

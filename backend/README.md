@@ -220,7 +220,7 @@ CREATE DATABASE `food-recommend-service`
 - `foods`: 음식 기본 정보. 음식 분류는 `cuisine_type` 컬럼 사용
 - `food_cuisine_type_options`: 요리 유형 옵션
 - `food_category_options`: 음식 카테고리 옵션
-- `food_tag_options`: 검색 태그 옵션
+- `food_tag_options`: 검색 태그 옵션. `group_code`로 관리용 분류를 저장하고 검색 옵션 API의 태그 `groupCode`로 제공
 - `mukbang_videos`: 음식별 먹방 영상
 - `member_profiles`: 회원 프로필
 - `member_recommendation_cuisine_types`: 회원 추천 요리 유형 조건

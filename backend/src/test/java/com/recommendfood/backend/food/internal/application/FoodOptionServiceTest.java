@@ -17,7 +17,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.recommendfood.backend.food.internal.domain.FoodCategoryOption;
 import com.recommendfood.backend.food.internal.domain.FoodCuisineTypeOption;
 import com.recommendfood.backend.food.internal.domain.FoodTagOption;
+import com.recommendfood.backend.food.internal.domain.FoodTagGroup;
 import com.recommendfood.backend.food.internal.records.FoodOptionResponse;
+import com.recommendfood.backend.food.internal.records.FoodTagOptionResponse;
 import com.recommendfood.backend.food.internal.repository.FoodCategoryOptionRepository;
 import com.recommendfood.backend.food.internal.repository.FoodCuisineTypeOptionRepository;
 import com.recommendfood.backend.food.internal.repository.FoodTagOptionRepository;
@@ -138,15 +140,23 @@ class FoodOptionServiceTest {
         FoodTagOption hot = mock(FoodTagOption.class);
         given(spicy.getOptionCd()).willReturn("SPICY");
         given(spicy.getOptionName()).willReturn("매콤한");
+        given(spicy.getGroupCode()).willReturn(FoodTagGroup.FLAVOR);
         given(hot.getOptionCd()).willReturn("HOT");
         given(hot.getOptionName()).willReturn("뜨거운");
+        given(hot.getGroupCode()).willReturn(FoodTagGroup.OTHER);
         given(tagOptionRepository.findAllByOrderByOptionCdAsc()).willReturn(List.of(spicy, hot));
 
-        List<FoodOptionResponse> result = foodOptionService.tags();
+        List<FoodTagOptionResponse> result = foodOptionService.tags();
 
         assertThat(result).containsExactly(
-                new FoodOptionResponse("SPICY", "매콤한"),
-                new FoodOptionResponse("HOT", "뜨거운")
+                new FoodTagOptionResponse("SPICY", "매콤한", "FLAVOR"),
+                new FoodTagOptionResponse("HOT", "뜨거운", "OTHER")
         );
+    }
+
+    @Test
+    void tagsReturnsEmptyListWhenNoOptionsExist() {
+        given(tagOptionRepository.findAllByOrderByOptionCdAsc()).willReturn(List.of());
+        assertThat(foodOptionService.tags()).isEmpty();
     }
 }

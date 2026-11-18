@@ -5,6 +5,6 @@ import java.util.List;
 public record FoodSearchOptionsResponse(
         List<FoodOptionResponse> cuisineTypes,
         List<FoodOptionResponse> categories,
-        List<FoodOptionResponse> tags
+        List<FoodTagOptionResponse> tags
 ) {
 }

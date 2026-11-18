@@ -34,6 +34,7 @@ import com.recommendfood.backend.food.internal.application.FoodRecommendationRes
 import com.recommendfood.backend.food.internal.application.FoodResponseMapper;
 import com.recommendfood.backend.food.internal.application.FoodService;
 import com.recommendfood.backend.food.internal.records.FoodOptionResponse;
+import com.recommendfood.backend.food.internal.records.FoodTagOptionResponse;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationSummary;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationResult;
 import com.recommendfood.backend.food.internal.records.FoodRecommendationType;
@@ -88,14 +89,15 @@ class FoodControllerTest {
     void searchOptionsReturnsCuisineTypesCategoriesAndTags() throws Exception {
         given(foodOptionService.cuisineTypes()).willReturn(List.of(new FoodOptionResponse("KR", "한식")));
         given(foodOptionService.categories()).willReturn(List.of(new FoodOptionResponse("SOUP", "국물")));
-        given(foodOptionService.tags()).willReturn(List.of(new FoodOptionResponse("SPICY", "매운맛")));
+        given(foodOptionService.tags()).willReturn(List.of(new FoodTagOptionResponse("SPICY", "매운맛", "FLAVOR")));
 
         mockMvc.perform(get("/api/foods/search-options"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cuisineTypes[0].code").value("KR"))
                 .andExpect(jsonPath("$.categories[0].code").value("SOUP"))
                 .andExpect(jsonPath("$.tags[0].code").value("SPICY"))
-                .andExpect(jsonPath("$.tags[0].name").value("매운맛"));
+                .andExpect(jsonPath("$.tags[0].name").value("매운맛"))
+                .andExpect(jsonPath("$.tags[0].groupCode").value("FLAVOR"));
     }
 
     @DisplayName("추천 요청의 최근 음식 제외 조건을 전달한다")
