@@ -145,7 +145,8 @@ Audience: sts.amazonaws.com
 }
 ```
 
-역할 권한에는 두 ECR 저장소 push와 대상 EC2에 대한 SSM 명령 실행만 허용한다.
+역할 권한에는 두 ECR 저장소 push와 대상 EC2에 대한 SSM 명령 실행을 허용한다.
+추가로 이미지 스택의 `UploadPolicyArn`과 `InvalidationPolicyArn` 정책을 GitHub 배포 역할에 연결한다. 이미지 게시에는 버킷 읽기·쓰기·이전 버전 확인, 버전 관리 조회와 대상 CloudFront 배포의 조회·무효화 권한이 필요하다. EC2 역할에는 이미지 업로드 권한을 추가하지 않는다.
 아래 ARN의 계정, 리전과 인스턴스 ID를 실제 값으로 교체한다.
 생성한 정책의 이름, 연결 대상과 운영 상태는
 [AWS IAM 정책 목록](aws-iam-policies.md)에서 관리한다.
@@ -458,7 +459,16 @@ GitHub 저장소의 `Settings > Environments`에서 `production` Environment를
 ```text
 AWS_DEPLOY_ROLE_ARN=arn:aws:iam::<AWS_ACCOUNT_ID>:role/RecommendFoodGitHubDeployRole
 EC2_INSTANCE_ID=i-xxxxxxxxxxxxxxxxx
+FOOD_IMAGES_S3_BUCKET=<공용_이미지_버킷>
+FOOD_IMAGES_BASE_URL=<공용_CloudFront_HTTPS_origin>
+FOOD_IMAGES_DISTRIBUTION_ID=<공용_CloudFront_배포_ID>
 ```
+
+이미지 변수는 이미지 스택의 `BucketName`, `FoodImagesBaseUrl`, `DistributionId` 출력값을 사용한다. Backend의 `FOOD_IMAGES_BASE_URL`과 동일한 origin을 지정한다. `publish-food-images` Job은 마지막 성공한 main 서버 배포 이후 변경된 PNG·신규 시드의 이미지만 검증·WebP 변환한 뒤 S3에 게시한다. 동일 객체는 재사용하고 변경된 객체는 이전 S3 버전과 ETag를 확인하여 교체하며 CloudFront 캐시를 무효화한다. 선택된 이미지가 없으면 변환과 이미지용 AWS 호출을 생략한다. 게시 대상이 있을 때 누락된 변수·권한 또는 이미지 제공 검증 실패 시 EC2 배포 Job은 실행되지 않는다.
+
+워크플로는 GitHub Actions 읽기 권한으로 [성공한 workflow run](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow)의 `head_sha`를 조회하고 Git 전체 이력으로 비교한다. 직전 push가 아닌 마지막 성공 배포를 기준으로 삼아 중간 배포 실패·여러 커밋의 이미지 변경을 포함한다. API 조회 실패 시 배포를 중단한다. 최초 실행·자동 게시 도입 전 성공 이력·인코더 또는 Pillow 버전 변경은 전체를 선택한다. 원격 유실 복구는 `workflow_dispatch`의 `full_food_images` 옵션으로 전체 게시·검증을 요청한다. 삭제된 음식의 원격 객체는 보존한다.
+
+Backend Docker 이미지와 Docker 빌드 컨텍스트에는 `assets`를 포함하지 않는다. PNG 원본은 Git에 보존하며 GitHub runner에서만 변환한다. `deploy` Job은 컨테이너 빌드와 이미지 게시가 모두 성공한 뒤 실행되므로 신규 음식 Flyway 적용 전에 이미지 제공을 확인한다. 게시 산출물과 교체 복구 이력은 성공·실패와 관계없이 GitHub Actions artifact로 30일간 보존한다. 이미지 삭제는 자동화하지 않는다.
 
 ECR과 EC2, SSM 및 IAM 정책의 리전 자리에는 모두 서울 리전 코드
 `ap-northeast-2`를 사용한다.

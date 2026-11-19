@@ -4,7 +4,15 @@
 새 게시·교체는 `scripts/publish_webp_food_image.py`와
 [WebP 변환 절차](food-image-optimization.md)를 사용한다. PNG 원본은 로컬에 보존한다.
 
-이 문서는 생성·승인된 로컬 결과의 게시·교체·복구 절차를 관리한다.
+서버 배포 시 `publish-food-images` Job은 main에 병합된 PNG와 시드를 배포 승인 원본으로 사용한다. `scripts/deploy_food_images.py`는 마지막 성공한 서버 배포 커밋 이후 변경된 PNG와 신규 시드 음식의 이미지만 검증·WebP 변환·S3 게시한다. 설명·태그만 변경하거나 이미지 변경이 없으면 변환과 AWS 요청을 생략한다. 여러 커밋이나 실패한 배포 뒤의 재시도에서도 마지막 성공 기준을 유지한다. 로컬 검토용 artifacts는 CI에 전달하지 않는다. 신규 S3 객체는 조건부 생성하고 동일 SHA-256 객체는 재사용한다. 다른 객체는 현재 원격 체크섬·VersionId·ETag를 기준으로 버전을 보존하여 교체하고 CDN 캐시를 갱신한다. 동시 원격 변경은 조건부 쓰기로 거부한다.
+
+성공 이력이 없거나 해당 성공 버전에 자동 게시 도구가 없으면 최초 전체 게시로 처리한다. WebP 변환 도구·Pillow 의존성이 변경되어도 전체를 재변환한다. 평소에는 변경 없는 원격 이미지의 유실을 조회하지 않으므로 복구가 필요하면 수동 워크플로의 `full_food_images=true` 또는 CLI의 `--full`을 지정한다. CLI의 `--since <성공한_배포_전체_SHA>`가 변경분 기준이며, 생략하면 전체 처리한다. 존재하지 않거나 현재 커밋의 조상이 아닌 기준 SHA는 배포를 중단한다. 기준 조회의 API 오류를 최초 배포로 해석하지 않는다.
+
+모든 이미지의 S3 메타데이터·CloudFront 다운로드 해시 검증이 끝나야 EC2 배포·Flyway가 진행된다. 이미지 파일은 Backend 컨테이너에 복사하지 않는다. 실패 후 재실행은 이미 게시한 객체를 재사용하고 남은 CDN 캐시를 갱신한다. 일부 게시 후 실패해도 원격 객체를 자동 롤백·삭제하지 않는다. 복구용 이전 버전 정보는 workflow artifact의 JSONL에 보존한다. 설정은 [서버 배포 가이드](server-deployment-pipeline.md#9-github-environment와-변수-등록)를 따른다.
+
+교체의 ETag 조건부 쓰기는 [AWS S3 조건부 쓰기 계약](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html)에 따른다.
+
+이 문서의 나머지 절차는 개별 이미지의 수동 게시·교체·복구에 사용한다.
 `scripts/publish_webp_food_image.py`는 음식 한 개씩 처리하며 기본 동작은 AWS 요청과 파일 변경이 없는 계획 출력이다.
 `scripts/inspect_food_image.py`는 로컬 PNG 승인 계획 확인용이며 `--apply`를 거부한다.
 별도 이름의 운영 버킷과 root는 도구에서 거부하며 현재 공용 버킷 이름은 기존 생성 이름을 유지한다.

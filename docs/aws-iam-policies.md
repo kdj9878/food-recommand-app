@@ -29,6 +29,8 @@ placeholder를 사용한다.
 | `RecommendFoodGitHubDeploy` | 고객 관리형 | `RecommendFoodGitHubDeployRole` | GitHub Actions의 ECR push·SSM 배포 |
 | `AmazonSSMManagedInstanceCore` | AWS 관리형 | `recommend-food-ec2-role` | EC2를 Systems Manager managed node로 운영 |
 | 공용 스택 `BatchReadPolicyArn` | 고객 관리형 | 전환 이전 Batch 실행 역할 | 과거 이미지 읽기 정책. 신규 Batch에서는 불필요 |
+| 공용 스택 `UploadPolicyArn` | 고객 관리형 | `RecommendFoodGitHubDeployRole` | 배포 시 WebP 게시·이전 버전 검증. 삭제 권한 없음 |
+| 공용 스택 `InvalidationPolicyArn` | 고객 관리형 | `RecommendFoodGitHubDeployRole` | 배포 대상 CloudFront 조회·캐시 무효화 |
 | `RecommendFoodInfrastructureManagement` | 고객 관리형 | 음식 이미지 인프라 관리 주체 | 기존 스택·관련 정책 버전 관리 |
 | `RecommendFoodBatchDevRead` | Identity Center inline | 전환 이전 개발 읽기 전용 SSO 주체 | 과거 이미지 조회 정책. 신규 Batch에서는 불필요 |
 

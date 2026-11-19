@@ -18,6 +18,7 @@
 | [inspect_food_image.py](inspect_food_image.py) | 로컬 PNG 승인 상태 검사와 게시 계획 출력 |
 | [food_image_publication.py](food_image_publication.py) | 승인 검사·WebP 교체·복구 이력을 담당하는 공통 모듈 |
 | [publish_webp_food_image.py](publish_webp_food_image.py) | 승인된 PNG에 연결된 WebP의 신규 게시 또는 기존 객체 교체 |
+| [deploy_food_images.py](deploy_food_images.py) | 마지막 성공 배포 이후 변경 PNG·신규 음식만 WebP 변환·S3 게시, `--full`로 전체 복구 |
 | [upload_food_images.py](upload_food_images.py) | manifest 기반 개발 이미지 버킷 업로드와 S3·CloudFront 검증 |
 | [requirements-images.txt](requirements-images.txt) | 이미지 변환용 Python 의존성 `Pillow==12.3.0` 고정 |
 | [tests/](tests/) | 스크립트 및 일부 `deploy/` 도구의 Python 회귀 테스트 |
