@@ -179,9 +179,16 @@ def replace(plan: dict, snapshot: Path, bucket: str, base_url: str, distribution
                           "--checksum-sha256", upload.checksum(entry))
         record(journal, {"event": "written", "publication": publication, "versionId": result.get("VersionId")})
     upload.verify_object(aws, bucket, owner, entry)
-    # 호출 도중 실패한 경우에도 같은 내용과 경로는 동일 invalidation으로 재개
+    invalidation_id = invalidate_and_verify(entry, origin, distribution, plan["requestId"] + ":" + publication, aws)
+    record(journal, {"event": "verified", "publication": publication, "invalidationId": invalidation_id})
+    return {"mode": "replace", "verified": 1, "sha256": entry["sha256"]}
+
+
+def invalidate_and_verify(entry: dict, origin: str, distribution: str, reference: str,
+                          aws: upload.AwsCli) -> str:
+    """같은 내용과 경로는 동일 캐시 무효화로 재개한 뒤 실제 전달 해시 검증."""
     batch = {"Paths": {"Quantity": 1, "Items": ["/" + entry["objectKey"]]},
-             "CallerReference": hashlib.sha256((plan["requestId"] + ":" + publication).encode()).hexdigest()}
+             "CallerReference": hashlib.sha256(reference.encode()).hexdigest()}
     invalidation = aws.call("cloudfront", "create-invalidation", "--distribution-id", distribution,
                             "--invalidation-batch", json.dumps(batch))["Invalidation"]
     for _ in range(30):
@@ -193,5 +200,4 @@ def replace(plan: dict, snapshot: Path, bucket: str, base_url: str, distribution
     else:
         raise ValueError("CloudFront 무효화가 아직 완료되지 않았습니다. 같은 명령으로 재실행하세요.")
     upload.verify_delivery(origin, entry)
-    record(journal, {"event": "verified", "publication": publication, "invalidationId": invalidation["Id"]})
-    return {"mode": "replace", "verified": 1, "sha256": entry["sha256"]}
+    return invalidation["Id"]

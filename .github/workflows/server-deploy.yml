@@ -13,7 +13,7 @@ on:
       - legal-site/public/legal/**
       - legal-site/documents.json
       - website-draft/**
-      - scripts/build_legal_site.py
+      - scripts/**
       - Dockerfile.backend
       - Dockerfile.batch
       - .dockerignore
@@ -23,9 +23,15 @@ on:
       - '!common-module/**/*.md'
       - '!seed/**/*.md'
   workflow_dispatch:
+    inputs:
+      full_food_images:
+        description: 모든 음식 이미지 게시·복구 검사
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  actions: read
   id-token: write
 
 concurrency:
@@ -101,8 +107,56 @@ jobs:
           cache-from: type=gha,scope=batch
           cache-to: type=gha,mode=max,scope=batch
 
+  publish-food-images:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Find last successful server deployment
+        if: ${{ !inputs.full_food_images }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          baseline=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/server-deploy.yml/runs?status=success&branch=main&per_page=1" --jq '.workflow_runs[0].head_sha // ""')
+          echo "FOOD_IMAGES_BASELINE=$baseline" >> "$GITHUB_ENV"
+      - name: Publish and verify food images before database migration
+        env:
+          FOOD_IMAGES_S3_BUCKET: ${{ vars.FOOD_IMAGES_S3_BUCKET }}
+          FOOD_IMAGES_BASE_URL: ${{ vars.FOOD_IMAGES_BASE_URL }}
+          FOOD_IMAGES_DISTRIBUTION_ID: ${{ vars.FOOD_IMAGES_DISTRIBUTION_ID }}
+          FULL_FOOD_IMAGES: ${{ inputs.full_food_images || false }}
+        run: |
+          python3 -m pip install -r scripts/requirements-images.txt
+          selection=(--since "${FOOD_IMAGES_BASELINE:-}")
+          if [ "$FULL_FOOD_IMAGES" = true ]; then selection=(--full); fi
+          python3 scripts/deploy_food_images.py \
+            --output "$RUNNER_TEMP/food-image-publication" \
+            --bucket "$FOOD_IMAGES_S3_BUCKET" \
+            --base-url "$FOOD_IMAGES_BASE_URL" \
+            --distribution-id "$FOOD_IMAGES_DISTRIBUTION_ID" \
+            --release "$GITHUB_SHA" \
+            "${selection[@]}"
+      - name: Preserve publication manifests and recovery journals
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: food-image-publication-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/food-image-publication
+          if-no-files-found: ignore
+          retention-days: 30
+
   deploy:
-    needs: build-images
+    needs: [build-images, publish-food-images]
     runs-on: ubuntu-latest
     environment: production
     steps:

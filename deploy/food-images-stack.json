@@ -151,7 +151,7 @@
     "FoodImagesUploadPolicy": {
       "Type": "AWS::IAM::ManagedPolicy",
       "Properties": {
-        "Description": "Upload and verify final PNG objects; no remote deletion or CloudFront invalidation.",
+        "Description": "Publish and verify WebP objects with version history; no remote deletion or CloudFront invalidation.",
         "PolicyDocument": {
           "Version": "2012-10-17",
           "Statement": [

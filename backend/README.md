@@ -260,6 +260,7 @@ app:
 
 설정이 없거나 빈 값·공백이면 `FOOD_IMAGES_BASE_URL은 필수 설정입니다.` 오류로 기동에 실패합니다.
 Backend의 로컬 음식 이미지 제공 경로는 제거했으며, 복구 시에도 유효한 이미지 origin을 설정해야 합니다.
+Backend Docker 이미지에는 `assets`를 포함하지 않습니다. 서버 배포 워크플로가 GitHub runner에서 마지막 성공 배포 이후 변경된 PNG와 신규 음식 이미지만 WebP로 변환하여 S3·CloudFront 게시를 검증한 뒤 EC2 배포와 Flyway를 진행합니다. 최초 실행·인코더 변경·명시적인 전체 복구는 전체 이미지를 처리합니다. 설정은 [서버 배포 가이드](../docs/server-deployment-pipeline.md#9-github-environment와-변수-등록)를 따릅니다.
 DB 경로와 공통 엔티티는 변경하지 않으며 Backend가 S3 조회나 이미지 프록시를 수행하지 않습니다.
 실제 환경 설정과 운영 전환은 별도 배포 단계에서 수행합니다.
 
