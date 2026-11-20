@@ -250,6 +250,35 @@ class DeployImagesTest(unittest.TestCase):
                 runpy.run_path(deploy.__file__,run_name='__main__')
             self.assertEqual(exited.exception.code,1)
 
+    def test_configuration_errors_name_variables_without_exposing_values(self):
+        with self.assertRaisesRegex(deploy.ConfigurationError,'FOOD_IMAGES_S3_BUCKET.*FOOD_IMAGES_BASE_URL.*FOOD_IMAGES_DISTRIBUTION_ID'):
+            deploy.validate_configuration('',' ','')
+        for values,variable in [
+            (('private-value-must-not-appear',BASE_URL,'DISTRIBUTION'),'FOOD_IMAGES_S3_BUCKET'),
+            ((BUCKET,'https://private-value-must-not-appear.example.com','DISTRIBUTION'),'FOOD_IMAGES_BASE_URL'),
+            ((BUCKET,BASE_URL,'private-value-must-not-appear'),'FOOD_IMAGES_DISTRIBUTION_ID')]:
+            with self.subTest(variable=variable),self.assertRaises(deploy.ConfigurationError) as raised:
+                deploy.validate_configuration(*values)
+            self.assertIn(variable,str(raised.exception))
+            self.assertNotIn('private-value-must-not-appear',str(raised.exception))
+
+    def test_main_missing_configuration_and_aws_access_denied_have_actionable_safe_errors(self):
+        args=['--root',str(self.root),'--output',str(self.root/'output'),
+              '--bucket',BUCKET,'--base-url',BASE_URL,'--distribution-id','DISTRIBUTION','--release','release']
+        missing=list(args)
+        missing[missing.index('--bucket')+1]=''
+        with patch.object(deploy,'build',return_value=[self.entry]),patch.object(deploy,'publish') as publish,contextlib.redirect_stderr(io.StringIO()) as stderr:
+            self.assertEqual(deploy.main(missing),1)
+            self.assertIn('production 필수 변수 누락: FOOD_IMAGES_S3_BUCKET',stderr.getvalue())
+            publish.assert_not_called()
+        with patch.object(deploy,'build',return_value=[self.entry]),patch.object(deploy,'publish',side_effect=deploy.upload.AwsError('get-distribution','AccessDenied')),contextlib.redirect_stderr(io.StringIO()) as stderr:
+            self.assertEqual(deploy.main(args),1)
+            self.assertIn('AWS get-distribution 실패 (AccessDenied)',stderr.getvalue())
+        with patch.object(deploy,'build',return_value=[self.entry]),patch.object(deploy,'publish',side_effect=ValueError('private-value-must-not-appear')),contextlib.redirect_stderr(io.StringIO()) as stderr:
+            self.assertEqual(deploy.main(args),1)
+            self.assertIn('단계=S3·CloudFront 게시·검증',stderr.getvalue())
+            self.assertNotIn('private-value-must-not-appear',stderr.getvalue())
+
     def test_deployment_contract_excludes_assets_and_gates_ec2_on_publication(self):
         root=Path(deploy.__file__).resolve().parents[1]
         self.assertNotIn('COPY --chown=app:app assets', (root/'Dockerfile.backend').read_text())
