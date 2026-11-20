@@ -8,6 +8,8 @@
 
 성공 이력이 없거나 해당 성공 버전에 자동 게시 도구가 없으면 최초 전체 게시로 처리한다. WebP 변환 도구·Pillow 의존성이 변경되어도 전체를 재변환한다. 평소에는 변경 없는 원격 이미지의 유실을 조회하지 않으므로 복구가 필요하면 수동 워크플로의 `full_food_images=true` 또는 CLI의 `--full`을 지정한다. CLI의 `--since <성공한_배포_전체_SHA>`가 변경분 기준이며, 생략하면 전체 처리한다. 존재하지 않거나 현재 커밋의 조상이 아닌 기준 SHA는 배포를 중단한다. 기준 조회의 API 오류를 최초 배포로 해석하지 않는다.
 
+게시 대상이 있을 때 `production 필수 변수 누락` 오류는 GitHub production Environment의 `FOOD_IMAGES_S3_BUCKET`, `FOOD_IMAGES_BASE_URL`, `FOOD_IMAGES_DISTRIBUTION_ID` 등록 여부를 확인한다. 필수 설정의 실제 값은 오류에 표시하지 않는다. AWS 실패는 작업명과 오류 코드(예: `get-distribution`, `AccessDenied`)로 구분하고, 그 외 실패는 원본 선택·변환, 배포 설정, S3·CloudFront 게시 중 실패 단계와 오류 종류를 기록한다. 자격 증명·AWS 원문 stderr·설정 값은 출력하지 않는다.
+
 모든 이미지의 S3 메타데이터·CloudFront 다운로드 해시 검증이 끝나야 EC2 배포·Flyway가 진행된다. 이미지 파일은 Backend 컨테이너에 복사하지 않는다. 실패 후 재실행은 이미 게시한 객체를 재사용하고 남은 CDN 캐시를 갱신한다. 일부 게시 후 실패해도 원격 객체를 자동 롤백·삭제하지 않는다. 복구용 이전 버전 정보는 workflow artifact의 JSONL에 보존한다. 설정은 [서버 배포 가이드](server-deployment-pipeline.md#9-github-environment와-변수-등록)를 따른다.
 
 교체의 ETag 조건부 쓰기는 [AWS S3 조건부 쓰기 계약](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html)에 따른다.

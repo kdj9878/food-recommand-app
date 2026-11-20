@@ -16,6 +16,27 @@ import optimize_food_images as optimizer
 import upload_food_images as upload
 
 
+class ConfigurationError(ValueError):
+    """설정 값 없이 누락된 변수 이름만 노출하는 배포 설정 오류."""
+
+
+def validate_configuration(bucket: str, origin: str, distribution: str) -> None:
+    """원격 요청 전에 필수 설정의 누락·형식 검사. 실제 값은 오류에 포함하지 않음."""
+    values = {"FOOD_IMAGES_S3_BUCKET": bucket, "FOOD_IMAGES_BASE_URL": origin,
+              "FOOD_IMAGES_DISTRIBUTION_ID": distribution}
+    missing = [name for name, value in values.items() if not value.strip()]
+    if missing:
+        raise ConfigurationError("production 필수 변수 누락: " + ", ".join(missing))
+    if not upload.BUCKET_PATTERN.fullmatch(bucket):
+        raise ConfigurationError("FOOD_IMAGES_S3_BUCKET 형식 오류")
+    try:
+        upload.validate_base_url(origin)
+    except upload.UploadError as error:
+        raise ConfigurationError("FOOD_IMAGES_BASE_URL 형식 오류") from error
+    if not re.fullmatch(r"[A-Z0-9]+", distribution):
+        raise ConfigurationError("FOOD_IMAGES_DISTRIBUTION_ID 형식 오류")
+
+
 def git(root: Path, *arguments: str) -> str:
     """배포 커밋의 파일과 이력을 셸 해석 없이 조회. 오류 시 배포 중단."""
     return subprocess.run(["git", *arguments], cwd=root, text=True, check=True,
@@ -121,17 +142,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--since", help="마지막 성공한 서버 배포의 전체 커밋 SHA. 없으면 최초 전체 게시")
     parser.add_argument("--full", action="store_true", help="전체 이미지 복구·검증을 명시적으로 실행")
     args = parser.parse_args(argv)
+    stage = "원본 선택·WebP 변환"
     try:
         entries = build(args.root.resolve(strict=True), args.output, None if args.full else args.since)
         if not entries:
             print(json.dumps({"created": 0, "replaced": 0, "reused": 0, "skipped": True}))
             return 0
+        stage = "배포 설정 검증"
+        validate_configuration(args.bucket, args.base_url, args.distribution_id)
+        stage = "S3·CloudFront 게시·검증"
         result = publish(entries, args.output / "webp", args.bucket, args.base_url,
                          args.distribution_id, args.release, args.output, upload.AwsCli())
         print(json.dumps(result))
         return 0
-    except (ValueError, OSError, KeyError, TypeError, binascii.Error, subprocess.SubprocessError):
-        print("음식 이미지 게시 실패: 대상·권한·원본·S3 버전·게시 이력을 확인하세요.", file=sys.stderr)
+    except ConfigurationError as error:
+        print("음식 이미지 게시 실패: " + str(error), file=sys.stderr)
+        return 1
+    except upload.AwsError as error:
+        print("음식 이미지 게시 실패: " + str(error), file=sys.stderr)
+        return 1
+    except (ValueError, OSError, KeyError, TypeError, binascii.Error, subprocess.SubprocessError) as error:
+        print(f"음식 이미지 게시 실패: 단계={stage}, 오류={type(error).__name__}. 대상·권한·원본·S3 버전·게시 이력을 확인하세요.", file=sys.stderr)
         return 1
 
 
