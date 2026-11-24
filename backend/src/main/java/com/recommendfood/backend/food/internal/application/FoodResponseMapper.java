@@ -22,15 +22,10 @@ public class FoodResponseMapper {
     private final FoodImageUrlResolver imageUrlResolver;
 
     /**
-     * 주어진 FoodSummary 객체를 FoodResponse 객체로 변환한다.
+     * 음식 상세 요약을 HTTP 응답으로 변환한다.
      *
-     * @param food 변환할 FoodSummary 객체.
-     *             이 객체는 음식 ID, 이름, 요리 유형, 카테고리, 짧은 설명, 상세 설명,
-     *             이미지 URL, 태그 리스트, 먹방 비디오 리스트, AI 레시피 정보를 포함한다.
-     * @return 변환된 FoodResponse 객체.
-     *         음식 ID, 이름, 요리 유형, 카테고리, 짧은 설명, 상세 설명, 이미지 URL,
-     *         태그 리스트, 먹방 비디오 응답 리스트, AI 레시피 응답 정보가 포함되며,
-     *         상대 이미지 경로는 설정된 이미지 origin 기준 절대 URL로 변환한다.
+     * @param food 표시 이름으로 변환된 음식 요약
+     * @return 상대 이미지 경로에 환경별 이미지 origin을 적용한 응답
      */
     public FoodResponse toResponse(FoodSummary food) {
         return new FoodResponse(
@@ -50,15 +45,10 @@ public class FoodResponseMapper {
     }
 
     /**
-     * 주어진 AiRecipeSummary 객체를 AiRecipeResponse 객체로 변환한다.
+     * AI 레시피 요약을 HTTP 응답으로 변환한다.
      *
-     * @param recipe 변환할 AiRecipeSummary 객체.
-     *               해당 객체는 요약, 제공 인원 수, 조리 시간(분), 난이도,
-     *               출처 유형, 모델 이름, 재료 목록, 조리 단계를 포함한다.
-     * @return 변환된 AiRecipeResponse 객체.
-     *         요약, 제공 인원 수, 조리 시간(분), 난이도, 출처 유형, 모델 이름,
-     *         재료 응답 객체 목록, 조리 단계를 포함하거나,
-     *         입력으로 null이 전달된 경우 null을 반환한다.
+     * @param recipe 레시피 요약 또는 {@code null}
+     * @return 레시피 응답, 입력이 {@code null}이면 {@code null}
      */
     public AiRecipeResponse toResponse(AiRecipeSummary recipe) {
         if (recipe == null) {
@@ -78,12 +68,10 @@ public class FoodResponseMapper {
     }
 
     /**
-     * 주어진 AiRecipeIngredientSummary 객체를 AiRecipeIngredientResponse 객체로 변환한다.
+     * AI 레시피 재료를 HTTP 응답으로 변환한다.
      *
-     * @param ingredient 변환할 AiRecipeIngredientSummary 객체.
-     *                   해당 객체의 이름과 수량 정보를 포함한다.
-     * @return 변환된 AiRecipeIngredientResponse 객체.
-     *         이름과 수량 정보가 포함된다.
+     * @param ingredient 재료 요약
+     * @return 이름과 분량을 담은 응답
      */
     public AiRecipeIngredientResponse toResponse(AiRecipeIngredientSummary ingredient) {
         return new AiRecipeIngredientResponse(
@@ -93,14 +81,10 @@ public class FoodResponseMapper {
     }
 
     /**
-     * 주어진 MukbangVideoSummary 객체를 MukbangVideoResponse 객체로 변환한다.
+     * 먹방 영상 요약을 HTTP 응답으로 변환한다.
      *
-     * @param video 변환할 MukbangVideoSummary 객체.
-     *              해당 객체는 비디오 제목, 제작자, 업로드 경과 시간,
-     *              좋아요 수, 조회 수, 썸네일 URL, 비디오 URL 정보를 포함한다.
-     * @return 변환된 MukbangVideoResponse 객체.
-     *         비디오 제목, 제작자, 업로드 경과 시간, 좋아요 수,
-     *         조회 수, 썸네일 URL, 비디오 URL 정보를 포함한다.
+     * @param video 경과 시간과 횟수 표시가 적용된 영상 요약
+     * @return 표시값을 유지한 영상 응답
      */
     public MukbangVideoResponse toResponse(MukbangVideoSummary video) {
         return new MukbangVideoResponse(

@@ -1,13 +1,17 @@
 package com.recommendfood.backend.member.internal.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -24,6 +28,7 @@ import com.recommendfood.backend.member.internal.domain.ConsentType;
         "spring.jpa.hibernate.ddl-auto=create-drop"
 })
 @Testcontainers(disabledWithoutDocker = true)
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 class ConsentDocumentRepositoryMySqlIntegrationTest {
 
     private static final Instant EFFECTIVE_AT = Instant.parse("2026-08-31T15:00:00Z");
@@ -80,16 +85,60 @@ class ConsentDocumentRepositoryMySqlIntegrationTest {
         assertThat(storedEffectiveAt).isEqualTo("2026-08-31 15:00:00.000000");
     }
 
-    private void saveDocument(String version, Instant effectiveAt) {
-        consentDocumentRepository.saveAndFlush(ConsentDocument.create(
-                ConsentType.SERVICE_TERMS,
+    @DisplayName("현재 문서는 유형과 시행 경계를 제한하고 시행 시각을 우선한다")
+    @Test
+    void filtersTypeAndEffectiveTimeBeforeOrdering() {
+        saveDocument(ConsentType.SERVICE_TERMS, "older", EFFECTIVE_AT.minusSeconds(1), EFFECTIVE_AT);
+        var current = saveDocument(ConsentType.SERVICE_TERMS, "current", EFFECTIVE_AT, EFFECTIVE_AT.minusSeconds(60));
+        saveDocument(ConsentType.SERVICE_TERMS, "future", EFFECTIVE_AT.plusSeconds(1), EFFECTIVE_AT);
+        saveDocument(ConsentType.PRIVACY_PROCESSING, "other-type", EFFECTIVE_AT, EFFECTIVE_AT);
+
+        assertThat(consentDocumentRepository.findCurrentByType(ConsentType.SERVICE_TERMS, EFFECTIVE_AT))
+                .contains(current);
+        assertThat(consentDocumentRepository.findCurrentByType(ConsentType.SERVICE_TERMS, EFFECTIVE_AT.minusSeconds(2)))
+                .isEmpty();
+    }
+
+    @DisplayName("시행 시각이 같으면 생성 시각과 UUID 내림차순으로 한 건만 선택한다")
+    @Test
+    void breaksEffectiveTimeTiesByCreationTimeThenId() {
+        saveDocument(ConsentType.SERVICE_TERMS, "older-creation", EFFECTIVE_AT, EFFECTIVE_AT.minusSeconds(1));
+        var first = saveDocument(ConsentType.SERVICE_TERMS, "first", EFFECTIVE_AT, EFFECTIVE_AT);
+        var second = saveDocument(ConsentType.SERVICE_TERMS, "second", EFFECTIVE_AT, EFFECTIVE_AT);
+        // MySQL BINARY(16)의 unsigned 바이트 정렬과 같은 UUID 문자열 비교
+        var expected = List.of(first, second).stream()
+                .max(Comparator.comparing(document -> document.getId().toString()))
+                .orElseThrow();
+
+        assertThat(consentDocumentRepository.findCurrentByType(ConsentType.SERVICE_TERMS, EFFECTIVE_AT))
+                .contains(expected);
+    }
+
+    @DisplayName("유형이나 기준 시각이 없으면 기존 필수 입력 오류를 유지한다")
+    @Test
+    void rejectsMissingQueryInputs() {
+        assertThatThrownBy(() -> consentDocumentRepository.findCurrentByType(null, EFFECTIVE_AT))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("동의 문서 유형은 필수입니다.");
+        assertThatThrownBy(() -> consentDocumentRepository.findCurrentByType(ConsentType.SERVICE_TERMS, null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("동의 문서 시행 기준 시각은 필수입니다.");
+    }
+
+    private ConsentDocument saveDocument(String version, Instant effectiveAt) {
+        return saveDocument(ConsentType.SERVICE_TERMS, version, effectiveAt, effectiveAt.minusSeconds(60));
+    }
+
+    private ConsentDocument saveDocument(ConsentType type, String version, Instant effectiveAt, Instant createdAt) {
+        return consentDocumentRepository.saveAndFlush(ConsentDocument.create(
+                type,
                 version,
                 version,
                 true,
                 effectiveAt,
                 "https://meochuri.xyz/legal/terms/" + version,
                 CONTENT_HASH,
-                effectiveAt.minusSeconds(60)
+                createdAt
         ));
     }
 }
