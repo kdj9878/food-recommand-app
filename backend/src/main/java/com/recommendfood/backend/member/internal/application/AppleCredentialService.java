@@ -11,10 +11,11 @@ import com.recommendfood.backend.member.internal.domain.MemberAppleCredential;
 import com.recommendfood.backend.member.internal.domain.MemberProfile;
 import com.recommendfood.backend.member.internal.repository.MemberAppleCredentialRepository;
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
+import com.recommendfood.common.security.EncryptedAppleCredential;
 
 import lombok.RequiredArgsConstructor;
 
-/** Apple refresh token 암호문의 저장, 갱신과 복호화를 담당하는 서비스. */
+/** Apple refresh token 암호문의 저장, 갱신과 철회 자료 추출을 담당하는 서비스. */
 @Service
 @RequiredArgsConstructor
 class AppleCredentialService {
@@ -33,7 +34,7 @@ class AppleCredentialService {
     void store(MemberProfile member, String refreshToken) {
         MemberProfile lockedMember = memberRepository.findByIdForUpdate(member.getId())
                 .orElseThrow(() -> new IllegalStateException("Apple credential 소유 회원을 찾을 수 없습니다."));
-        EncryptedAppleRefreshToken encrypted = refreshTokenCipher.encrypt(
+        EncryptedAppleCredential encrypted = refreshTokenCipher.encrypt(
                 lockedMember.getId(),
                 refreshToken
         );
@@ -55,25 +56,6 @@ class AppleCredentialService {
                         clock.instant()
                 ));
         credentialRepository.save(credential);
-    }
-
-    /**
-     * 회원 credential에 저장된 Apple refresh token을 복호화한다.
-     *
-     * @param memberId credential 소유 회원 ID
-     * @return credential이 존재하면 복호화한 refresh token
-     */
-    @Transactional(readOnly = true)
-    Optional<String> findRefreshToken(UUID memberId) {
-        return credentialRepository.findById(memberId)
-                .map(credential -> refreshTokenCipher.decrypt(
-                        memberId,
-                        new EncryptedAppleRefreshToken(
-                                credential.getEncryptedRefreshToken(),
-                                credential.getEncryptionIv(),
-                                credential.getKeyVersion()
-                        )
-                ));
     }
 
     /** credential 행을 삭제하고 동일 암호문을 철회 outbox 생성용 자료로 반환한다. */
