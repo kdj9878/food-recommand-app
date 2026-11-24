@@ -1,5 +1,6 @@
 package com.recommendfood.backend.food.internal.application;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -23,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 class FoodSummaryMapper {
 
     private final FoodOptionService foodOptionService;
+    private final Clock clock;
 
     /**
      * 요리 유형과 카테고리를 표시 이름으로 변환한 추천 요약.
@@ -109,7 +111,7 @@ class FoodSummaryMapper {
      * 업로드 이후 경과한 일수 기준 표시. 미래 시각은 오늘로, 주·월·년은 7·30·365일로 환산.
      */
     private String uploadedAgo(Instant uploadedAt) {
-        Duration elapsed = Duration.between(uploadedAt, Instant.now());
+        Duration elapsed = Duration.between(uploadedAt, clock.instant());
         long days = elapsed.toDays();
         if (days <= 0) {
             return "오늘";

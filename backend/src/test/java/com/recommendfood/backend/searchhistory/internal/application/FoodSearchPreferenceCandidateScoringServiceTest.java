@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 
 import java.math.BigDecimal;
@@ -64,8 +63,8 @@ class FoodSearchPreferenceCandidateScoringServiceTest {
                 .willReturn(preferences);
         given(recentSelectionQueryService.findLatestSelections(MEMBER_ID, Set.of(7L)))
                 .willReturn(Map.of(7L, lastSelectedAt));
-        given(scoreCalculator.calculate(candidate, preferences))
-                .willReturn(new BigDecimal("6.0"));
+        given(scoreCalculator.calculateScores(List.of(candidate), preferences))
+                .willReturn(Map.of(7L, new BigDecimal("6.0")));
         given(penaltyCalculator.calculate(lastSelectedAt))
                 .willReturn(new BigDecimal("10.0"));
         var service = new FoodSearchPreferenceCandidateScoringService(
@@ -81,7 +80,7 @@ class FoodSearchPreferenceCandidateScoringServiceTest {
         verify(preferenceQueryService).findPreferences(MEMBER_ID, POLICY_VERSION);
         verify(recentSelectionQueryService)
                 .findLatestSelections(MEMBER_ID, Set.of(7L));
-        verify(scoreCalculator).calculate(candidate, preferences);
+        verify(scoreCalculator).calculateScores(List.of(candidate), preferences);
         verify(penaltyCalculator).calculate(lastSelectedAt);
     }
 
@@ -126,8 +125,9 @@ class FoodSearchPreferenceCandidateScoringServiceTest {
                 MEMBER_ID,
                 foodIds
         )).willReturn(Map.of());
-        given(scoreCalculator.calculate(any(), any()))
-                .willReturn(BigDecimal.ONE);
+        given(scoreCalculator.calculateScores(candidates, List.of()))
+                .willReturn(foodIds.stream().collect(Collectors.toUnmodifiableMap(
+                        foodId -> foodId, foodId -> BigDecimal.ONE)));
         given(penaltyCalculator.calculate(null)).willReturn(BigDecimal.ZERO);
         var service = new FoodSearchPreferenceCandidateScoringService(
                 preferenceQueryService,
@@ -146,5 +146,6 @@ class FoodSearchPreferenceCandidateScoringServiceTest {
                 .findPreferences(MEMBER_ID, POLICY_VERSION);
         verify(recentSelectionQueryService, times(1))
                 .findLatestSelections(MEMBER_ID, foodIds);
+        verify(scoreCalculator, times(1)).calculateScores(candidates, List.of());
     }
 }

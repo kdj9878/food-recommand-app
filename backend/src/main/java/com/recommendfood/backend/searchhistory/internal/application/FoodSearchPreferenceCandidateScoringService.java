@@ -69,9 +69,10 @@ public class FoodSearchPreferenceCandidateScoringService
                                 .map(FoodSearchPreferenceCandidate::foodId)
                                 .collect(Collectors.toUnmodifiableSet())
                 );
+        Map<Long, BigDecimal> preferenceScores = scoreCalculator.calculateScores(candidates, preferences);
         Map<Long, BigDecimal> scores = new LinkedHashMap<>();
         for (FoodSearchPreferenceCandidate candidate : candidates) {
-            BigDecimal preferenceScore = scoreCalculator.calculate(candidate, preferences);
+            BigDecimal preferenceScore = preferenceScores.get(candidate.foodId());
             BigDecimal recentSelectionPenalty =
                     penaltyCalculator.calculate(latestSelections.get(candidate.foodId()));
             scores.put(candidate.foodId(), preferenceScore.subtract(recentSelectionPenalty));

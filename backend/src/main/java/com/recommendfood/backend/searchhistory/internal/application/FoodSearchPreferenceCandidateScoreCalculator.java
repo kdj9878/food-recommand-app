@@ -40,20 +40,34 @@ public class FoodSearchPreferenceCandidateScoreCalculator {
     }
 
     /**
-     * 음식 후보와 일치하는 모든 검색 선호도의 가중 합을 계산한다.
+     * 선호도를 한 번 인덱싱해 음식 후보별 가중 합을 계산한다.
      *
      * <p>음식은 ID 문자열, 요리 유형과 카테고리는 코드로 비교한다. 태그는 후보와 일치하는
      * 모든 선호 점수를 합산한 뒤 태그 가중치를 한 번 적용한다.</p>
      *
-     * @param candidate 점수를 계산할 음식 후보
+     * @param candidates 점수를 계산할 음식 후보 목록
      * @param preferences 회원의 조건별 검색 선호도
-     * @return 검색 선호도 기반 후보 점수
+     * @return 음식 ID별 불변 점수 맵. 후보가 없으면 빈 맵, 중복 ID는 마지막 후보 점수 유지
      */
-    public BigDecimal calculate(
-            FoodSearchPreferenceCandidate candidate,
+    public Map<Long, BigDecimal> calculateScores(
+            List<FoodSearchPreferenceCandidate> candidates,
             List<FoodSearchPreference> preferences
     ) {
+        if (candidates.isEmpty()) {
+            return Map.of();
+        }
         Map<PreferenceKey, BigDecimal> scores = index(preferences);
+        Map<Long, BigDecimal> results = new HashMap<>();
+        for (FoodSearchPreferenceCandidate candidate : candidates) {
+            results.put(candidate.foodId(), calculate(candidate, scores));
+        }
+        return Map.copyOf(results);
+    }
+
+    private BigDecimal calculate(
+            FoodSearchPreferenceCandidate candidate,
+            Map<PreferenceKey, BigDecimal> scores
+    ) {
         BigDecimal foodScore = score(scores, FOOD, Long.toString(candidate.foodId()));
         BigDecimal cuisineTypeScore =
                 score(scores, CUISINE_TYPE, candidate.cuisineTypeCode());
