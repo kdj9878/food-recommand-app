@@ -28,6 +28,28 @@ class FoodSearchPreferenceCandidateTest {
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 
+    @DisplayName("태그 없는 후보도 허용하고 빈 불변 집합을 유지한다")
+    @Test
+    void acceptsEmptyTags() {
+        var candidate = new FoodSearchPreferenceCandidate(1L, "JP", "NOODLE", Set.of());
+
+        assertThat(candidate.tagCodes()).isEmpty();
+        assertThatThrownBy(() -> candidate.tagCodes().add("SPICY"))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @DisplayName("태그 집합이나 태그 원소가 null이면 기존처럼 거부한다")
+    @Test
+    void rejectsNullTagsAndElements() {
+        assertThatThrownBy(() -> new FoodSearchPreferenceCandidate(1L, "JP", "NOODLE", null))
+                .isInstanceOf(NullPointerException.class);
+
+        Set<String> tags = new LinkedHashSet<>();
+        tags.add(null);
+        assertThatThrownBy(() -> new FoodSearchPreferenceCandidate(1L, "JP", "NOODLE", tags))
+                .isInstanceOf(NullPointerException.class);
+    }
+
     @DisplayName("후보의 음식 ID와 조건 코드를 검증한다")
     @Test
     void rejectsInvalidCandidateAttributes() {

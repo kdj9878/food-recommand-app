@@ -12,10 +12,13 @@ import com.recommendfood.backend.searchhistory.internal.repository.FoodSelection
 import com.recommendfood.common.domain.searchhistory.FoodSelectionEvent;
 import com.recommendfood.backend.member.HistoryUsageConsentReader;
 
+import lombok.RequiredArgsConstructor;
+
 /**
  * 인증된 회원의 확정 검색 결과 음식 선택을 멱등하게 저장한다.
  */
 @Service
+@RequiredArgsConstructor
 public class FoodSelectionEventService {
 
     private final FoodSelectionEventRepository eventRepository;
@@ -24,32 +27,6 @@ public class FoodSelectionEventService {
     private final Clock clock;
     private final HistoryUsageConsentReader consentReader;
     private final HistoryUsageConsentMetrics consentMetrics;
-
-    /**
-     * 음식 선택 이벤트 서비스를 생성한다.
-     *
-     * @param eventRepository 선택 이벤트 멱등 조회 저장소
-     * @param sessionRepository 검색 세션 소유권 조회 저장소
-     * @param persistence 독립 트랜잭션 이벤트 저장 컴포넌트
-     * @param clock 서버 발생 시각을 제공하는 시계
-     * @param consentReader 회원의 현재 이력 활용 동의 조회 계약
-     * @param consentMetrics 동의 기반 이벤트 차단 지표 기록기
-     */
-    public FoodSelectionEventService(
-            FoodSelectionEventRepository eventRepository,
-            FoodSearchSessionRepository sessionRepository,
-            FoodSelectionEventPersistence persistence,
-            Clock clock,
-            HistoryUsageConsentReader consentReader,
-            HistoryUsageConsentMetrics consentMetrics
-    ) {
-        this.eventRepository = eventRepository;
-        this.sessionRepository = sessionRepository;
-        this.persistence = persistence;
-        this.clock = clock;
-        this.consentReader = consentReader;
-        this.consentMetrics = consentMetrics;
-    }
 
     /**
      * 음식 선택 이벤트를 저장하거나 같은 멱등 요청의 최초 결과를 반환한다.

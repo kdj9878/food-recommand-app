@@ -2,7 +2,6 @@ package com.recommendfood.backend.searchhistory;
 
 import static com.recommendfood.common.utils.TextUtils.requireText;
 
-import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
@@ -24,7 +23,7 @@ public record FoodSearchPreferenceCandidate(
      * 후보 속성을 검증하고 태그 집합을 불변 복사한다.
      *
      * @throws IllegalArgumentException 음식 ID가 양수가 아니거나 코드가 공백인 경우
-     * @throws NullPointerException 태그 집합이 {@code null}인 경우
+     * @throws NullPointerException 태그 집합 또는 원소가 {@code null}인 경우
      */
     public FoodSearchPreferenceCandidate {
         if (foodId < 1) {
@@ -32,7 +31,7 @@ public record FoodSearchPreferenceCandidate(
         }
         cuisineTypeCode = requireText(cuisineTypeCode, "요리 유형 코드");
         categoryCode = requireText(categoryCode, "카테고리 코드");
-        tagCodes = Set.copyOf(new LinkedHashSet<>(tagCodes));
+        tagCodes = Set.copyOf(tagCodes);
         if (tagCodes.stream().anyMatch(String::isBlank)) {
             throw new IllegalArgumentException("태그 코드는 공백일 수 없습니다.");
         }

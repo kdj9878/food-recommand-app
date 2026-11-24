@@ -10,10 +10,13 @@ import com.recommendfood.backend.member.HistoryUsageConsentStatus;
 import com.recommendfood.backend.member.internal.domain.MemberHistoryUsageConsent;
 import com.recommendfood.backend.member.internal.repository.MemberHistoryUsageConsentRepository;
 
+import lombok.RequiredArgsConstructor;
+
 /**
  * 저장된 회원별 이력 활용 동의 상태를 조회하는 서비스
  */
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class HistoryUsageConsentQueryService implements HistoryUsageConsentReader {
 
@@ -26,20 +29,6 @@ public class HistoryUsageConsentQueryService implements HistoryUsageConsentReade
      * 현재 이력 활용 동의 정책 설정
      */
     private final HistoryUsageConsentProperties consentProperties;
-
-    /**
-     * 동의 상태 조회에 필요한 의존성을 초기화한다.
-     *
-     * @param consentRepository 회원별 이력 활용 동의 저장소
-     * @param consentProperties 현재 이력 활용 동의 정책 설정
-     */
-    public HistoryUsageConsentQueryService(
-            MemberHistoryUsageConsentRepository consentRepository,
-            HistoryUsageConsentProperties consentProperties
-    ) {
-        this.consentRepository = consentRepository;
-        this.consentProperties = consentProperties;
-    }
 
     @Override
     public HistoryUsageConsentStatus getConsentStatus(UUID memberId) {
