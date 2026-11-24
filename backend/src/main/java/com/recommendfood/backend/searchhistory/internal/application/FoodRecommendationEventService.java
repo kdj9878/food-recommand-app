@@ -84,7 +84,7 @@ public class FoodRecommendationEventService
      * 추천 노출 음식에 멱등 선택 이벤트를 연결한다.
      */
     @Transactional
-    public FoodRecommendationSelectionRecordResult recordSelection(
+    public FoodSelectionRecordResult recordSelection(
             UUID memberId,
             UUID exposureId,
             UUID eventId,
@@ -95,7 +95,7 @@ public class FoodRecommendationEventService
             consentMetrics.recordBlockedEvent(
                     HistoryUsageConsentMetrics.BlockedEventType.RECOMMENDATION_SELECTION
             );
-            return FoodRecommendationSelectionRecordResult.notRecorded(eventId);
+            return FoodSelectionRecordResult.notRecorded(eventId);
         }
         var duplicate = repository.findByMemberIdAndSelectionEventId(
                 memberId,
@@ -126,11 +126,11 @@ public class FoodRecommendationEventService
         return result(event, false);
     }
 
-    private FoodRecommendationSelectionRecordResult result(
+    private FoodSelectionRecordResult result(
             FoodRecommendationExposureEvent event,
             boolean duplicate
     ) {
-        return new FoodRecommendationSelectionRecordResult(
+        return new FoodSelectionRecordResult(
                 event.getSelectionEventId(),
                 duplicate,
                 event.getSelectedAt()

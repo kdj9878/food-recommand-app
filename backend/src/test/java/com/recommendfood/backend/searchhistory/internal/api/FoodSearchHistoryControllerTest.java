@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -13,6 +14,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.HttpHeaders;
@@ -24,7 +27,6 @@ import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.common.JwtTokenService;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionEventService;
 import com.recommendfood.backend.searchhistory.internal.application.FoodRecommendationEventService;
-import com.recommendfood.backend.searchhistory.internal.application.FoodRecommendationSelectionRecordResult;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionRecordResult;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchHistoryService;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchRecordResult;
@@ -252,6 +254,33 @@ class FoodSearchHistoryControllerTest {
                 .andExpect(jsonPath("$.message").value("Validation failed."));
     }
 
+    @DisplayName("검색·추천 선택은 동일한 필수값과 숫자 경계를 검증한다")
+    @ParameterizedTest
+    @CsvSource(value = {
+            "false|false|10|0|eventId", "true|false|10|0|eventId",
+            "false|true|null|0|foodId", "true|true|null|0|foodId",
+            "false|true|0|0|foodId", "true|true|0|0|foodId",
+            "false|true|-1|0|foodId", "true|true|-1|0|foodId",
+            "false|true|10|null|position", "true|true|10|null|position",
+            "false|true|10|-1|position", "true|true|10|-1|position"
+    }, delimiter = '|')
+    void validatesSharedSelectionRequest(
+            boolean recommendation, boolean hasEventId, String foodId, String position, String field
+    ) throws Exception {
+        String path = "/api/me/food-searches/"
+                + (recommendation ? "recommendation-exposures/" : "") + SESSION_ID + "/selections";
+        String eventId = hasEventId ? "\"" + EVENT_ID + "\"" : "null";
+
+        mockMvc.perform(post(path)
+                        .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"eventId\":%s,\"foodId\":%s,\"position\":%s}".formatted(eventId, foodId, position)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Validation failed."))
+                .andExpect(jsonPath("$.fields[0].field").value(field));
+        verifyNoInteractions(selectionEventService, recommendationEventService);
+    }
+
     @DisplayName("추천 노출 결과의 음식 선택 이벤트를 저장한다")
     @Test
     void recordsRecommendationSelection() throws Exception {
@@ -264,7 +293,7 @@ class FoodSearchHistoryControllerTest {
                 EVENT_ID,
                 10L,
                 1
-        )).willReturn(new FoodRecommendationSelectionRecordResult(
+        )).willReturn(new FoodSelectionRecordResult(
                 EVENT_ID,
                 false,
                 OCCURRED_AT
@@ -302,7 +331,7 @@ class FoodSearchHistoryControllerTest {
                 EVENT_ID,
                 10L,
                 1
-        )).willReturn(FoodRecommendationSelectionRecordResult.notRecorded(EVENT_ID));
+        )).willReturn(FoodSelectionRecordResult.notRecorded(EVENT_ID));
 
         mockMvc.perform(post(
                         "/api/me/food-searches/recommendation-exposures/{exposureId}/selections",

@@ -12,14 +12,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.recommendfood.backend.common.JwtTokenService;
 import com.recommendfood.backend.searchhistory.internal.application.FoodRecommendationEventService;
-import com.recommendfood.backend.searchhistory.internal.application.FoodRecommendationSelectionRecordResult;
+import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionRecordResult;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionEventService;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionRecordCommand;
-import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionRecordResult;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchHistoryService;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchRecordCommand;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchRecordResult;
-import com.recommendfood.backend.searchhistory.internal.records.FoodRecommendationSelectionRecordRequest;
 import com.recommendfood.backend.searchhistory.internal.records.FoodSelectionRecordRequest;
 import com.recommendfood.backend.searchhistory.internal.records.FoodSelectionRecordResponse;
 import com.recommendfood.backend.searchhistory.internal.records.FoodSearchRecordRequest;
@@ -71,10 +69,10 @@ class FoodSearchHistoryController {
     FoodSelectionRecordResponse recordRecommendationSelection(
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
             @PathVariable UUID exposureId,
-            @Valid @RequestBody FoodRecommendationSelectionRecordRequest request
+            @Valid @RequestBody FoodSelectionRecordRequest request
     ) {
         UUID memberId = jwtTokenService.extractMemberId(authorization);
-        FoodRecommendationSelectionRecordResult result =
+        FoodSelectionRecordResult result =
                 recommendationEventService.recordSelection(
                         memberId,
                         exposureId,
