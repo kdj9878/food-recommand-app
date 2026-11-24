@@ -40,6 +40,9 @@ V11 데이터 마이그레이션으로 1.0.0~1.0.2의 기존 주요 변경도 �
 
 `backend/.env` 또는 환경변수를 먼저 준비합니다. `application.yml`의 `spring.config.import`가 루트 실행 시 `backend/.env`, `backend` 디렉터리 실행 시 `.env`를 읽습니다. 같은 이름의 실제 환경변수가 있으면 환경변수가 우선합니다.
 
+EC2 운영 배포는 [Secrets Manager·KMS 설정](../docs/application-secrets-manager.md)을 사용합니다.
+EC2 역할이 배포 시 설정을 조회해 컨테이너 환경변수로 전달하며 로컬 `.env`는 그대로 유지합니다.
+
 ```properties
 DB_URL=jdbc:mysql://localhost:3306/food-recommend-service?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
 DB_USERNAME=root

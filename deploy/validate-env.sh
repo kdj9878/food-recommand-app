@@ -64,6 +64,14 @@ require_value() {
 [ -s "$BACKEND_ENV" ] || fail "backend env file is missing or empty"
 [ -s "$BATCH_ENV" ] || fail "batch env file is missing or empty"
 
+for key in DB_USERNAME DB_PASSWORD REDIS_PASSWORD; do
+  require_value "$BACKEND_ENV" "$key" backend.env >/dev/null
+  require_value "$BATCH_ENV" "$key" batch.env >/dev/null
+done
+require_value "$BACKEND_ENV" JWT_SECRET backend.env >/dev/null
+require_value "$BACKEND_ENV" GOOGLE_SERVER_CLIENT_ID backend.env >/dev/null
+require_value "$BATCH_ENV" YOUTUBE_API_KEY batch.env >/dev/null
+
 image_origin=$(require_value "$BACKEND_ENV" FOOD_IMAGES_BASE_URL backend.env)
 # 현재 배포 대상인 CloudFront 기본·사용자 지정 DNS origin 검증
 printf '%s\n' "$image_origin" | awk '

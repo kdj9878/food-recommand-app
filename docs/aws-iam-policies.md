@@ -32,7 +32,19 @@ placeholder를 사용한다.
 | 공용 스택 `UploadPolicyArn` | 고객 관리형 | `RecommendFoodGitHubDeployRole` | 배포 시 WebP 게시·이전 버전 검증. 삭제 권한 없음 |
 | 공용 스택 `InvalidationPolicyArn` | 고객 관리형 | `RecommendFoodGitHubDeployRole` | 배포 대상 CloudFront 조회·캐시 무효화 |
 | `RecommendFoodInfrastructureManagement` | 고객 관리형 | 음식 이미지 인프라 관리 주체 | 기존 스택·관련 정책 버전 관리 |
+| `RecommendFoodApplicationSecretsManagement` | 고객 관리형 | `RecommendFoodAdmin` | 운영 Secrets 스택·태그 제한 KMS·Secret 등록 및 CloudFormation 경유 EC2 역할 inline 정책 관리 |
+| `recommend-food-prod-read-application-secrets` | 역할 inline | `recommend-food-ec2-role` | 운영 Secret 두 개 조회와 지정 KMS 키의 서비스·암호화 컨텍스트 제한 복호화 |
 | `RecommendFoodBatchDevRead` | Identity Center inline | 전환 이전 개발 읽기 전용 SSO 주체 | 과거 이미지 조회 정책. 신규 Batch에서는 불필요 |
+
+### 운영 Secret 관리 권한
+
+정책 원본은 [`deploy/application-secrets-management-policy.json`](../deploy/application-secrets-management-policy.json)이다.
+2026-11-24 사용자 승인 후 정책 `v1` 생성·관리 사용자 연결과 원본 일치를 확인했다.
+기존 이미지 관리 권한은 보존했다. 같은 날 후속 사용자 승인으로 관리 사용자 세션에서
+운영 Secrets 스택을 생성했고 `CREATE_COMPLETE`를 확인했다. EC2 inline 조회 정책의
+실제 본문과 승인한 Secret·KMS 범위를 대조했다. Secret 값 이관과 EC2 역할의 실제
+조회·복호화 검증은 아직 수행하지 않았다.
+대상·조건과 검증 범위는 [Secrets Manager·KMS 전환](application-secrets-manager.md)을 따른다.
 
 ### 음식 이미지 관리·게시·읽기 권한
 

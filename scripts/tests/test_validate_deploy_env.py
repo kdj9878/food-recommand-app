@@ -21,6 +21,9 @@ class ValidateDeployEnvTest(unittest.TestCase):
 
     def write_valid_files(self):
         shared = {
+            "DB_USERNAME": "test-user",
+            "DB_PASSWORD": self.secret_marker,
+            "REDIS_PASSWORD": self.secret_marker,
             "APPLE_CLIENT_ID": "xyz.meochuri.app",
             "APPLE_TEAM_ID": "TEAM123",
             "APPLE_KEY_ID": "KEY123",
@@ -31,7 +34,9 @@ class ValidateDeployEnvTest(unittest.TestCase):
         self.backend_env.write_text(
             "\n".join(
                 [f"{key}={value}" for key, value in shared.items()]
-                + ["APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v2",
+                + ["JWT_SECRET=" + self.secret_marker,
+                   "GOOGLE_SERVER_CLIENT_ID=test-client",
+                   "APPLE_CREDENTIAL_ENCRYPTION_ACTIVE_KEY_VERSION=v2",
                    "FOOD_IMAGES_BASE_URL=https://images.example.com"]
             )
             + "\n",
@@ -41,6 +46,7 @@ class ValidateDeployEnvTest(unittest.TestCase):
             "\n".join(
                 [f"{key}={value}" for key, value in shared.items()]
                 + [
+                    "YOUTUBE_API_KEY=" + self.secret_marker,
                     "APPLE_CREDENTIAL_REENCRYPTION_ENABLED=false",
                     "APPLE_CREDENTIAL_REENCRYPTION_CRON=0 */5 * * * *",
                     "APPLE_CREDENTIAL_REENCRYPTION_BATCH_SIZE=100",
@@ -86,6 +92,20 @@ class ValidateDeployEnvTest(unittest.TestCase):
 
         self.assertEqual(2, result.returncode)
         self.assertIn("usage:", result.stderr)
+
+    def test_rejects_missing_database_and_api_secrets_without_logging_values(self):
+        for target, key in [("backend", "DB_USERNAME"), ("backend", "DB_PASSWORD"),
+                            ("batch", "DB_PASSWORD"), ("batch", "REDIS_PASSWORD"),
+                            ("backend", "JWT_SECRET"), ("backend", "GOOGLE_SERVER_CLIENT_ID"),
+                            ("batch", "YOUTUBE_API_KEY")]:
+            with self.subTest(target=target, key=key):
+                self.write_valid_files()
+                path = self.backend_env if target == "backend" else self.batch_env
+                self.replace_value(path, key, "")
+                result = self.run_validator()
+                self.assertNotEqual(0, result.returncode)
+                self.assertIn(key, result.stderr)
+                self.assertNotIn(self.secret_marker, result.stdout + result.stderr)
 
     def test_accepts_https_image_origins_and_normalized_trailing_slashes(self):
         for value in ["https://example123.cloudfront.net", "https://images.example.com/",

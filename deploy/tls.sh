@@ -6,6 +6,9 @@ CERTIFICATE_DOMAINS=${TLS_DOMAINS:-"api.meochuri.xyz meochuri.xyz"}
 DEPLOY_DIR=${DEPLOY_DIR:-/opt/recommend-food/app}
 STATE_FILE="$DEPLOY_DIR/.deploy.env"
 
+# TLS 작업에는 애플리케이션 비밀값 없이 Compose 필수 경로만 제공
+export BACKEND_ENV_FILE=/dev/null BATCH_ENV_FILE=/dev/null
+
 cd "$DEPLOY_DIR"
 
 if [ ! -s "$STATE_FILE" ]; then

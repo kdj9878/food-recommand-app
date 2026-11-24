@@ -33,6 +33,9 @@ YouTube 먹방 영상 수집과 검색 결과 정리를 API 서버와 분리한 
 
 `batch/.env` 또는 환경변수로 설정합니다. `application.yml`의 `spring.config.import`가 루트 실행 시 `batch/.env`, `batch` 디렉터리 실행 시 `.env`를 읽습니다. 같은 이름의 실제 환경변수가 있으면 환경변수가 우선합니다.
 
+EC2 운영 배포는 [Secrets Manager·KMS 설정](../docs/application-secrets-manager.md)을 사용합니다.
+EC2 역할이 배포 시 설정을 조회해 컨테이너 환경변수로 전달하며 로컬 `.env`는 그대로 유지합니다.
+
 ```properties
 DB_URL=jdbc:mysql://localhost:3306/food-recommend-service?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
 DB_USERNAME=root

@@ -15,12 +15,7 @@ PREVIOUS_FILE="$DEPLOY_DIR/.deploy.previous.env"
 
 cd "$DEPLOY_DIR"
 
-if [ ! -s backend.env ] || [ ! -s batch.env ]; then
-  echo "backend.env and batch.env must exist" >&2
-  exit 1
-fi
-
-"$DEPLOY_DIR/validate-env.sh" backend.env batch.env
+"$DEPLOY_DIR/validate-env.sh" "${BACKEND_ENV_FILE:?}" "${BATCH_ENV_FILE:?}"
 
 aws ecr get-login-password --region "$AWS_REGION" \
   | docker login --username AWS --password-stdin "$ECR_REGISTRY"
