@@ -11,7 +11,9 @@ GitHub main push
   -> common-module, Backend, Batch 검증
   -> Backend와 Batch Docker 이미지 빌드
   -> Amazon ECR에 commit SHA 태그로 push
-  -> Systems Manager로 EC2의 deploy.sh 실행
+  -> Systems Manager로 EC2의 run-with-secrets.py 실행
+  -> EC2 IAM 역할로 KMS 암호화된 Secrets Manager 설정 조회
+  -> deploy.sh로 컨테이너 배포
   -> Backend가 Flyway 실행 후 Hibernate 스키마 검증
   -> Backend, Batch, Nginx health check
   -> 실패하면 직전 이미지 태그로 rollback
@@ -42,6 +44,8 @@ Dockerfile.batch
 .dockerignore
 deploy/compose.yml
 deploy/deploy.sh
+deploy/run-with-secrets.py
+deploy/application-secrets-stack.json
 deploy/tls.sh
 deploy/nginx/conf.d/default.conf
 deploy/backend.env.example
@@ -258,6 +262,7 @@ GitHub Actions는 배포할 때 다음 공개 파일을 Base64로 인코딩해 S
 ```text
 deploy/compose.yml                 -> /opt/recommend-food/app/compose.yml
 deploy/deploy.sh                   -> /opt/recommend-food/app/deploy.sh
+deploy/run-with-secrets.py         -> /opt/recommend-food/app/run-with-secrets.py
 deploy/validate-env.sh             -> /opt/recommend-food/app/validate-env.sh
 deploy/tls.sh                      -> /opt/recommend-food/app/tls.sh
 deploy/nginx/conf.d/default.conf   -> /opt/recommend-food/app/nginx/conf.d/default.conf
@@ -265,31 +270,32 @@ deploy/nginx/conf.d/default.conf   -> /opt/recommend-food/app/nginx/conf.d/defau
 
 EC2에서는 임시 파일로 복원한 뒤 운영 경로에 설치하므로 수동 전달과 private
 GitHub credential이 필요하지 않다. 워크플로는 `compose.yml`과 Nginx 설정에
-`600`, `deploy.sh`와 `validate-env.sh`, `tls.sh`에 `700` 권한을 적용한다.
+`600`, `deploy.sh`, `run-with-secrets.py`, `validate-env.sh`, `tls.sh`에 `700` 권한을 적용한다.
 
-환경변수 파일은 자동 전송 대상이 아니다. 첫 배포 전에 직접 생성하고 권한을
-제한해야 한다.
+애플리케이션 환경변수는 Secrets Manager에서 가져온다. EC2에 `backend.env`,
+`batch.env`를 생성하지 않는다. 기존 파일은 자동 삭제·변경하지 않으며 새 배포에서 읽지 않는다.
+EC2에 Python 3, AWS CLI v2, Docker Compose **2.30.0 이상**과 `/dev/shm` tmpfs가 필요하다.
 
 ```bash
-cd /opt/recommend-food/app
-test -s backend.env
-test -s batch.env
-test "$(stat -c %a backend.env)" = 600
-test "$(stat -c %a batch.env)" = 600
+python3 --version
+docker compose version
+findmnt -T /dev/shm -n -o FSTYPE
 ```
 
-검증에 실패하면 워크플로는 이미지 배포를 시작하지 않는다. `backend.env`와
-`batch.env`의 내용은 SSM 명령과 GitHub Actions 로그에 전송하지 않는다.
+조회·검증 실패 시 컨테이너 교체를 시작하지 않는다. 비밀값은 SSM 명령과 GitHub Actions
+로그에 전송하지 않는다. GitHub 배포 역할에는 Secrets Manager 조회 권한을 부여하지 않는다.
 
 ## 6. Backend와 Batch 환경변수 구성
 
-예제 파일을 기준으로 EC2에 실제 환경변수 파일을 생성한다.
+먼저 [Secrets Manager·KMS 전환 절차](application-secrets-manager.md)를 따라 별도
+CloudFormation 스택, EC2 조회 권한과 두 Secret 값을 준비한다. 아래 env 형식은 항목 목록이며,
+Secrets Manager에는 **모든 값을 문자열로 지정한 JSON 객체**로 등록한다.
+`deploy/backend.env.example`, `deploy/batch.env.example`은 항목 참고용이며 로컬 개발은 기존 `.env`를 유지한다.
 
 ```bash
-cd /opt/recommend-food/app
-umask 077
-touch backend.env batch.env
-chmod 600 backend.env batch.env
+export AWS_REGION=ap-northeast-2
+export BACKEND_SECRET_ID=<BackendSecretArn>
+export BATCH_SECRET_ID=<BatchSecretArn>
 ```
 
 `backend.env` 필수 항목:
@@ -297,8 +303,8 @@ chmod 600 backend.env batch.env
 Google OAuth 운영 환경을 구성하거나 교체할 때 `GOOGLE_SERVER_CLIENT_ID`는 Flutter
 운영 `.env.prod`의 동일 항목과 일치시킨다. 운영 Google Cloud 프로젝트의 **웹 애플리케이션**
 OAuth 클라이언트 ID를 사용하며 iOS 클라이언트 ID나 클라이언트 보안 비밀번호를 넣지 않는다.
-로컬 `backend/.env`는 개발용이므로 운영 ID로 덮어쓰지 않는다. EC2의 기존 `backend.env`에서
-해당 항목만 수정하고 파일 권한 `600`을 유지한 뒤 Backend 컨테이너를 재생성해야 반영된다.
+로컬 `backend/.env`는 개발용이므로 운영 ID로 덮어쓰지 않는다. Backend Secret의
+해당 항목을 수정하고 재배포해야 반영된다.
 Flutter 로컬 파일 변경만으로 EC2 환경변수나 실행 중인 서버가 갱신되지는 않는다.
 
 ```dotenv
@@ -351,7 +357,8 @@ Backend와 Batch의 `HISTORY_USAGE_CONSENT_POLICY_VERSION`은 반드시 같은 �
 `docker compose config`를 실행하면 secret이 출력될
 수 있으므로 운영 화면과 로그에 전체 구성을 출력하지 않는다.
 
-배포 시작 시 `validate-env.sh`가 두 파일의 Apple 필수 설정 존재 여부와 중복 항목을 확인한다.
+배포 시작 시 `validate-env.sh`가 tmpfs의 두 파일에서 DB·Redis, Backend JWT·Google,
+Batch YouTube와 Apple 필수 설정 존재 여부 및 중복 항목을 확인한다.
 또한 두 모듈의 Apple client ID, credential 암호화 키 링과 개인정보 동의 정책 버전이 같은지,
 Backend의 활성 암호화 키 버전이 키 링에 포함되어 있는지 검증한다. 오류에는 설정 이름만
 표시하고 실제 값은 출력하지 않는다. 수동으로 사전 점검할 때도 같은 검증기를 사용한다.
@@ -368,7 +375,7 @@ Backend의 활성 암호화 키 버전이 키 링에 포함되어 있는지 검�
 
 ```bash
 cd /opt/recommend-food/app
-./validate-env.sh backend.env batch.env
+python3 run-with-secrets.py sh -c './validate-env.sh "$BACKEND_ENV_FILE" "$BATCH_ENV_FILE"'
 ```
 
 ## 7. 기존 MySQL 백업 및 Flyway 기준선 준비
@@ -458,6 +465,8 @@ GitHub 저장소의 `Settings > Environments`에서 `production` Environment를
 
 ```text
 AWS_DEPLOY_ROLE_ARN=arn:aws:iam::<AWS_ACCOUNT_ID>:role/RecommendFoodGitHubDeployRole
+BACKEND_SECRET_ID=<BackendSecretArn>
+BATCH_SECRET_ID=<BatchSecretArn>
 EC2_INSTANCE_ID=i-xxxxxxxxxxxxxxxxx
 FOOD_IMAGES_S3_BUCKET=<공용_이미지_버킷>
 FOOD_IMAGES_BASE_URL=<공용_CloudFront_HTTPS_origin>
@@ -474,7 +483,7 @@ ECR과 EC2, SSM 및 IAM 정책의 리전 자리에는 모두 서울 리전 코�
 `ap-northeast-2`를 사용한다.
 
 이 파이프라인은 애플리케이션 secret을 GitHub에 저장하지 않는다. DB, Redis,
-JWT, Google과 YouTube secret은 EC2의 권한 제한된 env 파일에만 둔다.
+JWT, Google과 YouTube 설정은 고객 관리형 KMS 키로 암호화한 Secrets Manager에 둔다.
 
 ## 10. 첫 배포 실행
 
@@ -488,8 +497,8 @@ GitHub Actions의 `Server deploy` workflow dispatch로 실행한다.
 3. Batch `test`, `javadoc`
 4. 현재 commit SHA 이미지 존재 여부 확인 후 없는 Docker 이미지만 빌드와 ECR push
 5. 공개 배포 파일을 Base64로 인코딩해 SSM으로 EC2에 동기화
-6. 환경변수 파일 존재 여부와 `600` 권한 검증
-7. SSM `AWS-RunShellScript`로 `/opt/recommend-food/app/deploy.sh` 실행
+6. EC2 역할로 Secrets Manager의 AWSCURRENT 조회, tmpfs 임시 파일 생성과 설정 검증
+7. `run-with-secrets.py`가 `/opt/recommend-food/app/deploy.sh`를 한 번 호출해 배포
 8. Compose health check 완료까지 대기
 9. 오래된 로컬 Docker 이미지 정리
 
@@ -502,11 +511,14 @@ EC2에서 컨테이너 상태를 확인한다.
 
 ```bash
 cd /opt/recommend-food/app
-sudo docker compose --env-file .deploy.env ps
-sudo docker compose --env-file .deploy.env logs --tail=100 backend
-sudo docker compose --env-file .deploy.env logs --tail=100 batch
-sudo docker compose --env-file .deploy.env logs --tail=100 nginx
+sudo env BACKEND_ENV_FILE=/dev/null BATCH_ENV_FILE=/dev/null docker compose --env-file .deploy.env ps
+sudo env BACKEND_ENV_FILE=/dev/null BATCH_ENV_FILE=/dev/null docker compose --env-file .deploy.env logs --tail=100 backend
+sudo env BACKEND_ENV_FILE=/dev/null BATCH_ENV_FILE=/dev/null docker compose --env-file .deploy.env logs --tail=100 batch
+sudo env BACKEND_ENV_FILE=/dev/null BATCH_ENV_FILE=/dev/null docker compose --env-file .deploy.env logs --tail=100 nginx
 ```
+
+`ps`·`logs`는 컨테이너를 생성하지 않으므로 Secret 조회 없이 실행한다.
+컨테이너를 생성·재생성하는 명령에는 `run-with-secrets.py`를 사용한다.
 
 호스트 내부 health endpoint를 확인한다.
 
@@ -536,7 +548,7 @@ curl --fail http://<EC2_PUBLIC_ADDRESS>/actuator/health
 
 ```bash
 cd /opt/recommend-food/app
-sudo docker compose --env-file .deploy.env ps
+sudo env BACKEND_ENV_FILE=/dev/null BATCH_ENV_FILE=/dev/null docker compose --env-file .deploy.env ps
 ```
 
 자동 복구가 실패했다면 직전 설정으로 수동 복구한다.
@@ -544,8 +556,8 @@ sudo docker compose --env-file .deploy.env ps
 ```bash
 cd /opt/recommend-food/app
 cp .deploy.previous.env .deploy.env
-sudo docker compose --env-file .deploy.env pull
-sudo docker compose --env-file .deploy.env up -d --remove-orphans --wait
+sudo -E python3 run-with-secrets.py docker compose --env-file .deploy.env pull
+sudo -E python3 run-with-secrets.py docker compose --env-file .deploy.env up -d --remove-orphans --wait
 ```
 
 Flyway migration이 이미 적용된 뒤 애플리케이션만 rollback하면 이전 코드와 새
