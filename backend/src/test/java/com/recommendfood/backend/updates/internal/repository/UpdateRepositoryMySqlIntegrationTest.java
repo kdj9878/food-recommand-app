@@ -88,6 +88,20 @@ class UpdateRepositoryMySqlIntegrationTest {
     }
 
     @Test
+    void release103AppearsFirstWithBuildNumberAndOrderedChanges() {
+        var service = new UpdateService(repository,
+                Clock.fixed(Instant.parse("2026-11-25T00:00:00Z"), ZoneOffset.UTC));
+        var page = service.list(null, 1);
+        assertThat(page.items()).extracting(UpdateService.UpdateItem::appVersion).containsExactly("1.0.3");
+        var release = page.items().getFirst();
+        assertThat(release.title()).contains("빌드 14");
+        assertThat(release.changes()).extracting(UpdateService.ChangeItem::category)
+                .containsExactly("APP", "APP", "APP", "APP", "APP", "SERVER", "FOOD");
+        assertThat(service.list(page.nextCursor(), 1).items())
+                .extracting(UpdateService.UpdateItem::appVersion).containsExactly("1.0.2");
+    }
+
+    @Test
     void historicalVersionsAreImmediatelyAvailableThroughPagedServiceResponses() {
         var service = new UpdateService(repository,
                 Clock.fixed(Instant.parse("2026-11-12T00:00:00Z"), ZoneOffset.UTC));
