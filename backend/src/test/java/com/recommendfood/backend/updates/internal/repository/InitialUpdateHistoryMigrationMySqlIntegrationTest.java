@@ -95,6 +95,6 @@ class InitialUpdateHistoryMigrationMySqlIntegrationTest {
     }
 
     private void migrate() {
-        Flyway.configure().dataSource(dataSource).load().migrate();
+        Flyway.configure().dataSource(dataSource).target("11").load().migrate();
     }
 }
