@@ -66,14 +66,14 @@ class FoodSearchHistoryServiceTest {
                 consentReader,
                 consentMetrics
         );
-        lenient().when(consentReader.hasConsent(MEMBER_ID)).thenReturn(true);
+        lenient().when(consentReader.hasConsentForUpdate(MEMBER_ID)).thenReturn(true);
         TransactionSynchronizationManager.initSynchronization();
     }
 
     @DisplayName("미동의 회원의 확정 검색은 Redis와 DB에 접근하지 않는다")
     @Test
     void doesNotRecordSearchWithoutConsent() {
-        given(consentReader.hasConsent(MEMBER_ID)).willReturn(false);
+        given(consentReader.hasConsentForUpdate(MEMBER_ID)).willReturn(false);
 
         FoodSearchRecordResult result = service.record(MEMBER_ID, command());
 

@@ -6,6 +6,10 @@ GET /api/foods/recommendations?limit=10&cuisineTypeCodes=KR&categoryCodes=NOODLE
 
 인증은 선택 사항이다.
 
+추천 노출 기록 시에는 철회와 같은 회원 행 잠금을 획득해 최신 동의를 재확인한다.
+동시 철회가 먼저 완료됐으면 추천 노출 ID를 발급하지 않으며, 노출 저장이 먼저 완료됐으면
+철회가 해당 이력도 삭제한 뒤 완료된다.
+
 - `Authorization: Bearer {accessToken}` 헤더가 있고 현재 정책의 이력 활용에 동의한
   회원이면 검색 선호도 점수로 후보를 재정렬해 개인화 추천을 반환한다.
 - 인증 회원이 이력 활용에 동의하지 않았거나 이전 정책에만 동의했다면 선호도 저장소를

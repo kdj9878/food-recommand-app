@@ -51,7 +51,7 @@ class FoodRecommendationEventServiceTest {
 
     @BeforeEach
     void setUp() {
-        lenient().when(consentReader.hasConsent(MEMBER_ID)).thenReturn(true);
+        lenient().when(consentReader.hasConsentForUpdate(MEMBER_ID)).thenReturn(true);
     }
 
     @DisplayName("추천 음식 순서와 정책 버전을 같은 노출 ID로 저장한다")
@@ -81,7 +81,7 @@ class FoodRecommendationEventServiceTest {
     @DisplayName("미동의 회원의 추천 노출은 저장하지 않는다")
     @Test
     void doesNotRecordExposureWithoutConsent() {
-        given(consentReader.hasConsent(MEMBER_ID)).willReturn(false);
+        given(consentReader.hasConsentForUpdate(MEMBER_ID)).willReturn(false);
 
         Optional<UUID> exposureId = service().recordExposure(MEMBER_ID, List.of(10L));
 
@@ -177,7 +177,7 @@ class FoodRecommendationEventServiceTest {
     @DisplayName("미동의 회원의 추천 선택은 노출 저장소를 조회하지 않는다")
     @Test
     void doesNotRecordRecommendationSelectionWithoutConsent() {
-        given(consentReader.hasConsent(MEMBER_ID)).willReturn(false);
+        given(consentReader.hasConsentForUpdate(MEMBER_ID)).willReturn(false);
 
         var result = service().recordSelection(
                 MEMBER_ID,

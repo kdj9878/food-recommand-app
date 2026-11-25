@@ -4,11 +4,13 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 import com.recommendfood.backend.member.HistoryUsageConsentReader;
 import com.recommendfood.backend.member.HistoryUsageConsentStatus;
 import com.recommendfood.backend.member.internal.domain.MemberHistoryUsageConsent;
 import com.recommendfood.backend.member.internal.repository.MemberHistoryUsageConsentRepository;
+import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,6 +31,19 @@ public class HistoryUsageConsentQueryService implements HistoryUsageConsentReade
      * 현재 이력 활용 동의 정책 설정
      */
     private final HistoryUsageConsentProperties consentProperties;
+
+    private final MemberProfileRepository memberRepository;
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = false)
+    public boolean hasConsentForUpdate(UUID memberId) {
+        if (memberId == null) {
+            throw new IllegalArgumentException("회원 ID는 필수입니다.");
+        }
+        return memberRepository.findHistoryUsageConsentForUpdate(memberId, consentProperties.policyVersion())
+                .map(value -> value == 1)
+                .orElse(false);
+    }
 
     @Override
     public HistoryUsageConsentStatus getConsentStatus(UUID memberId) {

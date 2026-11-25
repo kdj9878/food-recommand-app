@@ -6,6 +6,9 @@ import java.util.UUID;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.recommendfood.backend.searchhistory.internal.repository.FoodSearchSessionRepository;
 import com.recommendfood.backend.searchhistory.internal.repository.FoodSelectionEventRepository;
@@ -27,6 +30,7 @@ public class FoodSelectionEventService {
     private final Clock clock;
     private final HistoryUsageConsentReader consentReader;
     private final HistoryUsageConsentMetrics consentMetrics;
+    private final PlatformTransactionManager transactionManager;
 
     /**
      * 음식 선택 이벤트를 저장하거나 같은 멱등 요청의 최초 결과를 반환한다.
@@ -43,39 +47,45 @@ public class FoodSelectionEventService {
             UUID searchSessionId,
             FoodSelectionRecordCommand command
     ) {
-        if (!consentReader.hasConsent(memberId)) {
-            consentMetrics.recordBlockedEvent(
-                    HistoryUsageConsentMetrics.BlockedEventType.SEARCH_RESULT_SELECTION
-            );
-            return FoodSelectionRecordResult.notRecorded(command.eventId());
+        var transaction = new TransactionTemplate(transactionManager);
+        transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        try {
+            return transaction.execute(status -> recordInTransaction(memberId, searchSessionId, command));
+        } catch (DataIntegrityViolationException exception) {
+            // 실패한 저장 트랜잭션과 분리된 최신 동의·멱등 결과 확인
+            return transaction.execute(status -> {
+                if (!consentReader.hasConsentForUpdate(memberId)) {
+                    return notRecorded(command);
+                }
+                var concurrent = eventRepository.findByMemberIdAndEventId(memberId, command.eventId())
+                        .orElseThrow(() -> exception);
+                return duplicateResult(concurrent, searchSessionId, command);
+            });
         }
-        var existing = eventRepository.findByMemberIdAndEventId(
-                memberId,
-                command.eventId()
-        );
+    }
+
+    private FoodSelectionRecordResult recordInTransaction(
+            UUID memberId, UUID searchSessionId, FoodSelectionRecordCommand command
+    ) {
+        if (!consentReader.hasConsentForUpdate(memberId)) {
+            return notRecorded(command);
+        }
+        var existing = eventRepository.findByMemberIdAndEventId(memberId, command.eventId());
         if (existing.isPresent()) {
             return duplicateResult(existing.get(), searchSessionId, command);
         }
-
         sessionRepository.findByIdAndMemberId(searchSessionId, memberId)
                 .orElseThrow(() -> new IllegalArgumentException("검색 세션을 찾을 수 없습니다."));
-        FoodSelectionEvent candidate = FoodSelectionEvent.create(
-                memberId,
-                command.eventId(),
-                searchSessionId,
-                command.foodId(),
-                command.position(),
-                Instant.now(clock)
+        var candidate = FoodSelectionEvent.create(memberId, command.eventId(), searchSessionId,
+                command.foodId(), command.position(), Instant.now(clock));
+        return result(persistence.save(candidate), false);
+    }
+
+    private FoodSelectionRecordResult notRecorded(FoodSelectionRecordCommand command) {
+        consentMetrics.recordBlockedEvent(
+                HistoryUsageConsentMetrics.BlockedEventType.SEARCH_RESULT_SELECTION
         );
-        try {
-            FoodSelectionEvent saved = persistence.save(candidate);
-            return result(saved, false);
-        } catch (DataIntegrityViolationException exception) {
-            FoodSelectionEvent concurrent = eventRepository
-                    .findByMemberIdAndEventId(memberId, command.eventId())
-                    .orElseThrow(() -> exception);
-            return duplicateResult(concurrent, searchSessionId, command);
-        }
+        return FoodSelectionRecordResult.notRecorded(command.eventId());
     }
 
     private FoodSelectionRecordResult duplicateResult(

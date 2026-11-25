@@ -58,7 +58,7 @@ public class FoodRecommendationEventService
     @Override
     @Transactional
     public Optional<UUID> recordExposure(UUID memberId, List<Long> foodIds) {
-        if (!consentReader.hasConsent(memberId)) {
+        if (!consentReader.hasConsentForUpdate(memberId)) {
             consentMetrics.recordBlockedEvent(
                     HistoryUsageConsentMetrics.BlockedEventType.RECOMMENDATION_EXPOSURE
             );
@@ -91,7 +91,7 @@ public class FoodRecommendationEventService
             long foodId,
             int position
     ) {
-        if (!consentReader.hasConsent(memberId)) {
+        if (!consentReader.hasConsentForUpdate(memberId)) {
             consentMetrics.recordBlockedEvent(
                     HistoryUsageConsentMetrics.BlockedEventType.RECOMMENDATION_SELECTION
             );

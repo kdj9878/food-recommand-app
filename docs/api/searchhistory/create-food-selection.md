@@ -2,6 +2,9 @@
 
 인증된 회원이 자신의 확정 검색 결과에서 음식을 선택한 이벤트를 저장한다. 단순 노출이나 검색 결과와 무관한 음식 이동에서는 호출하지 않는다.
 
+동의 잠금·검색 세션 소유권 확인·저장은 하나의 독립 트랜잭션에서 처리한다. 철회가 먼저
+완료되면 `recorded=false`로 응답하며, 저장이 먼저 완료됐으면 철회가 해당 이력도 삭제한다.
+
 ```http
 POST /api/me/food-searches/{searchSessionId}/selections
 Authorization: Bearer {accessToken}
