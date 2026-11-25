@@ -89,7 +89,10 @@ ON mukbang_search_results (cuisine_type, food_name, query, result_order, id)
 
 ## 문서 및 데이터베이스
 
-- HTTP API를 추가하거나 변경하면 `docs/api/<module>/`의 엔드포인트 문서와 해당 모듈 `README.md`를 함께 수정한다.
+- 문서는 실제 변경으로 기존 설명이 부정확해지거나 필요한 계약·사용법·운영 절차가 달라지는 경우에만 수정한다. 관련 파일이라는 이유만으로 README, API 문서, 데이터베이스 문서를 일괄 수정하거나 새 설명 문서를 추가하지 않는다.
+- HTTP API를 추가하거나 URL·요청·응답 구조·상태 코드·인증·처리 규칙 등 계약을 변경하면 `docs/api/<module>/`의 엔드포인트 문서와 해당 모듈 `README.md`에서 영향을 받는 부분만 수정한다.
+- 음식 카테고리·이름 등 시드 데이터나 옵션 값만 변경하고 API 계약·스키마·운영 절차가 유지되면 시드, 필요한 마이그레이션, 테스트와 `seed/FOOD_CATALOG.md`만 갱신한다. 값 변경 자체를 API 계약 변경으로 간주하지 않는다.
+- 문서 검토 지침은 항상 문서 수정을 요구하는 것이 아니다. 검토 결과 기존 내용이 유효하면 그대로 유지하고, 사용자가 문서 변경 범위를 지정하면 해당 범위를 우선한다.
 - 개인정보 동의 동작을 변경하면 `docs/privacy/` 정책 문서도 함께 검토한다.
 - `HISTORY_USAGE_CONSENT_POLICY_VERSION`은 Backend와 Batch에 동일한 값으로 배포한다.
 - JPA 엔티티나 인덱스를 변경하면 운영 DB 마이그레이션 필요 여부와 `docs/database/`의 관련 문서를 확인한다.
