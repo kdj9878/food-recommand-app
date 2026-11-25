@@ -174,6 +174,80 @@ void main() {
     expect(find.text('매운맛'), findsWidgets);
   });
 
+  testWidgets('검색 상세에서 로그인 후 시스템 뒤로가기로 두 화면을 닫아도 회원 상태 유지', (tester) async {
+    await tester.pumpWidget(
+      const RecommendFoodApp(
+        authRepository: MockAuthRepository(isRegistered: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('음식 검색'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '마라');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('confirmFoodSearchButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('foodSearchResult-마라탕')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('음식 좋아요'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google로 계속하기'));
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byTooltip('좋아요 한 음식'), findsOneWidget);
+  });
+
+  for (final consented in [true, false]) {
+    testWidgets('검색 실패 후 재시도는 동의($consented)에 따라 검색과 선택 이력 저장', (tester) async {
+      final repository = _RetrySearchHistoryFoodRepository();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: FoodSearchScreen(
+            foodRepository: repository,
+            authRepository: const MockAuthRepository(),
+            userProfile: const UserProfile.signedIn(),
+            historyUsageConsented: consented,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '마라');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('confirmFoodSearchButton')));
+      await tester.pumpAndSettle();
+      expect(find.text('검색 실패'), findsOneWidget);
+      expect(repository.recordedFilter, isNull);
+
+      await tester.tap(find.text('다시 시도'));
+      await tester.pumpAndSettle();
+      expect(repository.searchAttempts, 2);
+      expect(find.text('검색 실패'), findsNothing);
+      expect(repository.recordedFilter?.query, consented ? '마라' : null);
+      expect(
+        repository.recordedResultCount,
+        consented ? greaterThan(0) : isNull,
+      );
+      await tester.tap(find.byKey(const ValueKey('foodSearchResult-마라탕')));
+      await tester.pumpAndSettle();
+      expect(
+        repository.selectedSearchSessionId,
+        consented ? 'session-id' : null,
+      );
+      expect(repository.selectedFoodId, consented ? isNotEmpty : isNull);
+      expect(
+        repository.selectedPosition,
+        consented ? greaterThanOrEqualTo(0) : isNull,
+      );
+    });
+  }
+
   testWidgets('검색에 실패해도 필터를 계속 표시', (tester) async {
     await tester.pumpWidget(
       RecommendFoodApp(foodRepository: _SearchFailureFoodRepository()),
@@ -256,5 +330,16 @@ class _SearchFailureFoodRepository extends TestFoodRepository {
   @override
   Future<List<FoodItem>> searchFoods(FoodSearchFilter filter) async {
     throw const FoodApiException('검색 실패');
+  }
+}
+
+class _RetrySearchHistoryFoodRepository extends _SearchHistoryFoodRepository {
+  int searchAttempts = 0;
+
+  @override
+  Future<List<FoodItem>> searchFoods(FoodSearchFilter filter) async {
+    searchAttempts += 1;
+    if (searchAttempts == 1) throw const FoodApiException('검색 실패');
+    return super.searchFoods(filter);
   }
 }
