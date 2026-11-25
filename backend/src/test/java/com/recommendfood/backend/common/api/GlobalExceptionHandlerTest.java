@@ -8,14 +8,21 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.slf4j.MDC;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpMethod;
+import org.springframework.core.MethodParameter;
+import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.common.ApiForbiddenException;
 import com.recommendfood.backend.common.ExternalServiceUnavailableException;
+import com.recommendfood.backend.common.version.AppUpdateRequiredException;
 
 class GlobalExceptionHandlerTest {
 
@@ -120,5 +127,53 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody().message()).isEqualTo("Internal server error.");
         assertThat(response.getBody().message()).doesNotContain("database password leaked");
         assertThat(response.getBody().fields()).isEmpty();
+    }
+
+    @DisplayName("오류 종류별 HTTP 상태와 공통 응답 필드 및 요청 식별자를 유지한다")
+    @ParameterizedTest
+    @CsvSource({
+            "400, Bad Request", "401, Unauthorized", "403, Forbidden", "404, Not Found",
+            "426, Upgrade Required", "500, Internal Server Error", "503, Service Unavailable"
+    })
+    void preservesCommonErrorEnvelope(int status, String reason) {
+        MDC.put("requestId", "error-contract-request");
+        var request = mock(HttpServletRequest.class);
+        var response = switch (status) {
+            case 400 -> exceptionHandler.handleIllegalArgument(new IllegalArgumentException("Invalid input."));
+            case 401 -> exceptionHandler.handleAuthentication(new ApiAuthenticationException("Unauthorized."));
+            case 403 -> exceptionHandler.handleForbidden(new ApiForbiddenException("Forbidden."));
+            case 404 -> exceptionHandler.handleNoResourceFound(
+                    new NoResourceFoundException(HttpMethod.GET, "missing-resource"), request);
+            case 426 -> exceptionHandler.handleUpdateRequired(new AppUpdateRequiredException());
+            case 500 -> exceptionHandler.handleUnhandledException(new RuntimeException("Internal detail."), request);
+            case 503 -> exceptionHandler.handleExternalServiceUnavailable(
+                    new ExternalServiceUnavailableException("Unavailable."));
+            default -> throw new AssertionError("테스트에서 지원하지 않는 상태 코드");
+        };
+
+        assertThat(response.getStatusCode().value()).isEqualTo(status);
+        var body = response.getBody();
+        assertThat(body).isNotNull();
+        assertThat(body.status()).isEqualTo(status);
+        assertThat(body.error()).isEqualTo(reason);
+        assertThat(body.requestId()).isEqualTo("error-contract-request");
+        assertThat(body.timestamp()).isNotNull();
+        assertThat(body.fields()).isEmpty();
+    }
+
+    @DisplayName("응답 조립을 공유해도 필드별 validation 오류 목록을 유지한다")
+    @Test
+    void preservesValidationFieldErrors() {
+        var binding = new BeanPropertyBindingResult(new Object(), "request");
+        binding.addError(new FieldError("request", "name", "이름은 필수입니다."));
+        var exception = new MethodArgumentNotValidException(mock(MethodParameter.class), binding);
+
+        var response = exceptionHandler.handleMethodArgumentNotValid(exception);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(400);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().message()).isEqualTo("Validation failed.");
+        assertThat(response.getBody().fields())
+                .containsExactly(new FieldErrorResponse("name", "이름은 필수입니다."));
     }
 }

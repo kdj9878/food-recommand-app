@@ -32,9 +32,7 @@ class GlobalExceptionHandler {
     /** 최소 지원 버전을 만족하지 못한 요청을 기존 오류 형식의 426으로 변환한다. */
     @ExceptionHandler(AppUpdateRequiredException.class)
     ResponseEntity<ApiErrorResponse> handleUpdateRequired(AppUpdateRequiredException exception) {
-        HttpStatus status = HttpStatus.UPGRADE_REQUIRED;
-        return ResponseEntity.status(status).body(ApiErrorResponse.of(
-                status.value(), status.getReasonPhrase(), exception.getMessage(), List.of()));
+        return errorResponse(HttpStatus.UPGRADE_REQUIRED, exception.getMessage(), List.of());
     }
 
     /**
@@ -47,13 +45,7 @@ class GlobalExceptionHandler {
      */
     @ExceptionHandler(ApiAuthenticationException.class)
     ResponseEntity<ApiErrorResponse> handleAuthentication(ApiAuthenticationException exception) {
-        HttpStatus status = HttpStatus.UNAUTHORIZED;
-        return ResponseEntity.status(status).body(ApiErrorResponse.of(
-                status.value(),
-                status.getReasonPhrase(),
-                exception.getMessage(),
-                List.of()
-        ));
+        return errorResponse(HttpStatus.UNAUTHORIZED, exception.getMessage(), List.of());
     }
 
     /**
@@ -64,13 +56,7 @@ class GlobalExceptionHandler {
      */
     @ExceptionHandler(ApiForbiddenException.class)
     ResponseEntity<ApiErrorResponse> handleForbidden(ApiForbiddenException exception) {
-        HttpStatus status = HttpStatus.FORBIDDEN;
-        return ResponseEntity.status(status).body(ApiErrorResponse.of(
-                status.value(),
-                status.getReasonPhrase(),
-                exception.getMessage(),
-                List.of()
-        ));
+        return errorResponse(HttpStatus.FORBIDDEN, exception.getMessage(), List.of());
     }
 
     /**
@@ -83,13 +69,7 @@ class GlobalExceptionHandler {
     ResponseEntity<ApiErrorResponse> handleExternalServiceUnavailable(
             ExternalServiceUnavailableException exception
     ) {
-        HttpStatus status = HttpStatus.SERVICE_UNAVAILABLE;
-        return ResponseEntity.status(status).body(ApiErrorResponse.of(
-                status.value(),
-                status.getReasonPhrase(),
-                exception.getMessage(),
-                List.of()
-        ));
+        return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage(), List.of());
     }
 
     /**
@@ -105,7 +85,7 @@ class GlobalExceptionHandler {
         List<FieldErrorResponse> fields = exception.getBindingResult().getFieldErrors().stream()
                 .map(this::toFieldError)
                 .toList();
-        return badRequest("Validation failed.", fields);
+        return errorResponse(HttpStatus.BAD_REQUEST, "Validation failed.", fields);
     }
 
     /**
@@ -118,7 +98,7 @@ class GlobalExceptionHandler {
      */
     @ExceptionHandler(HandlerMethodValidationException.class)
     ResponseEntity<ApiErrorResponse> handleHandlerMethodValidation(HandlerMethodValidationException exception) {
-        return badRequest(exception.getReason(), List.of());
+        return errorResponse(HttpStatus.BAD_REQUEST, exception.getReason(), List.of());
     }
 
     /**
@@ -131,7 +111,7 @@ class GlobalExceptionHandler {
      */
     @ExceptionHandler(ConstraintViolationException.class)
     ResponseEntity<ApiErrorResponse> handleConstraintViolation(ConstraintViolationException exception) {
-        return badRequest(exception.getMessage(), List.of());
+        return errorResponse(HttpStatus.BAD_REQUEST, exception.getMessage(), List.of());
     }
 
     /**
@@ -144,7 +124,7 @@ class GlobalExceptionHandler {
      */
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException exception) {
-        return badRequest(exception.getMessage(), List.of());
+        return errorResponse(HttpStatus.BAD_REQUEST, exception.getMessage(), List.of());
     }
 
     /**
@@ -155,7 +135,7 @@ class GlobalExceptionHandler {
      */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     ResponseEntity<ApiErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException exception) {
-        return badRequest("Invalid request parameter.", List.of());
+        return errorResponse(HttpStatus.BAD_REQUEST, "Invalid request parameter.", List.of());
     }
 
     /**
@@ -178,15 +158,7 @@ class GlobalExceptionHandler {
                 request.getRequestURI(),
                 exception.getResourcePath()
         );
-        HttpStatus status = HttpStatus.NOT_FOUND;
-        return ResponseEntity
-                .status(status)
-                .body(ApiErrorResponse.of(
-                        status.value(),
-                        status.getReasonPhrase(),
-                        "Resource not found.",
-                        List.of()
-                ));
+        return errorResponse(HttpStatus.NOT_FOUND, "Resource not found.", List.of());
     }
 
     /**
@@ -206,28 +178,14 @@ class GlobalExceptionHandler {
                 exception
         );
 
-        HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
-        return ResponseEntity
-                .status(status)
-                .body(ApiErrorResponse.of(
-                        status.value(),
-                        status.getReasonPhrase(),
-                        "Internal server error.",
-                        List.of()
-                ));
+        return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error.", List.of());
     }
 
-    /**
-     * 클라이언트 요청이 잘못된 경우, HTTP 상태 코드 400(BAD_REQUEST)와 함께 오류 응답을 생성한다.
-     *
-     * @param message 오류 메시지. 클라이언트 요청이 왜 잘못되었는지 설명한다.
-     * @param fields 유효성 검증 실패와 관련된 필드 오류 목록. 각 항목은 오류가 발생한 필드와 메시지를 포함한다.
-     * @return ApiErrorResponse를 포함한 ResponseEntity 객체. HTTP 상태 코드는 400(BAD_REQUEST)이다.
-     */
-    private ResponseEntity<ApiErrorResponse> badRequest(String message, List<FieldErrorResponse> fields) {
-        HttpStatus status = HttpStatus.BAD_REQUEST;
-        return ResponseEntity
-                .status(status)
+    /** 상태 코드와 오류 내용을 기존 공통 응답 형식으로 조립한다. */
+    private ResponseEntity<ApiErrorResponse> errorResponse(
+            HttpStatus status, String message, List<FieldErrorResponse> fields
+    ) {
+        return ResponseEntity.status(status)
                 .body(ApiErrorResponse.of(status.value(), status.getReasonPhrase(), message, fields));
     }
 

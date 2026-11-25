@@ -31,6 +31,7 @@ class FoodDetailScreen extends StatefulWidget {
     this.showLikeTutorial = false,
     this.onLikeTutorialCompleted,
     this.onRegistrationCompleted,
+    this.onUserProfileChanged,
     super.key,
   });
 
@@ -60,6 +61,9 @@ class FoodDetailScreen extends StatefulWidget {
 
   /// 상세 화면에서 회원가입을 마친 뒤 실행할 콜백
   final Future<void> Function()? onRegistrationCompleted;
+
+  /// 기존 회원 로그인 직후 상위 화면에 사용자 상태를 전달하는 콜백
+  final ValueChanged<UserProfile>? onUserProfileChanged;
 
   @override
   State<FoodDetailScreen> createState() => _FoodDetailScreenState();
@@ -369,6 +373,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
     setState(() {
       _userProfile = profile;
     });
+    widget.onUserProfileChanged?.call(profile);
     _handleLikePressed();
   }
 

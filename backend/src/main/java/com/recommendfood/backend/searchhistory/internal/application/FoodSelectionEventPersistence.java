@@ -8,7 +8,7 @@ import com.recommendfood.backend.searchhistory.internal.repository.FoodSelection
 import com.recommendfood.common.domain.searchhistory.FoodSelectionEvent;
 
 /**
- * 음식 선택 이벤트를 독립 트랜잭션으로 저장해 멱등 충돌 복구를 가능하게 한다.
+ * 음식 선택 서비스가 동의를 잠근 트랜잭션에서 이벤트를 저장한다.
  */
 @Component
 public class FoodSelectionEventPersistence {
@@ -25,12 +25,12 @@ public class FoodSelectionEventPersistence {
     }
 
     /**
-     * 이벤트를 독립 트랜잭션에서 즉시 flush한다.
+     * 호출자의 동의 잠금을 유지한 채 이벤트를 즉시 flush한다.
      *
      * @param event 저장할 음식 선택 이벤트
      * @return 저장된 이벤트
      */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(propagation = Propagation.MANDATORY)
     public FoodSelectionEvent save(FoodSelectionEvent event) {
         return repository.saveAndFlush(event);
     }

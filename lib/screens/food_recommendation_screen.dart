@@ -355,6 +355,10 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
           showLikeTutorial: widget.showLikeTutorial,
           onLikeTutorialCompleted: _completeLikeTutorial,
           onRegistrationCompleted: widget.onRegistrationCompleted,
+          onUserProfileChanged: (profile) {
+            if (!mounted) return;
+            setState(() => _userProfile = profile);
+          },
         ),
       ),
     );
@@ -608,6 +612,11 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
           foodRepository: widget.foodRepository,
           authRepository: widget.authRepository,
           userProfile: _userProfile,
+          onUserProfileChanged: (profile) {
+            if (!mounted) return;
+            setState(() => _userProfile = profile);
+            _loadRecommendedFoods();
+          },
           historyUsageConsented:
               _recommendationController.historyUsageConsented,
         ),
@@ -616,7 +625,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
     if (!mounted) {
       return;
     }
-    if (profile != null) {
+    if (profile != null && !identical(_userProfile, profile)) {
       setState(() {
         _userProfile = profile;
       });

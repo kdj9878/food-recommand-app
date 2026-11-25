@@ -11,10 +11,13 @@ import org.springframework.transaction.annotation.Transactional;
 import com.recommendfood.backend.searchhistory.internal.repository.FoodSearchPreferenceAggregateRepository;
 import com.recommendfood.common.domain.searchhistory.FoodSearchPreferenceAggregate;
 
+import lombok.RequiredArgsConstructor;
+
 /**
  * 회원의 검색 선호도 집계 결과를 Redis 우선으로 조회한다.
  */
 @Service
+@RequiredArgsConstructor
 public class FoodSearchPreferenceQueryService {
 
     private static final Logger log =
@@ -24,26 +27,6 @@ public class FoodSearchPreferenceQueryService {
     private final FoodSearchPreferenceAggregateRepository repository;
     private final FoodSearchPreferenceCacheProperties properties;
     private final FoodSearchPreferenceCacheMetrics metrics;
-
-    /**
-     * 검색 선호도 조회 서비스를 생성한다.
-     *
-     * @param cache 검색 선호도 캐시
-     * @param repository 영속화된 집계 결과의 읽기 전용 저장소
-     * @param properties 캐시 정책 설정
-     * @param metrics 검색 선호도 캐시 운영 지표
-     */
-    public FoodSearchPreferenceQueryService(
-            FoodSearchPreferenceCache cache,
-            FoodSearchPreferenceAggregateRepository repository,
-            FoodSearchPreferenceCacheProperties properties,
-            FoodSearchPreferenceCacheMetrics metrics
-    ) {
-        this.cache = cache;
-        this.repository = repository;
-        this.properties = properties;
-        this.metrics = metrics;
-    }
 
     /**
      * 회원과 점수 정책 버전에 해당하는 검색 선호도를 조회한다.

@@ -37,13 +37,8 @@ class AppleRefreshTokenCipher {
      * @throws IllegalArgumentException 회원 ID 또는 token이 유효하지 않은 경우
      * @throws IllegalStateException 암호화 설정이 없거나 올바르지 않은 경우
      */
-    EncryptedAppleRefreshToken encrypt(UUID memberId, String refreshToken) {
-        EncryptedAppleCredential encrypted = cipher.encrypt(memberId, refreshToken);
-        return new EncryptedAppleRefreshToken(
-                encrypted.ciphertext(),
-                encrypted.iv(),
-                encrypted.keyVersion()
-        );
+    EncryptedAppleCredential encrypt(UUID memberId, String refreshToken) {
+        return cipher.encrypt(memberId, refreshToken);
     }
 
     /**
@@ -55,11 +50,7 @@ class AppleRefreshTokenCipher {
      * @throws IllegalArgumentException 입력 구조가 유효하지 않은 경우
      * @throws IllegalStateException 키를 찾지 못하거나 인증·복호화에 실패한 경우
      */
-    String decrypt(UUID memberId, EncryptedAppleRefreshToken encryptedToken) {
-        return cipher.decrypt(memberId, new EncryptedAppleCredential(
-                encryptedToken.ciphertext(),
-                encryptedToken.iv(),
-                encryptedToken.keyVersion()
-        ));
+    String decrypt(UUID memberId, EncryptedAppleCredential encryptedToken) {
+        return cipher.decrypt(memberId, encryptedToken);
     }
 }

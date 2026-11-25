@@ -24,6 +24,7 @@ class FoodSearchScreen extends StatefulWidget {
     required this.authRepository,
     required this.userProfile,
     this.historyUsageConsented = false,
+    this.onUserProfileChanged,
     super.key,
   });
 
@@ -38,6 +39,9 @@ class FoodSearchScreen extends StatefulWidget {
 
   /// 현재 정책에 대한 검색·행동 이력 활용 동의 여부
   final bool historyUsageConsented;
+
+  /// 상세 화면의 기존 회원 로그인 직후 상위 화면에 사용자 상태를 전달하는 콜백
+  final ValueChanged<UserProfile>? onUserProfileChanged;
 
   @override
   State<FoodSearchScreen> createState() => _FoodSearchScreenState();
@@ -136,12 +140,11 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     _resetSearchResult();
   }
 
-  /// 검색어·필터 조건으로 음식을 조회하고 확정 검색이면 회원 이력도 저장
+  /// 사용자가 확정하거나 재시도한 검색 조건으로 음식을 조회하고 회원 이력도 저장
   ///
-  /// [confirmed]가 `false`인 호출은 결과 조회에만 사용하고 검색 세션을 만들지
-  /// 않음 요청 ID가 최신인 응답만 화면에 적용해 조건 변경 전 응답이 현재
+  /// 요청 ID가 최신인 응답만 화면에 적용해 조건 변경 전 응답이 현재
   /// 결과를 덮어쓰는 것을 차단 이력 저장 실패는 결과 표시와 분리함
-  Future<void> _searchFoods({bool confirmed = false}) async {
+  Future<void> _searchFoods() async {
     if (!_hasSearchCondition) {
       // 빈 조건으로 전체 음식이 노출되지 않도록 미검색 초기 상태로 복원
       setState(() {
@@ -178,8 +181,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
         _searchSessionId = null;
         _selectionDeliveryTracker.clear();
       });
-      if (confirmed &&
-          (_userProfile ?? widget.userProfile).isLoggedIn &&
+      if ((_userProfile ?? widget.userProfile).isLoggedIn &&
           widget.historyUsageConsented &&
           widget.foodRepository is FoodSearchHistoryRepository) {
         // 명시적으로 확정한 회원 검색만 개인화 학습용 검색 세션으로 기록
@@ -220,7 +222,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   /// 현재 검색 조건을 확정하고 키보드를 닫은 뒤 결과 조회를 시작
   void _confirmCurrentConditions() {
     _searchFocusNode.unfocus();
-    unawaited(_searchFoods(confirmed: true));
+    unawaited(_searchFoods());
   }
 
   void _toggleCuisineType(String code) {
@@ -320,6 +322,11 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
           userProfile: _userProfile ?? widget.userProfile,
           foodRepository: widget.foodRepository,
           authRepository: widget.authRepository,
+          onUserProfileChanged: (profile) {
+            if (!mounted) return;
+            setState(() => _userProfile = profile);
+            widget.onUserProfileChanged?.call(profile);
+          },
         ),
       ),
     );
@@ -391,7 +398,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                     isLoading: _isLoadingFoods,
                     errorMessage: _searchErrorMessage,
                     foods: _foods,
-                    onRetry: _searchFoods,
+                    onRetry: _confirmCurrentConditions,
                     onFoodSelected: _openFoodDetail,
                   ),
                 ],

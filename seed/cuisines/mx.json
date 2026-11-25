@@ -166,7 +166,7 @@
     {
       "name": "나초",
       "englishName": "nachos",
-      "category": "MEAT",
+      "category": "SNACK",
       "tags": [
         "CRISPY",
         "CHEESE",
@@ -328,7 +328,7 @@
     {
       "name": "파히타",
       "englishName": "fajita",
-      "category": "MEAT",
+      "category": "TORTILLA",
       "tags": [
         "GRILLED",
         "FILLING",

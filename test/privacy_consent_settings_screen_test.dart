@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,7 @@ import 'package:recommend_food_app/repositories/auth_repository.dart';
 import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
 import 'package:recommend_food_app/screens/privacy_consent_settings_screen.dart';
 import 'package:recommend_food_app/screens/settings_screen.dart';
+import 'package:recommend_food_app/services/personal_data_processing_consent_service.dart';
 
 import 'helpers/test_food_repository.dart';
 
@@ -239,6 +242,101 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final type in [
+    ConsentType.personalizedAds,
+    ConsentType.crashDiagnostics,
+  ]) {
+    testWidgets('$type 철회 응답 전에 화면을 닫아도 로컬 처리 비활성화', (tester) async {
+      final service = PersonalDataProcessingConsentService.instance;
+      await service.applyDecision(type, true);
+      addTearDown(service.reset);
+      final updateGate = Completer<void>();
+      final repository = _OptionalConsentRepository(
+        initialConsents: [_consent(type, agreed: true)],
+        updateGate: updateGate,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            foodRepository: const TestFoodRepository(),
+            authRepository: repository,
+            userProfile: const UserProfile.signedIn(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('개인정보 및 동의 관리'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('동의 철회'));
+      await tester.pumpAndSettle();
+      expect(repository.agreements, [false]);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(PrivacyConsentSettingsScreen), findsNothing);
+      updateGate.complete();
+      await tester.pumpAndSettle();
+
+      expect(service.personalizedAdsAllowed, isFalse);
+      expect(service.crashDiagnosticsAllowed, isFalse);
+      expect(repository.agreements, [false]);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final (fails, rollbackFails) in [
+    (false, false),
+    (true, false),
+    (true, true),
+  ]) {
+    testWidgets(
+      'Google 프로필 반영 중 화면 종료 후 실패($fails), 복원 실패($rollbackFails) 처리',
+      (tester) async {
+        final profileResult = Completer<UserProfile>();
+        final repository = _OptionalConsentRepository(
+          initialConsents: [_consent(ConsentType.googleProfile, agreed: false)],
+          googleProfileResult: profileResult,
+          failRollback: rollbackFails,
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SettingsScreen(
+              foodRepository: const TestFoodRepository(),
+              authRepository: repository,
+              userProfile: const UserProfile.signedIn(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('개인정보 및 동의 관리'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+        expect(repository.googleProfileCalls, 1);
+        expect(repository.agreements, [true]);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(PrivacyConsentSettingsScreen), findsNothing);
+        if (fails) {
+          profileResult.completeError(const AuthException('프로필 저장 실패'));
+        } else {
+          profileResult.complete(const UserProfile.signedIn(birthYear: 1990));
+        }
+        await tester.pumpAndSettle();
+
+        expect(repository.agreements, fails ? [true, false] : [true]);
+        expect(
+          (await repository.getOptionalConsents()).single.agreed,
+          !fails || rollbackFails,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 }
 
 class _OptionalConsentRepository extends MockAuthRepository {
@@ -247,12 +345,19 @@ class _OptionalConsentRepository extends MockAuthRepository {
     this.loadError,
     this.loadFailuresRemaining = 0,
     this.updateError,
+    this.updateGate,
+    this.googleProfileResult,
+    this.failRollback = false,
   }) : _consents = initialConsents ?? [_adsConsent(agreed: false)];
 
   List<OptionalConsent> _consents;
   final AuthException? loadError;
   int loadFailuresRemaining;
   final AuthException? updateError;
+  final Completer<void>? updateGate;
+  final Completer<UserProfile>? googleProfileResult;
+  final bool failRollback;
+  int googleProfileCalls = 0;
   int loadCalls = 0;
   String? lastDocumentId;
   bool? lastAgreement;
@@ -280,6 +385,10 @@ class _OptionalConsentRepository extends MockAuthRepository {
     lastDocumentId = documentId;
     lastAgreement = agreed;
     agreements.add(agreed);
+    await updateGate?.future;
+    if (failRollback && agreements.length > 1) {
+      throw const AuthException('동의 복원 실패');
+    }
     final error = updateError;
     if (error != null) {
       throw error;
@@ -300,7 +409,27 @@ class _OptionalConsentRepository extends MockAuthRepository {
     _consents = [updated];
     return updated;
   }
+
+  @override
+  Future<UserProfile> applyGoogleProfileConsent({
+    required UserProfile currentProfile,
+    required bool agreed,
+  }) {
+    googleProfileCalls += 1;
+    return googleProfileResult?.future ?? Future.value(currentProfile);
+  }
 }
+
+OptionalConsent _consent(ConsentType type, {required bool agreed}) =>
+    OptionalConsent(
+      documentId: '${type.id}-v1',
+      type: type,
+      version: 'v1',
+      title: type.id,
+      contentUrl: Uri.parse('https://example.com/privacy/${type.id}'),
+      effectiveAt: DateTime.utc(2026, 8, 1),
+      agreed: agreed,
+    );
 
 OptionalConsent _adsConsent({required bool agreed}) => OptionalConsent(
   documentId: 'ads-v1',

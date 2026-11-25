@@ -20,6 +20,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 
 import com.recommendfood.backend.searchhistory.internal.repository.FoodSearchSessionRepository;
 import com.recommendfood.backend.searchhistory.internal.repository.FoodSelectionEventRepository;
@@ -58,6 +60,9 @@ class FoodSelectionEventServiceTest {
     @Mock
     HistoryUsageConsentMetrics consentMetrics;
 
+    @Mock
+    PlatformTransactionManager transactionManager;
+
     FoodSelectionEventService service;
 
     @BeforeEach
@@ -68,15 +73,18 @@ class FoodSelectionEventServiceTest {
                 persistence,
                 Clock.fixed(NOW, ZoneOffset.UTC),
                 consentReader,
-                consentMetrics
+                consentMetrics,
+                transactionManager
         );
-        lenient().when(consentReader.hasConsent(MEMBER_ID)).thenReturn(true);
+        given(transactionManager.getTransaction(org.mockito.ArgumentMatchers.any()))
+                .willAnswer(invocation -> new SimpleTransactionStatus());
+        lenient().when(consentReader.hasConsentForUpdate(MEMBER_ID)).thenReturn(true);
     }
 
     @DisplayName("미동의 회원의 검색 선택은 저장소와 검색 세션을 조회하지 않는다")
     @Test
     void doesNotRecordSelectionWithoutConsent() {
-        given(consentReader.hasConsent(MEMBER_ID)).willReturn(false);
+        given(consentReader.hasConsentForUpdate(MEMBER_ID)).willReturn(false);
 
         FoodSelectionRecordResult result = service.record(MEMBER_ID, SESSION_ID, COMMAND);
 
@@ -195,6 +203,22 @@ class FoodSelectionEventServiceTest {
 
         assertThatThrownBy(() -> service.record(MEMBER_ID, SESSION_ID, COMMAND))
                 .isSameAs(exception);
+    }
+
+    @DisplayName("충돌 복구 전에 철회됐으면 기존 이벤트 조회 없이 미저장으로 반환한다")
+    @Test
+    void blocksRetryAfterWithdrawal() {
+        given(consentReader.hasConsentForUpdate(MEMBER_ID)).willReturn(true, false);
+        given(eventRepository.findByMemberIdAndEventId(MEMBER_ID, EVENT_ID)).willReturn(Optional.empty());
+        given(sessionRepository.findByIdAndMemberId(SESSION_ID, MEMBER_ID)).willReturn(Optional.of(session));
+        given(persistence.save(org.mockito.ArgumentMatchers.any()))
+                .willThrow(new DataIntegrityViolationException("duplicate"));
+
+        var result = service.record(MEMBER_ID, SESSION_ID, COMMAND);
+
+        assertThat(result.recorded()).isFalse();
+        verify(eventRepository).findByMemberIdAndEventId(MEMBER_ID, EVENT_ID);
+        verify(consentMetrics).recordBlockedEvent(HistoryUsageConsentMetrics.BlockedEventType.SEARCH_RESULT_SELECTION);
     }
 
     private FoodSelectionEvent event(UUID sessionId, long foodId, int position) {

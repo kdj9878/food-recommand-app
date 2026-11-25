@@ -4,16 +4,21 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 import com.recommendfood.backend.member.HistoryUsageConsentReader;
 import com.recommendfood.backend.member.HistoryUsageConsentStatus;
 import com.recommendfood.backend.member.internal.domain.MemberHistoryUsageConsent;
 import com.recommendfood.backend.member.internal.repository.MemberHistoryUsageConsentRepository;
+import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
+
+import lombok.RequiredArgsConstructor;
 
 /**
  * 저장된 회원별 이력 활용 동의 상태를 조회하는 서비스
  */
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class HistoryUsageConsentQueryService implements HistoryUsageConsentReader {
 
@@ -27,18 +32,17 @@ public class HistoryUsageConsentQueryService implements HistoryUsageConsentReade
      */
     private final HistoryUsageConsentProperties consentProperties;
 
-    /**
-     * 동의 상태 조회에 필요한 의존성을 초기화한다.
-     *
-     * @param consentRepository 회원별 이력 활용 동의 저장소
-     * @param consentProperties 현재 이력 활용 동의 정책 설정
-     */
-    public HistoryUsageConsentQueryService(
-            MemberHistoryUsageConsentRepository consentRepository,
-            HistoryUsageConsentProperties consentProperties
-    ) {
-        this.consentRepository = consentRepository;
-        this.consentProperties = consentProperties;
+    private final MemberProfileRepository memberRepository;
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = false)
+    public boolean hasConsentForUpdate(UUID memberId) {
+        if (memberId == null) {
+            throw new IllegalArgumentException("회원 ID는 필수입니다.");
+        }
+        return memberRepository.findHistoryUsageConsentForUpdate(memberId, consentProperties.policyVersion())
+                .map(value -> value == 1)
+                .orElse(false);
     }
 
     @Override

@@ -79,7 +79,7 @@ public class FoodSearchHistoryService {
                 command.resultCount(),
                 searchedAt
         );
-        if (!consentReader.hasConsent(memberId)) {
+        if (!consentReader.hasConsentForUpdate(memberId)) {
             consentMetrics.recordBlockedEvent(
                     HistoryUsageConsentMetrics.BlockedEventType.FOOD_SEARCH
             );

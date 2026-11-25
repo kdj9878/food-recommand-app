@@ -21,7 +21,7 @@ class PrivacyConsentSettingsScreen extends StatefulWidget {
   /// 현재 선택 동의를 조회하고 변경할 저장소.
   final PrivacyConsentRepository consentRepository;
 
-  /// 선택 동의 변경 완료 후 실행할 콜백.
+  /// 서버 동의 저장 후 화면 종료 여부와 무관하게 로컬 처리 기준을 반영하는 콜백
   final Future<void> Function(ConsentType type, bool agreed)? onConsentChanged;
 
   /// 테스트 또는 플랫폼별 문서 전문 열기 동작.
@@ -193,10 +193,11 @@ class _PrivacyConsentSettingsScreenState
         agreed: agreed,
       );
       serverUpdated = true;
+      // 서버에 저장된 결정은 화면을 닫은 뒤에도 로컬 처리 기준에 반영
+      await widget.onConsentChanged?.call(updated.type, updated.agreed);
       if (!mounted) {
         return;
       }
-      await widget.onConsentChanged?.call(updated.type, updated.agreed);
       setState(() {
         _consents = _consents!
             .map(

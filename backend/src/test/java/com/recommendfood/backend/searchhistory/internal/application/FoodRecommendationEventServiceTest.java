@@ -18,6 +18,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -49,7 +51,7 @@ class FoodRecommendationEventServiceTest {
 
     @BeforeEach
     void setUp() {
-        lenient().when(consentReader.hasConsent(MEMBER_ID)).thenReturn(true);
+        lenient().when(consentReader.hasConsentForUpdate(MEMBER_ID)).thenReturn(true);
     }
 
     @DisplayName("추천 음식 순서와 정책 버전을 같은 노출 ID로 저장한다")
@@ -79,7 +81,7 @@ class FoodRecommendationEventServiceTest {
     @DisplayName("미동의 회원의 추천 노출은 저장하지 않는다")
     @Test
     void doesNotRecordExposureWithoutConsent() {
-        given(consentReader.hasConsent(MEMBER_ID)).willReturn(false);
+        given(consentReader.hasConsentForUpdate(MEMBER_ID)).willReturn(false);
 
         Optional<UUID> exposureId = service().recordExposure(MEMBER_ID, List.of(10L));
 
@@ -137,8 +139,13 @@ class FoodRecommendationEventServiceTest {
     }
 
     @DisplayName("같은 이벤트 ID의 payload가 다르면 거부한다")
-    @Test
-    void rejectsReusedEventIdWithDifferentPayload() {
+    @ParameterizedTest
+    @CsvSource({
+            "22222222-2222-2222-2222-222222222222, 20, 0",
+            "22222222-2222-2222-2222-222222222222, 10, 1",
+            "44444444-4444-4444-4444-444444444444, 10, 0"
+    })
+    void rejectsReusedEventIdWithDifferentPayload(UUID exposureId, long foodId, int position) {
         FoodRecommendationExposureEvent event = exposureEvent();
         event.select(EVENT_ID, NOW.minusSeconds(10));
         given(repository.findByMemberIdAndSelectionEventId(MEMBER_ID, EVENT_ID))
@@ -146,18 +153,31 @@ class FoodRecommendationEventServiceTest {
 
         assertThatThrownBy(() -> service().recordSelection(
                 MEMBER_ID,
-                EXPOSURE_ID,
+                exposureId,
                 EVENT_ID,
-                20L,
-                0
+                foodId,
+                position
         ))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @DisplayName("회원이 소유한 추천 노출이 없으면 선택 기록을 거부한다")
+    @Test
+    void rejectsMissingOrUnownedExposure() {
+        given(repository.findByMemberIdAndSelectionEventId(MEMBER_ID, EVENT_ID))
+                .willReturn(Optional.empty());
+        given(repository.findByExposureIdAndMemberIdAndFoodIdAndPosition(EXPOSURE_ID, MEMBER_ID, 10L, 0))
+                .willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service().recordSelection(MEMBER_ID, EXPOSURE_ID, EVENT_ID, 10L, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("추천 노출 이벤트를 찾을 수 없습니다.");
     }
 
     @DisplayName("미동의 회원의 추천 선택은 노출 저장소를 조회하지 않는다")
     @Test
     void doesNotRecordRecommendationSelectionWithoutConsent() {
-        given(consentReader.hasConsent(MEMBER_ID)).willReturn(false);
+        given(consentReader.hasConsentForUpdate(MEMBER_ID)).willReturn(false);
 
         var result = service().recordSelection(
                 MEMBER_ID,

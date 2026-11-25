@@ -11,6 +11,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.recommendfood.common.security.EncryptedAppleCredential;
+
 class AppleRefreshTokenCipherTest {
     private static final UUID MEMBER_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final String V1_KEY = encodedKey(1);
@@ -21,7 +23,7 @@ class AppleRefreshTokenCipherTest {
     void encryptsAndDecryptsRefreshToken() {
         AppleRefreshTokenCipher cipher = cipher("v1", "v1=" + V1_KEY);
 
-        EncryptedAppleRefreshToken encrypted = cipher.encrypt(MEMBER_ID, "apple-refresh-token");
+        EncryptedAppleCredential encrypted = cipher.encrypt(MEMBER_ID, "apple-refresh-token");
 
         assertThat(encrypted.keyVersion()).isEqualTo("v1");
         assertThat(encrypted.iv()).hasSize(12);
@@ -36,8 +38,8 @@ class AppleRefreshTokenCipherTest {
     void generatesFreshNonceForEveryEncryption() {
         AppleRefreshTokenCipher cipher = cipher("v1", "v1=" + V1_KEY);
 
-        EncryptedAppleRefreshToken first = cipher.encrypt(MEMBER_ID, "same-token");
-        EncryptedAppleRefreshToken second = cipher.encrypt(MEMBER_ID, "same-token");
+        EncryptedAppleCredential first = cipher.encrypt(MEMBER_ID, "same-token");
+        EncryptedAppleCredential second = cipher.encrypt(MEMBER_ID, "same-token");
 
         assertThat(first.iv()).isNotEqualTo(second.iv());
         assertThat(first.ciphertext()).isNotEqualTo(second.ciphertext());
@@ -46,7 +48,7 @@ class AppleRefreshTokenCipherTest {
     @DisplayName("키 교체 후에도 키 링에 남은 이전 버전으로 기존 암호문을 복호화한다")
     @Test
     void decryptsPreviousKeyVersionAfterRotation() {
-        EncryptedAppleRefreshToken encrypted = cipher("v1", "v1=" + V1_KEY)
+        EncryptedAppleCredential encrypted = cipher("v1", "v1=" + V1_KEY)
                 .encrypt(MEMBER_ID, "apple-refresh-token");
         AppleRefreshTokenCipher rotatedCipher = cipher("v2", "v1=" + V1_KEY + ",v2=" + V2_KEY);
 
@@ -66,7 +68,7 @@ class AppleRefreshTokenCipherTest {
     @Test
     void rejectsCiphertextBoundToAnotherMember() {
         AppleRefreshTokenCipher cipher = cipher("v1", "v1=" + V1_KEY);
-        EncryptedAppleRefreshToken encrypted = cipher.encrypt(MEMBER_ID, "apple-refresh-token");
+        EncryptedAppleCredential encrypted = cipher.encrypt(MEMBER_ID, "apple-refresh-token");
 
         assertThatThrownBy(() -> cipher.decrypt(UUID.randomUUID(), encrypted))
                 .isInstanceOf(IllegalStateException.class)
@@ -77,10 +79,10 @@ class AppleRefreshTokenCipherTest {
     @Test
     void rejectsTamperedCiphertext() {
         AppleRefreshTokenCipher cipher = cipher("v1", "v1=" + V1_KEY);
-        EncryptedAppleRefreshToken encrypted = cipher.encrypt(MEMBER_ID, "apple-refresh-token");
+        EncryptedAppleCredential encrypted = cipher.encrypt(MEMBER_ID, "apple-refresh-token");
         byte[] tampered = encrypted.ciphertext();
         tampered[0] ^= 1;
-        EncryptedAppleRefreshToken changed = new EncryptedAppleRefreshToken(
+        EncryptedAppleCredential changed = new EncryptedAppleCredential(
                 tampered,
                 encrypted.iv(),
                 encrypted.keyVersion()
@@ -95,8 +97,8 @@ class AppleRefreshTokenCipherTest {
     @Test
     void rejectsTamperedKeyVersionEvenWithSameKey() {
         AppleRefreshTokenCipher cipher = cipher("v1", "v1=" + V1_KEY + ",v2=" + V1_KEY);
-        EncryptedAppleRefreshToken encrypted = cipher.encrypt(MEMBER_ID, "apple-refresh-token");
-        EncryptedAppleRefreshToken changed = new EncryptedAppleRefreshToken(
+        EncryptedAppleCredential encrypted = cipher.encrypt(MEMBER_ID, "apple-refresh-token");
+        EncryptedAppleCredential changed = new EncryptedAppleCredential(
                 encrypted.ciphertext(), encrypted.iv(), "v2"
         );
 
@@ -109,10 +111,10 @@ class AppleRefreshTokenCipherTest {
     @Test
     void rejectsTamperedNonce() {
         AppleRefreshTokenCipher cipher = cipher("v1", "v1=" + V1_KEY);
-        EncryptedAppleRefreshToken encrypted = cipher.encrypt(MEMBER_ID, "apple-refresh-token");
+        EncryptedAppleCredential encrypted = cipher.encrypt(MEMBER_ID, "apple-refresh-token");
         byte[] changedIv = encrypted.iv();
         changedIv[0] ^= 1;
-        EncryptedAppleRefreshToken changed = new EncryptedAppleRefreshToken(
+        EncryptedAppleCredential changed = new EncryptedAppleCredential(
                 encrypted.ciphertext(), changedIv, encrypted.keyVersion()
         );
 
@@ -125,7 +127,7 @@ class AppleRefreshTokenCipherTest {
     @Test
     void rejectsUnknownKeyVersion() {
         AppleRefreshTokenCipher cipher = cipher("v1", "v1=" + V1_KEY);
-        EncryptedAppleRefreshToken encrypted = new EncryptedAppleRefreshToken(
+        EncryptedAppleCredential encrypted = new EncryptedAppleCredential(
                 new byte[16],
                 new byte[12],
                 "retired"
@@ -198,7 +200,7 @@ class AppleRefreshTokenCipherTest {
         AppleRefreshTokenCipher cipher = cipher("v1", "v1=" + V1_KEY);
         String maximumToken = "가".repeat(677) + "a";
 
-        EncryptedAppleRefreshToken encrypted = cipher.encrypt(MEMBER_ID, maximumToken);
+        EncryptedAppleCredential encrypted = cipher.encrypt(MEMBER_ID, maximumToken);
 
         assertThat(encrypted.ciphertext()).hasSize(2048);
         assertThat(cipher.decrypt(MEMBER_ID, encrypted)).isEqualTo(maximumToken);
@@ -211,7 +213,7 @@ class AppleRefreshTokenCipherTest {
     @Test
     void rejectsInvalidNonceLength() {
         AppleRefreshTokenCipher cipher = cipher("v1", "v1=" + V1_KEY);
-        EncryptedAppleRefreshToken encrypted = new EncryptedAppleRefreshToken(
+        EncryptedAppleCredential encrypted = new EncryptedAppleCredential(
                 new byte[16],
                 new byte[8],
                 "v1"
@@ -226,7 +228,7 @@ class AppleRefreshTokenCipherTest {
     @Test
     void protectsEncryptedBytesFromMutation() {
         AppleRefreshTokenCipher cipher = cipher("v1", "v1=" + V1_KEY);
-        EncryptedAppleRefreshToken encrypted = cipher.encrypt(MEMBER_ID, "apple-refresh-token");
+        EncryptedAppleCredential encrypted = cipher.encrypt(MEMBER_ID, "apple-refresh-token");
         byte[] exposedCiphertext = encrypted.ciphertext();
         byte[] exposedIv = encrypted.iv();
 

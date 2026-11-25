@@ -15,6 +15,31 @@ import com.recommendfood.backend.member.internal.domain.MemberProfile;
 public interface MemberProfileRepository extends JpaRepository<MemberProfile, UUID> {
 
     /**
+     * 회원과 동의 행을 잠그고 현재 정책 동의 여부를 최신 DB 값으로 읽는다.
+     *
+     * <p>MySQL locking read로 기존 Repeatable Read snapshot과 영속성 컨텍스트의
+     * 오래된 상태를 사용하지 않는다. 동의 행이 없는 경우에도 회원 행 잠금은 유지한다.</p>
+     *
+     * @param memberId 이력을 기록할 회원 ID
+     * @param policyVersion 현재 동의 정책 버전
+     * @return 활성 회원의 현재 정책 동의는 1, 그 외는 0. 회원이 없으면 빈 값
+     */
+    @Query(value = """
+            select case when profile.status = 'ACTIVE'
+                          and consent.state = 'CONSENTED'
+                          and consent.policy_version = :policyVersion
+                        then 1 else 0 end
+            from member_profiles profile
+            left join member_history_usage_consents consent on consent.member_id = profile.id
+            where profile.id = :memberId
+            for update
+            """, nativeQuery = true)
+    Optional<Integer> findHistoryUsageConsentForUpdate(
+            @Param("memberId") UUID memberId,
+            @Param("policyVersion") String policyVersion
+    );
+
+    /**
      * 주어진 SSO 제공자와 외부 계정 ID를 기반으로 {@link MemberProfile} 엔티티를 조회한다.
      * <p>
      * 이 메서드는 특정 SSO 제공자 이름과 외부 계정 ID를 조합하여 데이터베이스에서

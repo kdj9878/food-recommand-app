@@ -112,7 +112,7 @@
     {
       "name": "반미",
       "englishName": "banh-mi",
-      "category": "NOODLES",
+      "category": "BREAD",
       "tags": [
         "PORK",
         "CRISPY",
@@ -166,7 +166,7 @@
     {
       "name": "월남쌈",
       "englishName": "vietnamese-spring-rolls",
-      "category": "SALAD",
+      "category": "SSAM",
       "tags": [
         "FRESH",
         "VEGETABLE",
@@ -220,7 +220,7 @@
     {
       "name": "팟타이",
       "englishName": "pad-thai",
-      "category": "SOUP",
+      "category": "NOODLES",
       "tags": [
         "SWEET_SOUR",
         "NOODLES",

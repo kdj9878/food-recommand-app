@@ -431,10 +431,7 @@ public class FoodService implements FoodCatalog {
      */
     @Transactional(readOnly = true)
     public List<MukbangVideoSummary> getMukbangVideos(long foodId, String sort, int page, int size) {
-        MukbangVideoSort videoSort = MukbangVideoSort.from(sort);
-        if (MukbangVideoSort.isInvalid(sort)) {
-            log.debug("먹방 동영상 정렬값이 유효하지 않아 기본값을 사용합니다. foodId={}, sort={}", foodId, sort);
-        }
+        MukbangVideoSort videoSort = MukbangVideoSort.from(sort, foodId);
         PageRequest pageRequest = PageRequest.of(page, size, videoSort.toSort());
         List<MukbangVideoSummary> videos = mukbangVideoRepository.findByFood_Id(foodId, pageRequest).stream()
                 .map(foodSummaryMapper::toMukbangVideoSummary)
@@ -470,10 +467,11 @@ public class FoodService implements FoodCatalog {
          *
          * @param value 정렬 기준을 나타내는 문자열 값. 유효한 값은 "LATEST", "LIKES", "VIEWS"로 구성된다.
          *              대소문자 구분 없이 처리된다.
+         * @param foodId 유효하지 않은 정렬값의 로그에 사용할 음식 ID
          * @return 주어진 값에 해당하는 {@code MukbangVideoSort} 열거형 값.
          *         유효하지 않은 값의 경우 기본값 {@code LATEST}를 반환한다.
          */
-        private static MukbangVideoSort from(String value) {
+        private static MukbangVideoSort from(String value, long foodId) {
             if (isBlank(value)) {
                 return LATEST;
             }
@@ -481,20 +479,8 @@ public class FoodService implements FoodCatalog {
             try {
                 return MukbangVideoSort.valueOf(value.toUpperCase());
             } catch (IllegalArgumentException ignored) {
+                log.debug("먹방 동영상 정렬값이 유효하지 않아 기본값을 사용합니다. foodId={}, sort={}", foodId, value);
                 return LATEST;
-            }
-        }
-
-        private static boolean isInvalid(String value) {
-            if (isBlank(value)) {
-                return false;
-            }
-
-            try {
-                MukbangVideoSort.valueOf(value.toUpperCase());
-                return false;
-            } catch (IllegalArgumentException ignored) {
-                return true;
             }
         }
 

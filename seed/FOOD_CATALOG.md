@@ -32,7 +32,7 @@ python3 scripts/build_food_catalog.py
 | 된장찌개 | SOUP | 있음 | 있음 |
 | 비빔밥 | RICE | 있음 | 있음 |
 | 불고기 | MEAT | 있음 | 있음 |
-| 제육볶음 | MEAT | 있음 | 있음 |
+| 제육볶음 | STIR_FRY | 있음 | 있음 |
 | 삼겹살 | MEAT | 있음 | 있음 |
 | 김밥 | RICE | 있음 | 있음 |
 | 떡볶이 | SNACK | 있음 | 있음 |
@@ -75,7 +75,7 @@ python3 scripts/build_food_catalog.py
 | 짬뽕 | NOODLES | 있음 | 있음 |
 | 탕수육 | MEAT | 있음 | 있음 |
 | 마라탕 | SOUP | 있음 | 있음 |
-| 마라샹궈 | SOUP | 있음 | 있음 |
+| 마라샹궈 | STIR_FRY | 있음 | 있음 |
 | 양꼬치 | MEAT | 있음 | 있음 |
 | 훠궈 | SOUP | 있음 | 있음 |
 | 중국식 볶음밥 | RICE | 있음 | 있음 |
@@ -94,7 +94,7 @@ python3 scripts/build_food_catalog.py
 | 크림 파스타 | NOODLES | 있음 | 있음 |
 | 알리오 올리오 | NOODLES | 있음 | 있음 |
 | 스테이크 | MEAT | 있음 | 있음 |
-| 햄버거 | MEAT | 있음 | 있음 |
+| 햄버거 | BREAD | 있음 | 있음 |
 | 피자 | OVEN_DISH | 있음 | 있음 |
 | 리조또 | RICE | 있음 | 있음 |
 | 그린 샐러드 | SALAD | 있음 | 있음 |
@@ -109,9 +109,9 @@ python3 scripts/build_food_catalog.py
 | --- | --- | --- | --- |
 | 퍼(소고기) | NOODLES | 있음 | 있음 |
 | 분짜 | NOODLES | 있음 | 있음 |
-| 반미 | NOODLES | 있음 | 있음 |
-| 월남쌈 | SALAD | 있음 | 있음 |
-| 팟타이 | SOUP | 있음 | 있음 |
+| 반미 | BREAD | 있음 | 있음 |
+| 월남쌈 | SSAM | 있음 | 있음 |
+| 팟타이 | NOODLES | 있음 | 있음 |
 | 카오팟 | RICE | 있음 | 있음 |
 | 그린커리 | SOUP | 있음 | 있음 |
 | 레드커리 | SOUP | 있음 | 있음 |
@@ -129,10 +129,10 @@ python3 scripts/build_food_catalog.py
 | 타코 | MEAT | 있음 | 있음 |
 | 부리토 | MEAT | 있음 | 있음 |
 | 퀘사디아 | MEAT | 있음 | 있음 |
-| 나초 | MEAT | 있음 | 있음 |
+| 나초 | SNACK | 있음 | 있음 |
 | 엔칠라다 | MEAT | 있음 | 있음 |
 | 치미창가 | MEAT | 있음 | 있음 |
-| 파히타 | MEAT | 있음 | 있음 |
+| 파히타 | TORTILLA | 있음 | 있음 |
 | 타말레 | MEAT | 있음 | 있음 |
 | 코치니타 피빌 | MEAT | 있음 | 있음 |
 | 세비체 | SEAFOOD | 있음 | 있음 |

@@ -1,12 +1,14 @@
 package com.recommendfood.backend.member.internal.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Base64;
+import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +21,7 @@ import com.recommendfood.backend.member.internal.domain.MemberProfile;
 import com.recommendfood.backend.member.internal.repository.AppleTokenRevocationJobRepository;
 import com.recommendfood.backend.member.internal.repository.MemberAppleCredentialRepository;
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
+import com.recommendfood.common.security.EncryptedAppleCredential;
 
 import jakarta.persistence.EntityManager;
 
@@ -34,6 +37,9 @@ class AppleCredentialServiceIntegrationTest {
 
     @Autowired
     private AppleCredentialService credentialService;
+
+    @Autowired
+    private AppleRefreshTokenCipher refreshTokenCipher;
 
     @Autowired
     private MemberAppleCredentialRepository credentialRepository;
@@ -69,8 +75,7 @@ class AppleCredentialServiceIntegrationTest {
         assertThat(stored.getKeyVersion()).isEqualTo("v1");
         assertThat(stored.getCreatedAt()).isEqualTo(NOW);
         assertThat(stored.getUpdatedAt()).isEqualTo(NOW);
-        assertThat(credentialService.findRefreshToken(member.getId()))
-                .contains("apple-refresh-token");
+        assertThat(decryptStoredToken(member.getId())).isEqualTo("apple-refresh-token");
     }
 
     @DisplayName("같은 Apple 회원이 재로그인하면 credential 한 건을 최신 token으로 갱신한다")
@@ -85,8 +90,7 @@ class AppleCredentialServiceIntegrationTest {
         entityManager.clear();
 
         assertThat(credentialRepository.count()).isOne();
-        assertThat(credentialService.findRefreshToken(member.getId()))
-                .contains("second-refresh-token");
+        assertThat(decryptStoredToken(member.getId())).isEqualTo("second-refresh-token");
     }
 
     @DisplayName("회원 탈퇴 준비는 credential을 제거하고 동일 암호문을 철회 outbox로 이동한다")
@@ -107,6 +111,26 @@ class AppleCredentialServiceIntegrationTest {
         assertThat(job.getMemberId()).isEqualTo(member.getId());
         assertThat(job.getAttemptCount()).isZero();
         assertThat(job.getNextAttemptAt()).isEqualTo(NOW);
+    }
+
+    @DisplayName("credential 소유 회원이 사라졌으면 토큰을 저장하지 않는다")
+    @Test
+    void rejectsMissingCredentialOwner() {
+        var member = memberRepository.saveAndFlush(MemberProfile.create("apple", "missing-owner", null, null));
+        memberRepository.deleteById(member.getId());
+        memberRepository.flush();
+        entityManager.clear();
+
+        assertThatThrownBy(() -> credentialService.store(member, "apple-refresh-token"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Apple credential 소유 회원을 찾을 수 없습니다.");
+        assertThat(credentialRepository.count()).isZero();
+    }
+
+    private String decryptStoredToken(UUID memberId) {
+        var stored = credentialRepository.findById(memberId).orElseThrow();
+        return refreshTokenCipher.decrypt(memberId, new EncryptedAppleCredential(
+                stored.getEncryptedRefreshToken(), stored.getEncryptionIv(), stored.getKeyVersion()));
     }
 
     @TestConfiguration
