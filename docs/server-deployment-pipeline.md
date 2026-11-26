@@ -439,6 +439,9 @@ MySQL `3306`, Redis `6379`, Batch actuator `8081`은 외부에 열지 않는다.
 Nginx는 `api.meochuri.xyz`의 HTTP 요청 중 ACME challenge를 제외한 요청을 HTTPS로
 리다이렉트한다. `443`은 TLS를 종료한 뒤 Backend의 `8080`으로 전달한다. Backend와
 Batch의 actuator 및 데이터 저장소 포트는 외부에 공개하지 않는다.
+공개 API 도메인에서는 `/actuator/health`만 허용하고, `/actuator/prometheus`를
+포함한 나머지 Actuator 경로는 Nginx가 `404`로 차단한다. Prometheus 수집은
+동일 Docker 네트워크에서 `http://backend:8080/actuator/prometheus`로 접근한다.
 
 MySQL과 Redis가 loopback에서 외부에 노출되지 않고 공유 네트워크에도 연결됐는지
 확인한다.

@@ -96,6 +96,10 @@ Hibernate의 `ddl-auto`를 `validate`로 설정합니다. 따라서 애플리케
 설치·실행한 뒤 기본 주소인 `http://localhost:9090`에 접속해야 합니다. Grafana
 대시보드는 Prometheus 서버를 datasource로 연결해 사용합니다.
 
+운영 Nginx는 `/actuator/health`만 외부에 허용하고, 메트릭을 포함한 나머지
+`/actuator` 경로는 `404`로 차단합니다. 운영 Prometheus는 공개 API 도메인 대신
+동일 Docker 네트워크의 `backend:8080`에서 지표를 수집해야 합니다.
+
 Prometheus 서버 기동, target 등록과 Grafana 대시보드 연결 방법은
 [Prometheus·Grafana 운영 접속 가이드](../docs/mvp/food-search-history/monitoring-access-guide.md)를
 참고합니다.

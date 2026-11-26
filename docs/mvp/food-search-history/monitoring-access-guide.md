@@ -27,6 +27,11 @@ Batch   :8081 ─┘
 | Backend | `http://localhost:8080/actuator/prometheus` |
 | Batch | `http://localhost:8081/actuator/prometheus` |
 
+운영 Nginx를 통한 공개 API 도메인은 `/actuator/health`만 허용하며, 메트릭을
+포함한 나머지 Actuator 경로에는 `404`를 반환한다. 운영 Prometheus는 Backend와
+같은 Docker 네트워크에 연결하고 `backend:8080`을 target으로 사용한다.
+이때 공개 도메인의 `404`는 endpoint 비활성화가 아닌 외부 접근 차단 결과다.
+
 Backend의 기본 개발 설정은 `health`, `info`만 노출한다. 로컬에서 Prometheus endpoint를
 확인하려면 기동 인수로 노출 범위를 추가한다.
 
