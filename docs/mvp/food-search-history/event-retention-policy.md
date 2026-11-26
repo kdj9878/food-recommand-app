@@ -361,9 +361,9 @@ SEARCH_CONFIRMED < RESULT_CLICK < DETAIL_VIEW < MUKBANG_VIEW < LIKE
 
 ### 15.2 배포 전 확인
 
-- [ ] 엔티티 변경을 동결하고 최종 마이그레이션 파일을 생성함
+- [ ] 적용 대상 Flyway 버전과 기존 DB의 baseline·적용 이력을 확인함
 - [ ] 기존 데이터의 고아 관계와 검색 세션 소유권 위반을 점검함
-- [ ] 외래 키, 고유 제약조건, 보존·추천 조회 인덱스를 DDL에 반영함
+- [ ] 적용 후 외래 키, 고유 제약조건, 보존·추천 조회 인덱스가 실제 DB에 존재하는지 확인함
 - [ ] 운영과 같은 MySQL에서 마이그레이션 후 backend·batch의 `ddl-auto: validate` 기동을 확인함
 - [ ] 선호도 집계를 먼저 완료하고 보존 배치를 활성화함
 - [ ] Prometheus 대상, 알림 규칙, Grafana 보존 배치 패널을 확인함

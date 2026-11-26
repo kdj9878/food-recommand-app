@@ -6,22 +6,16 @@
 권리·의무에 중요한 변경으로 분류된 필수 문서에만 적용한다. 신규 회원은 중요도와 관계없이 가입
 시점의 모든 현재 필수 문서를 확인한다.
 
-## 스키마 변경
+## 스키마와 배포 기준
 
-운영 애플리케이션 배포 전에 다음 SQL을 적용한다.
+`existing_member_confirmation_version VARCHAR(50) NULL`은
+`V1__initial_schema.sql`의 `consent_documents` 정의에 포함되어 있다.
+현재 배포에서 컬럼 추가 ALTER나 필수 문서 전체의 확인 버전 재설정 UPDATE를 수동 실행하지 않는다.
+문서별 확인 버전은 등록 마이그레이션에서 명시한다.
 
-```sql
-ALTER TABLE consent_documents
-    ADD COLUMN existing_member_confirmation_version VARCHAR(50) NULL
-    AFTER required;
-
-UPDATE consent_documents
-SET existing_member_confirmation_version = document_version
-WHERE required = TRUE;
-```
-
-기존 필수 문서는 보수적으로 각 문서 버전을 새로운 확인 기준으로 설정한다. 선택 문서는 기존
-회원의 서비스 진입을 제한하는 문서가 아니므로 확인 정책 버전을 `NULL`로 유지한다.
+기존 스키마를 baseline하는 환경은 실제 컬럼과 문서별 확인 버전을 먼저 점검한다.
+불일치가 있으면 적용된 V1을 수정하지 않고 필요한 보정을 새 Flyway 마이그레이션으로 추가한다.
+선택 문서는 기존 회원의 서비스 진입을 제한하지 않으므로 확인 정책 버전을 `NULL`로 유지한다.
 
 ## 신규 문서 등록 기준
 
@@ -60,16 +54,11 @@ ORDER BY consent_type, effective_at, id;
 
 ## 롤백
 
-애플리케이션을 이전 버전으로 되돌린 뒤 다음 SQL을 적용한다.
+애플리케이션 롤백 시 확인 정책 컬럼과 문서별 기록을 보존한다. 컬럼 삭제나
+기존 확인 버전의 일괄 변경을 롤백 절차로 실행하지 않는다. 문서 결정 이력이 있는
+버전의 의미를 바꿔야 하면 기존 행을 덮어쓰지 않고 후속 문서 버전을 등록한다.
 
-```sql
-ALTER TABLE consent_documents
-    DROP COLUMN existing_member_confirmation_version;
-```
-
-컬럼 제거 전 중요한 변경 분류 기록이 사라져도 되는지 확인한다.
-
-## 2026-11-21 오류·진단 선택 동의 추가 등록
+## V8 오류·진단 선택 동의 등록과 V9 시행일 보정
 
 `V8__register_2026_11_21_crash_diagnostics_consent.sql`은 스키마 변경 없이 새 문서 행을 추가한다.
 기존 필수 재확인 흐름은 변경하지 않으며, 오류·진단 동의는 선택 항목으로 유지한다.
@@ -77,16 +66,12 @@ ALTER TABLE consent_documents
 해당 항목은 현재 문서 기준 미동의 상태이므로 진단 보고서 전송이 제한될 수 있다.
 기존 문서와 회원 결정 이력은 삭제하거나 덮어쓰지 않는다.
 
-새 버전 URL과 SHA-256을 먼저 게시·검증하고 V8을 적용한다. 시행 시각은
-`2026-11-21 00:00:00 Asia/Seoul` = `2026-11-20T15:00:00Z`이며 시행 전 대표 URL은
-기존 버전을 유지한다. 시행일에 정적 사이트의 대표 URL을 전환한다. 관련 원문은
-[새 오류·진단 동의서](../privacy/versions/crash-diagnostics-consent-2026-11-21.md) 참고.
+V8의 원래 등록 버전은 `2026-11-21`이다. 이후 V9에서 해당 행을 `2026-10-27`로
+보정하므로 V8의 날짜를 기준으로 대표 URL을 다시 전환하지 않는다.
+현재 저장소의 게시 설정과 원문은 [정적 사이트 설정](../../legal-site/documents.json) 및
+[2026-10-27 오류·진단 동의서](../privacy/versions/crash-diagnostics-consent-2026-10-27.md)를 따른다.
 
 ## 2026-10-27 예정 문서 데이터 보정 (V9)
-
-운영 DB 읽기 점검에서 V1~V8 성공, 기존 문서 URL·해시 9건 일치, 11월 예정본 3건의
-회원 결정 이력 0건을 확인했다. 9월 문서에는 결정 이력이 있어 그대로 보존한다.
-이 확인은 V9의 실제 실행을 뜻하지 않는다.
 
 `V9__reschedule_unaccepted_legal_documents_to_2026_10_27.sql`은 예정본의 문서 ID를 유지하고
 버전·UTC 시행일·URL·SHA-256을 10월 개정본과 일치시킨다. 이용약관의 기존 회원 확인 버전도

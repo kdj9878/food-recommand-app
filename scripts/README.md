@@ -56,6 +56,25 @@ CI와 동일한 순서로 서버 모듈 전체를 검증합니다. 중간 단계
 ./scripts/verify-server.sh
 ```
 
+### 서버 커버리지
+
+Java 모듈(`backend`, `batch`, `common-module`)은 `test` task가 끝나면
+`jacocoTestReport`를 자동 실행해 HTML/XML 리포트를 생성합니다.
+각 모듈 디렉터리에서 `./gradlew test`로 갱신할 수 있습니다.
+
+- `backend/build/reports/jacoco/test/html/index.html`
+- `batch/build/reports/jacoco/test/html/index.html`
+- `common-module/build/reports/jacoco/test/html/index.html`
+
+실패 기준은 `common-module`의 `check`에만 적용되며 라인 커버리지 최소 `80%`입니다.
+공통 모듈만 검사할 때는 루트에서 `./backend/gradlew -p common-module check`를 실행합니다.
+전체 서버 검증 스크립트도 이 검사를 포함합니다.
+
+커버리지는 서비스 로직을 중심으로 측정하며, 시작 클래스·설정·DTO·JPA 엔티티 등은
+모듈별로 제외합니다. Batch는 scheduler·launcher·runner와 YouTube client adapter도
+제외합니다. 정확한 제외 패턴은 각 모듈의 `build.gradle`을 기준으로 확인합니다.
+전체 수치뿐 아니라 변경한 핵심 흐름의 미커버 라인과 정상·실패·경계 경로를 검토합니다.
+
 ### `merge-pr.sh`
 
 PR 번호 또는 URL 하나를 입력받아 실제 GitHub PR을 merge commit 방식으로 병합합니다.

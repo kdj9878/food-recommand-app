@@ -175,19 +175,8 @@ Device 실행 구성은 입력한 Mac의 로컬 IP를 `--dart-define`으로 전�
 앞서 설명한 대로 `.env`의 `API_BASE_URL`이 비어 있어야 이 값이 적용됩니다.
 Release 구성은 운영 Backend 도메인을 자동으로 사용합니다.
 
-Charles로 Backend 요청을 차단하는 검증에는 `(Charles)` 구성을 선택합니다.
-Backend URL에는 `http://<Mac의 LAN IP>:8080`, 프록시 입력에는
-`<Mac의 LAN IP>:8888`을 지정합니다. 프록시 포트는 Charles의 HTTP Proxy 설정을 따릅니다.
-같은 설정을 CLI에서는 `--dart-define=API_PROXY=<Mac의 LAN IP>:8888`로 전달할 수 있습니다.
-미설정·빈 값은 직접 연결이며 릴리스에서는 지정해도 무시합니다. 프록시 장애 시 직접 연결로
-우회하지 않습니다. `API_PROXY` 값의 변경·제거에는 재빌드가 필요하며,
-Charles의 차단 규칙 활성화·해제는 실행 중에도 가능합니다.
-
-이 설정은 공통 `IoApiClient`를 사용하는 Backend 요청에만 적용됩니다. 광고·Crashlytics의
-네이티브 SDK 요청은 iPhone Wi-Fi의 Charles 프록시 설정을 계속 사용합니다. HTTP 로컬
-Backend 검증에는 추가 인증서 처리가 필요하지 않습니다. HTTPS 인증서 검증을 우회하지
-않으므로 HTTPS Backend의 SSL Proxying은 Dart가 신뢰하는 인증서 구성이 별도로 필요할 수
-있습니다. Charles 캡처에는 인증 헤더가 포함될 수 있으므로 원문을 공유하지 않습니다.
+Charles로 Backend 요청을 차단하는 설정과 제한은
+[앱 테스트 가이드](docs/app/testing-guide.md#charles로-backend-장애-검증)를 참고합니다.
 
 앱은 세로 모드 사용을 기준으로 작성되어 있습니다.
 
@@ -213,34 +202,11 @@ iOS는 빌드 모드에 따라 Firebase 프로젝트를 구분합니다.
 | `crashlyticsTest` flavor | 개발 |
 | Release + `ENABLE_INTERNAL_CRASH_TEST=true` | 운영 (내부 전용 충돌 메뉴) |
 
-운영 Bundle ID를 유지한 내부 전용 TestFlight Archive 생성은
-`bash scripts/build-internal-testflight.sh <미사용 빌드 번호>`로 실행합니다.
-내부 옵션은 Firebase·Backend를 바꾸지 않으며 IPA 업로드는 자동 실행하지 않습니다.
-필수 내부 배포 제한, 실제 업데이트 검증과 일반 출시 빌드 분리 절차는
-[내부 TestFlight 충돌 검증](docs/privacy/internal-testflight-crash-verification.md)을 참고합니다.
-
-`Flutter Crashlytics Test - Device`는 개발 Firebase 프로젝트에서 강제 충돌
-수집을 확인하기 위한 Profile 구성입니다. 일반 앱 기능 확인에는 Debug 구성을
-사용합니다. Android에서는 현재 Crashlytics를 초기화하지 않습니다.
-
-`crashlyticsTest` Scheme의 Run 설정은 Flutter 실기기 실행에 필요한 LLDB
-(`Debug executable` 활성화)를 유지합니다. 광고 로그 검증은 VS Code 실행 연결을 유지한
-상태에서 진행합니다. 강제 충돌 검증은 설치 후 실행 연결을 종료하고 iPhone 홈 화면에서
-앱을 다시 열어 디버거가 없는 상태에서 진행합니다. Crashlytics 테스트를 위해 Scheme의
-디버거 설정을 끄면 Flutter 실행 단계에서 오류가 발생할 수 있습니다.
-
-Crashlytics 자동 수집은 항상 비활성화하며, 서버 동의 복원 후 이전 실행의 보고서만
-명시적으로 전송하거나 삭제합니다. 이전 실행이 동의 상태를 유지했고 현재도 동의한 경우에만
-전송합니다. 게스트·철회·로그아웃을 거쳤거나 동의 조회에 실패한 실행은 전송 대상에서 제외합니다.
-처음 동의하거나 재동의했다면 앱을 한 번 재실행한 뒤 강제 충돌을 시험하고 다시 실행하여
-수신을 확인합니다. 동의 전후가 섞인 실행의 보고서는 보수적으로 폐기됩니다.
-SDK가 이미 전송 처리한 보고서의 취소와 이전 자동 수집 설정이 남은 설치의 첫 전환 실행은
-보장 범위가 아닙니다. 상세 범위와 실기기 재검증은
-[스토어 신고 점검표](docs/privacy/store-data-disclosure.md)를 참고합니다.
-
-iOS 실기기에서 앱을 완전히 종료한 뒤 홈 화면에서 다시 여는 검증에는 Profile 빌드가 필요합니다.
-Debug 앱은 이 방식의 재실행이 제한됩니다. 개발 앱 ID·Firebase와 로컬 Backend를 유지하는
-실제 기기 확인 기준은 [이미지 배포·교체 확인](docs/food-image-publication.md#배포교체-확인)을 참고합니다.
+Crashlytics는 iOS에서만 초기화하며 자동 수집은 항상 비활성화합니다. 서버 동의 복원 후
+이전 실행의 보고서를 명시적으로 전송하거나 삭제합니다. 개발 Profile의 충돌·재실행 절차는
+[앱 테스트 가이드](docs/app/testing-guide.md#ios-실기기와-crashlytics-검증), 운영 내부 빌드의
+생성·배포 제한은 [내부 TestFlight 충돌 검증](docs/privacy/internal-testflight-crash-verification.md)을 참고합니다.
+동의 조건과 SDK 전송 이후의 제어 한계는 [스토어 신고 점검표](docs/privacy/store-data-disclosure.md)에서 관리합니다.
 
 광고는 Debug/Profile에서 Google 테스트 광고 단위를 사용합니다. iOS Release는
 운영 광고 단위를 사용하고 Android는 현재 Release에서도 테스트 광고 단위를
@@ -259,38 +225,12 @@ flutter test
 ./scripts/verify-server.sh
 ```
 
+앱 테스트 범위와 커버리지는 [앱 테스트 가이드](docs/app/testing-guide.md), 서버 JaCoCo
+리포트 위치와 커버리지 기준은 [서버 검증 안내](scripts/README.md#서버-커버리지)를 참고합니다.
+
 ## 기여
 
 Pull request 제목, 본문 작성과 병합 규칙은 [기여 가이드](CONTRIBUTING.md)를 참고합니다. 새 Pull request에는 저장소의 기본 템플릿이 자동으로 적용됩니다.
-
-### JaCoCo 커버리지
-
-Java 모듈(`backend`, `batch`, `common-module`)은 JaCoCo로 테스트 커버리지 리포트를 생성합니다. 각 모듈의 `test` task가 끝나면 `jacocoTestReport`가 자동으로 실행되어 HTML/XML 리포트를 만듭니다.
-
-```bash
-cd backend
-./gradlew test jacocoTestReport
-
-cd ../batch
-./gradlew test jacocoTestReport
-
-cd ../common-module
-./gradlew test jacocoTestReport
-```
-
-리포트 위치:
-
-- `backend/build/reports/jacoco/test/html/index.html`
-- `batch/build/reports/jacoco/test/html/index.html`
-- `common-module/build/reports/jacoco/test/html/index.html`
-
-커버리지 산정에서는 애플리케이션 시작 클래스, 설정/프로퍼티, DTO/record/request/response, JPA 엔티티/domain/repository, QueryDSL 생성 클래스 등 단순 구조 또는 프레임워크 연결 성격의 코드를 제외합니다. `batch`는 추가로 scheduler/launcher/runner와 YouTube client adapter를 제외하고 서비스 로직 중심으로 측정합니다.
-
-현재 커버리지 실패 기준은 `common-module`의 `check` task에만 적용되어 있으며, 라인 커버리지 최소 기준은 `80%`입니다.
-
-```bash
-./backend/gradlew -p common-module check
-```
 
 ## 로그
 
@@ -312,6 +252,7 @@ API access log는 요청 시작과 완료 시점에 각각 출력됩니다. 완�
 - AWS CLI와 CloudShell 사용: [docs/aws-cli-setup.md](docs/aws-cli-setup.md)
 - AWS IAM 정책 목록: [docs/aws-iam-policies.md](docs/aws-iam-policies.md)
 - EC2 서버 배포: [docs/server-deployment-pipeline.md](docs/server-deployment-pipeline.md)
+- EC2 재구축·복구 준비: [docs/ec2-host-preparation.md](docs/ec2-host-preparation.md)
 - 백엔드: [backend/README.md](backend/README.md)
 - 배치: [batch/README.md](batch/README.md)
 

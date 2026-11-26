@@ -21,6 +21,54 @@ flutter test --coverage
 
 결과는 `coverage/lcov.info`에 생성된다.
 
+## Charles로 Backend 장애 검증
+
+VS Code의 `Flutter Crashlytics Test - Device (Charles)` 구성을 선택한다.
+Backend URL에는 `http://<Mac의 LAN IP>:8080`, 프록시 입력에는
+`<Mac의 LAN IP>:8888`을 지정한다. 프록시 포트는 Charles의 HTTP Proxy 설정을 따른다.
+`.env`의 `API_BASE_URL`이 있으면 실행 구성의 주소보다 우선하므로 실행 구성의 주소를
+사용할 때는 해당 값을 비워 둔다.
+
+CLI에서는 `--dart-define=API_PROXY=<Mac의 LAN IP>:8888`로 전달할 수 있다.
+미설정·빈 값은 직접 연결이며 Release에서는 지정해도 무시한다. 프록시 장애 시 직접
+연결로 우회하지 않는다. `API_PROXY` 값의 변경·제거에는 재빌드가 필요하지만,
+Charles의 차단 규칙은 실행 중에도 켜거나 끌 수 있다.
+
+이 설정은 공통 `IoApiClient`를 사용하는 Backend 요청에만 적용된다. 광고·Crashlytics의
+네이티브 SDK 요청에는 iPhone Wi-Fi의 Charles 프록시 설정을 사용한다. HTTP 로컬
+Backend 검증에는 추가 인증서 처리가 필요하지 않다. HTTPS 인증서 검증을 우회하지
+않으므로 HTTPS Backend의 SSL Proxying에는 Dart가 신뢰하는 인증서 구성이 별도로
+필요할 수 있다. Charles 캡처에는 인증 헤더가 포함될 수 있으므로 원문을 공유하지 않는다.
+
+## iOS 실기기와 Crashlytics 검증
+
+`Flutter Crashlytics Test - Device`는 개발 Firebase 프로젝트에서 강제 충돌 수집을
+확인하기 위한 Profile 구성이다. 일반 앱 기능 확인에는 Debug 구성을 사용한다.
+빌드별 Firebase 환경은 [루트 README](../../README.md#ios-firebase와-crashlytics)를 따른다.
+
+`crashlyticsTest` Scheme의 Run 설정은 Flutter 실기기 실행에 필요한 LLDB
+(`Debug executable` 활성화)를 유지한다. 광고 로그 검증은 VS Code 실행 연결을 유지한
+상태에서 진행한다. 강제 충돌 검증은 설치 후 실행 연결을 종료하고 iPhone 홈 화면에서
+앱을 다시 열어 디버거가 없는 상태에서 진행한다. Scheme의 디버거 설정을 끄면 Flutter
+실행 단계에서 오류가 발생할 수 있다.
+
+처음 동의하거나 재동의했다면 앱을 한 번 재실행한 뒤 강제 충돌을 시험하고 다시 실행하여
+수신을 확인한다. 이전 실행이 동의 상태를 유지했고 현재도 동의한 경우에만 전송한다.
+게스트·철회·로그아웃을 거쳤거나 동의 조회에 실패한 실행, 동의 전후가 섞인 실행의
+보고서는 전송 대상에서 제외한다. SDK가 이미 전송 처리한 보고서의 취소와 이전 자동
+수집 설정이 남은 설치의 첫 전환 실행은 보장 범위가 아니다. 상세 검증은
+[스토어 신고 점검표](../privacy/store-data-disclosure.md)를 따른다.
+
+iOS 실기기에서 앱을 완전히 종료한 뒤 홈 화면에서 다시 여는 개발 검증에는 Profile
+빌드를 사용한다. Debug 앱은 이 방식의 재실행이 제한된다. 개발 앱 ID·Firebase와 로컬
+Backend를 유지하는 기준은 [이미지 배포·교체 확인](../food-image-publication.md#배포교체-확인)을 참고한다.
+
+운영 Bundle ID를 유지한 내부 전용 Archive 생성은
+`bash scripts/build-internal-testflight.sh <미사용 빌드 번호>`로 실행한다.
+내부 옵션은 Firebase·Backend를 바꾸지 않으며 IPA 업로드는 자동 실행하지 않는다.
+내부 배포 제한과 일반 출시 빌드 분리는
+[내부 TestFlight 충돌 검증](../privacy/internal-testflight-crash-verification.md)을 따른다.
+
 ## 테스트 계층
 
 | 계층 | 검증 대상 | 예시 |
