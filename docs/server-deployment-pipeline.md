@@ -19,6 +19,10 @@ GitHub main push
   -> 실패하면 직전 이미지 태그로 rollback
 ```
 
+Docker 이미지 빌드 Job은 `DOCKER_BUILD_RECORD_UPLOAD=false`로 빌드 기록의
+GitHub Artifacts 자동 업로드를 비활성화한다. 이미지의 ECR push와 빌드 캐시,
+음식 이미지 게시 산출물 보관은 유지한다. 이미 업로드된 빌드 기록은 자동 삭제되지 않는다.
+
 EC2 안에서는 다음 두 Compose 프로젝트를 독립적으로 운영한다.
 
 - `/opt/recommend-food/infra`: 기존 MySQL과 Redis

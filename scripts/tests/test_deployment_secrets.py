@@ -20,6 +20,21 @@ SPEC.loader.exec_module(secrets)
 
 
 class DeploymentSecretsTest(unittest.TestCase):
+    def test_docker_builds_disable_record_upload_and_keep_image_push(self):
+        workflow = (ROOT / ".github/workflows/server-deploy.yml").read_text()
+        build_job = workflow.split("\n  build-images:\n", 1)[1].split(
+            "\n  publish-food-images:\n", 1
+        )[0]
+        settings, steps = build_job.split("    steps:\n", 1)
+        self.assertIn('    env:\n      DOCKER_BUILD_RECORD_UPLOAD: "false"\n', settings)
+        build_steps = [step for step in steps.split("      - ")
+                       if "uses: docker/build-push-action@" in step]
+        self.assertEqual(len(build_steps), 2)
+        for step in build_steps:
+            with self.subTest(step=step.splitlines()[0]):
+                self.assertNotIn("DOCKER_BUILD_RECORD_UPLOAD:", step)
+                self.assertIn("          push: true\n", step)
+
     def response(self, settings):
         return subprocess.CompletedProcess([], 0, json.dumps(json.dumps(settings)), "")
 
