@@ -202,6 +202,13 @@ iOS는 빌드 모드에 따라 Firebase 프로젝트를 구분합니다.
 | `crashlyticsTest` flavor | 개발 |
 | Release + `ENABLE_INTERNAL_CRASH_TEST=true` | 운영 (내부 전용 충돌 메뉴) |
 
+각 환경의 iOS API 키는 Google Cloud 콘솔에서 해당 환경의 iOS Bundle ID만 허용하도록
+제한합니다. API 허용 목록은 현재 사용하는 Firebase Core·Crashlytics 기준으로
+`firebase.googleapis.com`, `firebaseinstallations.googleapis.com`, `logging.googleapis.com`
+세 개로 제한합니다. 이 제한은 Dart·plist 파일이 아닌 Google Cloud의 키 설정에
+적용하며, Firebase 서비스를 추가할 때는 [공식 필수 API 목록](https://firebase.google.com/docs/projects/api-keys)을
+확인하고 개발 환경에서 검증한 뒤 운영 키에 반영합니다.
+
 Crashlytics는 iOS에서만 초기화하며 자동 수집은 항상 비활성화합니다. 서버 동의 복원 후
 이전 실행의 보고서를 명시적으로 전송하거나 삭제합니다. 개발 Profile의 충돌·재실행 절차는
 [앱 테스트 가이드](docs/app/testing-guide.md#ios-실기기와-crashlytics-검증), 운영 내부 빌드의
