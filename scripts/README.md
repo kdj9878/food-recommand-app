@@ -41,6 +41,35 @@ python3 -m pip install -r scripts/requirements-images.txt
 
 ## 서버 검증과 PR 병합
 
+확정 검색 부하 테스트의 데이터·토큰 생성과 로컬 k6 실행은
+[테스트 환경 및 실행 계획](../docs/mvp/food-search-history/search-history-ec2-load-test.md)의
+합성 데이터와 토큰 준비·k6 실행 절차를 따릅니다. 운영 DB에는 테스트 SQL을 적용하지 않습니다.
+
+부하 도구 자체 검증:
+
+```bash
+python3 -m unittest scripts.tests.test_prepare_search_load_test
+npm --prefix scripts/load-test run lint
+npm --prefix scripts/load-test test
+RUN_K6_TESTS=1 python3 -m unittest scripts.tests.test_search_load_test_runner
+```
+
+마지막 검증은 Docker의 고정 k6 이미지와 로컬 계약 서버만 사용하며 EC2에 요청하지 않습니다.
+MySQL 스키마·기존 Java JWT 검증 계약은 Backend의
+`SearchLoadTestFixtureMySqlIntegrationTest`에서 Testcontainers MySQL 8.4로 검증합니다.
+
+일반 터미널의 실제 서버 준비·정리는 `python3 scripts/load-test/manage.py prepare`와
+`python3 scripts/load-test/manage.py finish`를 사용합니다. 준비 후 생성되는
+`artifacts/load-test-cli/current/run-k6.sh`로 k6를 직접 실행합니다.
+상세 명령과 대상·결과 보존 계약은 위 계획서의 “CLI 인수인계 상태”를 따릅니다.
+배포 단계 실패 후 상태 파일만 남은 경우에는 원인 수정 후
+`python3 scripts/load-test/manage.py resume`으로 기존 키·데이터를 보존하며 재개합니다.
+준비·TLS·CLI 제어의 오프라인 검증은 다음 명령으로 실행합니다.
+
+```bash
+python3 -m unittest scripts.tests.test_load_test_manage scripts.tests.test_load_test_stack
+```
+
 ### `verify-server.sh`
 
 CI와 동일한 순서로 서버 모듈 전체를 검증합니다. 중간 단계가 실패하면 이후 단계는 실행하지 않습니다.
