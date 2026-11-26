@@ -19,6 +19,10 @@ GitHub main push
   -> 실패하면 직전 이미지 태그로 rollback
 ```
 
+Docker 이미지 빌드 Job은 `DOCKER_BUILD_RECORD_UPLOAD=false`로 빌드 기록의
+GitHub Artifacts 자동 업로드를 비활성화한다. 이미지의 ECR push와 빌드 캐시,
+음식 이미지 게시 산출물 보관은 유지한다. 이미 업로드된 빌드 기록은 자동 삭제되지 않는다.
+
 EC2 안에서는 다음 두 Compose 프로젝트를 독립적으로 운영한다.
 
 - `/opt/recommend-food/infra`: 기존 MySQL과 Redis
@@ -439,6 +443,9 @@ MySQL `3306`, Redis `6379`, Batch actuator `8081`은 외부에 열지 않는다.
 Nginx는 `api.meochuri.xyz`의 HTTP 요청 중 ACME challenge를 제외한 요청을 HTTPS로
 리다이렉트한다. `443`은 TLS를 종료한 뒤 Backend의 `8080`으로 전달한다. Backend와
 Batch의 actuator 및 데이터 저장소 포트는 외부에 공개하지 않는다.
+공개 API 도메인에서는 `/actuator/health`만 허용하고, `/actuator/prometheus`를
+포함한 나머지 Actuator 경로는 Nginx가 `404`로 차단한다. Prometheus 수집은
+동일 Docker 네트워크에서 `http://backend:8080/actuator/prometheus`로 접근한다.
 
 MySQL과 Redis가 loopback에서 외부에 노출되지 않고 공유 네트워크에도 연결됐는지
 확인한다.

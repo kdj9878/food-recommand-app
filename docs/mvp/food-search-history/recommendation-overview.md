@@ -9,8 +9,7 @@
 | 문서 | 설명 |
 | --- | --- |
 | [추천 데이터 흐름](recommendation-data-flow.md) | API, Redis, DB와 배치 사이의 데이터 이동 |
-| [추천 점수 계산 흐름](recommendation-scoring-flow.md) | 후보 음식 하나의 최종 점수를 계산하는 과정 |
-| [추천 점수 정책](recommendation-scoring-policy.md) | 기본 점수, 반감기, 결합 가중치와 감점 수치 |
+| [추천 점수 정책](recommendation-scoring-policy.md) | 계산 흐름과 그림, 기본 점수, 반감기, 행동 가중치와 감점 수치 |
 | [추천 운영 정책](recommendation-operation-policy.md) | 캐시, fallback, 설정, 관측과 배포 절차 |
 | [추천 운영 플레이북](recommendation-operations-playbook.md) | 배포, 검증, rollback 및 장애 대응 절차 |
 | [이벤트 및 보존 정책](event-retention-policy.md) | 수집 이벤트의 의미, 멱등성, 보존과 삭제 기준 |

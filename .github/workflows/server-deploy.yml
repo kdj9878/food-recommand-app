@@ -69,6 +69,8 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     environment: production
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
     steps:
       - uses: actions/checkout@v4
       - uses: aws-actions/configure-aws-credentials@v4

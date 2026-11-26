@@ -4,8 +4,8 @@
 
 이 문서는 App Store 심사 지침 4.8 대응을 위한 확정 설계다. Backend에는 provider별 요청 검증,
 Apple ID Token 검증, authorization code 교환, refresh token 암호화 저장과 탈퇴 시 비동기
-token 철회, Flutter iOS 인증 연동이 구현되어 있다. 실제 Apple 개발 계정과 운영 TestFlight
-검증은 별도 운영 단계로 남아 있다.
+token 철회, Flutter iOS 인증 연동이 구현되어 있다. 실제 Apple 개발 계정·서명과 운영
+TestFlight 검증 결과는 대상 배포의 증적으로 별도 확인한다.
 
 ## 확정 범위와 계정 정책
 
@@ -179,31 +179,25 @@ Backend는 탈퇴 트랜잭션과 outbox 생성만 담당한다. Batch의 전용
 Apple API 장애 때문에 사용자의 서비스 회원 탈퇴를 막지 않는다. 자체 회원 탈퇴와 철회 작업
 생성을 하나의 DB 트랜잭션으로 묶어 토큰 철회 요청이 유실되지 않게 한다.
 
-## 구현 단위
+## 배포 검증
 
-1. [진행 중] 운영 env 예제와 배포 전 검증기에 Apple private key와 credential 암호화 키 설정을
-   반영했다. 실제 운영 secret 주입, 유료 팀 설정과 실기기 provisioning은 대기 중이다.
-2. [완료] Backend에 provider별 요청 검증, Apple ID Token 검증과 authorization code 교환을 추가한다.
-3. [완료] Apple credential 암호화 저장과 비동기 철회 작업을 위한 Flyway migration을 추가한다.
-4. [완료] Backend 탈퇴 흐름에 철회 작업 생성을, Batch Job에 철회와 재시도를 연결한다.
-5. [완료] Flutter에 Apple authenticator, nonce 생성과 공식 스타일 로그인 버튼을 추가한다.
-6. [진행 중] API와 저장소 내부 운영 문서, 새 대외 이용약관·개인정보 처리방침 버전과 App Privacy
-   신고 후보를 실제 구현에 맞게 갱신했다. 배포 서명된 archive의 통합 Privacy Report와 App Store
-   Connect 최종 신고는 출시 전에 확정한다.
-7. 개발 계정, 이메일 가리기 계정과 운영 TestFlight에서 가입·재로그인·탈퇴를 검증한다.
+- 운영 secret 주입, Apple Developer 팀·capability와 provisioning profile을 확인한다.
+- 개발 계정, 이메일 가리기 계정과 운영 TestFlight에서 가입·재로그인·탈퇴를 검증한다.
+- [Apple credential 운영 절차](../database/apple-credential-migration.md)에 따라
+  스키마·암호화 키와 비동기 철회 처리를 확인한다.
+- [스토어 신고 점검표](../privacy/store-data-disclosure.md)를 실제 제출 archive의
+  통합 Privacy Report와 대조한 뒤 App Store Connect 신고를 확인한다.
 
-### 출시 전 문서 전환
+### 공개 문서와 동의 API 확인
 
-현재 게시된 `2026-09-01` 이용약관과 개인정보 처리방침 원문은 Google 로그인만 반영한 버전이며
-게시 이력 보존을 위해 덮어쓰지 않는다. Apple 로그인을 운영 배포하기 전에 다음 절차를 완료한다.
+저장소의 [정적 사이트 설정](../../legal-site/documents.json)은 Apple 로그인 처리를 반영한
+`2026-10-27` 이용약관·개인정보 처리방침을 대표 URL 대상으로 선택한다. V6의 원래
+`2026-11-21` 등록 데이터는 V9에서 보정되며, 과거 날짜 URL과 원문은 보존한다.
+문서 데이터 보정과 검증 기준은 [동의 문서 마이그레이션](../database/consent-document-confirmation-migration.md)을 따른다.
 
-1. [완료] Apple 계정 식별자, 암호화 refresh token, 외부 인증 처리와 국외 처리 내용을 반영한
-   `2026-11-21` 시행 약관과 개인정보 처리방침 버전을 작성한다.
-2. [완료] 새 시행일 URL과 content hash를 등록하는 Flyway migration을 작성한다.
-3. 기존 회원의 중요 필수 문서 재확인 흐름과 신규 회원 가입 문서가 새 버전을 표시하는지 확인한다.
-4. [진행 중] `docs/privacy/store-data-disclosure.md`의 App Privacy 후보에 Apple 로그인 데이터
-   흐름을 반영했다. 실제 제출 archive의 통합 Privacy Report와 대조한 뒤 App Store Connect
-   신고를 갱신한다.
+배포 후 대표 URL·버전 URL·원문 해시와 동의 API를 대조하고, 기존 회원의 중요 필수 문서
+재확인 및 신규 회원 가입에 현재 문서가 표시되는지 확인한다. 저장소 설정만으로 운영 반영
+완료를 판단하지 않는다.
 
 ## 이번 범위 밖 후속 항목
 

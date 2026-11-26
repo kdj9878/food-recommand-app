@@ -28,12 +28,15 @@
 
 ## 생성 및 업로드
 
-1. App Store Connect에 아직 업로드하지 않은 빌드 번호를 선택한다. `pubspec.yaml`의 현재
-   마케팅 버전은 유지한다. 이미 업로드한 빌드 번호는 재사용하지 않는다.
-2. 아래 명령으로 Archive·IPA를 생성한다. 아래 `6`은 미사용인 경우에만 쓸 수 있는 예시다.
+1. App Store Connect에 아직 업로드하지 않은 빌드 번호를 선택한다. 현재 마케팅 버전이
+   새 빌드를 접수할 수 있는 경우에만 `pubspec.yaml`의 버전을 유지한다. 이미 승인된 버전으로
+   `Invalid Pre-Release Train` 또는 `CFBundleShortVersionString` 증가 요구가 발생하면
+   Internal Only도 더 높은 마케팅 버전으로 새로 빌드해야 한다. 빌드 번호만 올리거나 기존
+   Archive를 다시 업로드하는 것으로 해결되지 않는다. 이미 업로드한 빌드 번호는 재사용하지 않는다.
+2. 아래 명령으로 Archive·IPA를 생성한다. 아래 `14`는 미사용인 경우에만 쓸 수 있는 예시다.
 
    ```bash
-   bash scripts/build-internal-testflight.sh 6
+   bash scripts/build-internal-testflight.sh 14
    ```
 
    이 스크립트는 일반 Release와 독립된 테스트 옵션을 고정하고 내부 전용 export plist를 사용한다.
