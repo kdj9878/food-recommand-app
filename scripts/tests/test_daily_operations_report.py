@@ -150,6 +150,23 @@ class TimeAndSummaryTest(unittest.TestCase):
 
 
 class CollectionTest(unittest.TestCase):
+    def test_ses_errors_expose_only_allowlisted_code_and_raw_permission_hint(self):
+        for code in ('AccessDenied', 'AccessDeniedException', 'MessageRejected'):
+            stderr = f'An error occurred ({code}) when calling the SendEmail operation: synthetic-private-identity ses:SendRawEmail'
+            with patch.object(report.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, '', stderr)), \
+                 self.assertRaises(report.ReportError) as raised:
+                report.run(['aws', 'sesv2', 'send-email'])
+            self.assertEqual(raised.exception.code, code)
+            self.assertNotIn('synthetic-private-identity', str(raised.exception))
+            self.assertEqual('ses:SendRawEmail' in str(raised.exception), code.startswith('AccessDenied'))
+        for arguments, stderr in [(['aws','sesv2','send-email'], 'An error occurred (SyntheticPrivateError) synthetic-secret'),
+                                  (['docker','exec'], 'An error occurred (AccessDeniedException) synthetic-secret')]:
+            with patch.object(report.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, '', stderr)), \
+                 self.assertRaises(report.ReportError) as raised:
+                report.run(arguments)
+            self.assertIsNone(raised.exception.code)
+            self.assertNotIn('synthetic', str(raised.exception))
+
     def test_command_errors_do_not_expose_credentials_or_stderr(self):
         with patch.object(report.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, 'synthetic-output', '')):
             self.assertEqual(report.run(['synthetic-command']), 'synthetic-output')
@@ -300,6 +317,18 @@ class DeliveryTest(unittest.TestCase):
             command.assert_not_called()
         with self.assertRaises(report.ReportError):
             report.send_report('s', 'b', self.start, self.end, self.directory, 'a@example.com', 'b@example.com', 'invalid')
+
+    def test_ses_denial_is_recorded_without_retry_or_raw_error_payload(self):
+        stderr = 'An error occurred (AccessDeniedException) when calling SendEmail: synthetic-private-identity ses:SendRawEmail'
+        with patch.object(report.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, '', stderr)) as command:
+            with self.assertRaisesRegex(report.ReportError, 'ses:SendRawEmail'): self.send(attachment={'executions':[]})
+            with self.assertRaisesRegex(report.ReportError, '접수 여부 불명'): self.send(attachment={})
+        command.assert_called_once()
+        state = json.loads((self.directory / '2026-11-28.json').read_text())
+        self.assertEqual(state['status'], 'uncertain')
+        self.assertEqual(state['errorCode'], 'AccessDeniedException')
+        self.assertNotIn('synthetic-private-identity', json.dumps(state))
+        self.assertEqual(list(self.directory.glob('.ses-*.json')), [])
 
     def test_parallel_lock_and_failed_state_write_do_not_send(self):
         with report.locked(self.directory), self.assertRaises(report.ReportError):
@@ -560,12 +589,40 @@ class DeploymentContractTest(unittest.TestCase):
     def test_iam_template_limits_sender_and_recipient(self):
         policy = json.loads((ROOT / 'deploy/operations-report-send-policy.json').read_text())
         statement = policy['Statement'][0]
-        self.assertEqual(statement['Action'], 'ses:SendEmail')
+        self.assertEqual(set(statement['Action']), {'ses:SendEmail', 'ses:SendRawEmail'})
         self.assertEqual(statement['Condition']['StringEquals']['ses:FromAddress'], '<VERIFIED_SENDER>')
         self.assertEqual(statement['Condition']['ForAllValues:StringEquals']['ses:Recipients'], ['<REPORT_RECIPIENT>'])
 
 
 class EntryPointTest(unittest.TestCase):
+    def test_local_failure_does_not_expose_filesystem_or_config_values(self):
+        with patch.object(sys, 'argv', ['report']), \
+             patch.object(report, 'collect', side_effect=OSError('synthetic-private-path')), \
+             redirect_stderr(io.StringIO()) as error:
+            self.assertEqual(report.main(), 1)
+        self.assertIn('설정·발송 기록·서비스 접근 권한', error.getvalue())
+        self.assertNotIn('synthetic-private-path', error.getvalue())
+
+    def test_diagnostic_permission_failure_preserves_summary_receipt_and_safe_error(self):
+        stderr = 'An error occurred (AccessDeniedException) when calling SendEmail: synthetic-private-identity ses:SendRawEmail'
+        with tempfile.TemporaryDirectory() as directory:
+            calls = 0
+            def response(*args, **kwargs):
+                nonlocal calls
+                calls += 1
+                return subprocess.CompletedProcess([], 0, '{"MessageId":"synthetic-summary"}', '') if calls == 1 else subprocess.CompletedProcess([], 1, '', stderr)
+            with patch.object(sys, 'argv', ['report', '--send', '--state-directory', directory]), \
+                 patch.dict(os.environ, {'OPS_REPORT_FROM_EMAIL':'sender@example.com', 'OPS_REPORT_TO_EMAIL':'operator@example.com'}), \
+                 patch.object(report, 'collect', return_value=sample()), \
+                 patch.object(report, 'collect_failures', return_value={'executions':[{'id':42}]}), \
+                 patch.object(report.subprocess, 'run', side_effect=response), \
+                 redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as error:
+                self.assertEqual(report.main(), 1)
+            self.assertEqual(output.getvalue(), '운영 요약: sent\n')
+            self.assertIn('SES 오류 코드: AccessDeniedException', error.getvalue())
+            self.assertIn('ses:SendRawEmail', error.getvalue())
+            self.assertNotIn('synthetic-private-identity', error.getvalue())
+
     def test_preview_never_sends_and_naive_or_send_override_is_rejected(self):
         with patch.object(sys, 'argv', ['report', '--now', NOW.isoformat()]), patch.object(report, 'collect', return_value=sample()), patch.object(report, 'send_report') as send, redirect_stdout(io.StringIO()) as output:
             self.assertEqual(report.main(), 0)

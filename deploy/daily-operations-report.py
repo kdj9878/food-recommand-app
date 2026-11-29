@@ -39,10 +39,18 @@ FAILED_STATUSES = ('FAILED', 'STOPPED', 'ABANDONED', 'UNKNOWN')
 LOG_LIMIT = 10000
 EXCEPTION_LINE = re.compile(r'^\s*((?:Caused by: |Suppressed: )?)'
                             r'((?:[A-Za-z_$][\w$]*\.)+[A-Z_$][\w$]*)(?=:\s|$)')
+SES_ERROR_CODES = frozenset(('AccessDenied', 'AccessDeniedException', 'MessageRejected',
+                            'BadRequestException', 'TooManyRequestsException', 'AccountSuspendedException',
+                            'SendingPausedException', 'MailFromDomainNotVerifiedException',
+                            'NotFoundException', 'LimitExceededException'))
 
 
 class ReportError(Exception):
     """명령·자격 증명·원본 응답을 포함하지 않는 운영자용 오류."""
+
+    def __init__(self, message, *, code=None):
+        super().__init__(message)
+        self.code = code
 
 
 def run(arguments, *, input=None, timeout=20, env=None):
@@ -53,6 +61,14 @@ def run(arguments, *, input=None, timeout=20, env=None):
     except (OSError, subprocess.TimeoutExpired):
         raise ReportError('외부 명령 실행 실패 또는 시간 초과') from None
     if result.returncode:
+        if arguments[:3] == ['aws', 'sesv2', 'send-email']:
+            match = re.search(r'An error occurred \(([A-Za-z]+)\)', result.stderr)
+            if match and match[1] in SES_ERROR_CODES:
+                code = match[1]
+                reason = 'SES 오류 코드: ' + code
+                if code in ('AccessDenied', 'AccessDeniedException') and 'ses:SendRawEmail' in result.stderr:
+                    reason += ' (ses:SendRawEmail 권한 확인 필요)'
+                raise ReportError(reason, code=code)
         raise ReportError('외부 명령 실패: 서버 상태·권한·연결 확인 필요')
     return result.stdout
 
@@ -515,10 +531,14 @@ def send_report(subject, body, start, end, directory, sender, recipient, region,
             receipt = json.loads(output)
             if not isinstance(receipt.get('MessageId'), str) or not receipt['MessageId']:
                 raise ValueError()
-        except (ReportError, ValueError, AttributeError):
+        except (ReportError, ValueError, AttributeError) as error:
             state['status'] = 'uncertain'
+            code = error.code if isinstance(error, ReportError) and error.code in SES_ERROR_CODES else None
+            if code:
+                state['errorCode'] = code
             save_state(state_path, state)
-            raise ReportError('SES 발송 접수 실패 또는 응답 불명: 주소 인증·IAM 권한·SES 상태 확인 필요') from None
+            reason = str(error) if code else '주소 인증·IAM 권한·SES 상태 확인 필요'
+            raise ReportError('SES 발송 접수 실패 또는 응답 불명: ' + reason, code=code) from None
         state.update(status='sent', messageId=receipt['MessageId'])
         save_state(state_path, state)
         return 'sent'
@@ -562,7 +582,10 @@ def main():
             print(subject + '\n\n' + body)
             if diagnostics:
                 print('[별도 진단 메일 첨부 미리보기]\n' + json.dumps(diagnostics, ensure_ascii=False, indent=2))
-    except (ReportError, ValueError, KeyError, OSError):
+    except ReportError as error:
+        print('운영 요약 실패: ' + str(error), file=sys.stderr)
+        return 1
+    except (ValueError, KeyError, OSError):
         print('운영 요약 실패: 설정·발송 기록·서비스 접근 권한을 확인하세요.', file=sys.stderr)
         return 1
     return 0
