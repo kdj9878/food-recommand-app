@@ -1,0 +1,9 @@
+{
+  "name": "food-search-load-test",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "node --check search-history.js && node --check workload.js && node --check workload.test.js",
+    "test": "node --test --experimental-test-coverage workload.test.js"
+  }
+}

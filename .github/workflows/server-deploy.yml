@@ -244,6 +244,48 @@ jobs:
             --command-id "$command_id" \
             --instance-id "$EC2_INSTANCE_ID" \
             --query '{Status:Status,Output:StandardOutputContent,Error:StandardErrorContent}'
+      - name: Configure daily operations email
+        env:
+          EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+          OPS_REPORT_ENABLED: ${{ vars.OPS_REPORT_ENABLED || 'false' }}
+          OPS_REPORT_FROM_EMAIL: ${{ secrets.OPS_REPORT_FROM_EMAIL }}
+          OPS_REPORT_TO_EMAIL: ${{ secrets.OPS_REPORT_TO_EMAIL }}
+          OPS_REPORT_BATCH_TIME_ZONE: ${{ vars.OPS_REPORT_BATCH_TIME_ZONE || 'UTC' }}
+          OPS_REPORT_METADATA_TIME_ZONE: ${{ vars.OPS_REPORT_METADATA_TIME_ZONE || 'UTC' }}
+        run: |
+          case "$OPS_REPORT_ENABLED" in true|false) ;; *) exit 1 ;; esac
+          report_base64=$(base64 --wrap=0 deploy/daily-operations-report.py)
+          installer_base64=$(base64 --wrap=0 deploy/install-operations-report.py)
+          parameters=$(jq -n \
+            --arg report "$report_base64" \
+            --arg installer "$installer_base64" \
+            --arg enabled "$OPS_REPORT_ENABLED" \
+            --arg sender "$OPS_REPORT_FROM_EMAIL" \
+            --arg recipient "$OPS_REPORT_TO_EMAIL" \
+            --arg region "$AWS_REGION" \
+            --arg zone "$OPS_REPORT_BATCH_TIME_ZONE" \
+            --arg metadata_zone "$OPS_REPORT_METADATA_TIME_ZONE" \
+            'def transfer($data; $name):
+              ("/opt/recommend-food/app/" + $name) as $path |
+              [(": > " + $path + ".b64.tmp"),
+               ($data | scan(".{1,12000}") | "printf %s " + (. | @sh) + " >> " + $path + ".b64.tmp"),
+               ("base64 -d " + $path + ".b64.tmp > " + $path + ".tmp"),
+               ("install -m 700 " + $path + ".tmp " + $path),
+               ("rm -f " + $path + ".b64.tmp " + $path + ".tmp")];
+            {commands: (["set -eu", "umask 077"] +
+              transfer($report; "daily-operations-report.py") +
+              transfer($installer; "install-operations-report.py") + [
+              (if $enabled == "true" then
+                "python3 /opt/recommend-food/app/install-operations-report.py install --from-email " + ($sender | @sh) +
+                " --to-email " + ($recipient | @sh) + " --region " + ($region | @sh) + " --batch-time-zone " + ($zone | @sh) + " --metadata-time-zone " + ($metadata_zone | @sh)
+              else "python3 /opt/recommend-food/app/install-operations-report.py disable" end)
+            ])}')
+          command_id=$(aws ssm send-command \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --parameters "$parameters" \
+            --query 'Command.CommandId' --output text)
+          aws ssm wait command-executed --command-id "$command_id" --instance-id "$EC2_INSTANCE_ID"
       - name: Sync legal documents through Systems Manager
         env:
           EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
