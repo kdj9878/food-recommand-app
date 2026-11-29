@@ -1,0 +1,14 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "ses:SendEmail",
+      "Resource": "arn:aws:ses:<REGION>:<AWS_ACCOUNT_ID>:identity/<VERIFIED_SENDER>",
+      "Condition": {
+        "StringEquals": { "ses:FromAddress": "<VERIFIED_SENDER>" },
+        "ForAllValues:StringEquals": { "ses:Recipients": ["<REPORT_RECIPIENT>"] }
+      }
+    }
+  ]
+}
