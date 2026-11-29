@@ -15,6 +15,7 @@ import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.item.ItemReader;
 import org.springframework.batch.item.ItemWriter;
+import org.springframework.batch.item.database.JpaPagingItemReader;
 import org.springframework.batch.item.database.builder.JpaPagingItemReaderBuilder;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -141,7 +142,7 @@ class FoodSearchPreferenceAggregationBatchConfig {
      */
     @Bean
     @StepScope
-    ItemReader<UUID> foodSearchPreferenceMemberReader(
+    JpaPagingItemReader<UUID> foodSearchPreferenceMemberReader(
             EntityManagerFactory entityManagerFactory,
             FoodSearchPreferenceAggregationProperties properties,
             HistoryUsageConsentBatchProperties consentProperties,
@@ -171,7 +172,8 @@ class FoodSearchPreferenceAggregationBatchConfig {
                         consentProperties.policyVersion()
                 ))
                 .pageSize(properties.memberChunkSize())
-                .transacted(false)
+                // UUID 조회 결과를 엔티티로 detach하지 않도록 Reader 전용 트랜잭션 사용
+                .transacted(true)
                 .saveState(true)
                 .build();
     }
