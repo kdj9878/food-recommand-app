@@ -22,7 +22,7 @@ MySQL 8의 읽기 전용 트랜잭션과 일관된 스냅샷을 사용하며 조
 
 1. EC2에 Python 3.9 이상과 시간대 데이터, AWS CLI v2, Docker가 있어야 한다. Compose 프로젝트 이름은 앱 `recommend-food-app`, 인프라 `recommend-food-infra`를 기준으로 한다.
 2. 배포 리전의 SES에서 사용할 발신 주소를 인증한다. 발신·수신에 같은 개발자 주소를 사용하도록 결정됐으며 실제 주소는 저장소에 기록하지 않는다. SES sandbox에서는 수신 주소도 인증 대상이므로 같은 주소 인증으로 충족할 수 있다. [SES 주소·도메인 인증 안내](https://docs.aws.amazon.com/ses/latest/dg/verify-addresses-and-domains.html).
-3. [발송 정책 템플릿](../../deploy/operations-report-send-policy.json)의 리전·계정·인증 발신 주소·수신 주소 자리표시자를 바꿔 **EC2 인스턴스 역할**에 연결한다. 도메인 identity를 인증했다면 Resource의 identity ARN은 인증한 도메인을 사용하고 발신 주소 조건은 실제 메일 주소로 제한한다. GitHub 배포 역할에는 SES 발송 권한이 필요하지 않다.
+3. [발송 정책 템플릿](../../deploy/operations-report-send-policy.json)의 리전·계정·인증 발신 주소·수신 주소 자리표시자를 바꿔 **EC2 인스턴스 역할**에 연결한다. 일반 요약의 `ses:SendEmail`과 Raw 진단 첨부의 `ses:SendRawEmail`을 모두 허용한다. 기존 역할에 전자만 허용돼 있으면 기존 identity·발신·수신 제한을 유지해 후자를 추가한다. 코드 배포만으로 IAM 정책이 변경되지는 않는다. 도메인 identity를 인증했다면 Resource의 identity ARN은 인증한 도메인을 사용하고 발신 주소 조건은 실제 메일 주소로 제한한다. GitHub 배포 역할에는 SES 발송 권한이 필요하지 않다.
 4. GitHub `production` Environment에 아래 설정을 등록한 뒤 기존 서버 배포 절차로 반영한다.
 
 | 종류 | 이름 | 값 |
@@ -70,6 +70,8 @@ sudo systemctl start recommend-food-operations-report.service
 원본 오류의 자유 형식 메시지에는 사용자 식별자·토큰·SQL 값이 포함될 수 있어 보내지 않는다. `EXIT_MESSAGE`와 예외 로그에서는 예외 타입과 Java 스택 위치만 추출한다. 로그는 현재 Batch 컨테이너의 Docker stdout/stderr 마지막 10,000행에서 실행 시작·종료 사이를 조회한다. Job/Step 이름이 일치하는 예외 블록을 우선하고, 일치하지 않으면 시간대 후보임을 명시한다. 최초 예외는 수집 범위 안의 후보이며 실제 최초 원인이나 실행 연관을 보장하지 않는다. 컨테이너 교체·로그 보존 만료·수집 한도·종료 시각 누락으로 찾지 못하면 확인 필요로 표시한다. 원본 오류 메시지는 서버에서 확인한다.
 
 진단 발송 기록은 `diagnostics/YYYY-MM-DD.json`으로 분리한다. 요약이 이미 발송돼도 아직 보내지 않은 진단은 발송할 수 있고, 진단의 접수 불명 상태도 자동 재발송하지 않는다. 복구되지 않은 최신 실패는 다음 날에도 포함한다. JSON 첨부는 표준 MIME 메일로 전송하며 MIME 크기가 8MB를 넘으면 발송 전 실패로 처리한다. 미리보기에서도 진단 첨부를 확인할 수 있으며 실제 발송은 하지 않는다.
+
+요약 접수 뒤 진단 발송이 실패하면 stdout에 `운영 요약: sent`가 있어도 명령은 실패로 종료한다. SES가 명시적으로 거절한 경우 허용 목록의 오류 코드만 stderr와 해당 메일의 상태 파일 `errorCode`에 남기고, 계정·주소·정책 원문은 남기지 않는다. `AccessDeniedException`과 `ses:SendRawEmail 권한 확인 필요`가 표시되면 EC2 역할의 Raw 발송 권한을 확인한다. 기존 버전의 일반 오류 문구만으로는 실패 원인을 확정할 수 없다. IAM 수정 후에도 기존 접수 불명 기록은 보존하고, 실제 SES 접수 여부를 확인한 뒤 같은 수동 요청의 상태 디렉터리와 `--retry-uncertain`을 사용해 복구한다. 이미 접수된 요약 메일은 다시 보내지 않는다.
 
 SES 요청은 상태 디렉터리 안의 권한 `0600`인 임시 JSON 파일로 AWS CLI에 전달하고 호출 종료 후 삭제한다. CLI 입력에는 `/dev/stdin`을 사용하지 않는다. 실제 AWS CLI의 `--generate-cli-skeleton output`으로 원격 발송 없이 JSON 해석 경로를 검증한다.
 
