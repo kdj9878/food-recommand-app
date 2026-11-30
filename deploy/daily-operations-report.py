@@ -37,6 +37,9 @@ BACKLOG_METRIC = 'recommend_food_data_lifecycle_backlog'
 METADATA_LIMIT = 20000
 FAILED_STATUSES = ('FAILED', 'STOPPED', 'ABANDONED', 'UNKNOWN')
 LOG_LIMIT = 10000
+BACKEND_SAMPLE_LIMIT = 20
+LOG_HEADER = re.compile(r'^\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d[\d.,:+Z-]*\s+'
+                        r'(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\b')
 EXCEPTION_LINE = re.compile(r'^\s*((?:Caused by: |Suppressed: )?)'
                             r'((?:[A-Za-z_$][\w$]*\.)+[A-Z_$][\w$]*)(?=:\s|$)')
 SES_ERROR_CODES = frozenset(('AccessDenied', 'AccessDeniedException', 'MessageRejected',
@@ -270,6 +273,51 @@ def container(project, service):
     return ids[0]
 
 
+def collect_backend_errors(identifier, start, end):
+    """보고 구간의 ERROR 헤더 집계와 민감한 값을 제외한 진단 수집."""
+    result = {'start': start.isoformat(), 'end': end.isoformat(), 'count': None,
+              'samples': [], 'errors': [], 'truncated': False,
+              'logScope': f'현재 Backend 컨테이너 Docker stdout/stderr 최대 {LOG_LIMIT}행. 컨테이너 교체·로그 삭제 이전 기록은 대상 제외.',
+              'redaction': '시각·레벨·예외 타입·Java 스택 위치만 포함. 메시지·URL·requestId·SQL·식별자는 생략.'}
+    if identifier is None:
+        result['errors'].append('Backend 컨테이너 식별 실패: 오류 로그 확인 불가')
+        return result
+    try:
+        output = run(['sh', '-c', 'exec docker logs --timestamps --tail "$1" --since "$2" --until "$3" "$4" 2>&1',
+                      'backend-diagnostics', str(LOG_LIMIT + 1), start.isoformat(), end.isoformat(), identifier], timeout=20)
+    except ReportError:
+        result['errors'].append('Backend 컨테이너 로그 조회 실패')
+        return result
+    lines = output.splitlines()
+    result['truncated'] = len(lines) > LOG_LIMIT
+    result['count'] = 0
+    current = None
+    for line in lines[-LOG_LIMIT:]:
+        stamp, separator, message = line.partition(' ')
+        try:
+            instant = parse_time(stamp, UTC)
+            if not separator or not start <= instant < end:
+                continue
+        except (ValueError, TypeError):
+            result['errors'] = ['일부 로그 시각 해석 실패: 전체 오류 여부 확인 필요']
+            current = None
+            continue
+        message = re.sub(r'\x1b\[[0-9;]*m', '', message)
+        header = LOG_HEADER.match(message)
+        if header:
+            current = None
+            if header[1] in ('ERROR', 'FATAL'):
+                result['count'] += 1
+                if len(result['samples']) < BACKEND_SAMPLE_LIMIT:
+                    current = {'at': instant.isoformat(), 'level': header[1], 'lines': []}
+                    result['samples'].append(current)
+        elif current is not None and len(current['lines']) < 200:
+            current['lines'].append(message)
+    for item in result['samples']:
+        item['trace'] = diagnostic_trace('\n'.join(item.pop('lines')))
+    return result
+
+
 def query(mysql, sql):
     shell = 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -u"$MYSQL_USER" "$MYSQL_DATABASE" --batch --raw --skip-column-names --connect-timeout=5 --default-character-set=utf8mb4'
     output = run(['docker', 'exec', '-i', mysql, 'sh', '-c', shell], input=sql, timeout=30)
@@ -344,6 +392,7 @@ def collect(now, batch_zone, app_project, infra_project, *, metadata_zone=None):
         except ReportError:
             data['services'][name] = '조회 불가'
             data['errors'].append(f'{name}: 서비스 상태 조회 실패')
+    data['backendErrors'] = collect_backend_errors(identifiers.get('backend'), start, end)
     if 'batch' in identifiers:
         for key, action in [('settings', job_settings), ('backlog', backlog)]:
             try:
@@ -398,6 +447,14 @@ def summarize(data, now, batch_zone, *, metadata_zone=None):
     for name, state in data['services'].items():
         lines.append(f'- {name}: {state}')
         issues += state != '정상'
+    backend = data.get('backendErrors', {})
+    count = backend.get('count')
+    lines += ['', '[백엔드 오류 로그]',
+              f'- 구간 내 ERROR/FATAL: {count}건 (수집 범위 내)' if count is not None else '- 오류 로그: 확인 불가']
+    if backend.get('truncated'):
+        lines.append('- 수집 행 한도 초과: 표시 건수는 전체 오류 건수의 하한이며 서버 로그 확인 필요')
+    lines.extend('- ' + error for error in backend.get('errors', []))
+    issues += count is None or count > 0 or bool(backend.get('truncated')) or bool(backend.get('errors'))
     lines += ['', '[배치 실행 결과]']
     rows = data['jobs']
     for name, label, _, _, _ in JOBS:
@@ -494,7 +551,8 @@ def save_state(path, value):
     temporary.replace(path)
 
 
-def send_report(subject, body, start, end, directory, sender, recipient, region, *, retry_uncertain=False, attachment=None):
+def send_report(subject, body, start, end, directory, sender, recipient, region, *, retry_uncertain=False, attachment=None,
+                attachment_name='batch-failures.json'):
     """일별 잠금·발송 기록으로 중복 방지. 응답 유실 후에는 명시적 재시도만 허용."""
     sender, recipient = email_address(sender), email_address(recipient)
     if not re.fullmatch(r'[a-z]{2}(?:-[a-z]+)+-\d+', region or ''):
@@ -517,7 +575,7 @@ def send_report(subject, body, start, end, directory, sender, recipient, region,
             message['From'], message['To'], message['Subject'] = sender, recipient, subject
             message.set_content(body)
             message.add_attachment(json.dumps(attachment, ensure_ascii=False, indent=2).encode('utf-8'),
-                                   maintype='application', subtype='json', filename='batch-failures.json')
+                                   maintype='application', subtype='json', filename=attachment_name)
             raw = message.as_bytes()
             if len(raw) > 8_000_000:
                 raise ReportError('진단 첨부 크기 초과: 서버에서 실행 이력을 확인하세요.')
@@ -570,25 +628,41 @@ def main():
         diagnostics = collect_failures(data, now, metadata_zone,
                                        os.environ.get('OPS_REPORT_APP_PROJECT', 'recommend-food-app'),
                                        os.environ.get('OPS_REPORT_INFRA_PROJECT', 'recommend-food-infra'))
+        backend = data.get('backendErrors', {})
+        backend_diagnostics = backend if backend.get('count', 0) and backend['count'] > 0 else None
         if args.send:
             start, end = period(now)
             result = send_report(subject, body, start, end, args.state_directory,
                                  os.environ.get('OPS_REPORT_FROM_EMAIL'), os.environ.get('OPS_REPORT_TO_EMAIL'),
                                  os.environ.get('AWS_REGION', 'ap-northeast-2'), retry_uncertain=args.retry_uncertain)
             print('운영 요약: ' + result)
-            if diagnostics:
-                result = send_report(f'[메추리 배치 실패 진단] {end.astimezone(KST):%Y-%m-%d}',
-                                     '비정상 종료 배치의 실행 정보·Step EXIT_MESSAGE·최초 예외 후보를 첨부합니다.\n'
-                                     '민감한 메시지 값은 생략했으며 수집 실패와 로그 범위는 첨부에서 확인하세요.\n',
-                                     start, end, args.state_directory / 'diagnostics',
-                                     os.environ.get('OPS_REPORT_FROM_EMAIL'), os.environ.get('OPS_REPORT_TO_EMAIL'),
-                                     os.environ.get('AWS_REGION', 'ap-northeast-2'),
-                                     retry_uncertain=args.retry_uncertain, attachment=diagnostics)
-                print('배치 실패 진단: ' + result)
+            failures = []
+            for label, folder, attachment, filename, description in (
+                    ('배치 실패 진단', 'diagnostics', diagnostics, 'batch-failures.json',
+                     '비정상 종료 배치의 실행 정보·Step EXIT_MESSAGE·최초 예외 후보를 첨부합니다.'),
+                    ('백엔드 오류 진단', 'backend-diagnostics', backend_diagnostics, 'backend-errors.json',
+                     '보고 구간 내 Backend ERROR/FATAL 로그의 건수·발생 시각·예외 스택 표본을 첨부합니다.')):
+                if attachment is None:
+                    continue
+                try:
+                    result = send_report(f'[메추리 {label}] {end.astimezone(KST):%Y-%m-%d}',
+                                         description + '\n민감한 메시지 값은 생략했으며 수집 범위는 첨부에서 확인하세요.\n',
+                                         start, end, args.state_directory / folder,
+                                         os.environ.get('OPS_REPORT_FROM_EMAIL'), os.environ.get('OPS_REPORT_TO_EMAIL'),
+                                         os.environ.get('AWS_REGION', 'ap-northeast-2'),
+                                         retry_uncertain=args.retry_uncertain, attachment=attachment,
+                                         attachment_name=filename)
+                    print(label + ': ' + result)
+                except ReportError as error:
+                    failures.append(label + ': ' + str(error))
+            if failures:
+                raise ReportError('; '.join(failures))
         else:
             print(subject + '\n\n' + body)
             if diagnostics:
                 print('[별도 진단 메일 첨부 미리보기]\n' + json.dumps(diagnostics, ensure_ascii=False, indent=2))
+            if backend_diagnostics:
+                print('[백엔드 오류 진단 메일 첨부 미리보기]\n' + json.dumps(backend_diagnostics, ensure_ascii=False, indent=2))
     except ReportError as error:
         print('운영 요약 실패: ' + str(error), file=sys.stderr)
         return 1
