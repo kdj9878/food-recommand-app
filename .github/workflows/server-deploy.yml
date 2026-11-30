@@ -250,6 +250,7 @@ jobs:
           OPS_REPORT_ENABLED: ${{ vars.OPS_REPORT_ENABLED || 'false' }}
           OPS_REPORT_FROM_EMAIL: ${{ secrets.OPS_REPORT_FROM_EMAIL }}
           OPS_REPORT_TO_EMAIL: ${{ secrets.OPS_REPORT_TO_EMAIL }}
+          # 기존 환경 파일과 메타데이터 fallback 호환용. 배치 예약 판정은 Asia/Seoul 고정
           OPS_REPORT_BATCH_TIME_ZONE: ${{ vars.OPS_REPORT_BATCH_TIME_ZONE || 'UTC' }}
           OPS_REPORT_METADATA_TIME_ZONE: ${{ vars.OPS_REPORT_METADATA_TIME_ZONE || 'UTC' }}
         run: |

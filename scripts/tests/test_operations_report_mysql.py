@@ -79,6 +79,21 @@ class OperationsReportMySqlTest(unittest.TestCase):
         data = sample(); data['jobs'] = rows
         self.assertIn('read 10, write 8, skip 6, rollback 4', report.summarize(data, NOW, timezone.utc)[1])
 
+    def test_five_am_korean_schedule_matches_korean_metadata_at_nine_am(self):
+        name = 'foodSearchPreferenceAggregationJob'
+        self.execution(1, 'COMPLETED', '2026-11-28 05:00:00', '2026-11-28 05:01:00', name)
+        rows = self.execute(report.metadata_sql(report.period(NOW)[0], report.KST))
+        data = sample()
+        data['jobs'] = rows
+        data['settings'] = {key:dict(value, enabled=key==name) for key,value in data['settings'].items()}
+
+        subject, body = report.summarize(data, NOW, report.KST, metadata_zone=report.KST)
+
+        self.assertIn('[정상]', subject)
+        self.assertIn('검색 선호도 집계: 정상 완료', body)
+        self.assertIn('최근 성공: 11-28 05:01 KST', body)
+        self.assertIn('read 10, write 8, skip 6, rollback 4', body)
+
     def test_video_window_is_half_open_and_pending_does_not_expose_identifiers(self):
         self.execute("INSERT INTO foods (id,name,english_name,category,cuisine_type,description,short_description,image_url) VALUES (1,'synthetic','synthetic-food','RICE','KR','synthetic','synthetic','/synthetic.png');")
         with self.db.cursor() as cursor:

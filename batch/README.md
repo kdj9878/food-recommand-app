@@ -119,8 +119,25 @@ Backend가 활성 키로 저장한 credential을 Batch가 복호화할 수 있�
 Apple credential 스키마와 키 교체 절차는
 [Apple credential 마이그레이션 가이드](../docs/database/apple-credential-migration.md)를 따릅니다.
 
-Apple 철회와 credential 재암호화 Scheduler는 UTC를 명시합니다. 별도로 UTC가 명시되지 않은
-Scheduler의 cron은 JVM 기본 시간대를 따르므로 배포 환경의 시간대 설정과 함께 확인합니다.
+모든 Scheduler의 cron은 `zone="Asia/Seoul"`로 한국시간을 명시합니다. JVM이나 컨테이너의
+기본 시간대와 관계없이 `application.yml`의 시각을 한국시간으로 해석합니다.
+
+| 배치 | 기본 실행 시각 (한국시간) |
+| --- | --- |
+| 먹방 영상 수집 | 매일 03:00 |
+| 먹방 검색 결과 정리 | 매일 04:00 |
+| 검색 선호도 집계 | 매일 05:00 |
+| 추천 품질 집계 | 매일 05:30 |
+| 검색 이력 정리 | 매일 06:00 |
+| 추천 품질 보존 정리 | 매일 06:30 |
+| 탈퇴 회원 표식 정리 | 매일 07:00 |
+| 인증 감사 기록 정리 | 매일 07:30 |
+| Apple 토큰 철회 | 매분 |
+| Apple 자격 증명 재암호화 | 활성화 시 5분마다, 기본 비활성 |
+
+DB 저장·조회 시각은 UTC `Instant`를 사용합니다. 추천 품질의 UTC 일별 집계·보존 기준은
+예약 실행 시간대와 별도입니다. 운영 보고서도 배치 예정 시각을 한국시간으로 판정하며,
+Spring Batch 메타데이터의 시간대는 별도로 설정합니다.
 
 공통 설정은 `application.yml`, 로컬 개발 설정은 `application-local.yml`,
 운영 설정은 `application-prod.yml`에 분리되어 있습니다. 환경별 설정이
@@ -390,7 +407,7 @@ food-search:
 
 ## 개인화 추천 품질 집계 배치
 
-`foodRecommendationQualityAggregationJob`은 매일 UTC 기준 전날의 추천 노출·선택을
+`foodRecommendationQualityAggregationJob`은 한국시간 05:30에 실행되어 UTC 기준 전날의 추천 노출·선택을
 `food_recommendation_quality_aggregates`에 다시 계산해 저장합니다.
 
 - 추천 음식 단위 노출 수와 선택률
@@ -399,6 +416,9 @@ food-search:
 - `1 - 다양성`으로 계산한 반복 노출 비율
 - 공통 추천과 개인화 추천을 별도 결과 행으로 저장
 - 기본 스케줄: 매일 05:30
+
+집계 대상 일자는 실행 시각의 UTC 날짜에서 하루를 뺀 값입니다. 예를 들어 한국시간
+11월 30일 05:30 실행은 UTC 11월 29일 20:30이므로 UTC 11월 28일 전체를 집계합니다.
 
 ## 개인화 추천 품질 보존 배치
 
@@ -439,7 +459,7 @@ ON food_recommendation_quality_aggregates (aggregation_date, policy_version, id)
 - Step: `appleTokenRevocationStep`
 - Launcher: `AppleTokenRevocationJobLauncher`
 - Scheduler: `AppleTokenRevocationScheduler`
-- 기본 실행: UTC 기준 매분
+- 기본 실행: 한국시간 기준 매분
 - 처리 단위: 작업별 `REQUIRES_NEW` 트랜잭션과 행 잠금
 - 성공: outbox 암호문 즉시 삭제
 - 실패: 1분부터 최대 6시간까지 지수 backoff, 기본 10회 시도
@@ -480,7 +500,7 @@ Prometheus의 `recommend_food_apple_token_revocation_total`에서 `success`, `re
 - Step: `appleCredentialReencryptionStep`
 - Launcher: `AppleCredentialReencryptionJobLauncher`
 - Scheduler: `AppleCredentialReencryptionScheduler`
-- 기본 실행: 비활성화, 활성화 시 UTC 기준 5분마다
+- 기본 실행: 비활성화, 활성화 시 한국시간 기준 5분마다
 - 처리 단위: credential별 `REQUIRES_NEW` 트랜잭션과 행 잠금
 - 동시 로그인·탈퇴: 잠금 이후 행이 없거나 이미 활성 키이면 건너뜀
 - 실패: 같은 실행의 나머지 행을 처리한 뒤 Job을 실패로 기록

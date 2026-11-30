@@ -20,7 +20,7 @@ class FoodSearchHistoryRetentionScheduler {
         this.launcher = launcher;
     }
 
-    @Scheduled(cron = "${food-search.history-retention.cron}")
+    @Scheduled(cron = "${food-search.history-retention.cron}", zone = "Asia/Seoul")
     void runScheduledRetention() throws Exception {
         if (properties.enabled()) {
             launcher.run("scheduled");

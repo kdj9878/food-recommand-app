@@ -20,7 +20,7 @@ class FoodRecommendationQualityRetentionScheduler {
         this.launcher = launcher;
     }
 
-    @Scheduled(cron = "${food-search.recommendation-quality-retention.cron}")
+    @Scheduled(cron = "${food-search.recommendation-quality-retention.cron}", zone = "Asia/Seoul")
     void runScheduledRetention() throws Exception {
         if (properties.enabled()) {
             launcher.run("scheduled");

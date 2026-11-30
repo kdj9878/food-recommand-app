@@ -14,7 +14,9 @@
 
 실행 컨테이너의 활성화·cron 환경변수를 허용 목록으로 조회한다. 미설정 값은 저장소 기본값을 사용한다. 설정 파일·JVM 인자로 환경변수를 별도 덮어쓰는 배포는 이 수집 방식과 일치하는지 먼저 확인한다. 매일 고정 시각, 매분, `*/N`분 cron을 지원하며 그 외 표현식은 정상으로 추정하지 않고 확인 불가로 표시한다. 예정 시각 후 10분 유예를 적용하고 비활성·실행 중·미실행·실패·조회 불가를 구분한다. 실행 중, 적체, 재시도 소진 또는 조회 실패가 있으면 제목에 `확인 필요`를 표시한다.
 
-스케줄 판정의 `OPS_REPORT_BATCH_TIME_ZONE`은 Batch JVM 시간대(현재 이미지 `UTC`)와 맞춘다. Apple Scheduler는 명시적으로 UTC이고 나머지 Scheduler는 JVM 시간대를 따른다. Spring Batch 메타데이터 DATETIME의 `OPS_REPORT_METADATA_TIME_ZONE`은 별도로 설정한다. 현재 운영 JDBC URL의 `serverTimezone=Asia/Seoul`과 실제 DB 이력 조회에서 메타데이터가 한국시간 기준인 것을 확인했으므로 운영 값은 `Asia/Seoul`이다. 두 시간대를 같은 값으로 가정하지 않는다. 잘못된 해석으로 실행 이력이 조회 시각보다 1분 이상 미래가 되면 확인 불가로 표시한다. 음식 수집 시각 조회는 UTC를 사용하며 메일 표시와 타이머는 항상 한국시간이다.
+모든 Batch Scheduler와 보고서의 배치 예정 시각 판정은 `Asia/Seoul`을 사용한다. 검색 선호도 집계의 기본 cron `0 0 5 * * *`는 한국시간 새벽 05:00이며 JVM·컨테이너 기본 시간대와 무관하다. 메일에는 배치 예약 시간대와 실행 이력 시간대를 함께 표시한다.
+
+Spring Batch 메타데이터 DATETIME의 `OPS_REPORT_METADATA_TIME_ZONE`은 별도로 설정한다. 현재 운영 JDBC URL의 `serverTimezone=Asia/Seoul`과 실제 DB 이력 조회에서 메타데이터가 한국시간 기준인 것을 확인했으므로 운영 값은 `Asia/Seoul`이다. `OPS_REPORT_BATCH_TIME_ZONE`은 이전 환경 파일과의 호환을 위해 보존하되 예약 판정에는 사용하지 않고, 메타데이터 시간대가 미설정일 때만 해석 fallback으로 사용한다(두 설정 모두 미설정이면 메타데이터는 `UTC`). 기존 환경 파일을 덮어쓰거나 해당 값을 바꾸지 않아도 예약 판정은 한국시간으로 동작한다. 잘못된 해석으로 실행 이력이 조회 시각보다 1분 이상 미래가 되면 확인 불가로 표시한다. 음식 수집 시각 조회는 UTC를 사용하며 메일 표시와 타이머는 항상 한국시간이다.
 
 MySQL 8의 읽기 전용 트랜잭션과 일관된 스냅샷을 사용하며 조회 제한 시간은 5초다. 실행 이력은 최신 실행·최근 성공·보고 시작 이후 실행/종료·미종료 실행을 대상으로 최대 20,000개까지 읽고, 초과하면 확인 불가로 보고한다. DB 스키마나 애플리케이션 API는 변경하지 않는다.
 
@@ -30,7 +32,7 @@ MySQL 8의 읽기 전용 트랜잭션과 일관된 스냅샷을 사용하며 조
 | Secret | `OPS_REPORT_FROM_EMAIL` | 인증된 개발자 발신 주소 |
 | Secret | `OPS_REPORT_TO_EMAIL` | 같은 개발자 수신 주소 |
 | Variable | `OPS_REPORT_ENABLED` | 준비 후 `true`, 기본 `false` |
-| Variable | `OPS_REPORT_BATCH_TIME_ZONE` | Batch JVM 시간대, 기본 `UTC` |
+| Variable | `OPS_REPORT_BATCH_TIME_ZONE` | 이전 설정 호환용. 메타데이터 시간대 미설정 시 fallback, 기본 `UTC`. 예약 판정은 항상 `Asia/Seoul` |
 | Variable | `OPS_REPORT_METADATA_TIME_ZONE` | 메타데이터 저장 시간대, 현재 운영 `Asia/Seoul` (미설정 기본 `UTC`) |
 
 SES 리전은 워크플로의 `AWS_REGION`과 같다. 주소는 SSM 설치 명령을 통해 EC2의 `/etc/recommend-food/operations-report.env`에 권한 `0600`으로 저장된다. 이 파일에는 주소·리전·시간대만 두고 DB 비밀번호나 AWS 키는 저장하지 않는다. SSM 명령 이력을 읽는 권한도 제한한다. 서비스는 개인 AWS 설정 파일을 읽지 않고 EC2 역할을 사용한다.
@@ -50,7 +52,7 @@ sudo journalctl -u recommend-food-operations-report.service --since today
 발송 없이 실제 서버 조회 결과만 확인하려면 다음을 사용한다. 현재 운영 시간대 기준의 예시다.
 
 ```bash
-sudo env OPS_REPORT_BATCH_TIME_ZONE=UTC OPS_REPORT_METADATA_TIME_ZONE=Asia/Seoul python3 /opt/recommend-food/app/daily-operations-report.py
+sudo env OPS_REPORT_METADATA_TIME_ZONE=Asia/Seoul python3 /opt/recommend-food/app/daily-operations-report.py
 ```
 
 설정된 수신함까지 확인할 최초 실제 발송은 service를 실행한다. 이는 그날 보고서를 실제 발송하므로 같은 날 예약 발송은 중복 방지 기록에 따라 건너뛴다.

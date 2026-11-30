@@ -392,7 +392,8 @@ def summarize(data, now, batch_zone, *, metadata_zone=None):
     """수집 실패·비활성·실행 중·미실행·실패를 구분한 메일 본문. 원본 오류는 포함하지 않음."""
     start, end = (parse_time(data[key], UTC) for key in ('start', 'end'))
     lines = ['메추리 매일 운영 요약', f'보고 구간: {start.astimezone(KST):%Y-%m-%d %H:%M} ~ {end.astimezone(KST):%Y-%m-%d %H:%M} (한국시간)',
-             f'조회 시각: {now.astimezone(KST):%Y-%m-%d %H:%M:%S} (한국시간)', '', '[서비스]']
+             f'조회 시각: {now.astimezone(KST):%Y-%m-%d %H:%M:%S} (한국시간)',
+             f'배치 예약 시간대: {batch_zone} | 실행 이력 시간대: {metadata_zone or batch_zone}', '', '[서비스]']
     issues = len(data['errors'])
     for name, state in data['services'].items():
         lines.append(f'- {name}: {state}')
@@ -422,7 +423,7 @@ def summarize(data, now, batch_zone, *, metadata_zone=None):
             elif latest and latest['status'] in ('STARTING', 'STARTED', 'STOPPING'):
                 status = '실행 중'
             elif latest is None or latest['_created'] < last_due(
-                    settings['cron'], now, UTC if name.startswith('apple') else batch_zone):
+                    settings['cron'], now, batch_zone):
                 status = '예정 시각 이후 미실행'
             elif latest['status'] != 'COMPLETED' or failures:
                 status = '실패·중단 이력 확인 필요'
@@ -555,8 +556,10 @@ def main():
         now = datetime.fromisoformat(args.now) if args.now else datetime.now(UTC)
         if now.tzinfo is None or args.now and args.send:
             raise ReportError('--now는 시간대를 포함한 미리보기에서만 사용 가능')
-        zone = ZoneInfo(os.environ.get('OPS_REPORT_BATCH_TIME_ZONE', 'UTC'))
-        metadata_zone = ZoneInfo(os.environ.get('OPS_REPORT_METADATA_TIME_ZONE', str(zone)))
+        zone = KST
+        # 이전 환경 파일의 값은 메타데이터 해석 fallback에만 사용
+        metadata_zone = ZoneInfo(os.environ.get('OPS_REPORT_METADATA_TIME_ZONE',
+                                                os.environ.get('OPS_REPORT_BATCH_TIME_ZONE', 'UTC')))
         data = collect(now, zone, os.environ.get('OPS_REPORT_APP_PROJECT', 'recommend-food-app'),
                        os.environ.get('OPS_REPORT_INFRA_PROJECT', 'recommend-food-infra'), metadata_zone=metadata_zone)
         subject, body = summarize(data, now, zone, metadata_zone=metadata_zone)

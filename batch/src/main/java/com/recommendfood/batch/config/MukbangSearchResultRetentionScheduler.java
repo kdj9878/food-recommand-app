@@ -15,7 +15,7 @@ class MukbangSearchResultRetentionScheduler {
     private final MukbangSearchResultRetentionProperties properties;
     private final MukbangSearchResultRetentionJobLauncher jobLauncher;
 
-    @Scheduled(cron = "${mukbang.search-result-retention.cron}")
+    @Scheduled(cron = "${mukbang.search-result-retention.cron}", zone = "Asia/Seoul")
     void runScheduledRetention() throws Exception {
         if (!properties.enabled()) {
             log.debug("먹방 검색 결과 보존 배치가 비활성화되어 있습니다.");

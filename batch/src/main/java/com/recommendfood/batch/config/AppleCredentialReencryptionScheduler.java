@@ -17,8 +17,8 @@ class AppleCredentialReencryptionScheduler {
         this.launcher = launcher;
     }
 
-    /** 활성화된 경우 UTC 기준 예약 실행을 시작한다. */
-    @Scheduled(cron = "${member.apple-credential-reencryption.cron}", zone = "UTC")
+    /** 활성화된 경우 한국시간 기준 예약 실행을 시작한다. */
+    @Scheduled(cron = "${member.apple-credential-reencryption.cron}", zone = "Asia/Seoul")
     void runScheduledReencryption() throws Exception {
         if (properties.enabled()) {
             launcher.run("scheduled");

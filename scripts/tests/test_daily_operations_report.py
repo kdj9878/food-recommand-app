@@ -121,15 +121,47 @@ class TimeAndSummaryTest(unittest.TestCase):
         data = sample(); data['backlog'] = None
         self.assertIn('확인 필요', report.summarize(data, NOW, UTC)[0])
 
-    def test_apple_scheduler_stays_utc_when_metadata_uses_korean_time(self):
+    def test_apple_scheduler_uses_korean_time_like_other_jobs(self):
         data = sample()
         name = 'appleTokenRevocationJob'
         data['settings'] = {key: dict(value, enabled=key == name) for key, value in data['settings'].items()}
         data['settings'][name]['cron'] = '0 0 3 * * *'
-        data['jobs'] = [dict(data['jobs'][0], name=name, createdAt='2026-11-27T12:00:00',
-                             endedAt='2026-11-27T12:01:00')]
+        data['jobs'] = [dict(data['jobs'][0], name=name, createdAt='2026-11-28T03:00:00',
+                             startedAt='2026-11-28T03:00:00', endedAt='2026-11-28T03:01:00')]
         _, body = report.summarize(data, NOW, report.KST)
         self.assertIn('Apple 토큰 철회: 정상 완료', body)
+
+    def test_daily_jobs_are_complete_at_nine_am_kst_with_independent_metadata_zone(self):
+        for metadata_zone in (UTC, report.KST):
+            data = sample()
+            data['jobs'] = []
+            for index, (name, label, _, cron, _) in enumerate(report.JOBS[:8]):
+                data['settings'][name]['enabled'] = True
+                fields = cron.split()
+                started = datetime(2026, 11, 28, int(fields[2]), int(fields[1]), tzinfo=report.KST)
+                encode = lambda value: value.astimezone(metadata_zone).replace(tzinfo=None).isoformat()
+                data['jobs'].append({'name':name, 'id':index+1, 'status':'COMPLETED',
+                                     'createdAt':encode(started), 'startedAt':encode(started),
+                                     'endedAt':encode(started+timedelta(minutes=1)),
+                                     'read':1, 'write':1, 'skip':0, 'rollback':0})
+            subject, body = report.summarize(data, NOW, report.KST, metadata_zone=metadata_zone)
+            self.assertIn('[정상]', subject)
+            for _, label, *_ in report.JOBS[:8]:
+                self.assertIn(label + ': 정상 완료', body)
+
+    def test_preference_missing_execution_is_detected_after_korean_five_am_grace(self):
+        data = sample()
+        name = 'foodSearchPreferenceAggregationJob'
+        data['settings'] = {key:dict(value, enabled=key==name) for key,value in data['settings'].items()}
+        data['jobs'] = [dict(data['jobs'][0], name=name, createdAt='2026-11-29T05:00:00',
+                             startedAt='2026-11-29T05:00:00', endedAt='2026-11-29T05:01:00')]
+        before = datetime(2026, 11, 30, 5, 9, 59, tzinfo=report.KST)
+        after = before + timedelta(seconds=1)
+        data['start'], data['end'] = (value.isoformat() for value in report.period(before))
+        self.assertIn('검색 선호도 집계: 정상 완료', report.summarize(
+            data, before, report.KST, metadata_zone=report.KST)[1])
+        self.assertIn('검색 선호도 집계: 예정 시각 이후 미실행', report.summarize(
+            data, after, report.KST, metadata_zone=report.KST)[1])
 
     def test_metadata_zone_is_independent_from_schedule_and_future_rows_are_unknown(self):
         data = sample()
@@ -595,6 +627,22 @@ class DeploymentContractTest(unittest.TestCase):
 
 
 class EntryPointTest(unittest.TestCase):
+    def test_schedule_is_always_korean_while_legacy_metadata_fallback_is_preserved(self):
+        for legacy_zone, metadata_zone, expected in [('UTC', None, UTC), ('Asia/Seoul', None, report.KST),
+                                                    ('UTC', 'Asia/Seoul', report.KST)]:
+            environment = {'OPS_REPORT_BATCH_TIME_ZONE':legacy_zone}
+            if metadata_zone:
+                environment['OPS_REPORT_METADATA_TIME_ZONE'] = metadata_zone
+            with patch.dict(os.environ, environment, clear=True), \
+                 patch.object(sys, 'argv', ['report', '--now', NOW.isoformat()]), \
+                 patch.object(report, 'collect', return_value=sample()) as collect, \
+                 patch.object(report, 'send_report') as send, redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(report.main(), 0)
+            self.assertEqual(collect.call_args.args[1], report.KST)
+            self.assertEqual(str(collect.call_args.kwargs['metadata_zone']), str(expected))
+            self.assertIn('배치 예약 시간대: Asia/Seoul', output.getvalue())
+            send.assert_not_called()
+
     def test_local_failure_does_not_expose_filesystem_or_config_values(self):
         with patch.object(sys, 'argv', ['report']), \
              patch.object(report, 'collect', side_effect=OSError('synthetic-private-path')), \
