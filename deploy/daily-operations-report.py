@@ -406,9 +406,10 @@ def summarize(data, now, batch_zone, *, metadata_zone=None):
         try:
             for row in executions:
                 row['_created'] = parse_time(row['createdAt'], metadata_zone or batch_zone)
+                row['_start'] = parse_time(row['startedAt'], metadata_zone or batch_zone)
                 row['_end'] = parse_time(row['endedAt'], metadata_zone or batch_zone)
                 if row['_created'] is None or any(t and t > now + timedelta(minutes=1)
-                                                 for t in (row['_created'], row['_end'])):
+                                                 for t in (row['_created'], row['_start'], row['_end'])):
                     raise ValueError('실행 이력 시간대 확인 필요')
             latest = max(executions, key=lambda r: r['id']) if executions else None
             completed = [r for r in executions if r['status'] == 'COMPLETED' and r['_end']]
@@ -431,7 +432,10 @@ def summarize(data, now, batch_zone, *, metadata_zone=None):
                 status = '정상 완료'
             issues += status not in ('정상 완료', '비활성')
             last = f'{success.astimezone(KST):%m-%d %H:%M} KST' if success else '없음·확인 불가'
-            lines += [f'- {label}: {status}', f'  최근 성공: {last} | 구간 내 실패·중단: {failures}회',
+            started = (f'{latest["_start"].astimezone(KST):%Y-%m-%d %H:%M:%S} KST'
+                       if latest and latest['_start'] else '없음·확인 불가')
+            lines += [f'- {label}: {status}', f'  최근 실행 시작: {started}',
+                      f'  최근 성공: {last} | 구간 내 실패·중단: {failures}회',
                       f'  구간 내 완료 Step: read {totals["read"]}, write {totals["write"]}, skip {totals["skip"]}, rollback {totals["rollback"]}']
         except (ValueError, TypeError, KeyError, ReportError):
             issues += 1

@@ -72,10 +72,43 @@ class TimeAndSummaryTest(unittest.TestCase):
         subject, body = report.summarize(sample(), NOW, UTC)
         self.assertIn('[정상]', subject)
         self.assertIn('먹방 영상 수집: 정상 완료', body)
+        self.assertIn('최근 실행 시작: 2026-11-27 12:00:01 KST', body)
         self.assertIn('비활성', body)
         self.assertIn('read 10, write 8, skip 2', body)
         self.assertIn('영상 연결 6건 / 음식 2개', body)
         self.assertIn('재시작 시 초기화', body)
+
+    def test_latest_execution_start_is_shown_for_completed_failed_running_and_disabled_jobs(self):
+        for status, enabled in (('COMPLETED', True), ('FAILED', True), ('STARTED', True), ('COMPLETED', False)):
+            with self.subTest(status=status, enabled=enabled):
+                data = sample()
+                data['settings'][report.JOBS[0][0]]['enabled'] = enabled
+                data['jobs'].insert(0, dict(data['jobs'][0], id=2, status=status,
+                                            startedAt='2026-11-27T04:00:02',
+                                            endedAt=None if status == 'STARTED' else '2026-11-27T04:10:00'))
+                _, body = report.summarize(data, NOW, UTC)
+                self.assertIn('최근 실행 시작: 2026-11-27 13:00:02 KST', body)
+                self.assertNotIn('최근 실행 시작: 2026-11-27 12:00:01 KST', body)
+
+    def test_missing_start_or_execution_is_not_replaced_by_creation_or_previous_start(self):
+        for mode in ('null_start', 'no_executions', 'unavailable'):
+            with self.subTest(mode=mode):
+                data = sample()
+                if mode == 'null_start':
+                    data['jobs'].append(dict(data['jobs'][0], id=2, status='STARTING',
+                                             startedAt=None, endedAt=None))
+                else:
+                    data['jobs'] = [] if mode == 'no_executions' else None
+                _, body = report.summarize(data, NOW, UTC)
+                self.assertIn('최근 실행 시작: 없음·확인 불가', body.split('최근 성공:', 1)[0])
+                self.assertNotIn('최근 실행 시작: 2026-', body)
+
+    def test_malformed_start_is_reported_as_unreadable(self):
+        data = sample()
+        data['jobs'][0]['startedAt'] = 'invalid'
+        subject, body = report.summarize(data, NOW, UTC)
+        self.assertIn('확인 필요', subject)
+        self.assertIn('먹방 영상 수집: 실행 이력 또는 일정 확인 불가', body)
 
     def test_failed_then_successful_execution_still_reports_failure(self):
         data = sample()
@@ -170,9 +203,10 @@ class TimeAndSummaryTest(unittest.TestCase):
         subject, body = report.summarize(data, NOW, UTC, metadata_zone=report.KST)
         self.assertIn('[정상]', subject)
         self.assertIn('최근 성공: 11-27 12:10 KST', body)
+        self.assertIn('최근 실행 시작: 2026-11-27 12:00:01 KST', body)
         self.assertIn('read 10, write 8', body)
         self.assertIn("CREATE_TIME >= '2026-11-27 09:00:00'", report.metadata_sql(report.period(NOW)[0], report.KST))
-        for key in ('createdAt', 'endedAt'):
+        for key in ('createdAt', 'startedAt', 'endedAt'):
             invalid = sample()
             invalid['jobs'][0][key] = (NOW + timedelta(hours=9)).isoformat()
             with self.subTest(key=key):
