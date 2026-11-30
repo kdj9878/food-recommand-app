@@ -37,6 +37,7 @@ UTC = timezone.utc
 def sample():
     start, end = report.period(NOW)
     return {'start': start.isoformat(), 'end': end.isoformat(), 'errors': [],
+            'backendErrors': {'count': 0, 'truncated': False, 'errors': [], 'samples': []},
             'services': {'backend': '정상', 'batch': '정상', 'mysql': '정상'},
             'settings': {name: {'enabled': index == 0, 'cron': cron} for index, (name, _, _, cron, _) in enumerate(report.JOBS)},
             'jobs': [{'name': report.JOBS[0][0], 'id': 1, 'status': 'COMPLETED',
@@ -298,6 +299,7 @@ class CollectionTest(unittest.TestCase):
         self.assertIsNone(data['jobs'])
         self.assertNotIn('hidden', json.dumps(data))
         with patch.object(report, 'container', return_value='a'*12), patch.object(report, 'health', return_value='정상'), \
+             patch.object(report, 'collect_backend_errors', return_value=sample()['backendErrors']), \
              patch.object(report, 'job_settings', side_effect=report.ReportError('hidden')), patch.object(report, 'backlog', side_effect=report.ReportError('hidden')), \
              patch.object(report, 'query', side_effect=[report.ReportError('hidden'), []]):
             data = report.collect(NOW, UTC, 'app', 'infra')
@@ -305,6 +307,7 @@ class CollectionTest(unittest.TestCase):
 
     def test_successful_collection_calls_read_only_queries(self):
         with patch.object(report, 'container', return_value='a'*12), patch.object(report, 'health', return_value='정상'), \
+             patch.object(report, 'collect_backend_errors', return_value=sample()['backendErrors']), \
              patch.object(report, 'job_settings', return_value={}), patch.object(report, 'backlog', return_value={}), \
              patch.object(report, 'query', side_effect=[sample()['jobs'], [sample()['counts']]]) as queries:
             data = report.collect(NOW, UTC, 'app', 'infra')
@@ -313,6 +316,121 @@ class CollectionTest(unittest.TestCase):
         for call in queries.call_args_list:
             self.assertIn('SET TRANSACTION READ ONLY', call.args[1])
             self.assertIn('ROLLBACK', call.args[1])
+
+
+class BackendDiagnosticsTest(unittest.TestCase):
+    def logs(self, *entries):
+        return '\n'.join(f'{stamp} {message}' for stamp, message in entries)
+
+    def collect(self, output):
+        with patch.object(report, 'run', return_value=output) as command:
+            result = report.collect_backend_errors('a'*12, *report.period(NOW))
+        self.assertEqual(command.call_args.args[0][-4:-1],
+                         [str(report.LOG_LIMIT + 1), sample()['start'], sample()['end']])
+        return result
+
+    def test_counts_error_headers_with_or_without_stack_and_redacts_sensitive_values(self):
+        result = self.collect(self.logs(
+            ('2026-11-27T01:00:00Z', '2026-11-27T10:00:00.000+09:00 ERROR [requestId:private-user] 1 --- [http] Logger : secret-token'),
+            ('2026-11-27T01:00:00Z', 'java.lang.IllegalStateException: secret-password'),
+            ('2026-11-27T01:00:00Z', '\tat com.example.Service.call(Service.java:42)'),
+            ('2026-11-27T01:00:00Z', 'Caused by: java.sql.SQLException: private-sql'),
+            ('2026-11-27T02:00:00Z', '2026-11-27T11:00:00.000+09:00 INFO 1 --- Logger : body contains ERROR'),
+            ('2026-11-27T03:00:00Z', '\x1b[32m2026-11-27T12:00:00.000+09:00\x1b[0m ERROR 1 --- Logger : no stack')))
+        self.assertEqual(result['count'], 2)
+        self.assertEqual(result['samples'][0]['at'], '2026-11-27T01:00:00+00:00')
+        self.assertIn('Service.java:42', result['samples'][0]['trace'])
+        self.assertIn('java.sql.SQLException', result['samples'][0]['trace'])
+        self.assertIn('예외 스택 없음', result['samples'][1]['trace'])
+        for value in ('private-user', 'secret-token', 'secret-password', 'private-sql'):
+            self.assertNotIn(value, json.dumps(result))
+
+    def test_report_boundaries_ignore_warn_info_and_stack_without_error_header(self):
+        result = self.collect(self.logs(
+            ('2026-11-26T23:59:59Z', '2026-11-26T23:59:59Z ERROR old'),
+            ('2026-11-27T00:00:00Z', '2026-11-27T00:00:00Z ERROR included'),
+            ('2026-11-27T01:00:00Z', '2026-11-27T01:00:00Z WARN warning'),
+            ('2026-11-27T01:00:00Z', 'java.lang.RuntimeException: not part of previous ERROR'),
+            ('2026-11-28T00:00:00Z', '2026-11-28T00:00:00Z ERROR next period')))
+        self.assertEqual(result['count'], 1)
+        self.assertNotIn('RuntimeException', result['samples'][0]['trace'])
+        self.assertEqual(self.collect('')['count'], 0)
+
+    def test_unavailable_and_malformed_logs_are_not_reported_as_healthy(self):
+        self.assertIsNone(report.collect_backend_errors(None, *report.period(NOW))['count'])
+        with patch.object(report, 'run', side_effect=report.ReportError('secret')):
+            result = report.collect_backend_errors('a'*12, *report.period(NOW))
+        self.assertIsNone(result['count'])
+        self.assertNotIn('secret', json.dumps(result))
+        malformed = self.collect('bad-timestamp secret')
+        self.assertTrue(malformed['errors'])
+        for value in (result, malformed, dict(malformed, count=0, errors=[], truncated=True)):
+            data = sample(); data['backendErrors'] = value
+            subject, body = report.summarize(data, NOW, UTC)
+            self.assertIn('확인 필요', subject)
+            self.assertIn('백엔드 오류 로그', body)
+
+    def test_count_and_sample_and_log_limits(self):
+        line = '2026-11-27T01:00:00Z 2026-11-27T01:00:00Z FATAL error'
+        with patch.object(report, 'LOG_LIMIT', 25), patch.object(report, 'BACKEND_SAMPLE_LIMIT', 2):
+            result = self.collect('\n'.join([line]*26))
+        self.assertEqual(result['count'], 25)
+        self.assertTrue(result['truncated'])
+        self.assertEqual(len(result['samples']), 2)
+        result = self.collect(line + '\n' + '\n'.join(
+            '2026-11-27T01:00:00Z \tat com.example.Service.call(Service.java:42)' for _ in range(205)))
+        self.assertEqual(len(result['samples'][0]['trace'].splitlines()), 200)
+
+    def test_backend_mail_preview_no_error_suppression_and_independent_delivery(self):
+        data = sample()
+        diagnostics = self.collect('2026-11-27T01:00:00Z 2026-11-27T01:00:00Z ERROR test')
+        data['backendErrors'] = diagnostics
+        with patch.object(report, 'collect', return_value=data), \
+             patch.object(report, 'collect_failures', return_value=None), \
+             patch.object(report, 'send_report', return_value='sent') as send:
+            with patch.object(sys, 'argv', ['report', '--send']), redirect_stdout(io.StringIO()):
+                self.assertEqual(report.main(), 0)
+            self.assertEqual(send.call_count, 2)
+            self.assertEqual(send.call_args.args[4].name, 'backend-diagnostics')
+            self.assertEqual(send.call_args.kwargs['attachment_name'], 'backend-errors.json')
+            self.assertEqual(send.call_args.kwargs['attachment'], diagnostics)
+            send.reset_mock()
+            with patch.object(sys, 'argv', ['report', '--now', NOW.isoformat()]), redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(report.main(), 0)
+            send.assert_not_called()
+            self.assertIn('백엔드 오류 진단 메일 첨부 미리보기', output.getvalue())
+            data['backendErrors']['count'] = 0
+            with patch.object(sys, 'argv', ['report', '--send']), redirect_stdout(io.StringIO()):
+                self.assertEqual(report.main(), 0)
+            send.assert_called_once()
+            data['backendErrors']['count'] = 1
+            send.reset_mock()
+            send.side_effect = ['sent', report.ReportError('batch failure'), 'sent']
+            with patch.object(report, 'collect_failures', return_value={'executions': []}), \
+                 patch.object(sys, 'argv', ['report', '--send']), redirect_stdout(io.StringIO()) as output, \
+                 redirect_stderr(io.StringIO()):
+                self.assertEqual(report.main(), 1)
+            self.assertEqual(send.call_count, 3)
+            self.assertIn('백엔드 오류 진단: sent', output.getvalue())
+
+    def test_backend_mime_filename_and_receipts_do_not_collide_with_batch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            requests = []
+            def execute(arguments, **kwargs):
+                requests.append(json.loads(Path(arguments[arguments.index('--cli-input-json')+1][7:]).read_text()))
+                return '{"MessageId":"test"}'
+            with patch.object(report, 'run', side_effect=execute):
+                for folder, filename in [('diagnostics', 'batch-failures.json'), ('backend-diagnostics', 'backend-errors.json')]:
+                    args = ('s', 'b', *report.period(NOW), root / folder,
+                            'sender@example.com', 'operator@example.com', 'ap-northeast-2')
+                    self.assertEqual(report.send_report(*args, attachment={'count':1}, attachment_name=filename), 'sent')
+                    self.assertEqual(report.send_report(*args, attachment={}, attachment_name=filename), 'already-sent')
+            self.assertEqual(len(requests), 2)
+            mime = BytesParser(policy=policy.default).parsebytes(base64.b64decode(requests[1]['Content']['Raw']['Data']))
+            attachment = next(mime.iter_attachments())
+            self.assertEqual(attachment.get_filename(), 'backend-errors.json')
+            self.assertEqual(json.loads(attachment.get_payload(decode=True)), {'count':1})
 
 
 class DeliveryTest(unittest.TestCase):
