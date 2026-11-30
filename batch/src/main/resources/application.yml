@@ -50,6 +50,7 @@ management:
     tags:
       application: ${spring.application.name}
 
+# 모든 Scheduler의 cron은 Asia/Seoul 기준. 저장·조회 시각은 UTC Instant 사용
 member:
   apple-credential-reencryption:
     enabled: ${APPLE_CREDENTIAL_REENCRYPTION_ENABLED:false}

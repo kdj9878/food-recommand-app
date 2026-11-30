@@ -20,7 +20,7 @@ class MemberRefreshTokenRetentionScheduler {
         this.launcher = launcher;
     }
 
-    @Scheduled(cron = "${member.refresh-token-retention.cron}")
+    @Scheduled(cron = "${member.refresh-token-retention.cron}", zone = "Asia/Seoul")
     void runScheduledRetention() throws Exception {
         if (properties.enabled()) {
             // 운영 설정에서 활성화된 예약 실행만 허용

@@ -30,7 +30,7 @@ class FoodSearchPreferenceAggregationScheduler {
      *
      * @throws Exception Job 실행에 실패한 경우
      */
-    @Scheduled(cron = "${food-search.preference-aggregation.cron}")
+    @Scheduled(cron = "${food-search.preference-aggregation.cron}", zone = "Asia/Seoul")
     void runScheduledAggregation() throws Exception {
         if (!properties.enabled()) {
             log.debug("검색 선호도 집계 배치가 비활성화되어 있습니다.");

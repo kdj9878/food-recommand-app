@@ -392,7 +392,8 @@ def summarize(data, now, batch_zone, *, metadata_zone=None):
     """수집 실패·비활성·실행 중·미실행·실패를 구분한 메일 본문. 원본 오류는 포함하지 않음."""
     start, end = (parse_time(data[key], UTC) for key in ('start', 'end'))
     lines = ['메추리 매일 운영 요약', f'보고 구간: {start.astimezone(KST):%Y-%m-%d %H:%M} ~ {end.astimezone(KST):%Y-%m-%d %H:%M} (한국시간)',
-             f'조회 시각: {now.astimezone(KST):%Y-%m-%d %H:%M:%S} (한국시간)', '', '[서비스]']
+             f'조회 시각: {now.astimezone(KST):%Y-%m-%d %H:%M:%S} (한국시간)',
+             f'배치 예약 시간대: {batch_zone} | 실행 이력 시간대: {metadata_zone or batch_zone}', '', '[서비스]']
     issues = len(data['errors'])
     for name, state in data['services'].items():
         lines.append(f'- {name}: {state}')
@@ -405,9 +406,10 @@ def summarize(data, now, batch_zone, *, metadata_zone=None):
         try:
             for row in executions:
                 row['_created'] = parse_time(row['createdAt'], metadata_zone or batch_zone)
+                row['_start'] = parse_time(row['startedAt'], metadata_zone or batch_zone)
                 row['_end'] = parse_time(row['endedAt'], metadata_zone or batch_zone)
                 if row['_created'] is None or any(t and t > now + timedelta(minutes=1)
-                                                 for t in (row['_created'], row['_end'])):
+                                                 for t in (row['_created'], row['_start'], row['_end'])):
                     raise ValueError('실행 이력 시간대 확인 필요')
             latest = max(executions, key=lambda r: r['id']) if executions else None
             completed = [r for r in executions if r['status'] == 'COMPLETED' and r['_end']]
@@ -422,7 +424,7 @@ def summarize(data, now, batch_zone, *, metadata_zone=None):
             elif latest and latest['status'] in ('STARTING', 'STARTED', 'STOPPING'):
                 status = '실행 중'
             elif latest is None or latest['_created'] < last_due(
-                    settings['cron'], now, UTC if name.startswith('apple') else batch_zone):
+                    settings['cron'], now, batch_zone):
                 status = '예정 시각 이후 미실행'
             elif latest['status'] != 'COMPLETED' or failures:
                 status = '실패·중단 이력 확인 필요'
@@ -430,7 +432,10 @@ def summarize(data, now, batch_zone, *, metadata_zone=None):
                 status = '정상 완료'
             issues += status not in ('정상 완료', '비활성')
             last = f'{success.astimezone(KST):%m-%d %H:%M} KST' if success else '없음·확인 불가'
-            lines += [f'- {label}: {status}', f'  최근 성공: {last} | 구간 내 실패·중단: {failures}회',
+            started = (f'{latest["_start"].astimezone(KST):%Y-%m-%d %H:%M:%S} KST'
+                       if latest and latest['_start'] else '없음·확인 불가')
+            lines += [f'- {label}: {status}', f'  최근 실행 시작: {started}',
+                      f'  최근 성공: {last} | 구간 내 실패·중단: {failures}회',
                       f'  구간 내 완료 Step: read {totals["read"]}, write {totals["write"]}, skip {totals["skip"]}, rollback {totals["rollback"]}']
         except (ValueError, TypeError, KeyError, ReportError):
             issues += 1
@@ -555,8 +560,10 @@ def main():
         now = datetime.fromisoformat(args.now) if args.now else datetime.now(UTC)
         if now.tzinfo is None or args.now and args.send:
             raise ReportError('--now는 시간대를 포함한 미리보기에서만 사용 가능')
-        zone = ZoneInfo(os.environ.get('OPS_REPORT_BATCH_TIME_ZONE', 'UTC'))
-        metadata_zone = ZoneInfo(os.environ.get('OPS_REPORT_METADATA_TIME_ZONE', str(zone)))
+        zone = KST
+        # 이전 환경 파일의 값은 메타데이터 해석 fallback에만 사용
+        metadata_zone = ZoneInfo(os.environ.get('OPS_REPORT_METADATA_TIME_ZONE',
+                                                os.environ.get('OPS_REPORT_BATCH_TIME_ZONE', 'UTC')))
         data = collect(now, zone, os.environ.get('OPS_REPORT_APP_PROJECT', 'recommend-food-app'),
                        os.environ.get('OPS_REPORT_INFRA_PROJECT', 'recommend-food-infra'), metadata_zone=metadata_zone)
         subject, body = summarize(data, now, zone, metadata_zone=metadata_zone)

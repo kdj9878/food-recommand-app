@@ -17,8 +17,8 @@ class AppleTokenRevocationScheduler {
         this.launcher = launcher;
     }
 
-    /** 활성화된 경우 UTC 기준 예약 실행을 시작한다. */
-    @Scheduled(cron = "${member.apple-token-revocation.cron}", zone = "UTC")
+    /** 활성화된 경우 한국시간 기준 예약 실행을 시작한다. */
+    @Scheduled(cron = "${member.apple-token-revocation.cron}", zone = "Asia/Seoul")
     void runScheduledRevocation() throws Exception {
         if (properties.enabled()) {
             launcher.run("scheduled");

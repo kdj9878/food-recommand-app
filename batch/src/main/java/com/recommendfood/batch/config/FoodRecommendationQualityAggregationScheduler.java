@@ -20,7 +20,7 @@ class FoodRecommendationQualityAggregationScheduler {
         this.launcher = launcher;
     }
 
-    @Scheduled(cron = "${food-search.recommendation-quality-aggregation.cron}")
+    @Scheduled(cron = "${food-search.recommendation-quality-aggregation.cron}", zone = "Asia/Seoul")
     void runScheduledAggregation() throws Exception {
         if (properties.enabled()) {
             launcher.run("scheduled");

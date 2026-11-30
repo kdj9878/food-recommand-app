@@ -97,7 +97,8 @@ def main():
     parser.add_argument('--from-email', default=os.environ.get('OPS_REPORT_FROM_EMAIL'))
     parser.add_argument('--to-email', default=os.environ.get('OPS_REPORT_TO_EMAIL'))
     parser.add_argument('--region', default=os.environ.get('AWS_REGION', 'ap-northeast-2'))
-    parser.add_argument('--batch-time-zone', default=os.environ.get('OPS_REPORT_BATCH_TIME_ZONE', 'UTC'))
+    parser.add_argument('--batch-time-zone', default=os.environ.get('OPS_REPORT_BATCH_TIME_ZONE', 'UTC'),
+                        help='기존 설정 호환용 메타데이터 시간대 fallback. 배치 예약은 Asia/Seoul 고정')
     parser.add_argument('--metadata-time-zone', default=os.environ.get('OPS_REPORT_METADATA_TIME_ZONE', 'UTC'))
     parser.add_argument('--unit-directory', type=Path, default=Path('/etc/systemd/system'))
     parser.add_argument('--config-file', type=Path, default=Path('/etc/recommend-food/operations-report.env'))

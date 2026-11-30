@@ -498,8 +498,10 @@ JWT, Google과 YouTube 설정은 고객 관리형 KMS 키로 암호화한 Secret
 매일 09:00 한국시간 운영 요약 메일을 사용하려면 `production` Secrets에
 `OPS_REPORT_FROM_EMAIL`, `OPS_REPORT_TO_EMAIL`을 등록하고 Variables의
 `OPS_REPORT_ENABLED=true`를 설정한다. 기본값은 `false`이며 이 경우 기존 보고서
-타이머를 중지하고 설정·발송 이력을 보존한다. `OPS_REPORT_BATCH_TIME_ZONE`은
-Batch JVM 시간대와 일치시킨다(기본 `UTC`). `OPS_REPORT_METADATA_TIME_ZONE`은
+타이머를 중지하고 설정·발송 이력을 보존한다. 배치 Scheduler와 보고서 예약 판정은
+`Asia/Seoul`을 사용하며 JVM 시간대에 의존하지 않는다. `OPS_REPORT_BATCH_TIME_ZONE`은
+이전 환경 파일 호환용으로 보존하고 메타데이터 시간대 미설정 시 fallback으로만 사용한다.
+`OPS_REPORT_METADATA_TIME_ZONE`은
 메타데이터 저장 기준으로 현재 운영에서는 `Asia/Seoul`을 설정한다. SES 주소 인증과 EC2 역할의 제한된
 발송 정책, 타이머 점검·중복 복구 절차는 [매일 운영 요약 메일](automation/daily-operations-report.md)을 따른다.
 
