@@ -36,7 +36,7 @@ class Release103UpdateHistoryMigrationMySqlIntegrationTest {
                 """);
         var existing = jdbc.queryForList("select * from service_updates order by id");
         var existingChanges = jdbc.queryForList("select * from service_update_changes order by update_id, change_order");
-        var flyway = Flyway.configure().dataSource(dataSource).load();
+        var flyway = Flyway.configure().dataSource(dataSource).target("17").load();
 
         assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
 

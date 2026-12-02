@@ -24,6 +24,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import com.recommendfood.batch.service.BatchProcessingRecorder;
 import com.recommendfood.batch.service.FoodSearchPreferenceAggregationCoordinator;
 import com.recommendfood.batch.service.FoodSearchPreferenceAggregationQualityValidator;
 import com.recommendfood.batch.service.FoodSearchPreferenceConsentCleanupService;
@@ -76,6 +77,7 @@ class FoodSearchPreferenceAggregationBatchConfig {
      */
     @Bean
     Step foodSearchPreferenceConsentCleanupStep(
+            BatchProcessingRecorder processingRecorder,
             JobRepository jobRepository,
             PlatformTransactionManager transactionManager,
             FoodSearchPreferenceConsentCleanupService cleanupService
@@ -83,7 +85,7 @@ class FoodSearchPreferenceAggregationBatchConfig {
         return new StepBuilder(
                 "foodSearchPreferenceConsentCleanupStep",
                 jobRepository
-        ).tasklet((contribution, context) -> {
+        ).listener(processingRecorder).tasklet((contribution, context) -> {
             int memberCount = cleanupService.cleanup();
             log.info("미동의 회원 검색 선호도 집계를 정리했습니다. memberCount={}", memberCount);
             return null;
@@ -124,6 +126,7 @@ class FoodSearchPreferenceAggregationBatchConfig {
      */
     @Bean
     Step foodSearchPreferenceAggregationStep(
+            BatchProcessingRecorder processingRecorder,
             JobRepository jobRepository,
             PlatformTransactionManager transactionManager,
             @Qualifier("foodSearchPreferenceMemberReader") ItemReader<UUID> reader,
@@ -131,6 +134,7 @@ class FoodSearchPreferenceAggregationBatchConfig {
             FoodSearchPreferenceAggregationProperties properties
     ) {
         return new StepBuilder("foodSearchPreferenceAggregationStep", jobRepository)
+                .listener(processingRecorder)
                 .<UUID, UUID>chunk(properties.memberChunkSize(), transactionManager)
                 .reader(reader)
                 .writer(writer)

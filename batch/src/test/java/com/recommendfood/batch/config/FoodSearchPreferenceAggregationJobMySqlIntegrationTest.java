@@ -35,6 +35,9 @@ class FoodSearchPreferenceAggregationJobMySqlIntegrationTest
                     MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword());
             new ResourceDatabasePopulator(new ClassPathResource(
                     "org/springframework/batch/core/schema-mysql.sql")).execute(dataSource);
+            new ResourceDatabasePopulator(new org.springframework.core.io.FileSystemResource(
+                    "../backend/src/main/resources/db/migration/V18__create_batch_step_processing_results.sql"))
+                    .execute(dataSource);
             return dataSource;
         }
     }

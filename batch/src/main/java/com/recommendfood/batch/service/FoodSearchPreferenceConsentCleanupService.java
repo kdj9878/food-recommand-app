@@ -1,6 +1,7 @@
 package com.recommendfood.batch.service;
 
 import java.util.UUID;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -62,6 +63,7 @@ public class FoodSearchPreferenceConsentCleanupService {
             aggregateRepository.deleteAllAggregationResults(memberId);
             invalidateCache(memberId);
         }
+        BatchProcessingRecorder.add(Map.of("cleanedMembers", (long) memberIds.size()));
         return memberIds.size();
     }
 

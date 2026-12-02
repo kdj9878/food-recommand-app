@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,7 +67,7 @@ public class FoodRecommendationQualityAggregationService {
                 .atStartOfDay()
                 .toInstant(ZoneOffset.UTC);
         String policyVersion = preferenceProperties.policyVersion();
-        return Arrays.stream(FoodRecommendationType.values())
+        List<FoodRecommendationQualityAggregate> results = Arrays.stream(FoodRecommendationType.values())
                 .map(type -> aggregateType(
                         aggregationDate,
                         calculatedAt,
@@ -76,6 +77,11 @@ public class FoodRecommendationQualityAggregationService {
                         type
                 ))
                 .toList();
+        BatchProcessingRecorder.add(Map.of(
+                "exposures", results.stream().mapToLong(FoodRecommendationQualityAggregate::getExposureCount).sum(),
+                "selections", results.stream().mapToLong(FoodRecommendationQualityAggregate::getSelectionCount).sum(),
+                "savedAggregates", (long) results.size()));
+        return results;
     }
 
     /** 추천 유형 한 종류의 일별 품질 지표를 계산해 교체한다. */

@@ -2,6 +2,7 @@ package com.recommendfood.batch.service;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -58,6 +59,7 @@ public class AppleCredentialReencryptionItemService {
         if (updated != 1) {
             throw new IllegalStateException("Apple credential 재암호화 갱신에 실패했습니다.");
         }
+        BatchProcessingRecorder.add(Map.of("reencryptedCredentials", 1L));
         return true;
     }
 }

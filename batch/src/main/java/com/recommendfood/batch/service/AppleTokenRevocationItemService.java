@@ -3,6 +3,7 @@ package com.recommendfood.batch.service;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -69,6 +70,7 @@ public class AppleTokenRevocationItemService {
         Instant attemptedAt = clock.instant();
         if (task == null || !"PENDING".equals(task.status())
                 || task.nextAttemptAt() == null || task.nextAttemptAt().isAfter(attemptedAt)) {
+            BatchProcessingRecorder.add(Map.of("excluded", 1L));
             return;
         }
 
@@ -88,6 +90,7 @@ public class AppleTokenRevocationItemService {
         try {
             client.revoke(refreshToken);
             repository.deleteById(task.id());
+            BatchProcessingRecorder.add(Map.of("succeeded", 1L));
             metrics.success();
         } catch (AppleTokenRevocationException exception) {
             recordFailure(task, attemptedAt, exception.failureType());
@@ -112,6 +115,7 @@ public class AppleTokenRevocationItemService {
             repository.recordFailure(
                     task.id(), completedAttempts, "EXHAUSTED", attemptedAt, null
             );
+            BatchProcessingRecorder.add(Map.of("exhausted", 1L));
             metrics.exhausted();
             log.error(
                     "Apple token 철회 재시도를 소진했습니다. jobId={}, attempts={}, failureType={}",
@@ -126,6 +130,7 @@ public class AppleTokenRevocationItemService {
         repository.recordFailure(
                 task.id(), completedAttempts, "PENDING", attemptedAt, nextAttemptAt
         );
+        BatchProcessingRecorder.add(Map.of("retryScheduled", 1L));
         metrics.retry();
         log.warn(
                 "Apple token 철회를 재시도합니다. jobId={}, attempt={}, nextAttemptAt={}, failureType={}",

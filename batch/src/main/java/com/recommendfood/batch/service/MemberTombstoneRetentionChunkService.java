@@ -3,6 +3,7 @@ package com.recommendfood.batch.service;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -43,6 +44,8 @@ public class MemberTombstoneRetentionChunkService {
     public int deleteChunk(Instant cutoff, int chunkSize) {
         List<UUID> memberIds = repository.findExpiredMemberIds(cutoff, chunkSize);
         repository.deleteRefreshTokens(memberIds);
-        return repository.deleteMembers(memberIds);
+        int deleted = repository.deleteMembers(memberIds);
+        BatchProcessingRecorder.add(Map.of("deletedMembers", (long) deleted));
+        return deleted;
     }
 }

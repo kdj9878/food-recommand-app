@@ -2,6 +2,7 @@ package com.recommendfood.batch.service;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,12 +43,14 @@ public class AppleTokenRevocationService {
      */
     public int processDueJobs(Instant requestedAt) {
         var jobIds = repository.findDueJobIds(requestedAt, properties.batchSize());
+        BatchProcessingRecorder.observe(Map.of("selectedJobs", (long) jobIds.size()));
         int executionFailureCount = 0;
         for (UUID jobId : jobIds) {
             try {
                 itemService.process(jobId);
             } catch (RuntimeException exception) {
                 executionFailureCount++;
+                BatchProcessingRecorder.observe(Map.of("executionErrors", 1L));
                 metrics.executionFailure();
                 log.error("Apple token 철회 작업 실행에 실패했습니다. jobId={}", jobId, exception);
             }

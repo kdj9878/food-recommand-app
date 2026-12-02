@@ -106,6 +106,7 @@ public class MukbangCollectionService {
 
         YoutubeQuotaTracker quotaTracker = new YoutubeQuotaTracker(properties.quotaLimitUnits());
         List<Food> selectedFoods = selectFoods();
+        BatchProcessingRecorder.observe(Map.of("selectedFoods", (long) selectedFoods.size()));
         List<Food> processedFoods = new ArrayList<>();
         List<Food> cursorAdvancedFoods = new ArrayList<>();
         List<SearchSelection> selections = new ArrayList<>();
@@ -158,6 +159,8 @@ public class MukbangCollectionService {
         int upsertedVideos = upsertVideos(selections, metadataById);
         moveCursors(cursorAdvancedFoods);
 
+        BatchProcessingRecorder.add(Map.of("processedFoods", (long) processedFoods.size(),
+                "upsertedVideos", (long) upsertedVideos));
         return new MukbangCollectionResult(processedFoods.size(), upsertedVideos, quotaTracker.usedUnits());
     }
 

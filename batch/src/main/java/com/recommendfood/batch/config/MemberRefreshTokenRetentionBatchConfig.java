@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import com.recommendfood.batch.service.BatchProcessingRecorder;
 import com.recommendfood.batch.service.MemberRefreshTokenRetentionService;
 
 /**
@@ -38,12 +39,14 @@ class MemberRefreshTokenRetentionBatchConfig {
     @Bean
     @JobScope
     Step memberRefreshTokenRetentionStep(
+            BatchProcessingRecorder processingRecorder,
             JobRepository jobRepository,
             PlatformTransactionManager transactionManager,
             MemberRefreshTokenRetentionService service,
             @Value("#{jobParameters['requestedAt']}") String requestedAt
     ) {
         return new StepBuilder("memberRefreshTokenRetentionStep", jobRepository)
+                .listener(processingRecorder)
                 .tasklet((contribution, context) -> {
                     service.retain(Instant.parse(requestedAt));
                     return RepeatStatus.FINISHED;

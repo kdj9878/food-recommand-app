@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import com.recommendfood.batch.service.BatchProcessingRecorder;
 import com.recommendfood.batch.service.AppleCredentialReencryptionService;
 
 /** Apple credential 재암호화 Job 구성. */
@@ -36,12 +37,14 @@ class AppleCredentialReencryptionBatchConfig {
     @Bean
     @JobScope
     Step appleCredentialReencryptionStep(
+            BatchProcessingRecorder processingRecorder,
             JobRepository jobRepository,
             PlatformTransactionManager transactionManager,
             AppleCredentialReencryptionService service,
             @Value("#{jobParameters['requestedAt']}") String requestedAt
     ) {
         return new StepBuilder("appleCredentialReencryptionStep", jobRepository)
+                .listener(processingRecorder)
                 .tasklet((contribution, context) -> {
                     service.reencrypt(Instant.parse(requestedAt));
                     return RepeatStatus.FINISHED;

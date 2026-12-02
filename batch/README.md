@@ -159,6 +159,15 @@ Hibernate SQL과 바인딩 로그는 `OFF`입니다. SQL 진단이 필요할 때
 검색 이력 스키마와 배치 활성화 순서는
 [`docs/database/search-history-migration-deployment.md`](../docs/database/search-history-migration-deployment.md)를 따릅니다.
 
+각 Step은 업무 처리량을 `batch_step_processing_results`에 실행별로 저장합니다.
+JPA 엔티티가 아닌 JDBC 전용 테이블이므로 로컬에서도 Batch 실행 전에 V18 스키마를
+준비해야 합니다. 운영은 Backend Flyway 마이그레이션 적용 후 Batch를 배포합니다.
+삭제 chunk·회원 집계·Apple 개별 처리의 건수는 업무 변경과 같은 트랜잭션에 기록해
+부분 실패 시 커밋된 건수만 보존합니다. 정상 무처리의 0건과 정책상 작업 생략을
+구분하며, Step 밖에서 직접 호출한 서비스는 실행별 처리량을 기록하지 않습니다.
+지표와 운영 요약의 해석은
+[실행별 처리량 저장 계약](../docs/database/batch-processing-results.md)을 참고합니다.
+
 `.env`나 환경변수에 DB 접속 정보가 없으면 애플리케이션은 시작하지 않습니다.
 
 `/actuator/prometheus`는 Prometheus가 수집할 원본 지표만 제공하며 UI를 제공하지

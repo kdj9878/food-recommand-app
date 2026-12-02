@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import com.recommendfood.batch.service.BatchProcessingRecorder;
 import com.recommendfood.batch.service.FoodRecommendationQualityAggregationService;
 
 /**
@@ -41,6 +42,7 @@ class FoodRecommendationQualityAggregationBatchConfig {
     @Bean
     @JobScope
     Step foodRecommendationQualityAggregationStep(
+            BatchProcessingRecorder processingRecorder,
             JobRepository jobRepository,
             PlatformTransactionManager transactionManager,
             FoodRecommendationQualityAggregationService service,
@@ -50,7 +52,7 @@ class FoodRecommendationQualityAggregationBatchConfig {
         return new StepBuilder(
                 "foodRecommendationQualityAggregationStep",
                 jobRepository
-        )
+        ).listener(processingRecorder)
                 .tasklet((contribution, context) -> {
                     service.aggregate(
                             LocalDate.parse(aggregationDate),

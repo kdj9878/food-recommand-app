@@ -1,5 +1,7 @@
 package com.recommendfood.batch.service;
 
+import java.util.Map;
+
 import com.recommendfood.batch.repository.MukbangSearchResultRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,8 @@ public class MukbangSearchResultRetentionChunkService {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public int cleanupChunk(int maxResultsPerQuery, int deleteBatchSize) {
-        return searchResultRepository.deleteResultsOverLimitPerQuery(maxResultsPerQuery, deleteBatchSize);
+        int deleted = searchResultRepository.deleteResultsOverLimitPerQuery(maxResultsPerQuery, deleteBatchSize);
+        BatchProcessingRecorder.add(Map.of("deletedResults", (long) deleted));
+        return deleted;
     }
 }

@@ -113,6 +113,7 @@ public class FoodSearchPreferenceAggregationService {
         if (!hasCurrentConsent(memberId)) {
             // 대상 조회 이후 철회됐거나 기존에 남은 결과가 있는 회원을 즉시 정리
             aggregateRepository.deleteAllAggregationResults(memberId);
+            BatchProcessingRecorder.add(Map.of("processedMembers", 1L, "consentExcludedMembers", 1L));
             return 0;
         }
         Instant searchedAt = calculatedAt.minus(properties.lookbackPeriod());
@@ -131,6 +132,7 @@ public class FoodSearchPreferenceAggregationService {
         if (!hasCurrentConsent(memberId)) {
             // 계산 중 철회된 회원의 결과가 다시 저장되지 않도록 저장 직전 재검증
             aggregateRepository.deleteAllAggregationResults(memberId);
+            BatchProcessingRecorder.add(Map.of("processedMembers", 1L, "consentExcludedMembers", 1L));
             return 0;
         }
 
@@ -139,6 +141,7 @@ public class FoodSearchPreferenceAggregationService {
                 properties.policyVersion()
         );
         aggregateRepository.saveAll(aggregates);
+        BatchProcessingRecorder.add(Map.of("processedMembers", 1L, "savedAggregates", (long) aggregates.size()));
         return aggregates.size();
     }
 

@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import com.recommendfood.batch.service.BatchProcessingRecorder;
 import com.recommendfood.batch.service.FoodSearchHistoryRetentionService;
 
 /**
@@ -38,12 +39,14 @@ class FoodSearchHistoryRetentionBatchConfig {
     @Bean
     @JobScope
     Step foodSearchHistoryRetentionStep(
+            BatchProcessingRecorder processingRecorder,
             JobRepository jobRepository,
             PlatformTransactionManager transactionManager,
             FoodSearchHistoryRetentionService service,
             @Value("#{jobParameters['requestedAt']}") String requestedAt
     ) {
         return new StepBuilder("foodSearchHistoryRetentionStep", jobRepository)
+                .listener(processingRecorder)
                 .tasklet((contribution, chunkContext) -> {
                     service.retain(Instant.parse(requestedAt));
                     return RepeatStatus.FINISHED;
