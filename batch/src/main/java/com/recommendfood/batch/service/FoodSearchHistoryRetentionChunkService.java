@@ -3,6 +3,7 @@ package com.recommendfood.batch.service;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.Map;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,7 @@ public class FoodSearchHistoryRetentionChunkService {
                 PageRequest.of(0, chunkSize)
         );
         exposureRepository.deleteAllByIdInBatch(ids);
+        BatchProcessingRecorder.add(Map.of("deletedExposures", (long) ids.size()));
         return ids.size();
     }
 
@@ -74,6 +76,7 @@ public class FoodSearchHistoryRetentionChunkService {
                 PageRequest.of(0, chunkSize)
         );
         selectionRepository.deleteAllByIdInBatch(ids);
+        BatchProcessingRecorder.add(Map.of("deletedSelections", (long) ids.size()));
         return ids.size();
     }
 
@@ -91,6 +94,7 @@ public class FoodSearchHistoryRetentionChunkService {
                 PageRequest.of(0, chunkSize)
         );
         sessionRepository.deleteAllByIdInBatch(ids);
+        BatchProcessingRecorder.add(Map.of("deletedSessions", (long) ids.size()));
         return ids.size();
     }
 }

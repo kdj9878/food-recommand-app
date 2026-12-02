@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import com.recommendfood.batch.service.BatchProcessingRecorder;
 import com.recommendfood.batch.service.AppleTokenRevocationService;
 
 /** Apple refresh token 철회 Job 구성. */
@@ -36,12 +37,14 @@ class AppleTokenRevocationBatchConfig {
     @Bean
     @JobScope
     Step appleTokenRevocationStep(
+            BatchProcessingRecorder processingRecorder,
             JobRepository jobRepository,
             PlatformTransactionManager transactionManager,
             AppleTokenRevocationService service,
             @Value("#{jobParameters['requestedAt']}") String requestedAt
     ) {
         return new StepBuilder("appleTokenRevocationStep", jobRepository)
+                .listener(processingRecorder)
                 .tasklet((contribution, context) -> {
                     service.processDueJobs(Instant.parse(requestedAt));
                     return RepeatStatus.FINISHED;

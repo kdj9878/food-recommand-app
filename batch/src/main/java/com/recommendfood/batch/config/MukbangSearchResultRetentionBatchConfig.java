@@ -1,5 +1,7 @@
 package com.recommendfood.batch.config;
 
+import com.recommendfood.batch.service.BatchProcessingRecorder;
+
 import com.recommendfood.batch.service.MukbangSearchResultRetentionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,12 +35,14 @@ class MukbangSearchResultRetentionBatchConfig {
 
     @Bean
     Step mukbangSearchResultRetentionStep(
+            BatchProcessingRecorder processingRecorder,
             JobRepository jobRepository,
             PlatformTransactionManager transactionManager,
             MukbangSearchResultRetentionService retentionService,
             MukbangSearchResultRetentionProperties properties
     ) {
         return new StepBuilder("mukbangSearchResultRetentionStep", jobRepository)
+                .listener(processingRecorder)
                 .tasklet((contribution, chunkContext) -> {
                     int deletedCount = retentionService.cleanup();
                     log.info(

@@ -38,6 +38,19 @@ METADATA_LIMIT = 20000
 FAILED_STATUSES = ('FAILED', 'STOPPED', 'ABANDONED', 'UNKNOWN')
 LOG_LIMIT = 10000
 BACKEND_SAMPLE_LIMIT = 20
+PROCESSING_METRICS = {
+    'mukbangVideoCollectionStep': {'selectedFoods': '선택 음식', 'processedFoods': '수집 음식', 'upsertedVideos': '영상 연결 upsert'},
+    'mukbangSearchResultRetentionStep': {'deletedResults': '검색 결과 삭제'},
+    'foodSearchPreferenceConsentCleanupStep': {'cleanedMembers': '미동의 정리 회원'},
+    'foodSearchPreferenceAggregationStep': {'processedMembers': '처리 회원', 'savedAggregates': '집계 저장', 'consentExcludedMembers': '동의 제외 회원'},
+    'foodRecommendationQualityAggregationStep': {'exposures': '입력 노출', 'selections': '입력 선택', 'savedAggregates': '집계 저장'},
+    'foodSearchHistoryRetentionStep': {'deletedExposures': '노출 삭제', 'deletedSelections': '선택 삭제', 'deletedSessions': '세션 삭제'},
+    'foodRecommendationQualityRetentionStep': {'deletedAggregates': '집계 삭제'},
+    'memberTombstoneRetentionStep': {'deletedMembers': '회원 삭제'},
+    'memberRefreshTokenRetentionStep': {'deletedTokens': '인증 감사 기록 삭제'},
+    'appleTokenRevocationStep': {'selectedJobs': '조회 작업', 'succeeded': '철회 성공', 'retryScheduled': '재시도 예정', 'exhausted': '소진', 'excluded': '처리 제외', 'executionErrors': '예상 밖 오류'},
+    'appleCredentialReencryptionStep': {'reencryptedCredentials': '재암호화'},
+}
 LOG_HEADER = re.compile(r'^\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d[\d.,:+Z-]*\s+'
                         r'(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\b')
 EXCEPTION_LINE = re.compile(r'^\s*((?:Caused by: |Suppressed: )?)'
@@ -117,6 +130,25 @@ SELECT JSON_OBJECT('kind','job','name',e.JOB_NAME,'id',e.JOB_EXECUTION_ID,'statu
  'rollback',COALESCE(s.rollbacks,0))
  FROM selected e LEFT JOIN steps s USING (JOB_EXECUTION_ID)
  ORDER BY e.JOB_EXECUTION_ID DESC LIMIT {METADATA_LIMIT + 1};
+ROLLBACK;
+"""
+
+
+def processing_sql(start, batch_zone):
+    """종료 실행의 실제 Step과 업무 처리 결과 조회. 결과 누락도 LEFT JOIN으로 보존."""
+    since = start.astimezone(batch_zone).strftime('%Y-%m-%d %H:%M:%S')
+    names = ','.join("'" + job[0] + "'" for job in JOBS)
+    return f"""SET SESSION MAX_EXECUTION_TIME=5000;
+SET TRANSACTION READ ONLY;
+START TRANSACTION WITH CONSISTENT SNAPSHOT;
+SELECT JSON_OBJECT('executionId',e.JOB_EXECUTION_ID,'stepId',s.STEP_EXECUTION_ID,
+ 'stepName',s.STEP_NAME,'stepStatus',s.STATUS,
+ 'recordingStatus',r.recording_status,'metrics',r.metrics,'skipReason',r.skip_reason)
+ FROM BATCH_JOB_EXECUTION e JOIN BATCH_JOB_INSTANCE i USING (JOB_INSTANCE_ID)
+ JOIN BATCH_STEP_EXECUTION s USING (JOB_EXECUTION_ID)
+ LEFT JOIN batch_step_processing_results r ON r.step_execution_id=s.STEP_EXECUTION_ID
+ WHERE i.JOB_NAME IN ({names}) AND e.END_TIME >= '{since}'
+ ORDER BY e.JOB_EXECUTION_ID,s.STEP_EXECUTION_ID LIMIT {METADATA_LIMIT + 1};
 ROLLBACK;
 """
 
@@ -383,7 +415,8 @@ def health(identifier):
 def collect(now, batch_zone, app_project, infra_project, *, metadata_zone=None):
     start, end = period(now)
     data = {'collectedAt': now.isoformat(), 'start': start.isoformat(), 'end': end.isoformat(),
-            'jobs': None, 'settings': None, 'counts': None, 'backlog': None, 'services': {}, 'errors': []}
+            'jobs': None, 'settings': None, 'counts': None, 'backlog': None, 'processingResults': None,
+            'services': {}, 'errors': []}
     identifiers = {}
     for name, project in [('backend', app_project), ('batch', app_project), ('mysql', infra_project)]:
         try:
@@ -411,6 +444,10 @@ def collect(now, batch_zone, app_project, infra_project, *, metadata_zone=None):
             data['counts'] = rows[0]
         except ReportError:
             data['errors'].append('처리량·대기 건수: 조회 실패')
+        try:
+            data['processingResults'] = query(identifiers['mysql'], processing_sql(start, metadata_zone or batch_zone))
+        except ReportError:
+            data['errors'].append('배치 업무 처리량: 조회 실패')
     return data
 
 
@@ -435,6 +472,61 @@ def last_due(cron, now, zone):
         interval = 1 if minute == '*' else int(minute[2:])
         return local.replace(minute=local.minute - local.minute % interval).astimezone(UTC)
     raise ReportError('지원 범위를 벗어난 cron: 일정 확인 필요')
+
+
+def processing_summary(executions, results, *, partial=False):
+    """측정한 0, 과거 미집계, 불완전 기록과 작업 생략을 구분하며 실행별 처리량 합산."""
+    prefix = '실패·중단 실행의 커밋된 부분 처리량' if partial else '구간 내 완료 실행 처리량'
+    if not executions:
+        return [f'  {prefix}: 해당 실행 없음'], False
+    if results is None:
+        return [f'  {prefix}: 확인 불가'], True
+    totals, missing, incomplete, skipped = {}, 0, 0, 0
+    seen, by_execution, unmeasured = set(), {}, set()
+    for row in results:
+        by_execution.setdefault(row.get('executionId'), []).append(row)
+    for execution in executions:
+        steps = by_execution.get(execution['id'], [])
+        if not steps:
+            missing += 1
+        for row in steps:
+            if type(row.get('stepId')) is not int or row['stepId'] <= 0 or row['stepId'] in seen:
+                incomplete += 1
+                continue
+            seen.add(row.get('stepId'))
+            metrics, labels = row.get('metrics'), PROCESSING_METRICS.get(row.get('stepName'))
+            if metrics is None and row.get('recordingStatus') is None:
+                missing += 1
+                continue
+            if labels is None or not isinstance(metrics, dict):
+                incomplete += 1
+                continue
+            state = row.get('recordingStatus')
+            row_incomplete = False
+            if (state == 'SKIPPED' and row.get('skipReason') == 'AGGREGATION_NOT_COMPLETED'
+                    and row.get('stepStatus') == 'COMPLETED'):
+                skipped += 1
+            elif state != 'COMPLETE' or row.get('stepStatus') != 'COMPLETED':
+                row_incomplete = True
+            for key, label in labels.items():
+                if key not in metrics:
+                    unmeasured.add(label)
+                elif type(metrics[key]) is not int or metrics[key] < 0:
+                    row_incomplete = True
+                else:
+                    totals[label] = totals.get(label, 0) + metrics[key]
+            incomplete += row_incomplete
+    detail = ' / '.join(f'{label} {value:,}건' for label, value in totals.items())
+    lines = [f'  {prefix}: {detail}'] if detail else []
+    if missing:
+        lines.append(f'  {prefix}: 미집계 {missing}개 실행·Step (과거 실행 포함)')
+    if unmeasured:
+        lines.append('  미집계 지표: ' + ', '.join(sorted(unmeasured)) + ' (표시 건수는 확인된 커밋분)')
+    if incomplete:
+        lines.append(f'  처리량 기록 불완전 {incomplete}개 Step: 표시 건수는 확인된 커밋분')
+    if skipped:
+        lines.append(f'  작업 생략 {skipped}회: 선행 집계 완료 기록 없음')
+    return lines, bool(missing or unmeasured or incomplete or skipped)
 
 
 def summarize(data, now, batch_zone, *, metadata_zone=None):
@@ -473,7 +565,6 @@ def summarize(data, now, batch_zone, *, metadata_zone=None):
             success = max((r['_end'] for r in completed), default=None)
             period_rows = [r for r in executions if start <= (r['_end'] or r['_created']) < end]
             failures = sum(r['status'] in ('FAILED', 'STOPPED', 'ABANDONED', 'UNKNOWN') for r in period_rows)
-            totals = {key: sum(int(r[key]) for r in completed if start <= r['_end'] < end) for key in ('read', 'write', 'skip', 'rollback')}
             if rows is None or settings is None:
                 status = '확인 불가'
             elif not settings['enabled']:
@@ -492,8 +583,16 @@ def summarize(data, now, batch_zone, *, metadata_zone=None):
             started = (f'{latest["_start"].astimezone(KST):%Y-%m-%d %H:%M:%S} KST'
                        if latest and latest['_start'] else '없음·확인 불가')
             lines += [f'- {label}: {status}', f'  최근 실행 시작: {started}',
-                      f'  최근 성공: {last} | 구간 내 실패·중단: {failures}회',
-                      f'  구간 내 완료 Step: read {totals["read"]}, write {totals["write"]}, skip {totals["skip"]}, rollback {totals["rollback"]}']
+                      f'  최근 성공: {last} | 구간 내 실패·중단: {failures}회']
+            processing_lines, processing_issue = processing_summary(
+                [r for r in completed if start <= r['_end'] < end], data.get('processingResults'))
+            lines.extend(processing_lines)
+            issues += processing_issue
+            failed = [r for r in period_rows if r['status'] in FAILED_STATUSES and r['_end']]
+            if failed:
+                partial_lines, partial_issue = processing_summary(failed, data.get('processingResults'), partial=True)
+                lines.extend(partial_lines)
+                issues += partial_issue
         except (ValueError, TypeError, KeyError, ReportError):
             issues += 1
             lines.append(f'- {label}: 실행 이력 또는 일정 확인 불가')
@@ -514,7 +613,9 @@ def summarize(data, now, batch_zone, *, metadata_zone=None):
     else:
         issues += 1
         lines.append('- 보존 적체: 확인 불가')
-    lines += ['', '[해석 기준]', '- Step 건수는 완료 실행 기준이며 영상 생성 횟수나 전체 처리 이벤트 수와 다를 수 있습니다.',
+    lines += ['', '[해석 기준]', '- 처리량은 구간 안에 종료된 실행 기준입니다. 실패·중단 실행의 커밋분은 완료 합계와 분리합니다.',
+              '- 실행별 처리량은 재실행의 반복 처리를 포함합니다. 미집계·기록 불완전은 처리량 0을 뜻하지 않습니다.',
+              '- 조회 작업은 실행 한도 내 선택 건수이며 전체 대기량과 다릅니다. Apple 성공은 외부 성공 응답 후 DB 커밋 기준입니다.',
               '- 영상은 음식-영상 연결 행 기준이며 반복 갱신을 한 번으로 계산합니다.',
               '- 적체 gauge는 현재 프로세스의 최근 측정값이며 재시작 시 초기화될 수 있습니다. 카운터를 24시간 처리량으로 사용하지 않습니다.',
               '- 배치 일정 판정에는 10분의 유예를 적용합니다. 실행 중은 성공으로 간주하지 않습니다.']

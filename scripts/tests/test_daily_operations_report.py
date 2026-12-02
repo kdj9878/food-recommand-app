@@ -43,6 +43,10 @@ def sample():
             'jobs': [{'name': report.JOBS[0][0], 'id': 1, 'status': 'COMPLETED',
                       'createdAt': '2026-11-27T03:00:00', 'startedAt': '2026-11-27T03:00:01',
                       'endedAt': '2026-11-27T03:10:00', 'read': 10, 'write': 8, 'skip': 2, 'rollback': 0}],
+            'processingResults': [{'executionId': 1, 'stepId': 1, 'stepName': 'mukbangVideoCollectionStep',
+                                   'stepStatus': 'COMPLETED', 'recordingStatus': 'COMPLETE',
+                                   'metrics': {'selectedFoods': 30, 'processedFoods': 30, 'upsertedVideos': 3273},
+                                   'skipReason': None}],
             'counts': {'videos': 6, 'foods': 2, 'applePending': 0, 'appleExhausted': 0},
             'backlog': {'food_search_session': 0}}
 
@@ -75,7 +79,7 @@ class TimeAndSummaryTest(unittest.TestCase):
         self.assertIn('먹방 영상 수집: 정상 완료', body)
         self.assertIn('최근 실행 시작: 2026-11-27 12:00:01 KST', body)
         self.assertIn('비활성', body)
-        self.assertIn('read 10, write 8, skip 2', body)
+        self.assertIn('영상 연결 upsert 3,273건', body)
         self.assertIn('영상 연결 6건 / 음식 2개', body)
         self.assertIn('재시작 시 초기화', body)
 
@@ -119,7 +123,7 @@ class TimeAndSummaryTest(unittest.TestCase):
         self.assertIn('확인 필요', subject)
         self.assertIn('실패·중단 이력 확인 필요', body)
         self.assertIn('실패·중단: 1회', body)
-        self.assertIn('write 8', body)
+        self.assertIn('영상 연결 upsert 3,273건', body)
 
     def test_missing_running_unknown_and_unreadable_data_are_not_healthy(self):
         for mode in ('missing', 'running', 'unsupported', 'missing_settings', 'missing_db', 'malformed'):
@@ -140,7 +144,7 @@ class TimeAndSummaryTest(unittest.TestCase):
         boundary = dict(data['jobs'][0], id=2, read=999, write=999, endedAt=data['end'])
         data['jobs'].append(boundary)
         _, body = report.summarize(data, NOW, UTC)
-        self.assertIn('read 10, write 8', body)
+        self.assertIn('영상 연결 upsert 3,273건', body)
         self.assertNotIn('1007', body)
 
     def test_backlog_exhausted_and_invalid_count_data_need_attention(self):
@@ -169,6 +173,7 @@ class TimeAndSummaryTest(unittest.TestCase):
         for metadata_zone in (UTC, report.KST):
             data = sample()
             data['jobs'] = []
+            data['processingResults'] = []
             for index, (name, label, _, cron, _) in enumerate(report.JOBS[:8]):
                 data['settings'][name]['enabled'] = True
                 fields = cron.split()
@@ -178,6 +183,11 @@ class TimeAndSummaryTest(unittest.TestCase):
                                      'createdAt':encode(started), 'startedAt':encode(started),
                                      'endedAt':encode(started+timedelta(minutes=1)),
                                      'read':1, 'write':1, 'skip':0, 'rollback':0})
+                step_name = name.removesuffix('Job') + 'Step'
+                data['processingResults'].append({
+                    'executionId': index + 1, 'stepId': index + 1, 'stepName': step_name,
+                    'stepStatus': 'COMPLETED', 'recordingStatus': 'COMPLETE',
+                    'metrics': {key: 0 for key in report.PROCESSING_METRICS[step_name]}})
             subject, body = report.summarize(data, NOW, report.KST, metadata_zone=metadata_zone)
             self.assertIn('[정상]', subject)
             for _, label, *_ in report.JOBS[:8]:
@@ -205,7 +215,7 @@ class TimeAndSummaryTest(unittest.TestCase):
         self.assertIn('[정상]', subject)
         self.assertIn('최근 성공: 11-27 12:10 KST', body)
         self.assertIn('최근 실행 시작: 2026-11-27 12:00:01 KST', body)
-        self.assertIn('read 10, write 8', body)
+        self.assertIn('영상 연결 upsert 3,273건', body)
         self.assertIn("CREATE_TIME >= '2026-11-27 09:00:00'", report.metadata_sql(report.period(NOW)[0], report.KST))
         for key in ('createdAt', 'startedAt', 'endedAt'):
             invalid = sample()
@@ -301,15 +311,15 @@ class CollectionTest(unittest.TestCase):
         with patch.object(report, 'container', return_value='a'*12), patch.object(report, 'health', return_value='정상'), \
              patch.object(report, 'collect_backend_errors', return_value=sample()['backendErrors']), \
              patch.object(report, 'job_settings', side_effect=report.ReportError('hidden')), patch.object(report, 'backlog', side_effect=report.ReportError('hidden')), \
-             patch.object(report, 'query', side_effect=[report.ReportError('hidden'), []]):
+             patch.object(report, 'query', side_effect=[report.ReportError('hidden'), [], report.ReportError('hidden')]):
             data = report.collect(NOW, UTC, 'app', 'infra')
-        self.assertEqual(len(data['errors']), 4)
+        self.assertEqual(len(data['errors']), 5)
 
     def test_successful_collection_calls_read_only_queries(self):
         with patch.object(report, 'container', return_value='a'*12), patch.object(report, 'health', return_value='정상'), \
              patch.object(report, 'collect_backend_errors', return_value=sample()['backendErrors']), \
              patch.object(report, 'job_settings', return_value={}), patch.object(report, 'backlog', return_value={}), \
-             patch.object(report, 'query', side_effect=[sample()['jobs'], [sample()['counts']]]) as queries:
+             patch.object(report, 'query', side_effect=[sample()['jobs'], [sample()['counts']], sample()['processingResults']]) as queries:
             data = report.collect(NOW, UTC, 'app', 'infra')
         self.assertEqual(data['errors'], [])
         self.assertEqual(data['counts']['videos'], 6)

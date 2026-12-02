@@ -177,6 +177,33 @@ class FoodSearchPreferenceAggregationJobIntegrationTest {
         assertRunStatus(CALCULATED_AT, FoodSearchPreferenceAggregationRunStatus.COMPLETED);
     }
 
+    @Test
+    @DisplayName("chunk 실패 이전 회원 커밋을 보존하고 같은 Job 재시작은 새 Step에 처리량을 기록한다")
+    void preservesPartialCountsAndSeparatesRestart() throws Exception {
+        addMember(1, "CONSENTED", "privacy-v1", CALCULATED_AT.minusSeconds(60));
+        UUID second = addMember(2, "CONSENTED", "privacy-v1", CALCULATED_AT.minusSeconds(60));
+        doThrow(new IllegalStateException("synthetic second member failure"))
+                .when(coordinator).aggregateAndInvalidate(second, CALCULATED_AT);
+        var failed = launch("partial-restart", CALCULATED_AT);
+        assertThat(failed.getStatus()).isEqualTo(BatchStatus.FAILED);
+        assertThat(aggregates.count()).isEqualTo(3);
+        var firstStep = aggregationStep(failed);
+        assertThat(processingMetrics(firstStep).path("processedMembers").asLong()).isOne();
+        assertThat(processingMetrics(firstStep).path("savedAggregates").asLong()).isEqualTo(3);
+        doCallRealMethod().when(coordinator).aggregateAndInvalidate(second, CALCULATED_AT);
+        var restarted = launch("partial-restart", CALCULATED_AT);
+        assertThat(restarted.getStatus()).isEqualTo(BatchStatus.COMPLETED);
+        assertThat(aggregationStep(restarted).getId()).isNotEqualTo(firstStep.getId());
+        assertThat(processingMetrics(aggregationStep(restarted)).path("processedMembers").asLong()).isEqualTo(2);
+        assertThat(processingMetrics(firstStep).path("processedMembers").asLong()).isOne();
+        assertThat(aggregates.count()).isEqualTo(6);
+    }
+
+    private com.fasterxml.jackson.databind.JsonNode processingMetrics(StepExecution step) throws Exception {
+        return new com.fasterxml.jackson.databind.ObjectMapper().readTree(new JdbcTemplate(dataSource).queryForObject(
+                "SELECT metrics FROM batch_step_processing_results WHERE step_execution_id=?", String.class, step.getId()));
+    }
+
     private JobExecution launch(String scenario, Instant calculatedAt) throws Exception {
         return launcher.run(job, new JobParametersBuilder()
                 .addString("scenario", scenario)
@@ -190,7 +217,7 @@ class FoodSearchPreferenceAggregationJobIntegrationTest {
                 .findFirst().orElseThrow();
     }
 
-    private void assertCompleted(JobExecution execution, long members) {
+    private void assertCompleted(JobExecution execution, long members) throws Exception {
         assertThat(execution.getAllFailureExceptions()).isEmpty();
         assertThat(execution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
         assertThat(execution.getStepExecutions()).hasSize(2).allSatisfy(step ->
@@ -199,6 +226,10 @@ class FoodSearchPreferenceAggregationJobIntegrationTest {
         assertThat(aggregation.getReadCount()).isEqualTo(members);
         assertThat(aggregation.getWriteCount()).isEqualTo(members);
         assertThat(aggregation.getRollbackCount()).isZero();
+        assertThat(processingMetrics(aggregation).path("processedMembers").asLong()).isEqualTo(members);
+        assertThat(new JdbcTemplate(dataSource).queryForObject(
+                "SELECT recording_status FROM batch_step_processing_results WHERE step_execution_id=?",
+                String.class, aggregation.getId())).isEqualTo("COMPLETE");
     }
 
     private void assertRunStatus(Instant calculatedAt, FoodSearchPreferenceAggregationRunStatus status) {
@@ -234,7 +265,14 @@ class FoodSearchPreferenceAggregationJobIntegrationTest {
         @Bean DataSource dataSource() {
             return new EmbeddedDatabaseBuilder().generateUniqueName(true)
                     .setType(EmbeddedDatabaseType.H2)
-                    .addScript("org/springframework/batch/core/schema-h2.sql").build();
+                    .addScript("org/springframework/batch/core/schema-h2.sql")
+                    .addScript("processing-results-h2.sql").build();
+        }
+
+        @Bean com.recommendfood.batch.service.BatchProcessingRecorder processingRecorder(
+                DataSource dataSource, JpaTransactionManager transactionManager, Clock clock) {
+            return new com.recommendfood.batch.service.BatchProcessingRecorder(
+                    new JdbcTemplate(dataSource), new com.fasterxml.jackson.databind.ObjectMapper(), transactionManager, clock);
         }
 
         @Bean LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {

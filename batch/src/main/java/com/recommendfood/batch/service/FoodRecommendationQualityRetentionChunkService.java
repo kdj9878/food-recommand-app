@@ -3,6 +3,7 @@ package com.recommendfood.batch.service;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.Map;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -53,6 +54,7 @@ public class FoodRecommendationQualityRetentionChunkService {
                 PageRequest.of(0, chunkSize)
         );
         repository.deleteAllByIdInBatch(ids);
+        BatchProcessingRecorder.add(Map.of("deletedAggregates", (long) ids.size()));
         return ids.size();
     }
 }

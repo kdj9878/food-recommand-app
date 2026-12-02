@@ -522,6 +522,9 @@ GitHub Actions의 `Server deploy` workflow dispatch로 실행한다.
 8. Compose health check 완료까지 대기
 9. 오래된 로컬 Docker 이미지 정리
 
+Batch는 Compose에서 Backend의 health 정상 상태를 기다린 뒤 시작한다.
+Backend의 Flyway 마이그레이션이 끝나기 전에 새 Batch가 새 스키마를 사용하는 것을 방지한다.
+
 GitHub Actions 로그에서 테스트, ECR push와 SSM command 상태가 모두 성공인지
 확인한다.
 

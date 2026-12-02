@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import com.recommendfood.batch.service.BatchProcessingRecorder;
 import com.recommendfood.batch.service.FoodRecommendationQualityRetentionService;
 
 /**
@@ -41,6 +42,7 @@ class FoodRecommendationQualityRetentionBatchConfig {
     @Bean
     @JobScope
     Step foodRecommendationQualityRetentionStep(
+            BatchProcessingRecorder processingRecorder,
             JobRepository jobRepository,
             PlatformTransactionManager transactionManager,
             FoodRecommendationQualityRetentionService service,
@@ -49,7 +51,7 @@ class FoodRecommendationQualityRetentionBatchConfig {
         return new StepBuilder(
                 "foodRecommendationQualityRetentionStep",
                 jobRepository
-        ).tasklet((contribution, context) -> {
+        ).listener(processingRecorder).tasklet((contribution, context) -> {
             service.retain(LocalDate.parse(requestedDate));
             return RepeatStatus.FINISHED;
         }, transactionManager).build();

@@ -26,6 +26,7 @@ class OperationsReportMySqlTest(unittest.TestCase):
         migration = ROOT / 'backend/src/main/resources/db/migration'
         cls.execute((migration / 'V1__initial_schema.sql').read_text())
         cls.execute((migration / 'V5__create_apple_token_revocation_jobs.sql').read_text())
+        cls.execute((migration / 'V18__create_batch_step_processing_results.sql').read_text())
 
     @classmethod
     def execute(cls, sql):
@@ -52,8 +53,15 @@ class OperationsReportMySqlTest(unittest.TestCase):
                            (identifier, job, str(identifier)))
             cursor.execute('INSERT INTO BATCH_JOB_EXECUTION (JOB_EXECUTION_ID,VERSION,JOB_INSTANCE_ID,CREATE_TIME,START_TIME,END_TIME,STATUS) VALUES (%s,0,%s,%s,%s,%s,%s)',
                            (identifier, identifier, created, created, ended, status))
-            cursor.execute('INSERT INTO BATCH_STEP_EXECUTION (STEP_EXECUTION_ID,VERSION,STEP_NAME,JOB_EXECUTION_ID,CREATE_TIME,READ_COUNT,WRITE_COUNT,READ_SKIP_COUNT,WRITE_SKIP_COUNT,PROCESS_SKIP_COUNT,ROLLBACK_COUNT) VALUES (%s,0,%s,%s,%s,10,8,1,2,3,4)',
-                           (identifier, 'synthetic-step', identifier, created))
+            step_name = job.removesuffix('Job') + 'Step'
+            cursor.execute('INSERT INTO BATCH_STEP_EXECUTION (STEP_EXECUTION_ID,VERSION,STEP_NAME,JOB_EXECUTION_ID,CREATE_TIME,STATUS,READ_COUNT,WRITE_COUNT,READ_SKIP_COUNT,WRITE_SKIP_COUNT,PROCESS_SKIP_COUNT,ROLLBACK_COUNT) VALUES (%s,0,%s,%s,%s,%s,10,8,1,2,3,4)',
+                           (identifier, step_name, identifier, created, status))
+            if step_name in report.PROCESSING_METRICS:
+                metrics = {key: 0 for key in report.PROCESSING_METRICS[step_name]}
+                if job == report.JOBS[0][0]:
+                    metrics.update(selectedFoods=30, processedFoods=30, upsertedVideos=3273)
+                cursor.execute('INSERT INTO batch_step_processing_results VALUES (%s,%s,%s,NULL,%s,%s)',
+                               (identifier, 'COMPLETE' if status == 'COMPLETED' else 'RECORDING', json.dumps(metrics), created, created))
 
     def test_latest_old_success_failures_and_long_running_jobs_survive_window_filter(self):
         self.execution(1, 'COMPLETED', '2026-11-20 03:00:00', '2026-11-20 03:10:00')
@@ -77,7 +85,8 @@ class OperationsReportMySqlTest(unittest.TestCase):
         from pymysql.constants import SERVER_STATUS
         self.assertFalse(self.db.server_status & SERVER_STATUS.SERVER_STATUS_IN_TRANS)
         data = sample(); data['jobs'] = rows
-        self.assertIn('read 10, write 8, skip 6, rollback 4', report.summarize(data, NOW, timezone.utc)[1])
+        data['processingResults'] = self.execute(report.processing_sql(report.period(NOW)[0], timezone.utc))
+        self.assertIn('영상 연결 upsert 3,273건', report.summarize(data, NOW, timezone.utc)[1])
 
     def test_five_am_korean_schedule_matches_korean_metadata_at_nine_am(self):
         name = 'foodSearchPreferenceAggregationJob'
@@ -85,6 +94,7 @@ class OperationsReportMySqlTest(unittest.TestCase):
         rows = self.execute(report.metadata_sql(report.period(NOW)[0], report.KST))
         data = sample()
         data['jobs'] = rows
+        data['processingResults'] = self.execute(report.processing_sql(report.period(NOW)[0], report.KST))
         data['settings'] = {key:dict(value, enabled=key==name) for key,value in data['settings'].items()}
 
         subject, body = report.summarize(data, NOW, report.KST, metadata_zone=report.KST)
@@ -92,7 +102,41 @@ class OperationsReportMySqlTest(unittest.TestCase):
         self.assertIn('[정상]', subject)
         self.assertIn('검색 선호도 집계: 정상 완료', body)
         self.assertIn('최근 성공: 11-28 05:01 KST', body)
-        self.assertIn('read 10, write 8, skip 6, rollback 4', body)
+        self.assertIn('처리 회원 0건', body)
+
+    def test_missing_processing_result_is_preserved_and_does_not_hide_job_status(self):
+        self.execution(1, 'COMPLETED', '2026-11-27 03:00:00', '2026-11-27 03:10:00')
+        self.execute('DELETE FROM batch_step_processing_results;')
+        rows = self.execute(report.processing_sql(report.period(NOW)[0], timezone.utc))
+        self.assertEqual(len(rows), 1)
+        self.assertIsNone(rows[0]['metrics'])
+        data = sample()
+        data['jobs'] = self.execute(report.metadata_sql(report.period(NOW)[0], timezone.utc))
+        data['processingResults'] = rows
+        subject, body = report.summarize(data, NOW, timezone.utc)
+        self.assertIn('먹방 영상 수집: 정상 완료', body)
+        self.assertIn('미집계', body)
+        self.assertIn('[확인 필요]', subject)
+        self.assertNotIn('영상 연결 upsert 0건', body)
+
+    def test_processing_results_have_one_row_per_step_and_snapshot_is_closed(self):
+        name = 'foodSearchPreferenceAggregationJob'
+        self.execution(1, 'COMPLETED', '2026-11-27 03:00:00', '2026-11-27 03:10:00', name)
+        with self.db.cursor() as cursor:
+            cursor.execute("INSERT INTO BATCH_STEP_EXECUTION (STEP_EXECUTION_ID,VERSION,STEP_NAME,JOB_EXECUTION_ID,CREATE_TIME,STATUS) VALUES (2,0,'foodSearchPreferenceConsentCleanupStep',1,'2026-11-27 03:00:00','COMPLETED')")
+            cursor.execute("INSERT INTO batch_step_processing_results VALUES (2,'COMPLETE',%s,NULL,'2026-11-27 03:00:00','2026-11-27 03:00:00')", (json.dumps({'cleanedMembers': 2}),))
+        results = self.execute(report.processing_sql(report.period(NOW)[0], timezone.utc))
+        self.assertEqual({row['stepId'] for row in results}, {1, 2})
+        self.assertTrue(all('version' not in row for row in results))
+        with self.db.cursor() as cursor:
+            cursor.execute('SHOW COLUMNS FROM batch_step_processing_results')
+            self.assertNotIn('schema_version', {row[0] for row in cursor.fetchall()})
+        self.assertEqual(next(row['metrics'] for row in results if row['stepId'] == 2), {'cleanedMembers': 2})
+        from pymysql.constants import SERVER_STATUS
+        self.assertFalse(self.db.server_status & SERVER_STATUS.SERVER_STATUS_IN_TRANS)
+        lines, issue = report.processing_summary([{'id': 1}], results)
+        self.assertFalse(issue)
+        self.assertIn('미동의 정리 회원 2건', '\n'.join(lines))
 
     def test_video_window_is_half_open_and_pending_does_not_expose_identifiers(self):
         self.execute("INSERT INTO foods (id,name,english_name,category,cuisine_type,description,short_description,image_url) VALUES (1,'synthetic','synthetic-food','RICE','KR','synthetic','synthetic','/synthetic.png');")

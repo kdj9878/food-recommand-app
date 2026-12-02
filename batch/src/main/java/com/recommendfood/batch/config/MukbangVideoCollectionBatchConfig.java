@@ -1,5 +1,7 @@
 package com.recommendfood.batch.config;
 
+import com.recommendfood.batch.service.BatchProcessingRecorder;
+
 import com.recommendfood.batch.service.MukbangCollectionResult;
 import com.recommendfood.batch.service.MukbangCollectionMetrics;
 import com.recommendfood.batch.service.MukbangCollectionService;
@@ -36,12 +38,14 @@ class MukbangVideoCollectionBatchConfig {
 
     @Bean
     Step mukbangVideoCollectionStep(
+            BatchProcessingRecorder processingRecorder,
             JobRepository jobRepository,
             PlatformTransactionManager transactionManager,
             MukbangCollectionService collectionService,
             MukbangCollectionMetrics metrics
     ) {
         return new StepBuilder("mukbangVideoCollectionStep", jobRepository)
+                .listener(processingRecorder)
                 .tasklet((contribution, chunkContext) -> {
                     long startedAt = System.nanoTime();
                     try {

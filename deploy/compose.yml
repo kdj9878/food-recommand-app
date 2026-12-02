@@ -32,6 +32,9 @@ services:
   batch:
     image: ${ECR_REGISTRY}/recommend-food-batch:${IMAGE_TAG}
     restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
     networks:
       - default
       - private

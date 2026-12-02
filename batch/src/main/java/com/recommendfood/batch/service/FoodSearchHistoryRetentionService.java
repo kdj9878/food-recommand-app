@@ -98,6 +98,7 @@ public class FoodSearchHistoryRetentionService {
                     cutoff
             );
             metrics.recordHistorySkipped(startedAtNanos);
+            BatchProcessingRecorder.skipped("AGGREGATION_NOT_COMPLETED");
             return new Result(cutoff, 0, 0, 0, true);
         }
 
