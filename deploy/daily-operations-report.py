@@ -220,6 +220,19 @@ def diagnostic_trace(value):
     return '\n'.join(lines) or '[예외 스택 없음 또는 자유 형식 메시지 생략]'
 
 
+def docker_log_lines(output):
+    """본문의 유니코드 개행 구분자를 보존하고 Docker의 LF 단위로 행 분리."""
+    return output.removesuffix('\n').split('\n') if output else []
+
+
+def parse_docker_timestamp(value):
+    """Docker UTC 시각을 Python 3.9와 호환되는 마이크로초 정밀도로 해석."""
+    if value.endswith('Z'):
+        # Python 3.9에서도 읽을 수 있도록 Docker 시각 형식 정규화
+        value = re.sub(r'(\.\d{6})\d{1,3}$', r'\1', value[:-1]) + '+00:00'
+    return parse_time(value, UTC)
+
+
 def first_exception(output, execution, zone, step_names):
     """Docker 시각으로 실행 구간을 좁혀 최초 예외 스택 후보 추출. 인과관계는 별도 표시."""
     lower = parse_time(execution['startedAt'] or execution['createdAt'], zone)
@@ -228,10 +241,10 @@ def first_exception(output, execution, zone, step_names):
         return {'status': '종료 시각 없음: 로그 구간 확인 불가'}
     blocks = []
     current = None
-    for line in output.splitlines():
+    for line in docker_log_lines(output):
         stamp, separator, message = line.partition(' ')
         try:
-            instant = parse_time(stamp, UTC)
+            instant = parse_docker_timestamp(stamp)
         except ValueError:
             continue
         if not separator or not lower <= instant <= upper:
@@ -320,14 +333,14 @@ def collect_backend_errors(identifier, start, end):
     except ReportError:
         result['errors'].append('Backend 컨테이너 로그 조회 실패')
         return result
-    lines = output.splitlines()
+    lines = docker_log_lines(output)
     result['truncated'] = len(lines) > LOG_LIMIT
     result['count'] = 0
     current = None
     for line in lines[-LOG_LIMIT:]:
         stamp, separator, message = line.partition(' ')
         try:
-            instant = parse_time(stamp, UTC)
+            instant = parse_docker_timestamp(stamp)
             if not separator or not start <= instant < end:
                 continue
         except (ValueError, TypeError):

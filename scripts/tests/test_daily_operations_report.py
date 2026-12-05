@@ -366,6 +366,36 @@ class BackendDiagnosticsTest(unittest.TestCase):
         self.assertNotIn('RuntimeException', result['samples'][0]['trace'])
         self.assertEqual(self.collect('')['count'], 0)
 
+    def test_docker_nanoseconds_and_embedded_separator_preserve_log_record(self):
+        for separator in ('\u2028', '\u2029', '\x85'):
+            for suffix in ('', '\n'):
+                with self.subTest(separator=repr(separator), trailing_newline=bool(suffix)):
+                    output = self.logs(
+                        ('2026-11-27T00:00:00.123456789Z',
+                         f'2026-11-27T00:00:00Z ERROR first{separator}continued'),
+                        ('2026-11-27T00:00:00.123456790Z',
+                         '\tat com.example.Service.call(Service.java:42)'))
+                    with patch.object(report, 'LOG_LIMIT', 2):
+                        result = self.collect(output + suffix)
+                    self.assertEqual(result['count'], 1)
+                    self.assertFalse(result['truncated'])
+                    self.assertFalse(result['errors'])
+                    self.assertEqual(result['samples'][0]['at'], '2026-11-27T00:00:00.123456+00:00')
+                    self.assertIn('Service.java:42', result['samples'][0]['trace'])
+
+    def test_timestamp_precision_keeps_errors_inside_report_boundaries(self):
+        for fraction, expected in (('', ''), ('.123', '.123000'), ('.123456', '.123456'),
+                                   ('.1234567', '.123456'), ('.12345678', '.123456'),
+                                   ('.123456789', '.123456'), ('.999999999', '.999999')):
+            with self.subTest(fraction=fraction):
+                result = self.collect(self.logs(
+                    (f'2026-11-26T23:59:59{fraction}Z', '2026-11-26T23:59:59Z ERROR old'),
+                    (f'2026-11-27T00:00:00{fraction}Z', '2026-11-27T00:00:00Z ERROR included'),
+                    (f'2026-11-28T00:00:00{fraction}Z', '2026-11-28T00:00:00Z ERROR next period')))
+                self.assertEqual(result['count'], 1)
+                self.assertFalse(result['errors'])
+                self.assertEqual(result['samples'][0]['at'], f'2026-11-27T00:00:00{expected}+00:00')
+
     def test_unavailable_and_malformed_logs_are_not_reported_as_healthy(self):
         self.assertIsNone(report.collect_backend_errors(None, *report.period(NOW))['count'])
         with patch.object(report, 'run', side_effect=report.ReportError('secret')):
@@ -584,6 +614,7 @@ class FailureDiagnosticsTest(unittest.TestCase):
                 '2026-11-27T03:00:02Z java.lang.Exception: header-rotated-out\n' + self.logs())
         first = report.first_exception(logs, execution, UTC, [])
         self.assertIn('이름 일치', first['status'])
+        self.assertEqual(first['at'], '2026-11-27T03:00:02.123456+00:00')
         self.assertIn('IllegalStateException', first['trace'])
         self.assertNotIn('arbitrary-sensitive-value', first['trace'])
         candidate = report.first_exception(self.logs('unrelatedJob'), execution, UTC, [])
