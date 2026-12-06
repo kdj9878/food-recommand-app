@@ -1,0 +1,92 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Separate, retained privacy logs in Seoul. Attach writer permissions to the existing EC2 role without changing other policies.",
+  "Parameters": {
+    "Ec2RoleName": {"Type": "String", "AllowedPattern": "[A-Za-z0-9+=,.@_-]+"},
+    "AuditRetentionDays": {"Type": "Number", "Default": 400, "AllowedValues": [400, 731]},
+    "AlarmTopicArn": {"Type": "String", "Default": "", "AllowedPattern": "^$|^arn:aws:sns:ap-northeast-2:[0-9]{12}:.+$", "Description": "Existing monitored SNS topic, or leave empty to create a dedicated topic."},
+    "AlarmEmail": {"Type": "String", "Default": "", "NoEcho": true, "AllowedPattern": "^$|^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", "Description": "Confirmed operator address for a new SNS subscription. Use only when AlarmTopicArn is empty."}
+  },
+  "Rules": {
+    "OneAlarmDestination": {
+      "Assertions": [{"Assert": {"Fn::Or": [
+        {"Fn::And": [{"Fn::Equals": [{"Ref": "AlarmTopicArn"}, ""]}, {"Fn::Not": [{"Fn::Equals": [{"Ref": "AlarmEmail"}, ""]}]}]},
+        {"Fn::And": [{"Fn::Not": [{"Fn::Equals": [{"Ref": "AlarmTopicArn"}, ""]}]}, {"Fn::Equals": [{"Ref": "AlarmEmail"}, ""]}]}
+      ]}, "AssertDescription": "Specify either an existing SNS topic or an email for a new topic, but not both."}]
+    }
+  },
+  "Conditions": {
+    "CreateAlarmTopic": {"Fn::Equals": [{"Ref": "AlarmTopicArn"}, ""]}
+  },
+  "Resources": {
+    "PrivacyAlarmTopic": {
+      "Type": "AWS::SNS::Topic", "Condition": "CreateAlarmTopic",
+      "DeletionPolicy": "Retain", "UpdateReplacePolicy": "Retain",
+      "Properties": {"TopicName": "meochuri-prod-privacy-alerts", "DisplayName": "Meochuri privacy operations"}
+    },
+    "PrivacyAlarmTopicPolicy": {
+      "Type": "AWS::SNS::TopicPolicy", "Condition": "CreateAlarmTopic",
+      "Properties": {
+        "Topics": [{"Ref": "PrivacyAlarmTopic"}],
+        "PolicyDocument": {"Version": "2012-10-17", "Statement": [{
+          "Sid": "OnlyPrivacyAlarmMayPublish", "Effect": "Allow",
+          "Principal": {"Service": "cloudwatch.amazonaws.com"}, "Action": "sns:Publish",
+          "Resource": {"Ref": "PrivacyAlarmTopic"},
+          "Condition": {"StringEquals": {"aws:SourceAccount": {"Ref": "AWS::AccountId"}},
+            "ArnEquals": {"aws:SourceArn": {"Fn::Sub": "arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:meochuri-prod-privacy-audit-export"}}}
+        }]}
+      }
+    },
+    "PrivacyAlarmSubscription": {
+      "Type": "AWS::SNS::Subscription", "Condition": "CreateAlarmTopic",
+      "Properties": {"Protocol": "email", "Endpoint": {"Ref": "AlarmEmail"}, "TopicArn": {"Ref": "PrivacyAlarmTopic"}}
+    },
+    "AccessLogs": {
+      "Type": "AWS::Logs::LogGroup", "DeletionPolicy": "Retain", "UpdateReplacePolicy": "Retain",
+      "Properties": {"LogGroupName": "/meochuri/prod/internet-access", "RetentionInDays": 120}
+    },
+    "AuditLogs": {
+      "Type": "AWS::Logs::LogGroup", "DeletionPolicy": "Retain", "UpdateReplacePolicy": "Retain",
+      "Properties": {"LogGroupName": "/meochuri/prod/privacy-audit", "RetentionInDays": {"Ref": "AuditRetentionDays"}}
+    },
+    "AuditHeartbeat": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {"LogGroupName": {"Ref": "AuditLogs"}, "FilterPattern": "{ $.type = \"heartbeat\" }",
+        "MetricTransformations": [{"MetricNamespace": "Meochuri/Privacy", "MetricName": "AuditHeartbeat", "MetricValue": "1"}]}
+    },
+    "AuditExportAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {"AlarmName": "meochuri-prod-privacy-audit-export",
+        "AlarmDescription": "Privacy audit export heartbeat missing; inspect systemd timer and DB/CloudWatch permissions.",
+        "Namespace": "Meochuri/Privacy", "MetricName": "AuditHeartbeat", "Statistic": "Sum",
+        "Period": 300, "EvaluationPeriods": 2, "Threshold": 1, "ComparisonOperator": "LessThanThreshold",
+        "TreatMissingData": "breaching",
+        "AlarmActions": [{"Fn::If": ["CreateAlarmTopic", {"Ref": "PrivacyAlarmTopic"}, {"Ref": "AlarmTopicArn"}]}],
+        "OKActions": [{"Fn::If": ["CreateAlarmTopic", {"Ref": "PrivacyAlarmTopic"}, {"Ref": "AlarmTopicArn"}]}]}
+    },
+    "WriterPolicy": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyName": "meochuri-privacy-log-writer",
+        "Roles": [{"Ref": "Ec2RoleName"}],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [{"Effect": "Allow", "Action": "logs:DescribeLogGroups", "Resource": "*",
+            "Condition": {"StringEquals": {"aws:RequestedRegion": "ap-northeast-2"}}}, {
+            "Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+            "Resource": [{"Fn::GetAtt": ["AccessLogs", "Arn"]}, {"Fn::GetAtt": ["AuditLogs", "Arn"]}]
+          }, {
+            "Effect": "Deny",
+            "Action": ["logs:DeleteLogGroup", "logs:DeleteLogStream", "logs:DeleteRetentionPolicy", "logs:PutRetentionPolicy"],
+            "Resource": [{"Fn::GetAtt": ["AccessLogs", "Arn"]}, {"Fn::GetAtt": ["AuditLogs", "Arn"]}]
+          }]
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "AccessLogGroup": {"Value": {"Ref": "AccessLogs"}},
+    "AuditLogGroup": {"Value": {"Ref": "AuditLogs"}},
+    "AlarmTopic": {"Value": {"Fn::If": ["CreateAlarmTopic", {"Ref": "PrivacyAlarmTopic"}, {"Ref": "AlarmTopicArn"}]}}
+  }
+}

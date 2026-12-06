@@ -1,5 +1,6 @@
 """실제 운영 Nginx 설정의 외부 관리 endpoint 차단 검증."""
 
+import json
 import shutil
 import subprocess
 import tempfile
@@ -34,19 +35,16 @@ class NginxAccessTest(unittest.TestCase):
             check=True, capture_output=True, timeout=30,
         )
         # 격리된 upstream으로 프록시 전달 여부 검증
-        (directory / "nginx.conf").write_text(
-            "events {}\nhttp {\n"
-            "include /etc/nginx/production.conf;\n"
-            'server { listen 8080; return 200 "upstream\\n"; }\n'
-            "}\n",
+        (directory / "upstream.conf").write_text(
+            'server { listen 8080; access_log off; return 200 "upstream $http_x_forwarded_for\\n"; }\n',
             encoding="utf-8",
         )
         container_arguments = [
             "--rm", "--network", "none",
             "--add-host", "backend:127.0.0.1",
             "--mount", f"type=bind,src={directory},dst=/etc/nginx/certs,readonly",
-            "--mount", f"type=bind,src={directory / 'nginx.conf'},dst=/etc/nginx/nginx.conf,readonly",
-            "--mount", f"type=bind,src={ROOT / 'deploy/nginx/conf.d/default.conf'},dst=/etc/nginx/production.conf,readonly",
+            "--mount", f"type=bind,src={directory / 'upstream.conf'},dst=/etc/nginx/conf.d/test-upstream.conf,readonly",
+            "--mount", f"type=bind,src={ROOT / 'deploy/nginx/conf.d/default.conf'},dst=/etc/nginx/conf.d/default.conf,readonly",
             "nginx:1.28-alpine",
         ]
         subprocess.run(
@@ -88,6 +86,26 @@ class NginxAccessTest(unittest.TestCase):
         response = self._request("/actuator/prometheus", internal=True)
         self.assertIn("HTTP/1.1 200", response)
         self.assertIn("upstream", response)
+
+    def test_minimal_access_log_omits_query_headers_and_uses_real_peer(self):
+        marker = 'never-retain-query-or-header'
+        response = subprocess.run(['docker', 'exec', self.container, 'wget', '-q', '-O', '-',
+                        '--no-check-certificate', '--header', 'Host: api.meochuri.xyz',
+                        '--header', 'X-Forwarded-For: 198.51.100.99',
+                        '--header', 'Authorization: Bearer ' + marker,
+                        'https://127.0.0.1/api/foods?query=' + marker],
+                       capture_output=True, check=True, timeout=20)
+        self.assertIn(b'upstream 127.0.0.1', response.stdout)
+        self.assertNotIn(b'198.51.100.99', response.stdout)
+        logs = subprocess.check_output(['docker', 'logs', self.container], text=True, timeout=20)
+        rows = [json.loads(line) for line in logs.splitlines() if line.startswith('{')]
+        self.assertTrue(rows)
+        row = rows[-1]
+        self.assertEqual('127.0.0.1', row['clientIp'])
+        self.assertEqual(200, row['status'])
+        self.assertEqual(32, len(row['requestId']))
+        self.assertNotIn(marker, logs)
+        self.assertNotIn('198.51.100.99', logs)
 
     def _request(self, path, internal=False):
         origin = "http://backend:8080" if internal else "https://127.0.0.1"

@@ -35,6 +35,57 @@ placeholder를 사용한다.
 | `RecommendFoodApplicationSecretsManagement` | 고객 관리형 | `RecommendFoodAdmin` | 운영 Secrets 스택·태그 제한 KMS·Secret 등록 및 CloudFormation 경유 EC2 역할 inline 정책 관리 |
 | `recommend-food-prod-read-application-secrets` | 역할 inline | `recommend-food-ec2-role` | 운영 Secret 두 개 조회와 지정 KMS 키의 서비스·암호화 컨텍스트 제한 복호화 |
 | `RecommendFoodBatchDevRead` | Identity Center inline | 전환 이전 개발 읽기 전용 SSO 주체 | 과거 이미지 조회 정책. 신규 Batch에서는 불필요 |
+| `RecommendFoodPrivacyAuditRead` | Identity Center inline, 생성·프로비저닝 완료 | `ssoPrivacyAuditUser`, 운영 계정 1개에 직접 할당 | 서울 개인정보 로그 2개와 감사 전송 경보 조회만. 역할 로그인·서울 로그 목록 확인, 이벤트 조회·금지 작업 정책 평가 미검증 |
+
+### 상시 감사 SSO 사용자
+
+2026-12-05 상시 감사 사용자 1개 추가 요청에 따라 사용자명 `ssoPrivacyAuditUser`,
+권한 세트 `RecommendFoodPrivacyAuditRead`, 세션 `PT1H`, 별도 CLI 프로파일
+`recommend-food-privacy-audit-read`를 준비한다. MFA는 기존 Identity Center 정책을 확인하고
+소유자가 직접 등록한다. 비밀번호·MFA 복구 수단·장기 access key는 에이전트가 생성하거나 보관하지 않는다.
+
+정책 원본은 [`deploy/privacy-audit-read-sso-policy.json`](../deploy/privacy-audit-read-sso-policy.json)이다.
+실제 AWS 계정 ID는 적용 시 치환하며 저장소에는 기록하지 않는다. 운영 계정에 이 권한 세트만
+직접 할당하고 다른 그룹이나 기존 DB·Batch·부하 테스트 권한을 추가하지 않는다. 같은 이름의
+사용자·권한 세트가 이미 있으면 생성·덮어쓰기를 중단하고 기존 할당·정책을 먼저 비교한다.
+
+허용 범위는 서울 `/meochuri/prod/internet-access`, `/meochuri/prod/privacy-audit`의
+로그 스트림·이벤트 조회와 `meochuri-prod-privacy-audit-export` 경보·이력 조회다.
+`DescribeLogGroups`는 리소스별 제한을 지원하지 않아 서울 로그 그룹의 메타데이터 목록은
+볼 수 있으나 다른 그룹의 이벤트는 명시적으로 거부한다. 지원하지 않는 서비스 호출도 명시적
+거부하며 Secrets, DB 터널, SSM 임의 명령, 로그 삭제·보관기간 변경과 권한 관리는 포함하지 않는다.
+Logs Insights 쿼리·Live Tail·대시보드 전체 기능 대신 로그 이벤트 조회 API를 사용한다.
+
+관리자 인증 후 Identity Center 인스턴스·디렉터리 유형·기존 사용자·그룹·운영 계정 할당을
+확인하고 생성한다. 외부 IdP/SCIM 관리 디렉터리라면 원본 IdP에서 사용자를 추가한다.
+새 이메일 주소를 임의 추정하지 않는다. 생성 후 사용자 ID·권한 세트·운영 계정의 실제 할당,
+추가 관리형/inline 정책·그룹 상속 없음과 1시간 세션을 재조회한다. 로그인 후 허용 로그 조회,
+다른 로그·SSM·Secrets·변경 동작의 정책 평가를 검증한다. 금지된 삭제·변경을 운영 리소스에
+실제로 시도하지 않고 IAM 정책 시뮬레이션을 사용한다.
+
+2026-12-06 콘솔에서 서울 Identity Center directory와 기존 사용자 3명·권한 세트 3개를
+확인했고, 같은 이름의 감사 사용자·권한 세트가 없는 상태에서 `RecommendFoodPrivacyAuditRead`를
+생성했다. 생성 성공 메시지와 상세 화면에서 1시간 세션, inline 정책 설정, AWS 관리형 정책 0개,
+고객 관리형 정책 0개, 계정 할당 0개와 `Not provisioned` 상태를 확인했다.
+생성에 사용한 inline 정책은 원본의 계정 ID placeholder를 운영 계정 값으로 치환한 내용이다.
+루트 관리 콘솔에서 설정했으며 루트 CloudShell 명령은 실행하지 않았다.
+같은 날 사용자가 지정한 이메일로 `ssoPrivacyAuditUser`를 생성했다. 생성 성공 메시지와
+사용자 상세에서 그룹 0개, 계정 할당 0개와 당시 MFA 기기 0개를 확인했다. 비밀번호 설정
+안내는 AWS의 이메일 발송 경로를 사용했으며 비밀번호 원문은 에이전트가 입력·보관하지 않았다.
+사용자의 비밀번호 설정 완료 안내 후 새 사용자 포털의 AWS 계정 0개 상태를 확인했다.
+관리 콘솔에서는 운영 계정 한 개와 `RecommendFoodPrivacyAuditRead`만 선택한 최종 할당
+화면을 준비했다.
+
+사용자가 최종 할당을 완료한 뒤 콘솔에서 운영 계정 1개, 적용 권한 세트 1개
+(`RecommendFoodPrivacyAuditRead`), 직접 할당 `Yes`와 `Provisioned`를 재확인했다.
+추가 AWS 관리형·고객 관리형 정책은 각각 0개이며 inline 정책은 준비한 허용·거부 범위와
+일치한다. 사용자 상세에서 그룹 0개, MFA 기기 1개, 이메일 `Verified`와 활성 세션을 확인했다.
+새 사용자 포털을 새로고침한 뒤 운영 계정과 감사 읽기 역할만 표시되는 것을 확인했고,
+해당 역할로 실제 콘솔 로그인한 호출 주체도 확인했다. 서울 CloudWatch 로그 관리 화면은
+로그 그룹은 인프라 배포 전 0개였고, 같은 날 로그 인프라 배포 후 두 지정 그룹과 120일·400일
+보관 설정을 감사 역할로 재확인했다. 지정 로그 그룹의 이벤트 조회, 실제 경보 조회와 금지 작업의
+정책 시뮬레이션은 아직 검증하지 않았다. 실제 로그 수집 완료를 뜻하지 않는다.
+로컬 `recommend-food-privacy-audit-read` 프로파일과 CLI SSO 인증은 아직 구성하지 않았다.
 
 ### 운영 Secret 관리 권한
 

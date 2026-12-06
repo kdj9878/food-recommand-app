@@ -1,0 +1,59 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DiscoverSeoulLogGroupsMetadata",
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogGroups",
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "ap-northeast-2"}}
+    },
+    {
+      "Sid": "ReadOnlyPrivacyLogGroups",
+      "Effect": "Allow",
+      "Action": ["logs:DescribeLogStreams", "logs:FilterLogEvents", "logs:GetLogEvents"],
+      "Resource": [
+        "arn:aws:logs:ap-northeast-2:<AWS_ACCOUNT_ID>:log-group:/meochuri/prod/internet-access:*",
+        "arn:aws:logs:ap-northeast-2:<AWS_ACCOUNT_ID>:log-group:/meochuri/prod/privacy-audit:*"
+      ]
+    },
+    {
+      "Sid": "ReadPrivacyExportAlarm",
+      "Effect": "Allow",
+      "Action": ["cloudwatch:DescribeAlarms", "cloudwatch:DescribeAlarmHistory"],
+      "Resource": "arn:aws:cloudwatch:ap-northeast-2:<AWS_ACCOUNT_ID>:alarm:meochuri-prod-privacy-audit-export"
+    },
+    {
+      "Sid": "DenyDataReadsOutsidePrivacyLogs",
+      "Effect": "Deny",
+      "Action": ["logs:DescribeLogStreams", "logs:FilterLogEvents", "logs:GetLogEvents"],
+      "NotResource": [
+        "arn:aws:logs:ap-northeast-2:<AWS_ACCOUNT_ID>:log-group:/meochuri/prod/internet-access:*",
+        "arn:aws:logs:ap-northeast-2:<AWS_ACCOUNT_ID>:log-group:/meochuri/prod/privacy-audit:*"
+      ]
+    },
+    {
+      "Sid": "DenyAlarmReadsOutsidePrivacyExport",
+      "Effect": "Deny",
+      "Action": ["cloudwatch:DescribeAlarms", "cloudwatch:DescribeAlarmHistory"],
+      "NotResource": "arn:aws:cloudwatch:ap-northeast-2:<AWS_ACCOUNT_ID>:alarm:meochuri-prod-privacy-audit-export"
+    },
+    {
+      "Sid": "DenyOtherRegionsForAuditServices",
+      "Effect": "Deny",
+      "Action": ["logs:*", "cloudwatch:*"],
+      "Resource": "*",
+      "Condition": {"StringNotEquals": {"aws:RequestedRegion": "ap-northeast-2"}}
+    },
+    {
+      "Sid": "DenyActionsOutsideAuditReadOnly",
+      "Effect": "Deny",
+      "NotAction": [
+        "sts:GetCallerIdentity", "logs:DescribeLogGroups", "logs:DescribeLogStreams",
+        "logs:FilterLogEvents", "logs:GetLogEvents",
+        "cloudwatch:DescribeAlarms", "cloudwatch:DescribeAlarmHistory"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

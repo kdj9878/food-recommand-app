@@ -4,6 +4,11 @@
 접속하는 절차를 설명한다. AWS 계정, IAM Identity Center 사용자, Permission Set과
 CLI 프로파일을 생성하는 방법은 다루지 않는다.
 
+개인정보 조회는 [개인정보 접근 감사 운영 절차](../privacy/access-audit-operation.md)에 따라
+개인별 EXECUTE 전용 계정과 `scripts/privacy_support.py`로 전환한다. V21·역할·계정 전환을
+완료하기 전에는 감사 대응 완료가 아니다. 아래 터널 절차는 유지하며, DBeaver의 개인정보
+테이블 임의 조회 권한은 전환 시 제거한다. 공유 서비스 계정이나 root를 지원 업무에 사용하지 않는다.
+
 ## 1. 사전 조건
 
 접속 전에 다음 항목이 준비되어 있어야 한다.
