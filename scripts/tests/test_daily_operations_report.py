@@ -328,15 +328,80 @@ class CollectionTest(unittest.TestCase):
             self.assertIn('ROLLBACK', call.args[1])
 
 
+class LogStreamingTest(unittest.TestCase):
+    def command(self, code):
+        return [sys.executable, '-c', code]
+
+    def test_stream_preserves_utf8_separators_merges_stderr_and_keeps_final_line(self):
+        code = "import os; os.write(1, '첫째\\u2028본문\\n'.encode()); os.write(2, '둘째'.encode())"
+        self.assertEqual(list(report.stream_log_lines(self.command(code))), ['첫째\u2028본문', '둘째'])
+        self.assertEqual(list(report.stream_log_lines(self.command('pass'))), [])
+        code = "import os; os.write(1, ('가' * 30000 + '\\n끝').encode())"
+        self.assertEqual(list(report.stream_log_lines(self.command(code))), ['가' * 30000, '끝'])
+
+    def test_byte_limit_keeps_delivered_lines_and_accepts_exact_limit(self):
+        for payload, fails in [(b'ok\n', False), (b'ok\nx', True)]:
+            with self.subTest(payload=payload), patch.object(report, 'BACKEND_LOG_BYTE_LIMIT', 3):
+                stream = report.stream_log_lines(self.command(f'import os; os.write(1, {payload!r})'))
+                self.assertEqual(next(stream), 'ok')
+                if fails:
+                    with self.assertRaises(report.ReportError) as raised:
+                        list(stream)
+                    self.assertEqual(raised.exception.code, 'LogLimitExceeded')
+                else:
+                    self.assertEqual(list(stream), [])
+
+    def test_line_limit_checks_complete_and_pending_rows(self):
+        for payload, fails in [(b'abc', False), (b'abc\n', False), (b'abcd', True), (b'abcd\n', True)]:
+            with self.subTest(payload=payload), patch.object(report, 'BACKEND_LOG_LINE_LIMIT', 3):
+                stream = report.stream_log_lines(self.command(f'import os; os.write(1, {payload!r})'))
+                if fails:
+                    with self.assertRaises(report.ReportError) as raised:
+                        list(stream)
+                    self.assertEqual(raised.exception.code, 'LogLimitExceeded')
+                else:
+                    self.assertEqual(list(stream), ['abc'])
+
+    def test_failures_are_redacted_and_partial_output_survives_nonzero_exit(self):
+        stream = report.stream_log_lines(self.command("import os; os.write(1, b'ok\\n'); raise SystemExit(1)"))
+        self.assertEqual(next(stream), 'ok')
+        with self.assertRaisesRegex(report.ReportError, '명령 실패'):
+            list(stream)
+        with patch.object(report.subprocess, 'Popen', side_effect=OSError('synthetic-private')):
+            with self.assertRaises(report.ReportError) as raised:
+                list(report.stream_log_lines(['synthetic-private']))
+        self.assertNotIn('synthetic-private', str(raised.exception))
+        with self.assertRaises(report.ReportError):
+            list(report.stream_log_lines(self.command("import os; os.write(1, b'\\xff')")))
+
+    def test_timeout_covers_silent_child_expired_deadline_and_eof_before_exit(self):
+        for code, timeout in [('import time; time.sleep(30)', 0),
+                              ('import time; time.sleep(30)', 0.2),
+                              ('import os, time; os.close(1); os.close(2); time.sleep(30)', 0.2)]:
+            with self.subTest(code=code, timeout=timeout), self.assertRaises(report.ReportError):
+                list(report.stream_log_lines(self.command(code), timeout=timeout))
+
+    def test_consumer_close_kills_child_and_closes_pipe(self):
+        process = subprocess.Popen(self.command("import time; print('ok', flush=True); time.sleep(30)"),
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        with patch.object(report.subprocess, 'Popen', return_value=process):
+            stream = report.stream_log_lines(['synthetic-command'])
+            self.assertEqual(next(stream), 'ok')
+            stream.close()
+        self.assertIsNotNone(process.poll())
+        self.assertTrue(process.stdout.closed)
+
+
 class BackendDiagnosticsTest(unittest.TestCase):
     def logs(self, *entries):
         return '\n'.join(f'{stamp} {message}' for stamp, message in entries)
 
-    def collect(self, output):
-        with patch.object(report, 'run', return_value=output) as command:
+    def collect(self, output, *, created='2026-11-26T00:00:00Z'):
+        with patch.object(report, 'run', return_value=created), \
+             patch.object(report, 'stream_log_lines', return_value=iter(report.docker_log_lines(output))) as command:
             result = report.collect_backend_errors('a'*12, *report.period(NOW))
-        self.assertEqual(command.call_args.args[0][-4:-1],
-                         [str(report.LOG_LIMIT + 1), sample()['start'], sample()['end']])
+        self.assertEqual(command.call_args.args[0], ['docker', 'logs', '--timestamps', '--since',
+                                                    sample()['start'], '--until', sample()['end'], 'a'*12])
         return result
 
     def test_counts_error_headers_with_or_without_stack_and_redacts_sensitive_values(self):
@@ -375,8 +440,7 @@ class BackendDiagnosticsTest(unittest.TestCase):
                          f'2026-11-27T00:00:00Z ERROR first{separator}continued'),
                         ('2026-11-27T00:00:00.123456790Z',
                          '\tat com.example.Service.call(Service.java:42)'))
-                    with patch.object(report, 'LOG_LIMIT', 2):
-                        result = self.collect(output + suffix)
+                    result = self.collect(output + suffix)
                     self.assertEqual(result['count'], 1)
                     self.assertFalse(result['truncated'])
                     self.assertFalse(result['errors'])
@@ -398,7 +462,8 @@ class BackendDiagnosticsTest(unittest.TestCase):
 
     def test_unavailable_and_malformed_logs_are_not_reported_as_healthy(self):
         self.assertIsNone(report.collect_backend_errors(None, *report.period(NOW))['count'])
-        with patch.object(report, 'run', side_effect=report.ReportError('secret')):
+        with patch.object(report, 'run', side_effect=report.ReportError('secret')), \
+             patch.object(report, 'stream_log_lines', side_effect=report.ReportError('로그 조회 실패')):
             result = report.collect_backend_errors('a'*12, *report.period(NOW))
         self.assertIsNone(result['count'])
         self.assertNotIn('secret', json.dumps(result))
@@ -410,16 +475,74 @@ class BackendDiagnosticsTest(unittest.TestCase):
             self.assertIn('확인 필요', subject)
             self.assertIn('백엔드 오류 로그', body)
 
-    def test_count_and_sample_and_log_limits(self):
+    def test_count_and_sample_limits_do_not_limit_collected_lines(self):
         line = '2026-11-27T01:00:00Z 2026-11-27T01:00:00Z FATAL error'
-        with patch.object(report, 'LOG_LIMIT', 25), patch.object(report, 'BACKEND_SAMPLE_LIMIT', 2):
-            result = self.collect('\n'.join([line]*26))
-        self.assertEqual(result['count'], 25)
-        self.assertTrue(result['truncated'])
+        with patch.object(report, 'BACKEND_SAMPLE_LIMIT', 2):
+            result = self.collect('\n'.join([line]*10001))
+        self.assertEqual(result['count'], 10001)
+        self.assertEqual(result['collectedLines'], 10001)
+        self.assertFalse(result['truncated'])
         self.assertEqual(len(result['samples']), 2)
         result = self.collect(line + '\n' + '\n'.join(
             '2026-11-27T01:00:00Z \tat com.example.Service.call(Service.java:42)' for _ in range(205)))
         self.assertEqual(len(result['samples'][0]['trace'].splitlines()), 200)
+
+    def test_retention_unknown_and_replaced_container_are_never_full_day_zero(self):
+        for created, expected in [('2026-11-26T00:00:00Z', 'unverified'),
+                                  ('2026-11-27T00:00:00Z', 'unverified'),
+                                  ('2026-11-27T12:00:00Z', 'incomplete'),
+                                  ('2026-11-28T01:00:00Z', 'incomplete'),
+                                  ('bad-timestamp', 'incomplete')]:
+            with self.subTest(created=created):
+                result = self.collect('', created=created)
+                self.assertEqual(result['count'], 0)
+                self.assertEqual(result['coverage'], expected)
+                data = sample(); data['backendErrors'] = result
+                subject, body = report.summarize(data, NOW, UTC)
+                self.assertIn('[정상]' if expected == 'unverified' else '[확인 필요]', subject)
+                self.assertIn('전체 구간 로그 보존: 확인 불가', body)
+        result = self.collect('bad-timestamp secret', created='2026-11-27T12:00:00Z')
+        self.assertEqual(len(result['errors']), 2)
+        self.assertNotIn('secret', str(result))
+        self.assertEqual(result['containerCreatedAt'], '2026-11-27T12:00:00+00:00')
+
+    def test_unverified_retention_does_not_hide_observed_errors_or_collection_failure(self):
+        result = self.collect('2026-11-27T01:00:00Z 2026-11-27T01:00:00Z ERROR synthetic')
+        self.assertEqual(result['coverage'], 'unverified')
+        data = sample(); data['backendErrors'] = result
+        self.assertIn('[확인 필요]', report.summarize(data, NOW, UTC)[0])
+        for changes in ({'count': None}, {'truncated': True}, {'errors': ['수집 실패']},
+                        {'coverage': 'incomplete'}, {'coverage': 'unavailable'}):
+            with self.subTest(changes=changes):
+                data['backendErrors'] = dict(count=0, coverage='unverified', errors=[], truncated=False)
+                data['backendErrors'].update(changes)
+                self.assertIn('[확인 필요]', report.summarize(data, NOW, UTC)[0])
+
+    def test_interrupted_collection_keeps_error_count_and_redacted_samples(self):
+        for code in ('LogLimitExceeded', None):
+            def interrupted():
+                yield '2026-11-27T01:00:00Z 2026-11-27T01:00:00Z ERROR secret'
+                yield '2026-11-27T01:00:00Z java.lang.RuntimeException: secret'
+                raise report.ReportError('수집 중단', code=code)
+            with self.subTest(code=code), patch.object(report, 'run', return_value='2026-11-26T00:00:00Z'), \
+                 patch.object(report, 'stream_log_lines', side_effect=lambda arguments: interrupted()):
+                result = report.collect_backend_errors('a'*12, *report.period(NOW))
+            self.assertEqual(result['count'], 1)
+            self.assertEqual(result['collectedLines'], 2)
+            self.assertEqual(result['coverage'], 'incomplete')
+            self.assertEqual(result['truncated'], code == 'LogLimitExceeded')
+            self.assertIn('RuntimeException', result['samples'][0]['trace'])
+            self.assertNotIn('secret', str(result))
+
+    def test_missing_timestamp_separator_breaks_stack_association_and_marks_incomplete(self):
+        result = self.collect(self.logs(
+            ('2026-11-27T01:00:00Z', '2026-11-27T01:00:00Z ERROR first')) +
+            '\n2026-11-27T01:00:00Z\n2026-11-27T01:00:00Z\n' +
+            self.logs(('2026-11-27T01:00:00Z', 'java.lang.RuntimeException: secret')))
+        self.assertEqual(result['count'], 1)
+        self.assertEqual(len(result['errors']), 1)
+        self.assertEqual(result['coverage'], 'incomplete')
+        self.assertNotIn('RuntimeException', result['samples'][0]['trace'])
 
     def test_backend_mail_preview_no_error_suppression_and_independent_delivery(self):
         data = sample()
