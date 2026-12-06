@@ -244,6 +244,32 @@ jobs:
             --command-id "$command_id" \
             --instance-id "$EC2_INSTANCE_ID" \
             --query '{Status:Status,Output:StandardOutputContent,Error:StandardErrorContent}'
+      - name: Sync privacy audit tools without changing credentials
+        env:
+          EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+        run: |
+          tool_base64=$(base64 --wrap=0 scripts/privacy_support.py)
+          service_base64=$(base64 --wrap=0 deploy/privacy-audit.service)
+          timer_base64=$(base64 --wrap=0 deploy/privacy-audit.timer)
+          parameters=$(jq -n --arg tool "$tool_base64" --arg service "$service_base64" --arg timer "$timer_base64" '
+            def transfer($data; $name):
+              ("/opt/recommend-food/app/" + $name) as $path |
+              [(": > " + $path + ".b64.tmp"),
+               ($data | scan(".{1,12000}") | "printf %s " + (. | @sh) + " >> " + $path + ".b64.tmp"),
+               ("base64 -d " + $path + ".b64.tmp > " + $path + ".tmp"),
+               ("install -m 700 " + $path + ".tmp " + $path),
+               ("rm -f " + $path + ".b64.tmp " + $path + ".tmp")];
+            {commands: (["set -eu", "umask 077"] + transfer($tool; "privacy_support.py") +
+              transfer($service; "privacy-audit.service") + transfer($timer; "privacy-audit.timer") + [
+              "for unit in privacy-audit.service privacy-audit.timer; do target=/etc/systemd/system/$unit; source=/opt/recommend-food/app/$unit; if [ -e \"$target\" ] && ! cmp -s \"$source\" \"$target\"; then echo Privacy-audit-unit-conflict >&2; exit 1; fi; done",
+              "install -m 644 /opt/recommend-food/app/privacy-audit.service /etc/systemd/system/privacy-audit.service",
+              "install -m 644 /opt/recommend-food/app/privacy-audit.timer /etc/systemd/system/privacy-audit.timer",
+              "systemctl daemon-reload"
+            ])}')
+          command_id=$(aws ssm send-command --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name AWS-RunShellScript --parameters "$parameters" \
+            --query 'Command.CommandId' --output text)
+          aws ssm wait command-executed --command-id "$command_id" --instance-id "$EC2_INSTANCE_ID"
       - name: Configure daily operations email
         env:
           EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}

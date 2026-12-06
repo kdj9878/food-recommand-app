@@ -1,0 +1,18 @@
+[Unit]
+Description=Meochuri privacy audit external export
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_PAGER=
+Environment=PRIVACY_AUDIT_RETENTION_DAYS=400
+ExecStart=/usr/bin/python3 /opt/recommend-food/app/privacy_support.py --defaults-file /etc/recommend-food/privacy-audit.cnf export --docker --retention-days ${PRIVACY_AUDIT_RETENTION_DAYS}
+StateDirectory=meochuri-privacy-audit
+StateDirectoryMode=0700
+UMask=0077
+TimeoutStartSec=55
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict

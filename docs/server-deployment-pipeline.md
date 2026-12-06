@@ -4,6 +4,10 @@
 사용해 Backend와 Batch를 단일 EC2에 배포하는 전체 절차를 순서대로 설명한다.
 Flutter 앱 배포는 범위에 포함하지 않는다.
 
+개인정보 접속·감사 로그를 위한 새 배포는 [접근 감사 운영 절차](privacy/access-audit-operation.md)를
+먼저 따른다. 새 Compose 적용 전에 서울 CloudWatch 로그 그룹과 EC2 writer 권한을 준비해야 한다.
+감사 도구·unit 동기화는 계정 발급이나 기존 DB 직접 조회 권한 회수를 대신하지 않는다.
+
 ## 0. 최종 구성
 
 ```text

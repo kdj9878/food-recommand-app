@@ -27,6 +27,7 @@
 | [Apple 로그인 반영 서비스 이용약관](versions/service-terms-2026-10-27.md) | 2026년 10월 27일 개정 원문 |
 | [만 14세 미만 가입 문의 응대 절차](underage-account-inquiry-response.md) | 가입 문의 접수, 회원 탈퇴 안내, 장애 지원과 문의 정보 삭제 기준 |
 | [개인정보 침해사고 대응 절차](privacy-incident-response.md) | 개인정보 유출·침해 의심 사고의 차단, 조사, 72시간 통지·신고와 복구 기준 |
+| [개인정보 접근 감사 운영 절차](access-audit-operation.md) | 접속 기록·운영자 조회 감사 보관, 개인별 DB 계정 전환과 운영 적용 검증 |
 | [개인정보 권리 요청 처리 절차](data-subject-rights-request.md) | 열람·정정·삭제·처리정지·동의 철회와 회원 탈퇴 요청의 접수·확인·통지 기준 |
 | [개인정보 처리방침 이전 원문](privacy-policy.md) | 2026년 9월 1일 버전 보존 |
 | [Apple 로그인 반영 개인정보 처리방침](versions/privacy-policy-2026-10-27.md) | 2026년 10월 27일 개정 원문 |
