@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import subprocess
 import runpy
+import shutil
 import sys
 import tempfile
 import unittest
@@ -26,6 +27,44 @@ class PrivacySupportTest(unittest.TestCase):
         if operation == 'describe-log-groups':
             return {'logGroups': [{'logGroupName': tool.GROUP, 'retentionInDays': 400}]}
         return {}
+
+    def test_aws_private_request_file_is_readable_again_and_removed_on_failure(self):
+        payload = {'logGroupName': tool.GROUP, 'logStreamName': tool.STREAM,
+                   'logEvents': [{'timestamp': 1, 'message': 'synthetic-private-event'}]}
+        for fails in (False, True):
+            paths = []
+            def run(command, **kwargs):
+                path = Path(command[command.index('--cli-input-json') + 1].removeprefix('file://'))
+                paths.append(path)
+                self.assertEqual(0o600, path.stat().st_mode & 0o777)
+                self.assertEqual(payload, json.loads(path.read_text()))
+                self.assertEqual(payload, json.loads(path.read_text()))
+                self.assertNotIn('synthetic-private-event', str(command))
+                if fails:
+                    raise subprocess.TimeoutExpired(command, 45)
+                return subprocess.CompletedProcess(command, 0, '{}', '')
+            with patch.object(tool.subprocess, 'run', side_effect=run):
+                if fails:
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        tool.aws('put-log-events', payload)
+                else:
+                    self.assertEqual({}, tool.aws('put-log-events', payload))
+            self.assertTrue(paths)
+            self.assertTrue(all(not path.exists() for path in paths))
+
+    @unittest.skipUnless(shutil.which('aws'), 'AWS CLI required for offline JSON parser check')
+    def test_real_aws_cli_parses_request_without_network_or_credentials(self):
+        run = subprocess.run
+        def offline(command, **kwargs):
+            env = dict(os.environ, AWS_EC2_METADATA_DISABLED='true', AWS_ACCESS_KEY_ID='synthetic',
+                       AWS_SECRET_ACCESS_KEY='synthetic', AWS_CONFIG_FILE=os.devnull,
+                       AWS_SHARED_CREDENTIALS_FILE=os.devnull)
+            result = run(command + ['--generate-cli-skeleton', 'output'], env=env, **kwargs)
+            self.assertEqual(0, result.returncode, 'AWS CLI rejected private request JSON')
+            return result
+        with patch.object(tool.subprocess, 'run', side_effect=offline):
+            value = tool.aws('describe-log-groups', {'logGroupNamePrefix': tool.GROUP})
+        self.assertIn('logGroups', value)
 
     def test_read_restricts_scope_uuid_and_ticket_before_contacting_database(self):
         with patch.object(tool, 'mysql', return_value=[{'auditId': 1}]) as mysql:
