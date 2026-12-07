@@ -14,9 +14,11 @@ import math
 import os
 from pathlib import Path
 import re
+import selectors
 import subprocess
 import sys
 import tempfile
+import time
 from zoneinfo import ZoneInfo
 
 UTC = timezone.utc
@@ -37,6 +39,9 @@ BACKLOG_METRIC = 'recommend_food_data_lifecycle_backlog'
 METADATA_LIMIT = 20000
 FAILED_STATUSES = ('FAILED', 'STOPPED', 'ABANDONED', 'UNKNOWN')
 LOG_LIMIT = 10000
+BACKEND_LOG_BYTE_LIMIT = 64 * 1024 * 1024
+BACKEND_LOG_LINE_LIMIT = 1024 * 1024
+BACKEND_LOG_TIMEOUT = 20
 BACKEND_SAMPLE_LIMIT = 20
 PROCESSING_METRICS = {
     'mukbangVideoCollectionStep': {'selectedFoods': '선택 음식', 'processedFoods': '수집 음식', 'upsertedVideos': '영상 연결 upsert'},
@@ -318,46 +323,100 @@ def container(project, service):
     return ids[0]
 
 
+def stream_log_lines(arguments, *, timeout=BACKEND_LOG_TIMEOUT):
+    """제한된 메모리로 stdout/stderr의 LF 행 수집. 실패 전 전달된 행은 보존."""
+    deadline = time.monotonic() + timeout
+    try:
+        with subprocess.Popen(arguments, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as process:
+            try:
+                with selectors.DefaultSelector() as selector:
+                    selector.register(process.stdout, selectors.EVENT_READ)
+                    pending, total = b'', 0
+                    while True:
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0 or not selector.select(remaining):
+                            raise ReportError('Backend 로그 수집 시간 한도 초과')
+                        chunk = os.read(process.stdout.fileno(), max(1, min(65536, BACKEND_LOG_BYTE_LIMIT - total)))
+                        if not chunk:
+                            break
+                        total += len(chunk)
+                        if total > BACKEND_LOG_BYTE_LIMIT:
+                            raise ReportError('Backend 로그 수집 바이트 한도 초과', code='LogLimitExceeded')
+                        rows = (pending + chunk).split(b'\n')
+                        pending = rows.pop()
+                        for row in rows:
+                            if len(row) > BACKEND_LOG_LINE_LIMIT:
+                                raise ReportError('Backend 로그 한 행 크기 한도 초과', code='LogLimitExceeded')
+                            yield row.decode('utf-8')
+                        if len(pending) > BACKEND_LOG_LINE_LIMIT:
+                            raise ReportError('Backend 로그 한 행 크기 한도 초과', code='LogLimitExceeded')
+                    if pending:
+                        yield pending.decode('utf-8')
+                    if process.wait(timeout=max(0, deadline - time.monotonic())):
+                        raise ReportError('Backend 로그 조회 명령 실패')
+            finally:
+                # 소비 중단·시간 초과에도 Docker 조회 프로세스를 남기지 않도록 종료
+                if process.poll() is None:
+                    process.kill()
+    except (OSError, UnicodeError, subprocess.TimeoutExpired):
+        raise ReportError('Backend 로그 수집 실패: 연결·인코딩·시간 한도 확인 필요') from None
+
+
 def collect_backend_errors(identifier, start, end):
     """보고 구간의 ERROR 헤더 집계와 민감한 값을 제외한 진단 수집."""
     result = {'start': start.isoformat(), 'end': end.isoformat(), 'count': None,
-              'samples': [], 'errors': [], 'truncated': False,
-              'logScope': f'현재 Backend 컨테이너 Docker stdout/stderr 최대 {LOG_LIMIT}행. 컨테이너 교체·로그 삭제 이전 기록은 대상 제외.',
+              'samples': [], 'errors': [], 'truncated': False, 'coverage': 'unavailable',
+              'containerCreatedAt': None, 'collectedLines': 0,
+              'logScope': '현재 Backend 컨테이너의 보고 구간 Docker stdout/stderr. '
+                          '최대 20초·64MiB·행당 1MiB. 교체·회전·삭제 전 기록 보존은 확인 불가.',
               'redaction': '시각·레벨·예외 타입·Java 스택 위치만 포함. 메시지·URL·requestId·SQL·식별자는 생략.'}
     if identifier is None:
         result['errors'].append('Backend 컨테이너 식별 실패: 오류 로그 확인 불가')
         return result
     try:
-        output = run(['sh', '-c', 'exec docker logs --timestamps --tail "$1" --since "$2" --until "$3" "$4" 2>&1',
-                      'backend-diagnostics', str(LOG_LIMIT + 1), start.isoformat(), end.isoformat(), identifier], timeout=20)
-    except ReportError:
-        result['errors'].append('Backend 컨테이너 로그 조회 실패')
-        return result
-    lines = docker_log_lines(output)
-    result['truncated'] = len(lines) > LOG_LIMIT
+        created = parse_docker_timestamp(run(['docker', 'inspect', '--format', '{{.Created}}', identifier]).strip())
+        result['containerCreatedAt'] = created.isoformat()
+        if created > start:
+            result['errors'].append('Backend 컨테이너가 보고 시작 이후 생성됨: 이전 컨테이너 로그 확인 불가')
+    except (ReportError, ValueError):
+        result['errors'].append('Backend 컨테이너 생성 시각 확인 불가')
     result['count'] = 0
     current = None
-    for line in lines[-LOG_LIMIT:]:
-        stamp, separator, message = line.partition(' ')
-        try:
-            instant = parse_docker_timestamp(stamp)
-            if not separator or not start <= instant < end:
+    try:
+        for line in stream_log_lines(['docker', 'logs', '--timestamps', '--since', start.isoformat(),
+                                      '--until', end.isoformat(), identifier]):
+            result['collectedLines'] += 1
+            stamp, separator, message = line.partition(' ')
+            try:
+                instant = parse_docker_timestamp(stamp)
+                if not separator:
+                    raise ValueError()
+                if not start <= instant < end:
+                    current = None
+                    continue
+            except (ValueError, TypeError):
+                if '일부 로그 시각 해석 실패: 전체 오류 여부 확인 필요' not in result['errors']:
+                    result['errors'].append('일부 로그 시각 해석 실패: 전체 오류 여부 확인 필요')
+                current = None
                 continue
-        except (ValueError, TypeError):
-            result['errors'] = ['일부 로그 시각 해석 실패: 전체 오류 여부 확인 필요']
-            current = None
-            continue
-        message = re.sub(r'\x1b\[[0-9;]*m', '', message)
-        header = LOG_HEADER.match(message)
-        if header:
-            current = None
-            if header[1] in ('ERROR', 'FATAL'):
-                result['count'] += 1
-                if len(result['samples']) < BACKEND_SAMPLE_LIMIT:
-                    current = {'at': instant.isoformat(), 'level': header[1], 'lines': []}
-                    result['samples'].append(current)
-        elif current is not None and len(current['lines']) < 200:
-            current['lines'].append(message)
+            message = re.sub(r'\x1b\[[0-9;]*m', '', message)
+            header = LOG_HEADER.match(message)
+            if header:
+                current = None
+                if header[1] in ('ERROR', 'FATAL'):
+                    result['count'] += 1
+                    if len(result['samples']) < BACKEND_SAMPLE_LIMIT:
+                        current = {'at': instant.isoformat(), 'level': header[1], 'lines': []}
+                        result['samples'].append(current)
+            elif current is not None and len(current['lines']) < 200:
+                current['lines'].append(message)
+    except ReportError as error:
+        result['errors'].append(str(error))
+        result['truncated'] = error.code == 'LogLimitExceeded'
+        if not result['collectedLines']:
+            result['count'] = None
+    result['coverage'] = ('unavailable' if result['count'] is None else
+                          'incomplete' if result['errors'] else 'unverified')
     for item in result['samples']:
         item['trace'] = diagnostic_trace('\n'.join(item.pop('lines')))
     return result
@@ -557,9 +616,12 @@ def summarize(data, now, batch_zone, *, metadata_zone=None):
     lines += ['', '[백엔드 오류 로그]',
               f'- 구간 내 ERROR/FATAL: {count}건 (수집 범위 내)' if count is not None else '- 오류 로그: 확인 불가']
     if backend.get('truncated'):
-        lines.append('- 수집 행 한도 초과: 표시 건수는 전체 오류 건수의 하한이며 서버 로그 확인 필요')
+        lines.append('- 수집 크기 한도 초과: 표시 건수는 전체 오류 건수의 하한이며 서버 로그 확인 필요')
+    if backend.get('coverage') in ('unverified', 'incomplete', 'unavailable'):
+        lines.append('- 전체 구간 로그 보존: 확인 불가. 수집 범위의 0건은 하루 전체 오류 없음을 보장하지 않음')
     lines.extend('- ' + error for error in backend.get('errors', []))
-    issues += count is None or count > 0 or bool(backend.get('truncated')) or bool(backend.get('errors'))
+    issues += (count is None or count > 0 or bool(backend.get('truncated')) or bool(backend.get('errors'))
+               or backend.get('coverage') in ('incomplete', 'unavailable'))
     lines += ['', '[배치 실행 결과]']
     rows = data['jobs']
     for name, label, _, _, _ in JOBS:

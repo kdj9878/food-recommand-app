@@ -48,10 +48,14 @@ def support(config, member, scope, ticket):
 
 
 def aws(operation, payload):
-    """로그 이벤트를 표준입력으로 전달하고 서비스 오류·개인정보 원문 미출력."""
-    result = subprocess.run(['aws', 'logs', operation, '--region', REGION,
-                             '--cli-input-json', 'file:///dev/stdin', '--no-cli-pager'],
-                            input=json.dumps(payload), capture_output=True, text=True, timeout=45)
+    """로그 이벤트를 소유자 전용 임시 JSON으로 전달하고 종료 시 제거. 오류 원문 미출력."""
+    # AWS CLI의 JSON 파라미터 재읽기를 지원하는 일반 파일 사용
+    with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8') as request:
+        json.dump(payload, request)
+        request.flush()
+        result = subprocess.run(['aws', 'logs', operation, '--region', REGION,
+                                 '--cli-input-json', 'file://' + request.name, '--no-cli-pager'],
+                                capture_output=True, text=True, timeout=45)
     if result.returncode:
         if operation == 'create-log-stream' and 'ResourceAlreadyExistsException' in result.stderr:
             return {}
