@@ -35,7 +35,7 @@ placeholder를 사용한다.
 | `RecommendFoodApplicationSecretsManagement` | 고객 관리형 | `RecommendFoodAdmin` | 운영 Secrets 스택·태그 제한 KMS·Secret 등록 및 CloudFormation 경유 EC2 역할 inline 정책 관리 |
 | `recommend-food-prod-read-application-secrets` | 역할 inline | `recommend-food-ec2-role` | 운영 Secret 두 개 조회와 지정 KMS 키의 서비스·암호화 컨텍스트 제한 복호화 |
 | `RecommendFoodBatchDevRead` | Identity Center inline | 전환 이전 개발 읽기 전용 SSO 주체 | 과거 이미지 조회 정책. 신규 Batch에서는 불필요 |
-| `RecommendFoodPrivacyAuditRead` | Identity Center inline, 생성·프로비저닝 완료 | `ssoPrivacyAuditUser`, 운영 계정 1개에 직접 할당 | 서울 개인정보 로그 2개와 감사 전송 경보 조회만. 역할 로그인·서울 로그 목록 확인, 이벤트 조회·금지 작업 정책 평가 미검증 |
+| `RecommendFoodPrivacyAuditRead` | Identity Center inline, 생성·프로비저닝 완료 | `ssoPrivacyAuditUser`, 운영 계정 1개에 직접 할당 | 서울 개인정보 로그 2개와 이름 지정 감사 경보·이력 조회 확인. 전체 경보 목록·다른 경보·리전·로그·Secrets 목록 조회 거부 확인 |
 
 ### 상시 감사 SSO 사용자
 
@@ -83,9 +83,21 @@ Logs Insights 쿼리·Live Tail·대시보드 전체 기능 대신 로그 이벤
 새 사용자 포털을 새로고침한 뒤 운영 계정과 감사 읽기 역할만 표시되는 것을 확인했고,
 해당 역할로 실제 콘솔 로그인한 호출 주체도 확인했다. 서울 CloudWatch 로그 관리 화면은
 로그 그룹은 인프라 배포 전 0개였고, 같은 날 로그 인프라 배포 후 두 지정 그룹과 120일·400일
-보관 설정을 감사 역할로 재확인했다. 지정 로그 그룹의 이벤트 조회, 실제 경보 조회와 금지 작업의
-정책 시뮬레이션은 아직 검증하지 않았다. 실제 로그 수집 완료를 뜻하지 않는다.
-로컬 `recommend-food-privacy-audit-read` 프로파일과 CLI SSO 인증은 아직 구성하지 않았다.
+보관 설정을 감사 역할로 재확인했다. 당시에는 이벤트·경보 조회와 금지 작업을 검증하지 않았다.
+
+2026-12-07 감사 역할로 지정 로그 그룹의 검증용 접근 기록·heartbeat와 배포 후 Nginx 기록을
+조회했다. 2026-12-08에는 기존 AWS 설정을 보존한 임시 CLI 프로파일로 감사 역할을 인증하고,
+이름을 지정한 경보 조회와 이력 5건 조회 성공, 경보 `OK`·알림 동작 활성화를 확인했다.
+읽기 전용 API로 전체 경보 목록·다른 경보·다른 리전·다른 로그 그룹·Secrets 목록 조회의
+접근 거부도 확인했다. 삭제·쓰기·SSM 세션 시작은 실행 검증하지 않았다.
+영구 `recommend-food-privacy-audit-read` 프로파일은 아직 등록하지 않았다.
+
+감사 역할의 CloudWatch 콘솔은 보조 그래프의 `GetMetricData`와 전체 경보 조회를 요청해
+권한 오류가 표시될 수 있다. 지정 로그 이벤트 조회와 이름 지정 경보 API는 정상 동작한다.
+콘솔 전체 기능을 위해 권한을 확대하지 않고 아래 운영 문서의 이름 지정 CLI 조회를 사용한다.
+[DescribeAlarms 공식 문서](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_DescribeAlarms.html)는
+복합 경보 조회에 `Resource: *` 범위가 필요하다고 명시한다.
+지정 지표 경보만 확인하는 현재 범위에는 복합 경보·전체 목록·지표 원문 조회를 추가하지 않는다.
 
 ### 운영 Secret 관리 권한
 
