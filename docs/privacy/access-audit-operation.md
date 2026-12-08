@@ -143,6 +143,34 @@ DB 프로시저가 감사 기록을 먼저 커밋하므로 DBeaver에서 같은 
 
 ## 확인과 점검
 
+### 감사 SSO의 경보 조회
+
+감사 역할의 콘솔 보조 그래프·경보 목록은 최소 권한 때문에 오류가 표시될 수 있다.
+경보 상태와 이력은 `RecommendFoodPrivacyAuditRead` 역할로 인증한 CLI 프로파일을 사용해
+이름을 명시하여 조회한다. `<AUDIT_SSO_PROFILE>`은 해당 환경에서 별도 구성한 프로파일 이름이며,
+DB 터널·관리자 프로파일로 대체하지 않는다. 기존 AWS 설정과 인증 파일은 보존한다.
+
+```bash
+aws cloudwatch describe-alarms \
+  --profile <AUDIT_SSO_PROFILE> --region ap-northeast-2 \
+  --alarm-names meochuri-prod-privacy-audit-export \
+  --query 'MetricAlarms[].{Name:AlarmName,State:StateValue,ActionsEnabled:ActionsEnabled,Updated:StateUpdatedTimestamp}' \
+  --output json
+
+aws cloudwatch describe-alarm-history \
+  --profile <AUDIT_SSO_PROFILE> --region ap-northeast-2 \
+  --alarm-name meochuri-prod-privacy-audit-export \
+  --max-records 10 --no-paginate \
+  --query 'AlarmHistoryItems[].{Time:Timestamp,Type:HistoryItemType}' \
+  --output json
+```
+
+2026-12-08 감사 역할의 지정 경보·이력 조회 성공과 `OK`·알림 동작 활성화를 확인했다.
+전체 경보 목록, 다른 경보·리전·로그 그룹과 Secrets 목록은 접근 거부됐다. 정책 변경은 없으며
+콘솔 오류만으로 전송 장애로 판단하거나 전체 CloudWatch 읽기 권한을 추가하지 않는다.
+
+### 정기 점검과 장애 확인
+
 - 개인별 계정으로 각 scope 성공·대상 없음 확인. 회원/감사 테이블 직접 조회·삭제와 exporter
   프로시저 실행은 모두 거부되어야 한다. exporter 계정도 회원 테이블·지원 프로시저 접근 금지.
 - 격리 환경에서 감사 저장 실패 시 결과 미공개, 업로드 실패 시 체크포인트·DB 행 보존 확인.

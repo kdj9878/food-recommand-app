@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -80,7 +81,7 @@ class BuildLegalSiteTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "legal"
             manifest = build_legal_site.build(output)
-            self.assertEqual(12, len(manifest["documents"]))
+            self.assertEqual(14, len(manifest["documents"]))
             for document in manifest["documents"]:
                 source = build_legal_site.ROOT / document["source"]
                 self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), document["sha256"])
@@ -115,10 +116,7 @@ class BuildLegalSiteTest(unittest.TestCase):
                 (output / "terms/2026-10-27/index.html").read_bytes(),
                 (output / "terms/index.html").read_bytes(),
             )
-            self.assertEqual(
-                (output / "privacy/2026-10-27/index.html").read_bytes(),
-                (output / "privacy/index.html").read_bytes(),
-            )
+            self.assertIn("시행일 2026년 10월 27일", (output / "privacy/index.html").read_text())
             self.assertEqual(
                 (output / "consents/history-usage/2026-09-01/index.html").read_bytes(),
                 (output / "consents/history-usage/index.html").read_bytes(),
@@ -166,6 +164,59 @@ class BuildLegalSiteTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "게시된 버전 원문 변경 금지"):
                 build_legal_site.build(output)
 
+    def test_privacy_audit_revision_is_versioned_without_switching_current_policy(self):
+        """감사 고지 예정본을 생성하되 현행 대표 URL과 기존 날짜 원문 유지."""
+        config = json.loads(build_legal_site.CONFIG.read_text())
+        revision = next(d for d in config["documents"]
+                        if d["type"] == "PRIVACY_POLICY" and d.get("version") == "2026-12-15")
+        self.assertIs(revision["current"], False)
+        self.assertEqual("2026-12-14T15:00:00Z", revision["effectiveAt"])
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "legal"
+            manifest = build_legal_site.build(output)
+            page = (output / "privacy/2026-12-15/index.html").read_text()
+            for disclosure in ("120일", "400일", "731일", "Amazon Web Services Korea LLC",
+                               "Amazon Corporate Services Korea LLC", "시행일 2026년 12월 15일"):
+                self.assertIn(disclosure, page)
+            self.assertNotIn("확인 필요", page)
+            self.assertNotIn("게시 전 확정", page)
+            current = (output / "privacy/index.html").read_text()
+            self.assertIn('href="/legal/notices/privacy/2026-12-15"', current)
+            self.assertNotIn("120일", current)
+            original = (output / "privacy/2026-10-27/index.html").read_text()
+            self.assertNotIn('<aside', original)
+            self.assertEqual(original, re.sub(r"<aside.*?</aside>", "", current, count=1))
+            self.assertEqual((build_legal_site.OUTPUT / "privacy/2026-10-27/index.html").read_text(), original)
+            document = next(d for d in manifest["documents"]
+                            if d["type"] == "PRIVACY_POLICY" and d["version"] == "2026-12-15")
+            migration = (build_legal_site.ROOT / "backend/src/main/resources/db/migration/"
+                         "V23__register_2026_12_15_privacy_policy.sql").read_text()
+            self.assertIn(document["sha256"], migration)
+            self.assertIn(document["versionUrl"], migration)
+            self.assertIn("'2026-12-14 15:00:00.000000'", migration)
+            notice = (output / "notices/privacy/2026-12-15/index.html").read_text()
+            self.assertIn("공고일: 2026년 12월 8일", notice)
+            self.assertIn('href="https://meochuri.xyz/legal/privacy/2026-12-15"', notice)
+            self.assertIn('href="https://meochuri.xyz/legal/privacy/2026-10-27"', notice)
+            self.assertIn('/legal/notices/privacy', (output / "index.html").read_text())
+
+    def test_current_notice_escapes_configured_link_and_title(self):
+        """공고 설정의 HTML 문자가 대표 페이지에 실행 가능한 태그로 삽입되지 않음."""
+        config = json.loads(build_legal_site.CONFIG.read_text())
+        document = next(d for d in config["documents"] if d.get("noticePath"))
+        document["noticePath"] = 'notices/"<unsafe>'
+        document["noticeTitle"] = '<script>alert("notice")</script>'
+        with tempfile.TemporaryDirectory() as temp:
+            config_path = Path(temp) / "documents.json"
+            config_path.write_text(json.dumps(config))
+            output = Path(temp) / "legal"
+            with patch.object(build_legal_site, "CONFIG", config_path):
+                build_legal_site.build(output)
+            current = (output / "privacy/index.html").read_text()
+            self.assertNotIn('<script>', current)
+            self.assertIn('notices/&quot;&lt;unsafe&gt;', current)
+            self.assertIn('&lt;script&gt;', current)
+
     def test_october_revision_dates_and_preserved_published_snapshots(self):
         """오늘 시행 3종의 UTC·본문 날짜 및 9월·11월 원문 보존 검증."""
         with tempfile.TemporaryDirectory() as temp:
@@ -183,7 +234,7 @@ class BuildLegalSiteTest(unittest.TestCase):
                 self.assertIn(document["sha256"], migration)
                 self.assertIn(document["versionUrl"], migration)
             for document in manifest["documents"]:
-                if document["version"] == "2026-10-27":
+                if document["version"] not in {"2026-09-01", "2026-11-21"}:
                     continue
                 relative = document["versionUrl"].split("/legal/", 1)[1] + "/index.html"
                 self.assertEqual((build_legal_site.OUTPUT / relative).read_bytes(),

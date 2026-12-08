@@ -7,6 +7,7 @@ import static org.mockito.BDDMockito.given;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -19,6 +20,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.recommendfood.backend.member.internal.domain.ConsentDocument;
 import com.recommendfood.backend.member.internal.domain.ConsentType;
@@ -194,6 +196,38 @@ class RequiredConsentServiceTest {
 
         assertThat(requiredConsentService.getPendingRequiredDocuments(member.getId()))
                 .containsExactly(current);
+        assertThat(requiredConsentService.hasPendingRequiredDocuments(member.getId())).isTrue();
+    }
+
+    @DisplayName("확인 전용 처리방침의 새 버전은 기존 회원 재동의를 차단하지 않는다")
+    @Test
+    void excludesNoticeOnlyPrivacyRevisionFromExistingMemberConfirmation() {
+        MemberProfile member = memberProfileRepository.save(member("privacy-notice-only"));
+        ConsentDocument privacy = document(ConsentType.PRIVACY_PROCESSING, "2026-12-15", true);
+        // Flyway가 등록하는 확인 전용 문서의 null 정책 재현
+        ReflectionTestUtils.setField(privacy, "existingMemberConfirmationVersion", null);
+        consentDocumentRepository.saveAndFlush(privacy);
+        given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(privacy));
+
+        assertThat(requiredConsentService.getPendingRequiredDocuments(member.getId())).isEmpty();
+        assertThat(requiredConsentService.hasPendingRequiredDocuments(member.getId())).isFalse();
+        assertThat(memberConsentRepository.count()).isZero();
+    }
+
+    @DisplayName("가입·재동의 제출 목록의 null 문서 ID를 결정 저장 전에 거부한다")
+    @Test
+    void rejectsNullDocumentIdsWithoutRecordingDecisions() {
+        MemberProfile member = memberProfileRepository.save(member("null-document-id"));
+        Set<UUID> documentIds = new HashSet<>();
+        documentIds.add(null);
+
+        assertThatThrownBy(() -> requiredConsentService.recordRequiredDecisions(member, documentIds))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("필수 문서 ID에는 null을 포함할 수 없습니다.");
+        assertThatThrownBy(() -> requiredConsentService.recordPendingRequiredDecisions(member.getId(), documentIds))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("재동의 문서 ID에는 null을 포함할 수 없습니다.");
+        assertThat(memberConsentRepository.count()).isZero();
     }
 
     @DisplayName("같은 확인 정책 버전의 이전 문서 동의가 있으면 단순 개정본은 재동의에서 제외한다")

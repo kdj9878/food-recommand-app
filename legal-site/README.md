@@ -34,6 +34,11 @@ python3 -m unittest scripts.tests.test_build_legal_site
 시행 예정 문서는 `current: false`로 등록해 날짜가 포함된 URL만 생성한다. 시행일 배포에서 이전
 문서를 `current: false`로, 새 문서를 `current: true`로 바꿔 날짜 없는 대표 URL을 전환한다.
 
+공고가 필요한 현재 문서에는 `noticePath`와 `noticeTitle`을 지정한다. 대표 페이지에만 공고
+링크를 표시하며 날짜별 원문에는 추가하지 않는다. 12월 15일 처리방침 개정 공고는
+`/legal/notices/privacy/2026-12-15`에서 제공하도록 준비했고, 대표 처리방침은 시행일 전환까지
+10월 27일 원문을 유지한다. 실제 공고일과 시행일은 배포 전에 재확인한다.
+
 ## 개발자 웹사이트와 AdMob
 
 소개 페이지 수정 후에도 위 생성·검증 명령을 실행하고 원본과 산출물을 함께 커밋한다.
