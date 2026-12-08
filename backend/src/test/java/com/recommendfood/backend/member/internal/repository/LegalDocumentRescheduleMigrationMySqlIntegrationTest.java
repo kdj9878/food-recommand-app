@@ -105,7 +105,7 @@ class LegalDocumentRescheduleMigrationMySqlIntegrationTest {
     }
 
     private void migrate() {
-        Flyway.configure().dataSource(dataSource).load().migrate();
+        Flyway.configure().dataSource(dataSource).target("9").load().migrate();
     }
 
     private void recordDecision(String version) {

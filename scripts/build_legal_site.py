@@ -144,7 +144,13 @@ def build(destination: Path) -> dict:
             targets.append(destination / document["path"] / "index.html")
         for target in targets:
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(content, encoding="utf-8")
+            current_content = content
+            if target != version_target and document.get("noticePath"):
+                # 현재 대표 페이지에만 공고 표시, 날짜별 게시 원문 보존
+                notice = (f'<aside aria-label="개정 공고" style="max-width:880px;margin:24px auto;padding:0 24px"><p><a href="/legal/{html.escape(document["noticePath"], quote=True)}">'
+                          f'{html.escape(document["noticeTitle"])}</a></p></aside>')
+                current_content = content.replace("</header>", "</header>" + notice, 1)
+            target.write_text(current_content, encoding="utf-8")
         entries.append({"type": document["type"], "version": version, "effectiveAt": effective,
                         "source": document["source"], "sha256": hashlib.sha256(raw).hexdigest(),
                         "url": f'https://meochuri.xyz/legal/{document["path"]}', "versionUrl": f'https://meochuri.xyz{version_path}'})

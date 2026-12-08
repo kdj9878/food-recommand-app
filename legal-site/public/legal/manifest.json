@@ -56,6 +56,24 @@
       "versionUrl": "https://meochuri.xyz/legal/privacy/2026-11-21"
     },
     {
+      "type": "PRIVACY_POLICY",
+      "version": "2026-12-15",
+      "effectiveAt": "2026-12-14T15:00:00Z",
+      "source": "docs/privacy/versions/privacy-policy-2026-12-15.md",
+      "sha256": "b1e0ed4661ebd2c54bc15b06592e91c4b04025792e2529a3fc537738fdbe4f67",
+      "url": "https://meochuri.xyz/legal/privacy",
+      "versionUrl": "https://meochuri.xyz/legal/privacy/2026-12-15"
+    },
+    {
+      "type": "PRIVACY_POLICY_NOTICE",
+      "version": "2026-12-15",
+      "effectiveAt": "2026-12-14T15:00:00Z",
+      "source": "docs/privacy/notices/privacy-policy-2026-12-15.md",
+      "sha256": "d8098100e4580a374e011f487c76fe730ec509c0dc52d872ca7a739e43451de5",
+      "url": "https://meochuri.xyz/legal/notices/privacy",
+      "versionUrl": "https://meochuri.xyz/legal/notices/privacy/2026-12-15"
+    },
+    {
       "type": "HISTORY_USAGE",
       "version": "2026-09-01",
       "effectiveAt": "2026-08-31T15:00:00Z",
