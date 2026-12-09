@@ -1,0 +1,108 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Account management events delivered to a private Seoul S3 bucket. No application role or existing trail changes.",
+  "Parameters": {
+    "RetentionDays": {"Type": "Number", "Default": 400, "AllowedValues": [400, 731]}
+  },
+  "Rules": {
+    "SeoulStorage": {
+      "Assertions": [{
+        "Assert": {"Fn::Equals": [{"Ref": "AWS::Region"}, "ap-northeast-2"]},
+        "AssertDescription": "Create this stack in Seoul so the audit bucket is stored in Seoul."
+      }]
+    }
+  },
+  "Resources": {
+    "AuditBucket": {
+      "Type": "AWS::S3::Bucket",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true, "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true, "RestrictPublicBuckets": true
+        },
+        "OwnershipControls": {"Rules": [{"ObjectOwnership": "BucketOwnerEnforced"}]},
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [{"ServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"}}]
+        },
+        "LifecycleConfiguration": {
+          "Rules": [{"Id": "ExpireManagementEvents", "Status": "Enabled", "ExpirationInDays": {"Ref": "RetentionDays"}}]
+        },
+        "Tags": [
+          {"Key": "Application", "Value": "recommend-food"},
+          {"Key": "Environment", "Value": "prod"},
+          {"Key": "Purpose", "Value": "management-audit"}
+        ]
+      }
+    },
+    "AuditBucketPolicy": {
+      "Type": "AWS::S3::BucketPolicy",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "Bucket": {"Ref": "AuditBucket"},
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "CloudTrailAclCheck",
+              "Effect": "Allow",
+              "Principal": {"Service": "cloudtrail.amazonaws.com"},
+              "Action": "s3:GetBucketAcl",
+              "Resource": {"Fn::GetAtt": ["AuditBucket", "Arn"]},
+              "Condition": {"StringEquals": {
+                "aws:SourceArn": {"Fn::Sub": "arn:${AWS::Partition}:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/meochuri-prod-management"}
+              }}
+            },
+            {
+              "Sid": "CloudTrailWrite",
+              "Effect": "Allow",
+              "Principal": {"Service": "cloudtrail.amazonaws.com"},
+              "Action": "s3:PutObject",
+              "Resource": {"Fn::Sub": "${AuditBucket.Arn}/AWSLogs/${AWS::AccountId}/*"},
+              "Condition": {"StringEquals": {
+                "s3:x-amz-acl": "bucket-owner-full-control",
+                "aws:SourceArn": {"Fn::Sub": "arn:${AWS::Partition}:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/meochuri-prod-management"}
+              }}
+            },
+            {
+              "Sid": "DenyInsecureTransport",
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:*",
+              "Resource": [{"Fn::GetAtt": ["AuditBucket", "Arn"]}, {"Fn::Sub": "${AuditBucket.Arn}/*"}],
+              "Condition": {"Bool": {"aws:SecureTransport": "false"}}
+            }
+          ]
+        }
+      }
+    },
+    "ManagementTrail": {
+      "Type": "AWS::CloudTrail::Trail",
+      "DependsOn": "AuditBucketPolicy",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "TrailName": "meochuri-prod-management",
+        "S3BucketName": {"Ref": "AuditBucket"},
+        "IsLogging": true,
+        "IsMultiRegionTrail": true,
+        "IsOrganizationTrail": false,
+        "IncludeGlobalServiceEvents": true,
+        "EnableLogFileValidation": true,
+        "EventSelectors": [{"IncludeManagementEvents": true, "ReadWriteType": "All"}],
+        "Tags": [
+          {"Key": "Application", "Value": "recommend-food"},
+          {"Key": "Environment", "Value": "prod"},
+          {"Key": "Purpose", "Value": "management-audit"}
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "TrailArn": {"Value": {"Fn::GetAtt": ["ManagementTrail", "Arn"]}},
+    "BucketName": {"Value": {"Ref": "AuditBucket"}},
+    "RetentionDays": {"Value": {"Ref": "RetentionDays"}}
+  }
+}

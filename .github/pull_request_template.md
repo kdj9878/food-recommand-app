@@ -3,7 +3,7 @@ PR 제목은 다음 형식을 사용합니다.
 <type>(<scope>): <한국어 요약>
 
 예: feat(food): 음식 이미지 추천 기능 추가
-type과 scope의 상세 기준은 CONTRIBUTING.md를 참고합니다.
+type과 scope의 상세 기준은 [기여 및 병합 정책](https://www.notion.so/43102e5184fb81a4bd0fd481debbb9eb)을 참고합니다.
 -->
 
 ## 변경 목적
@@ -80,7 +80,7 @@ type과 scope의 상세 기준은 CONTRIBUTING.md를 참고합니다.
 
 - [ ] PR 제목이 `<type>(<scope>): <한국어 요약>` 형식임
 - [ ] 관련 테스트를 추가했거나 미추가 사유를 설명함
-- [ ] API 변경 시 `docs/api/<module>/`과 모듈 README를 수정함
+- [ ] API 변경 시 Notion API 명세와 관련 모듈 문서를 수정함
 - [ ] 엔티티·인덱스 변경 시 운영 DB 마이그레이션을 검토함
-- [ ] 개인정보 동작 변경 시 `docs/privacy/`를 검토함
+- [ ] 개인정보 동작 변경 시 Notion 개인정보 문서와 서비스 게시용 정책 원문을 검토함
 - [ ] 민감한 `.env` 값이나 자격 증명을 포함하지 않음
