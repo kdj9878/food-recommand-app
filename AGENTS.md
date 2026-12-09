@@ -85,7 +85,7 @@ idx_mukbang_search_result_retention
 ON mukbang_search_results (cuisine_type, food_name, query, result_order, id)
 ```
 
-배치 Job의 상세 설정과 실행 방법은 `batch/README.md`를 기준으로 확인한다.
+배치 Job의 상세 설정과 실행 방법은 [Notion Batch 운영 문서](https://www.notion.so/43102e5184fb819ea3bcf5aa6b20d582)를 기준으로 확인한다.
 
 ## 문서 및 데이터베이스
 
@@ -101,6 +101,8 @@ ON mukbang_search_results (cuisine_type, food_name, query, result_order, id)
 - 이 프로젝트의 기술 문서, 조사·검토 자료, 운영 기록 및 포트폴리오 등 Notion 문서는 [메추리 - 문서](https://www.notion.so/41902e5184fb80eab990eed2a22edf31)에 정리한다. Notion 문서 저장을 요청받으면 별도 독립 페이지나 비공개 초안 대신 해당 데이터베이스에 등록한다.
 - 작성 전에 데이터베이스의 현재 속성과 기존 문서를 확인하고, 같은 주제의 문서가 있으면 중복 생성하지 않고 필요한 범위만 갱신한다. 관련 없는 본문과 첨부는 보존한다.
 - 문서에는 배경·근거·설계·절차·검토 결과를 정리하고, 실행할 할 일과 진행 상태는 `메추리 - 작업 트래커`에서 관리하며 관련 문서를 연결한다.
+- 기술 문서, API 명세, 앱 설계, 데이터베이스와 운영 절차의 본문은 Notion에서 관리한다. 카테고리를 지정하고 [카테고리별 문서 보기](https://www.notion.so/41902e5184fb80eab990eed2a22edf31?v=43102e5184fb8143b108000c012b503e)에서 기존 주제를 찾은 뒤 필요한 범위만 갱신한다.
+- Notion으로 이전한 일반 Markdown 문서를 저장소에 중복 생성하지 않는다. 루트 README는 문서 진입 안내로 유지한다. 실제 서비스 게시에 필요한 `legal-site/documents.json`의 약관·정책 원본과 `docs/support.md`, 자동 생성 검사 대상 `seed/FOOD_CATALOG.md`, 이 작업 지침과 GitHub PR 템플릿은 저장소에 보존한다.
 - 사용자가 다른 저장 위치나 파일 형식을 명시하면 해당 요청을 우선한다. 저장소 문서의 수정 필요 여부는 아래 문서 및 스키마 변경 지침을 따른다.
 
 ### 다이어그램 작성
@@ -115,12 +117,12 @@ ON mukbang_search_results (cuisine_type, food_name, query, result_order, id)
 ### 문서 및 스키마 변경
 
 - 문서는 실제 변경으로 기존 설명이 부정확해지거나 필요한 계약·사용법·운영 절차가 달라지는 경우에만 수정한다. 관련 파일이라는 이유만으로 README, API 문서, 데이터베이스 문서를 일괄 수정하거나 새 설명 문서를 추가하지 않는다.
-- HTTP API를 추가하거나 URL·요청·응답 구조·상태 코드·인증·처리 규칙 등 계약을 변경하면 `docs/api/<module>/`의 엔드포인트 문서와 해당 모듈 `README.md`에서 영향을 받는 부분만 수정한다.
+- HTTP API를 추가하거나 URL·요청·응답 구조·상태 코드·인증·처리 규칙 등 계약을 변경하면 [Notion API 명세](https://www.notion.so/43102e5184fb816294c3f1afaf8c7f93)의 해당 엔드포인트 문서와 관련 모듈 운영 문서에서 영향을 받는 부분만 수정한다.
 - 음식 카테고리·이름 등 시드 데이터나 옵션 값만 변경하고 API 계약·스키마·운영 절차가 유지되면 시드, 필요한 마이그레이션, 테스트와 `seed/FOOD_CATALOG.md`만 갱신한다. 값 변경 자체를 API 계약 변경으로 간주하지 않는다.
 - 문서 검토 지침은 항상 문서 수정을 요구하는 것이 아니다. 검토 결과 기존 내용이 유효하면 그대로 유지하고, 사용자가 문서 변경 범위를 지정하면 해당 범위를 우선한다.
-- 개인정보 동의 동작을 변경하면 `docs/privacy/` 정책 문서도 함께 검토한다.
+- 개인정보 동의 동작을 변경하면 [Notion 개인정보·동의 문서](https://www.notion.so/43102e5184fb815ebad1f5b806228bca)와 저장소에 보존된 서비스 게시용 정책 원문도 함께 검토한다.
 - `HISTORY_USAGE_CONSENT_POLICY_VERSION`은 Backend와 Batch에 동일한 값으로 배포한다.
-- JPA 엔티티나 인덱스를 변경하면 운영 DB 마이그레이션 필요 여부와 `docs/database/`의 관련 문서를 확인한다.
+- JPA 엔티티나 인덱스를 변경하면 운영 DB 마이그레이션 필요 여부와 Notion의 `데이터베이스` 카테고리 관련 문서를 확인한다.
 - 운영 환경은 Hibernate `ddl-auto=validate`를 사용하므로 애플리케이션이 스키마를 자동 변경한다고 가정하지 않는다.
 - 운영 스키마 변경은 Flyway 마이그레이션으로 작성하고 이미 적용된 기존 마이그레이션 파일은 수정하지 않는다.
 - 새 스키마 변경은 새로운 버전의 마이그레이션 파일로 추가한다.
@@ -151,7 +153,7 @@ ON mukbang_search_results (cuisine_type, food_name, query, result_order, id)
 
 - 오류 응답은 기존 `ApiErrorResponse` 형식과 `GlobalExceptionHandler` 처리 흐름을 유지한다.
 - 인증이 필요한 API는 기존 인증 필터와 사용자 식별 흐름을 재사용한다.
-- HTTP 상태 코드, URL, 요청 또는 응답 구조를 변경하면 Flutter 호출부, 관련 테스트와 `docs/api/` 문서를 함께 점검한다.
+- HTTP 상태 코드, URL, 요청 또는 응답 구조를 변경하면 Flutter 호출부, 관련 테스트와 [Notion API 명세](https://www.notion.so/43102e5184fb816294c3f1afaf8c7f93)를 함께 점검한다.
 - JPA 엔티티를 API 요청이나 응답에 직접 노출하지 않고 전용 request, response 또는 record 타입을 사용한다.
 
 ## Javadoc, dartdoc 및 JSDoc
@@ -234,6 +236,7 @@ ON mukbang_search_results (cuisine_type, food_name, query, result_order, id)
 - 현재 브랜치가 `develop`이 아닌 경우 기존에 사용자가 승인한 작업 브랜치라면 해당 브랜치에서 계속 작업한다. 대상 브랜치가 불명확하면 임의로 브랜치를 만들거나 변경하지 않고 작업 전 사용자에게 확인한다.
 - 이미 `develop`에 커밋된 변경의 운영 반영을 요청받으면 새 작업 브랜치로 옮기지 않고 `develop`을 push한 뒤 `develop -> main` PR을 생성한다.
 - `develop -> main` PR에는 현재 `origin/main..develop`의 모든 커밋이 포함된다. PR 생성 전 `git log --oneline origin/main..develop`과 GitHub 비교 화면의 base, head, 커밋 수를 확인한다.
+- 음식 추가가 포함된 PR의 본문에는 `추가된 음식` 목록을 작성하고, 각 음식의 한글명·요리 유형(`cuisineType`)·카테고리를 기재한다. 목록은 해당 PR의 base와 head 간 전체 변경을 기준으로 확인하며, 기존 음식의 수정·삭제를 신규 추가 목록에 섞지 않는다.
 - Git push의 대상은 PR이 아니라 원격 브랜치다. "PR에 push한다"거나 브랜치 push가 특정 PR을 갱신한다고 상태 확인 없이 표현하지 않는다.
 - 기존 PR에 후속 커밋이 포함되는지 판단하기 전에 `git fetch origin`과 GitHub PR 화면 또는 API로 해당 PR이 `OPEN`, `MERGED`, `CLOSED` 중 어느 상태인지 확인한다.
 - PR이 `OPEN`일 때만 같은 head 브랜치 push가 해당 PR에 포함된다. 이미 `MERGED` 또는 `CLOSED`인 PR은 이후 head 브랜치 push로 변경되지 않는다.
