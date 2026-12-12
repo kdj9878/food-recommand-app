@@ -59,6 +59,8 @@ class Food:
     category: str
     short_description: str
     description: str
+    tags: tuple[str, ...] = ()
+    recipe: dict | None = None
 
     @property
     def filename(self) -> str:
@@ -98,6 +100,8 @@ def load_foods(seed_directory: Path) -> list[Food]:
                         value, "shortDescription", location
                     ),
                     description=required_text(value, "description", location),
+                    tags=tuple(value.get("tags", [])),
+                    recipe=value.get("aiRecipe"),
                 )
             )
     if not foods:
@@ -120,26 +124,50 @@ def missing_foods(foods: list[Food], image_directory: Path) -> list[Food]:
     return [food for food in foods if not (image_directory / food.filename).is_file()]
 
 
-def build_prompt(food: Food) -> str:
-    """앱 음식 카드용 이미지 생성 프롬프트."""
+def image_rules(food: Food) -> dict:
+    """현재 음식에 적용할 규칙만 추려 생성 시점의 사본을 만든다."""
+    path = Path(__file__).with_name("food_image_rules.json")
+    rules = json.loads(path.read_text(encoding="utf-8"))
+    rules["cuisine"] = rules.pop("cuisines").get(food.cuisine_type, food.cuisine_type)
+    plating = rules.pop("plating").get(food.cuisine_type)
+    if plating:
+        rules["style"].append(plating)
+    context = " ".join((food.name, food.short_description, food.description, *food.tags,
+                        json.dumps(food.recipe, ensure_ascii=False)))
+    rules["details"] = [rule for pattern, rule in rules["details"].items()
+                        if re.search(pattern, context)]
+    return rules
 
-    return "\n".join(
-        (
-            "Use case: photorealistic-natural",
-            "Asset type: mobile food recommendation card",
-            f'Primary request: 한국 음식 "{food.name}"({food.english_name})의 사실적인 음식 사진',
-            f"Subject: {food.short_description}. {food.description}",
-            "Style/medium: 고급 푸드 매거진 스타일의 사실적인 음식 사진",
-            "Composition/framing: 9:16 세로형, 음식이 중앙에 크게 보이는 3/4 시점, "
-            "그릇 전체가 프레임 안에 있고 가장자리에 충분한 여백",
-            "Lighting/mood: 왼쪽 위에서 들어오는 부드러운 자연광, 따뜻하고 먹음직스러운 분위기",
-            "Color palette: 음식 본연의 자연스러운 색, 차분하고 어두운 중성 배경",
-            "Constraints: 음식 하나만 명확히 표현, 현실적인 재료와 플레이팅, "
-            "기존 앱 이미지와 일관된 구도, 텍스트·로고·사람 없음",
-            "Avoid: 잘못된 식재료, 여러 음식의 혼합, 잘린 그릇, 과도한 장식, "
-            "손, 식기 사용 장면, 워터마크, 글자",
-        )
-    )
+
+def build_prompt(food: Food, rules: dict | None = None) -> str:
+    """음식 데이터와 적용 규칙을 조합한 공통 촬영 지시."""
+    rules = rules or image_rules(food)
+    lines = [
+        "Use case: photorealistic-natural",
+        f'Primary request: {rules["cuisine"]} "{food.name}"({food.english_name})의 사실적인 음식 사진',
+        f"Subject: {food.short_description}. {food.description}",
+        f"태그: {', '.join(food.tags)}",
+    ]
+    if food.recipe:
+        lines.append("조리 데이터: " + json.dumps(food.recipe, ensure_ascii=False))
+    return "\n".join([*lines, *rules["style"], *rules["details"],
+                      "금지: " + " / ".join(rules["fatalDefects"].values())])
+
+
+def quality_plan(food: Food, directory: Path, rules: dict | None = None) -> dict:
+    rules = rules or image_rules(food)
+    return {
+        "rules": rules,
+        "rulesSnapshotPath": str(directory / "rules-snapshot.json"),
+        "promptPath": str(directory / "prompt.json"),
+        "reviewInstructions": (
+            "rulesSnapshotPath가 없을 때만 rules를 그대로 저장하고 visual-spec.json에 rulesVersion과 "
+            "acceptanceThresholds를 복사한다. 후보별 실제 프롬프트를 파일명 키로 promptPath에 저장한다. "
+            "각 후보를 열어 평가하고 fatalDefects에 결함 코드를 배열로 기록한다. 없으면 빈 배열, "
+            "하나라도 있으면 점수와 관계없이 REJECT 처리한다."
+        ),
+        "basePrompt": build_prompt(food, rules),
+    }
 
 
 def reference_paths(food: Food, reference_directory: Path) -> list[Path]:
@@ -171,7 +199,7 @@ def build_review_plan(
         "category": food.category,
         "shortDescription": food.short_description,
         "description": food.description,
-        "basePrompt": build_prompt(food),
+        **quality_plan(food, food_review_directory),
         "reviewDirectory": str(food_review_directory),
         "visualSpecPath": str(food_review_directory / "visual-spec.json"),
         "evaluationPath": str(food_review_directory / "evaluation.json"),
@@ -395,7 +423,7 @@ def build_regeneration_plan(
     return {
         **base,
         "action": "GENERATE",
-        "basePrompt": build_prompt(food),
+        **quality_plan(food, directory, request.get("rules")),
         "referencePaths": [
             str(workspace_file(path)[0]) for path in request.get("referencePaths", [])
         ],
@@ -422,6 +450,10 @@ def validate_regeneration_evaluation(request: dict, review_directory: Path) -> d
     thresholds = visual_spec.get("acceptanceThresholds")
     if not isinstance(thresholds, dict):
         raise ValueError("visual-spec.json의 acceptanceThresholds가 필요합니다.")
+    validate_quality_files(directory, visual_spec, evaluation, errors,
+                           expected_rules=request.get("rules"), regeneration=True)
+    if errors:
+        raise ValueError("; ".join(errors))
     candidates = evaluation.get("candidates")
     if not isinstance(candidates, list) or len(candidates) < 4:
         raise ValueError("재생성 평가는 current와 후보 A·B·C를 포함해야 합니다.")
@@ -538,8 +570,69 @@ def validate_images(foods: list[Food], image_directory: Path) -> list[str]:
     return errors
 
 
+ALL_REJECTED = "모든 이미지 후보가 탈락했습니다."
+
+
+def validate_quality_files(directory, spec, evaluation, errors, *, expected_rules=None, regeneration=False):
+    """새 검토에만 스냅샷과 독립 후보 계약을 적용한다."""
+    snapshot = directory / "rules-snapshot.json"
+    if expected_rules is None and not snapshot.exists() and "rulesVersion" not in spec:
+        return
+    rules = read_json_object(snapshot, errors)
+    prompts = read_json_object(directory / "prompt.json", errors)
+    if rules is None or prompts is None:
+        return
+    if expected_rules is not None and rules != expected_rules:
+        errors.append("생성 계획과 적용 규칙이 다릅니다.")
+    if not rules.get("version") or spec.get("rulesVersion") != rules["version"]:
+        errors.append("시각 명세의 규칙 버전이 일치하지 않습니다.")
+    thresholds = rules.get("acceptanceThresholds")
+    defects = rules.get("fatalDefects")
+    if not isinstance(thresholds, dict) or thresholds != spec.get("acceptanceThresholds"):
+        errors.append("시각 명세의 승인 기준이 적용 규칙과 다릅니다.")
+    if not isinstance(defects, dict) or not defects:
+        errors.append("치명적 결함 규칙이 없습니다.")
+        return
+    candidates = evaluation.get("candidates")
+    if not isinstance(candidates, list):
+        errors.append("후보 평가 목록이 필요합니다.")
+        return
+    expected = {f"candidate-{key}.png" for key, _ in CANDIDATE_STRATEGIES}
+    if regeneration:
+        expected.add("current")
+    files = [item.get("file") for item in candidates if isinstance(item, dict)]
+    if len(candidates) != len(expected) or not all(name in files for name in expected):
+        errors.append("A/B/C 후보를 각각 한 번씩 평가해야 합니다.")
+        return
+    hashes = set()
+    for item in candidates:
+        name = item["file"]
+        if name == "current":
+            continue
+        prompt = prompts.get(name)
+        if not isinstance(prompt, str) or not prompt.strip():
+            errors.append(f"{name}의 실제 생성 프롬프트가 없습니다.")
+        fatal = item.get("fatalDefects")
+        if not isinstance(fatal, list) or any(not isinstance(k, str) or k not in defects for k in fatal):
+            errors.append(f"{name}의 fatalDefects 코드 목록을 확인하세요.")
+        elif fatal and (item.get("decision") != "REJECT" or name == evaluation.get("selected")):
+            errors.append(f"{name}에 치명적 결함이 있어 선택할 수 없습니다.")
+        path = directory / name
+        if not path.is_file():
+            errors.append(f"후보 파일 누락: {name}")
+            continue
+        digest = file_digest(path)
+        if digest in hashes:
+            errors.append(f"동일한 이미지가 중복되었습니다: {name}")
+        hashes.add(digest)
+        if regeneration:
+            width, height, color = read_png_metadata(path)
+            if (width, height) != (EXPECTED_WIDTH, EXPECTED_HEIGHT) or color not in (2, 6):
+                errors.append(f"{name}의 PNG 규격을 확인하세요.")
+
+
 def validate_review(
-    food: Food, review_directory: Path, image_directory: Path
+    food: Food, review_directory: Path, image_directory: Path, *, expected_rules=None
 ) -> list[str]:
     """음식별 시각 명세, 후보 평가와 최종 선택 계약의 오류 목록."""
 
@@ -550,6 +643,9 @@ def validate_review(
     if visual_spec is None or evaluation is None:
         return errors
 
+    validate_quality_files(directory, visual_spec, evaluation, errors, expected_rules=expected_rules)
+    if errors:
+        return errors
     if visual_spec.get("englishName") != food.english_name:
         errors.append("visual-spec.json의 englishName이 음식과 일치하지 않습니다.")
     for field in (
@@ -562,6 +658,8 @@ def validate_review(
         if not visual_spec.get(field):
             errors.append(f"visual-spec.json 필수 값 누락: {field}")
     thresholds = visual_spec.get("acceptanceThresholds", {})
+    if not isinstance(thresholds, dict):
+        return ["acceptanceThresholds는 객체여야 합니다."]
     for score_field in SCORE_FIELDS[:-1]:
         minimum = thresholds.get(score_field)
         if not isinstance(minimum, (int, float)) or isinstance(minimum, bool):
@@ -613,7 +711,10 @@ def validate_review(
 
     selected = evaluation.get("selected")
     selected_sha256 = evaluation.get("selectedSha256")
-    selected_evaluation = evaluated_files.get(selected)
+    if (not errors and selected is None and selected_sha256 is None
+            and all(item["decision"] == "REJECT" for item in candidates)):
+        return [ALL_REJECTED]
+    selected_evaluation = evaluated_files.get(selected) if isinstance(selected, str) else None
     if selected_evaluation is None:
         errors.append("evaluation.json의 selected가 평가 후보를 가리키지 않습니다.")
         return errors
@@ -762,6 +863,7 @@ def main() -> int:
                 "requestId": uuid4().hex[:12],
                 "englishName": food.english_name,
                 "status": "REQUESTED",
+                "rules": image_rules(food),
                 "reason": arguments.reason.strip(),
                 "referencePaths": references,
                 "instructions": [
