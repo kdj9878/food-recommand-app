@@ -1,6 +1,28 @@
-# Recommend Food App
+# 메추리 (Recommend Food App)
 
-Flutter 음식 추천 앱과 Spring Boot Backend·Spring Batch 프로젝트입니다.
+**오늘 뭐 먹지? 음식 사진으로 메뉴를 고르고, 좋아요한 음식 중 룰렛으로 한 끼를 결정하는 음식 추천 앱입니다.**
+
+음식별 설명과 먹방 영상을 살펴보고, 마음에 드는 메뉴를 좋아요 목록에 모을 수 있습니다.
+
+[App Store에서 다운로드](https://apps.apple.com/kr/app/id6825155650) · [메추리 소개 페이지](https://meochuri.xyz/)
+
+## 주요 기능
+
+- **음식 추천**: 음식 사진과 설명을 넘겨 보며 먹고 싶은 메뉴를 탐색합니다.
+- **음식 상세·먹방 영상**: 음식 정보를 확인하고, 관련 먹방 영상을 최신순·추천순·조회수순으로 살펴봅니다.
+- **좋아요한 음식**: 마음에 드는 메뉴를 저장하고 한곳에서 다시 확인합니다.
+- **좋아요 음식 룰렛**: 저장한 메뉴 중 하나를 룰렛으로 골라 식사를 결정합니다.
+
+## 앱 화면
+
+| 음식 추천 | 음식 상세·먹방 영상 | 좋아요한 음식 | 좋아요 음식 룰렛 |
+| :---: | :---: | :---: | :---: |
+| <img src="legal-site/public/legal/developer/assets/app-recommendations-carousel.jpg" alt="김치찌개 사진과 설명이 표시된 음식 추천 화면" width="220"> | <img src="legal-site/public/legal/developer/assets/app-food-detail-no-ad.jpg" alt="마라탕 상세에서 먹방 영상을 최신순·추천순·조회수순으로 살펴보는 화면" width="220"> | <img src="legal-site/public/legal/developer/assets/app-favorites.jpg" alt="좋아요한 음식 목록과 룰렛 진입 메뉴" width="220"> | <img src="legal-site/public/legal/developer/assets/app-roulette.jpg" alt="좋아요한 음식으로 룰렛을 돌려 토마토 파스타가 선택된 화면" width="220"> |
+| 사진과 설명으로 메뉴 탐색 | 음식별 정보와 먹방 영상 확인 | 마음에 드는 메뉴 모아 보기 | 저장한 메뉴 중 하나 선택 |
+
+## 프로젝트·기술 문서
+
+Flutter 앱, Spring Boot Backend, Spring Batch로 구성된 프로젝트입니다.
 
 기술 문서·API 명세·운영 절차는 [Notion 메추리 - 문서](https://www.notion.so/41902e5184fb80eab990eed2a22edf31)에서 관리합니다.
 
