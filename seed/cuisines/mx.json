@@ -4,13 +4,14 @@
     {
       "name": "타코",
       "englishName": "taco",
-      "category": "MEAT",
+      "category": "TORTILLA",
       "tags": [
         "PORK",
         "SPICY",
         "HANDHELD",
         "SALSA",
-        "LIGHT"
+        "LIGHT",
+        "TORTILLA"
       ],
       "shortDescription": "토르티야에 고기와 채소, 소스를 올려 먹는 멕시칸 음식",
       "description": "타코는 작은 토르티야에 고기, 채소, 살사, 라임 등을 올려 접어 먹는 멕시코 대표 음식입니다. 재료 조합에 따라 가볍게도, 든든하게도 즐길 수 있습니다.",
@@ -58,13 +59,15 @@
     {
       "name": "부리토",
       "englishName": "burrito",
-      "category": "MEAT",
+      "category": "TORTILLA",
       "tags": [
         "FILLING",
         "RICE",
         "BEAN",
         "HANDHELD",
-        "SAUCE"
+        "SAUCE",
+        "BEEF",
+        "TORTILLA"
       ],
       "shortDescription": "토르티야에 밥, 고기, 콩, 채소를 감싸 먹는 든든한 메뉴",
       "description": "부리토는 큰 토르티야에 밥, 고기, 콩, 채소, 치즈, 소스 등을 넣고 말아 먹는 멕시칸 음식입니다. 한 손에 들고 먹기 좋고 포만감이 큽니다.",
@@ -112,13 +115,15 @@
     {
       "name": "퀘사디아",
       "englishName": "quesadilla",
-      "category": "MEAT",
+      "category": "TORTILLA",
       "tags": [
         "CHEESE",
         "GRILLED",
         "CRISPY",
         "FILLING",
-        "MILD"
+        "MILD",
+        "CHICKEN",
+        "TORTILLA"
       ],
       "shortDescription": "토르티야에 치즈와 고기를 넣고 구워낸 멕시칸 요리",
       "description": "퀘사디아는 토르티야 사이에 치즈, 고기, 채소 등을 넣고 구워 먹는 음식입니다. 녹은 치즈의 고소함과 바삭한 식감이 잘 어울립니다.",
@@ -172,7 +177,10 @@
         "CHEESE",
         "SHARE",
         "SAUCE",
-        "SNACK"
+        "SNACK",
+        "BEEF",
+        "SALTY",
+        "BAR_FOOD"
       ],
       "shortDescription": "바삭한 토르티야 칩에 치즈와 토핑을 곁들인 간식",
       "description": "나초는 토르티야 칩에 치즈, 고기, 할라피뇨, 살사 등을 곁들여 먹는 멕시칸 스타일 메뉴입니다. 여러 사람이 함께 나눠 먹기 좋은 음식입니다.",
@@ -220,13 +228,15 @@
     {
       "name": "엔칠라다",
       "englishName": "enchilada",
-      "category": "MEAT",
+      "category": "TORTILLA",
       "tags": [
         "SAUCE",
         "CHEESE",
         "SPICY",
         "FILLING",
-        "BAKED"
+        "BAKED",
+        "CHICKEN",
+        "TORTILLA"
       ],
       "shortDescription": "토르티야에 속재료를 말고 소스를 얹어 구운 멕시칸 요리",
       "description": "엔칠라다는 토르티야에 고기, 치즈, 콩 등을 넣어 말고 칠리 소스와 치즈를 얹어 구워내는 멕시코 음식입니다. 진한 소스와 속재료의 풍미가 특징입니다.",
@@ -274,13 +284,15 @@
     {
       "name": "치미창가",
       "englishName": "chimichanga",
-      "category": "MEAT",
+      "category": "TORTILLA",
       "tags": [
         "FRIED",
         "FILLING",
         "CHEESE",
         "HANDHELD",
-        "SPICY"
+        "SPICY",
+        "BEEF",
+        "TORTILLA"
       ],
       "shortDescription": "속재료를 넣고 튀긴 토르티야로 만든 멕시칸 요리",
       "description": "치미창가는 토르티야에 고기, 치즈, 콩 등을 넣고 말아 튀긴 멕시코 음식입니다. 바삭한 식감과 속재료의 풍미가 잘 어우러집니다.",
@@ -334,7 +346,8 @@
         "FILLING",
         "BEEF",
         "CHICKEN",
-        "VEGETABLE"
+        "VEGETABLE",
+        "TORTILLA"
       ],
       "shortDescription": "구운 고기와 채소를 토르티야에 싸서 먹는 멕시칸 요리",
       "description": "파히타는 구운 소고기나 닭고기, 양파, 피망 등을 토르티야에 싸서 먹는 멕시코 음식입니다. 고기의 풍미와 채소의 아삭함이 조화를 이루며, 살사나 사워크림과 함께 즐기면 더욱 맛있습니다.",
@@ -387,7 +400,8 @@
         "STEAMED",
         "FILLING",
         "HANDHELD",
-        "TRADITIONAL"
+        "TRADITIONAL",
+        "CHICKEN"
       ],
       "shortDescription": "옥수수 반죽에 속재료를 넣어 찐 멕시코 전통 음식",
       "description": "타말레는 옥수수 반죽(마사)에 고기, 치즈, 채소 등을 넣고 옥수수 껍질이나 바나나 잎으로 싸서 찐 멕시코 전통 음식입니다. 부드러운 반죽과 속재료의 풍미가 특징입니다.",
@@ -494,7 +508,8 @@
         "FRESH",
         "SEAFOOD",
         "CITRUS",
-        "LIGHT"
+        "LIGHT",
+        "SHRIMP"
       ],
       "shortDescription": "생선이나 해산물을 라임 주스에 절여 만든 멕시코식 요리",
       "description": "세비체는 신선한 생선이나 해산물을 라임 주스, 고추, 양파, 고수 등과 함께 절여 만든 멕시코식 요리입니다. 상큼하고 매콤한 맛이 특징이며, 가볍게 즐기기 좋습니다.",
@@ -551,7 +566,8 @@
         "RICH",
         "FILLING",
         "TRADITIONAL",
-        "PORK"
+        "PORK",
+        "UMAMI"
       ],
       "aiRecipe": {
         "summary": "돼지고기와 호미니를 푹 끓이고 양배추와 라임을 곁들여 즐기는 담백하고 든든한 멕시코식 포솔레입니다.",
@@ -614,7 +630,8 @@
         "CITRUS",
         "SOUR",
         "LIGHT",
-        "TRADITIONAL"
+        "TRADITIONAL",
+        "CHICKEN"
       ],
       "aiRecipe": {
         "summary": "닭고기와 토마토를 넣고 끓인 육수에 라임과 바삭한 토르티야를 곁들이는 간단한 유카탄식 수프 레시피입니다.",

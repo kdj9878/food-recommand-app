@@ -10,7 +10,9 @@
         "SEAFOOD",
         "RICE",
         "LIGHT",
-        "MILD"
+        "MILD",
+        "SHRIMP",
+        "EGG"
       ],
       "shortDescription": "신선한 해산물과 초대리 밥이 어우러진 일본 대표 음식",
       "description": "초밥은 초로 간을 한 밥 위에 생선, 해산물, 달걀 등 다양한 재료를 올려 먹는 일본 요리입니다. 재료의 신선함과 밥의 은은한 산미가 맛의 중심을 이룹니다.",
@@ -64,7 +66,9 @@
         "SEAFOOD",
         "LIGHT",
         "MILD",
-        "RAW"
+        "RAW",
+        "FISH",
+        "BAR_FOOD"
       ],
       "shortDescription": "신선한 생선을 얇게 썰어 본연의 맛을 즐기는 요리",
       "description": "사시미는 생선이나 해산물을 얇게 손질해 간장, 와사비와 함께 먹는 일본식 회 요리입니다. 조리보다 재료의 품질과 손질이 중요한 메뉴입니다.",
@@ -114,7 +118,11 @@
         "HOT_SOUP",
         "NOODLES",
         "PORK",
-        "FILLING"
+        "FILLING",
+        "EGG",
+        "CHEWY",
+        "SOLO",
+        "LATE_NIGHT"
       ],
       "shortDescription": "진한 육수와 쫄깃한 면이 어우러진 일본식 면 요리",
       "description": "라멘은 돼지뼈, 닭, 해산물, 된장, 간장 등 다양한 육수를 바탕으로 만드는 일본식 면 요리입니다. 차슈, 달걀, 파 같은 토핑을 더해 풍성하게 즐길 수 있습니다.",
@@ -168,7 +176,8 @@
         "HOT_SOUP",
         "NOODLES",
         "SOFT",
-        "LIGHT"
+        "LIGHT",
+        "SOLO"
       ],
       "shortDescription": "굵고 부드러운 면과 맑은 국물이 특징인 일본 면 요리",
       "description": "우동은 굵은 밀가루 면을 따뜻한 국물이나 차가운 소스와 함께 먹는 일본 음식입니다. 담백한 국물과 부드러운 면발이 편안한 맛을 냅니다.",
@@ -276,7 +285,10 @@
         "FRIED",
         "RICE",
         "FILLING",
-        "SAUCE"
+        "SAUCE",
+        "EGG",
+        "RICE_BOWL",
+        "SOLO"
       ],
       "shortDescription": "돈가스를 달걀과 양념으로 조리해 밥 위에 올린 일본식 덮밥",
       "description": "가츠동은 튀긴 돈가스를 달걀과 양념으로 조리해 밥 위에 올려 먹는 일본식 덮밥입니다. 바삭한 돈가스와 부드러운 달걀, 짭짤한 소스가 잘 어우러집니다.",
@@ -330,7 +342,9 @@
         "SAUCE",
         "SHARE",
         "CUSTOM",
-        "VEGETABLE"
+        "VEGETABLE",
+        "PORK",
+        "WHEAT_FLOUR"
       ],
       "shortDescription": "밀가루 반죽에 다양한 재료를 넣어 구워낸 일본식 부침개",
       "description": "오코노미야키는 밀가루 반죽에 양배추, 돼지고기, 해산물 등을 넣어 철판에서 구워 먹는 일본식 부침개입니다. 소스와 마요네즈를 곁들여 풍미를 더합니다.",
@@ -384,7 +398,8 @@
         "NOODLES",
         "VEGETABLE",
         "SAUCE",
-        "FILLING"
+        "FILLING",
+        "PORK"
       ],
       "shortDescription": "볶은 면과 채소, 고기를 함께 즐기는 일본식 볶음면",
       "description": "야키소바는 밀가루 면을 채소, 고기와 함께 볶아 소스로 맛을 낸 일본식 볶음면 요리입니다. 간단하면서도 풍부한 맛으로 인기 있는 메뉴입니다.",
@@ -434,7 +449,10 @@
         "RICE",
         "SEAFOOD",
         "FILLING",
-        "SAUCE"
+        "SAUCE",
+        "SHRIMP",
+        "RICE_BOWL",
+        "SOLO"
       ],
       "shortDescription": "튀김을 밥 위에 올리고 소스를 곁들인 일본식 덮밥",
       "description": "텐동은 새우, 채소 등 다양한 재료를 튀겨 밥 위에 올리고 달콤짭짤한 소스를 뿌려 먹는 일본식 덮밥입니다. 바삭한 튀김과 부드러운 밥의 조화가 특징입니다.",
@@ -488,7 +506,9 @@
         "RICE",
         "SAUCE",
         "FILLING",
-        "QUICK"
+        "QUICK",
+        "RICE_BOWL",
+        "SOLO"
       ],
       "shortDescription": "얇게 썬 소고기를 양념과 함께 밥 위에 올린 일본식 덮밥",
       "description": "규동은 얇게 썬 소고기를 간장, 설탕, 미림 등으로 만든 양념과 함께 밥 위에 올려 먹는 일본식 덮밥입니다. 간단하면서도 진한 맛으로 빠른 한 끼로 적합합니다.",
@@ -543,7 +563,10 @@
         "LIGHT",
         "FAST_FOOD",
         "RICE",
-        "CUSTOM"
+        "CUSTOM",
+        "SALTY",
+        "SOLO",
+        "BREAKFAST"
       ],
       "aiRecipe": {
         "summary": "원하는 재료를 속에 넣고 김을 둘러 담백하고 고소하게 즐기는 가정용 오니기리입니다.",
@@ -596,7 +619,10 @@
       "tags": [
         "FILLING",
         "NOODLES",
-        "SAUCE"
+        "SAUCE",
+        "EGG",
+        "UMAMI",
+        "CHEWY"
       ],
       "aiRecipe": {
         "summary": "쫄깃하게 삶아 찬물에 헹군 면을 닭 육수와 가쓰오부시로 맛을 낸 따뜻하고 진한 국물에 찍어 먹는 가정식 츠케멘입니다.",
@@ -724,7 +750,8 @@
         "FRIED",
         "CRISPY",
         "JUICY",
-        "SAUCE"
+        "SAUCE",
+        "UMAMI"
       ],
       "aiRecipe": {
         "summary": "소고기에 빵가루를 입혀 바삭하게 튀기고 돈가스 소스를 곁들이는 가정용 규카츠 레시피입니다.",
@@ -788,7 +815,9 @@
         "HOT_SOUP",
         "MILD",
         "SLOW_COOKED",
-        "SHARE"
+        "SHARE",
+        "EGG",
+        "UMAMI"
       ],
       "aiRecipe": {
         "summary": "어묵과 무, 곤약을 다시마·가다랑어 육수에 천천히 익히는 간단한 오뎅 레시피입니다.",
@@ -843,7 +872,7 @@
     {
       "name": "스키야키",
       "englishName": "sukiyaki",
-      "category": "SOUP",
+      "category": "HOT_POT",
       "shortDescription": "얇게 썬 소고기와 채소, 두부를 달콤짭짤한 양념에 자작하게 익히는 일본식 전골",
       "description": "스키야키는 얇게 썬 소고기에 대파, 배추, 버섯, 두부 등을 곁들이고 간장과 설탕, 미림을 바탕으로 한 양념에 자작하게 익혀 먹는 일본식 전골 요리입니다. 소고기의 감칠맛과 채소의 단맛이 양념에 어우러지며, 부드러운 고기와 두부를 함께 즐길 수 있습니다. 고기를 주로 구워 내는 불고기나 밥 위에 고기를 얹는 규동과 달리, 냄비에서 여러 재료를 함께 익혀 나눠 먹는 형태가 특징입니다.",
       "tags": [
@@ -852,7 +881,9 @@
         "VEGETABLE",
         "HOT_POT",
         "SWEET_SALTY",
-        "SHARE"
+        "SHARE",
+        "MUSHROOM",
+        "UMAMI"
       ],
       "aiRecipe": {
         "summary": "소고기와 채소, 두부를 간장·미림 양념에 자작하게 익히는 간단한 스키야키 레시피입니다.",
@@ -915,7 +946,12 @@
         "SOFT",
         "MILD",
         "SEAFOOD",
-        "LIGHT"
+        "LIGHT",
+        "EGG",
+        "SHRIMP",
+        "CHICKEN",
+        "MUSHROOM",
+        "UMAMI"
       ],
       "aiRecipe": {
         "summary": "달걀과 육수를 섞어 체에 내린 뒤 새우와 닭고기, 버섯을 넣고 약한 불에 찌는 차완무시 레시피입니다.",
@@ -974,7 +1010,8 @@
         "FRIED",
         "SOFT",
         "SAUCE",
-        "NUTTY"
+        "NUTTY",
+        "UMAMI"
       ],
       "aiRecipe": {
         "summary": "두부의 물기를 충분히 뺀 뒤 전분을 입혀 튀기고 따뜻한 가다랑어 육수 소스를 곁들이는 방식",
@@ -1037,7 +1074,8 @@
         "SEAFOOD",
         "MILD",
         "LIGHT",
-        "HOME_MEAL"
+        "HOME_MEAL",
+        "BREAKFAST"
       ],
       "aiRecipe": {
         "summary": "소금으로 간해 구운 연어를 밥에 얹고 따뜻한 녹차를 붓는 가정용 오차즈케입니다.",
@@ -1099,7 +1137,10 @@
         "TOMATO",
         "SOFT",
         "FILLING",
-        "HOME_MEAL"
+        "HOME_MEAL",
+        "CHICKEN",
+        "EGG",
+        "STIR_FRIED"
       ],
       "aiRecipe": {
         "summary": "케첩으로 볶은 닭고기·양파 밥을 얇게 익힌 달걀로 감싸는 일본식 오므라이스입니다.",
@@ -1162,7 +1203,9 @@
         "STREET_FOOD",
         "SNACK",
         "SOFT",
-        "SAUCE"
+        "SAUCE",
+        "UMAMI",
+        "WHEAT_FLOUR"
       ],
       "aiRecipe": {
         "summary": "전용 팬에서 문어를 넣은 다시 반죽을 돌려 구워 소스를 곁들이는 기본형입니다. 약 20~24개 분량입니다.",
@@ -1225,7 +1268,9 @@
         "VEGETABLE",
         "SWEET_SALTY",
         "SOFT",
-        "HOME_MEAL"
+        "HOME_MEAL",
+        "POTATO",
+        "BRAISED"
       ],
       "aiRecipe": {
         "summary": "소고기를 가볍게 볶은 뒤 감자·당근·양파와 함께 달콤짭짤하게 익히는 니쿠자가입니다.",
@@ -1286,7 +1331,9 @@
       "tags": [
         "FRIED",
         "SWEET_SOUR",
-        "SAUCE"
+        "SAUCE",
+        "CHICKEN",
+        "EGG"
       ],
       "aiRecipe": {
         "summary": "닭가슴살과 시판 타르타르소스를 사용합니다. 손질과 튀김 준비 시간을 포함합니다.",
@@ -1348,7 +1395,8 @@
         "TOFU",
         "PORK",
         "VEGETABLE",
-        "STIR_FRIED"
+        "STIR_FRIED",
+        "EGG"
       ],
       "aiRecipe": {
         "summary": "단단한 두부와 얇은 삼겹살을 사용합니다. 여주 손질과 두부 물기 제거를 포함합니다.",
@@ -1406,7 +1454,12 @@
         "RICE",
         "SOFT",
         "SWEET_SALTY",
-        "HOME_MEAL"
+        "HOME_MEAL",
+        "CHICKEN",
+        "EGG",
+        "RICE_BOWL",
+        "MOIST",
+        "SOLO"
       ],
       "aiRecipe": {
         "summary": "따뜻한 밥과 준비된 다시를 사용합니다. 재료 손질은 포함하고 밥 짓기와 육수 내기는 제외합니다.",
@@ -1468,7 +1521,10 @@
         "TOFU",
         "HOT_SOUP",
         "LIGHT",
-        "HOME_MEAL"
+        "HOME_MEAL",
+        "UMAMI",
+        "SALTY",
+        "BREAKFAST"
       ],
       "aiRecipe": {
         "summary": "준비된 다시로 만드는 두부 미역 미소시루입니다. 미역 불림과 손질은 포함하고 다시 내기는 제외합니다.",
