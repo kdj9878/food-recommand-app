@@ -236,6 +236,26 @@ class ApiFoodRepository
   }
 
   @override
+  Future<int> countFoods(FoodSearchFilter filter) async {
+    const message = '조회 대상 건수를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
+    final uri = Uri.parse(
+      '${_apiConfig.baseUrl}/api/foods/search/count',
+    ).replace(queryParameters: _searchQueryParameters(filter));
+    final decoded = await _getJsonMap(
+      uri,
+      requestFailureMessage: message,
+      connectionFailureMessage: message,
+      timeoutMessage: message,
+      formatFailureMessage: message,
+    );
+    final count = decoded['count'];
+    if (count is! int || count < 0) {
+      throw const FoodApiException(message);
+    }
+    return count;
+  }
+
+  @override
   Future<FoodSearchRecord> recordFoodSearch({
     required FoodSearchFilter filter,
     required int resultCount,

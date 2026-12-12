@@ -26,6 +26,11 @@ abstract class FoodRepository {
   /// 조회 실패 시 [FoodApiException]을 던질 수 있음.
   Future<List<FoodItem>> searchFoods(FoodSearchFilter filter);
 
+  /// [filter]와 일치하는 전체 음식 건수를 반환
+  ///
+  /// 목록의 최대 반환 개수와 무관하며 조회 실패 시 [FoodApiException] 발생 가능
+  Future<int> countFoods(FoodSearchFilter filter);
+
   /// 음식 검색 필터 옵션 목록을 반환.
   Future<FoodSearchOptions> getFoodSearchOptions();
 
