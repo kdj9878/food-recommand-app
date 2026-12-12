@@ -81,7 +81,7 @@ class BuildLegalSiteTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "legal"
             manifest = build_legal_site.build(output)
-            self.assertEqual(14, len(manifest["documents"]))
+            self.assertEqual(16, len(manifest["documents"]))
             for document in manifest["documents"]:
                 source = build_legal_site.ROOT / document["source"]
                 self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), document["sha256"])
@@ -106,8 +106,8 @@ class BuildLegalSiteTest(unittest.TestCase):
             parsed = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(1, parsed["schemaVersion"])
 
-    def test_current_aliases_preserve_effective_documents_before_transition(self):
-        """대표 URL은 10월 개정 문서로 전환하고 기존 날짜 버전은 보존."""
+    def test_current_aliases_preserve_other_effective_documents(self):
+        """처리방침 외 대표 문서는 기존 버전을 유지하고 날짜별 원문은 보존."""
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "legal"
             manifest = build_legal_site.build(output)
@@ -116,7 +116,7 @@ class BuildLegalSiteTest(unittest.TestCase):
                 (output / "terms/2026-10-27/index.html").read_bytes(),
                 (output / "terms/index.html").read_bytes(),
             )
-            self.assertIn("시행일 2026년 10월 27일", (output / "privacy/index.html").read_text())
+            self.assertIn("시행일 2026년 12월 12일", (output / "privacy/index.html").read_text())
             self.assertEqual(
                 (output / "consents/history-usage/2026-09-01/index.html").read_bytes(),
                 (output / "consents/history-usage/index.html").read_bytes(),
@@ -164,8 +164,8 @@ class BuildLegalSiteTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "게시된 버전 원문 변경 금지"):
                 build_legal_site.build(output)
 
-    def test_privacy_audit_revision_is_versioned_without_switching_current_policy(self):
-        """감사 고지 예정본을 생성하되 현행 대표 URL과 기존 날짜 원문 유지."""
+    def test_privacy_audit_transition_preserves_published_future_snapshot(self):
+        """오늘 버전으로 전환하면서 최초 예정본·공고·과거 날짜 원문을 보존."""
         config = json.loads(build_legal_site.CONFIG.read_text())
         revision = next(d for d in config["documents"]
                         if d["type"] == "PRIVACY_POLICY" and d.get("version") == "2026-12-15")
@@ -181,11 +181,14 @@ class BuildLegalSiteTest(unittest.TestCase):
             self.assertNotIn("확인 필요", page)
             self.assertNotIn("게시 전 확정", page)
             current = (output / "privacy/index.html").read_text()
-            self.assertIn('href="/legal/notices/privacy/2026-12-15"', current)
-            self.assertNotIn("120일", current)
+            self.assertIn('href="/legal/notices/privacy/2026-12-12"', current)
+            self.assertIn("120일", current)
+            self.assertIn("시행일 2026년 12월 12일", current)
+            today = (output / "privacy/2026-12-12/index.html").read_text()
+            self.assertEqual(today, re.sub(r"<aside.*?</aside>", "", current, count=1))
+            self.assertEqual(page, (build_legal_site.OUTPUT / "privacy/2026-12-15/index.html").read_text())
             original = (output / "privacy/2026-10-27/index.html").read_text()
             self.assertNotIn('<aside', original)
-            self.assertEqual(original, re.sub(r"<aside.*?</aside>", "", current, count=1))
             self.assertEqual((build_legal_site.OUTPUT / "privacy/2026-10-27/index.html").read_text(), original)
             document = next(d for d in manifest["documents"]
                             if d["type"] == "PRIVACY_POLICY" and d["version"] == "2026-12-15")
@@ -199,6 +202,22 @@ class BuildLegalSiteTest(unittest.TestCase):
             self.assertIn('href="https://meochuri.xyz/legal/privacy/2026-12-15"', notice)
             self.assertIn('href="https://meochuri.xyz/legal/privacy/2026-10-27"', notice)
             self.assertIn('/legal/notices/privacy', (output / "index.html").read_text())
+            self.assertEqual(notice, (build_legal_site.OUTPUT / "notices/privacy/2026-12-15/index.html").read_text())
+            new_document = next(d for d in manifest["documents"]
+                                if d["type"] == "PRIVACY_POLICY" and d["version"] == "2026-12-12")
+            reschedule = (build_legal_site.ROOT / "backend/src/main/resources/db/migration/"
+                          "V28__reschedule_unaccepted_privacy_policy_to_2026_12_12.sql").read_text()
+            self.assertEqual("2026-12-12T08:05:00Z", new_document["effectiveAt"])
+            self.assertIn(new_document["sha256"], reschedule)
+            self.assertIn(new_document["versionUrl"], reschedule)
+            self.assertIn("'2026-12-12 08:05:00.000000'", reschedule)
+            new_notice = (output / "notices/privacy/2026-12-12/index.html").read_text()
+            self.assertIn("공고일: 2026년 12월 12일", new_notice)
+            self.assertIn("이전 예정본으로 다시 전환하지 않는다", new_notice)
+            self.assertEqual(new_notice, (output / "notices/privacy/index.html").read_text())
+            current_policies = [d for d in config["documents"]
+                                if d["type"] == "PRIVACY_POLICY" and d.get("current", True)]
+            self.assertEqual(["2026-12-12"], [d["version"] for d in current_policies])
 
     def test_current_notice_escapes_configured_link_and_title(self):
         """공고 설정의 HTML 문자가 대표 페이지에 실행 가능한 태그로 삽입되지 않음."""
