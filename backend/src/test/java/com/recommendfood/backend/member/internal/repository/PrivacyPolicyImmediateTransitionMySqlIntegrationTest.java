@@ -42,6 +42,7 @@ class PrivacyPolicyImmediateTransitionMySqlIntegrationTest {
         flyway.clean();
         flyway.migrate();
         jdbc = new JdbcTemplate(dataSource);
+        jdbc.update("update consent_documents set created_at = '2026-12-08 12:38:00' where " + CANDIDATE);
     }
 
     @Test
@@ -111,6 +112,15 @@ class PrivacyPolicyImmediateTransitionMySqlIntegrationTest {
     void refusesAlreadyEffectiveScheduledPolicy() {
         // 2026-12-15 00:00 KST 정각에는 미래 문서 일정 변경 금지
         assertRejectedWithoutChanges(1797260400L);
+    }
+
+    @Test
+    void replaysHistoricalMigrationsForFreshDatabaseAfterOriginalEffectiveDate() {
+        // 미래의 신규 DB에서 V23·V28을 연속 적용하는 설치 경로
+        jdbc.update("update consent_documents set created_at = '2026-12-15 00:00:00' where " + CANDIDATE);
+        migrate(1797292800L);
+        assertThat(currentVersion("2026-12-15 00:00:00")).isEqualTo("2026-12-12");
+        assertThat(jdbc.queryForObject("select count(*) from consent_documents where " + CANDIDATE, Integer.class)).isZero();
     }
 
     private void assertRejectedWithoutChanges(long epochSeconds) {

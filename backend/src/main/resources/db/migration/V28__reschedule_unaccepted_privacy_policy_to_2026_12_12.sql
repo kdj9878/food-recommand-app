@@ -17,7 +17,8 @@ SELECT
        AND consent_type = 'PRIVACY_PROCESSING' AND document_version = '2026-12-15'
        AND required = TRUE AND existing_member_confirmation_version IS NULL
        AND effective_at = '2026-12-14 15:00:00.000000'
-       AND effective_at > CURRENT_TIMESTAMP(6)
+       -- 시행 후 신규 DB를 구성하며 V23을 처음 재생한 경우는 공개 이력 없음
+       AND (effective_at > CURRENT_TIMESTAMP(6) OR created_at >= effective_at)
        AND content_url = 'https://meochuri.xyz/legal/privacy/2026-12-15'
        AND content_hash = 'b1e0ed4661ebd2c54bc15b06592e91c4b04025792e2529a3fc537738fdbe4f67'),
     (SELECT COUNT(*) FROM member_consents
