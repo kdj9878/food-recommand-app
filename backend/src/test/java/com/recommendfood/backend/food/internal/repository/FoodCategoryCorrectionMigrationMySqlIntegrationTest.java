@@ -121,6 +121,24 @@ class FoodCategoryCorrectionMigrationMySqlIntegrationTest {
         assertThat(jdbc.queryForList("select * from food_category_options order by option_cd")).isEqualTo(options);
     }
 
+    @Test
+    void alignsSearchOptionsAndPreservesExistingLabelsAndTags() {
+        jdbc.update("insert into food_tag_options (option_cd, option_name) values ('EGG', '계란')");
+        jdbc.update("insert into food_tags (food_id, tag) select id, 'CURRY' from foods where english_name='green-curry'");
+        Flyway.configure().dataSource(source).target("29").load().migrate();
+
+        assertThat(jdbc.queryForObject("select category from foods where english_name='taco'", String.class))
+                .isEqualTo("TORTILLA");
+        assertThat(jdbc.queryForObject("select option_name from food_tag_options where option_cd='EGG'", String.class))
+                .isEqualTo("계란");
+        assertThat(jdbc.queryForObject("select group_code from food_tag_options where option_cd='CHEWY'", String.class))
+                .isEqualTo("TEXTURE_TEMPERATURE");
+        assertThat(jdbc.queryForList("""
+                select tag from food_tags join foods on foods.id=food_id
+                where english_name in ('green-curry','banh-mi','oyakodon')
+                """, String.class)).containsOnlyOnce("CURRY", "CUSTOM", "EGG", "CHICKEN");
+    }
+
     private void migrate() {
         try (var connection = source.getConnection()) {
             connection.setAutoCommit(false);

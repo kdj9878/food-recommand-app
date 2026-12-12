@@ -64,7 +64,8 @@
         "NOODLES",
         "SWEET_SOUR",
         "HERB",
-        "LIGHT"
+        "LIGHT",
+        "GRILLED"
       ],
       "shortDescription": "구운 고기와 쌀국수를 새콤달콤한 소스에 곁들이는 음식",
       "description": "분짜는 구운 돼지고기와 쌀국수, 허브, 채소를 느억맘 소스에 곁들여 먹는 베트남 음식입니다. 고기의 풍미와 상큼한 소스가 균형을 이룹니다.",
@@ -118,7 +119,8 @@
         "CRISPY",
         "SANDWICH",
         "HERB",
-        "FAST_FOOD"
+        "FAST_FOOD",
+        "SOLO"
       ],
       "shortDescription": "바게트에 고기와 채소, 소스를 채운 베트남식 샌드위치",
       "description": "반미는 바삭한 바게트에 고기, 절임 채소, 고수, 소스를 넣어 먹는 베트남식 샌드위치입니다. 가볍지만 풍미가 강해 간편한 한 끼로 좋습니다.",
@@ -172,7 +174,9 @@
         "VEGETABLE",
         "LIGHT",
         "SEAFOOD",
-        "HEALTHY"
+        "HEALTHY",
+        "SHRIMP",
+        "CRUNCHY"
       ],
       "shortDescription": "라이스페이퍼에 채소와 고기, 해산물을 싸 먹는 산뜻한 메뉴",
       "description": "월남쌈은 라이스페이퍼에 채소, 고기, 새우, 면 등을 넣어 싸 먹는 음식입니다. 신선한 재료와 소스를 함께 즐겨 가볍고 산뜻한 식사로 적합합니다.",
@@ -226,7 +230,9 @@
         "NOODLES",
         "STIR_FRIED",
         "NUTTY",
-        "SEAFOOD"
+        "SEAFOOD",
+        "SHRIMP",
+        "EGG"
       ],
       "shortDescription": "새콤달콤한 소스와 쌀면을 볶아낸 태국식 면 요리",
       "description": "팟타이는 쌀면을 달걀, 숙주, 새우나 고기와 함께 볶고 새콤달콤한 소스로 맛을 내는 태국 대표 요리입니다. 땅콩과 라임을 더하면 풍미가 살아납니다.",
@@ -277,9 +283,11 @@
       "category": "RICE",
       "tags": [
         "RICE",
-        "BEEF",
-        "SPICY",
-        "FILLING"
+        "FILLING",
+        "SHRIMP",
+        "SEAFOOD",
+        "EGG",
+        "STIR_FRIED"
       ],
       "shortDescription": "밥과 다양한 재료를 함께 볶아낸 태국식 볶음밥",
       "description": "카오팟은 밥을 달걀, 채소, 고기 등과 함께 볶아 만든 태국식 볶음밥입니다. 향신료와 소스로 맛을 내어 풍부한 풍미를 즐길 수 있습니다.",
@@ -327,13 +335,14 @@
     {
       "name": "그린커리",
       "englishName": "green-curry",
-      "category": "SOUP",
+      "category": "CURRY",
       "tags": [
         "SPICY",
         "COCONUT",
         "CHICKEN",
         "HERB",
-        "RICH"
+        "RICH",
+        "CURRY"
       ],
       "shortDescription": "태국식 초록 고추와 허브를 사용한 향긋하고 매콤한 커리입니다.",
       "description": "그린 커리는 태국을 대표하는 커리 중 하나로, 초록 고추, 레몬그라스, 갈랑갈, 고수 뿌리 등의 향신료를 사용해 만든 그린 커리 페이스트가 특징입니다. 코코넛 밀크가 들어가 부드럽고 고소한 맛을 내며, 닭고기, 해산물, 가지, 죽순 등 다양한 재료와 잘 어울립니다. 향긋하면서도 매콤한 맛이 강한 편입니다.",
@@ -381,13 +390,15 @@
     {
       "name": "레드커리",
       "englishName": "red-curry",
-      "category": "SOUP",
+      "category": "CURRY",
       "tags": [
         "SPICY",
         "COCONUT",
         "CHICKEN",
         "HERB",
-        "RICH"
+        "RICH",
+        "PORK",
+        "CURRY"
       ],
       "shortDescription": "태국식 빨간 고추와 허브를 사용한 향긋하고 매콤한 커리입니다.",
       "description": "레드 커리는 붉은 고추를 기본으로 한 레드 커리 페이스트를 사용해 만드는 태국식 커리입니다. 코코넛 밀크를 넣어 매운맛을 부드럽게 잡아주며, 고기, 해산물, 채소 등 다양한 재료와 함께 조리됩니다. 그린 커리에 비해 맛이 조금 더 깊고 묵직하며, 매콤하면서도 달콤하고 고소한 풍미가 특징입니다.",
@@ -444,7 +455,10 @@
         "SOUR",
         "HOT_SOUP",
         "SPICE",
-        "HERB"
+        "HERB",
+        "SHRIMP",
+        "MUSHROOM",
+        "UMAMI"
       ],
       "aiRecipe": {
         "summary": "똠양 페이스트를 활용해 새우와 버섯을 넣고 끓이는 매콤하고 새콤한 가정용 똠양꿍입니다.",
@@ -509,7 +523,9 @@
         "RAW",
         "DRESSING",
         "LIGHT",
-        "FRESH"
+        "FRESH",
+        "UMAMI",
+        "CRUNCHY"
       ],
       "aiRecipe": {
         "summary": "아삭한 그린 파파야와 방울토마토를 매콤하고 새콤달콤한 드레싱에 버무린 가정용 쏨땀입니다.",
@@ -573,7 +589,8 @@
         "STIR_FRIED",
         "SPICY",
         "HERB",
-        "FILLING"
+        "FILLING",
+        "RICE_BOWL"
       ],
       "aiRecipe": {
         "summary": "다진 돼지고기를 마늘, 고추, 바질과 매콤하게 볶아 따뜻한 밥에 올리는 태국식 팟 끄라파오 무쌉입니다.",
@@ -635,7 +652,10 @@
         "RICE",
         "STIR_FRIED",
         "SWEET_SALTY",
-        "FILLING"
+        "FILLING",
+        "SHRIMP",
+        "SEAFOOD",
+        "EGG"
       ],
       "aiRecipe": {
         "summary": "새우와 채소에 달콤짭짤한 간장 소스를 넣고 볶아 달걀프라이를 곁들이는 가정용 나시고랭입니다.",
@@ -699,7 +719,10 @@
         "SOFT",
         "FILLING",
         "GARLIC",
-        "SAUCE"
+        "SAUCE",
+        "CHICKEN",
+        "BOILED",
+        "MOIST"
       ],
       "aiRecipe": {
         "summary": "닭을 삶은 육수로 생강·마늘 향의 밥을 짓고 닭고기를 곁들이는 간단한 하이난 치킨라이스 레시피입니다.",
@@ -818,7 +841,10 @@
         "BEAN",
         "NUTTY",
         "DRESSING",
-        "FILLING"
+        "FILLING",
+        "POTATO",
+        "EGG",
+        "CRUNCHY"
       ],
       "aiRecipe": {
         "summary": "익힌 채소·두부·템페·완숙 달걀에 땅콩 소스를 곁들이는 가정용 가도가도. 새우 페이스트나 크래커는 넣지 않는 구성",

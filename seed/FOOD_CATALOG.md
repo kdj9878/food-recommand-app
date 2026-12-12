@@ -46,7 +46,7 @@ python3 scripts/build_food_catalog.py
 | 수육 | MEAT | 있음 | 있음 |
 | 굴국밥 | SOUP | 있음 | 있음 |
 | 떡국 | SOUP | 있음 | 있음 |
-| 동지팥죽 | SOUP | 있음 | 있음 |
+| 동지팥죽 | PORRIDGE | 있음 | 있음 |
 | 칼국수 | NOODLES | 있음 | 있음 |
 | 고등어구이 | SEAFOOD | 있음 | 있음 |
 | 닭갈비 | TEPPAN | 있음 | 있음 |
@@ -56,9 +56,9 @@ python3 scripts/build_food_catalog.py
 | 감자탕 | SOUP | 있음 | 있음 |
 | 비빔국수 | NOODLES | 있음 | 있음 |
 | 콩국수 | NOODLES | 있음 | 있음 |
-| 닭한마리 | SOUP | 있음 | 있음 |
+| 닭한마리 | HOT_POT | 있음 | 있음 |
 | 도토리묵무침 | SALAD | 있음 | 있음 |
-| 전복죽 | SOUP | 있음 | 있음 |
+| 전복죽 | PORRIDGE | 있음 | 있음 |
 | 수제비 | SOUP | 있음 | 있음 |
 | 떡갈비 | MEAT | 있음 | 있음 |
 
@@ -83,7 +83,7 @@ python3 scripts/build_food_catalog.py
 | 돈카츠 | MEAT | 있음 | 있음 |
 | 규카츠 | MEAT | 있음 | 있음 |
 | 오뎅 | SOUP | 있음 | 있음 |
-| 스키야키 | SOUP | 있음 | 있음 |
+| 스키야키 | HOT_POT | 있음 | 있음 |
 | 차완무시 | APPETIZER | 있음 | 있음 |
 | 아게다시도후 | APPETIZER | 있음 | 있음 |
 | 오차즈케 | RICE | 있음 | 있음 |
@@ -107,7 +107,7 @@ python3 scripts/build_food_catalog.py
 | 마라탕 | SOUP | 있음 | 있음 |
 | 마라샹궈 | STIR_FRY | 있음 | 있음 |
 | 양꼬치 | MEAT | 있음 | 있음 |
-| 훠궈 | SOUP | 있음 | 있음 |
+| 훠궈 | HOT_POT | 있음 | 있음 |
 | 중국식 볶음밥 | RICE | 있음 | 있음 |
 | 양장피 | APPETIZER | 있음 | 있음 |
 | 깐풍기 | MEAT | 있음 | 있음 |
@@ -152,8 +152,8 @@ python3 scripts/build_food_catalog.py
 | 월남쌈 | SSAM | 있음 | 있음 |
 | 팟타이 | NOODLES | 있음 | 있음 |
 | 카오팟 | RICE | 있음 | 있음 |
-| 그린커리 | SOUP | 있음 | 있음 |
-| 레드커리 | SOUP | 있음 | 있음 |
+| 그린커리 | CURRY | 있음 | 있음 |
+| 레드커리 | CURRY | 있음 | 있음 |
 | 똠양꿍 | SOUP | 있음 | 있음 |
 | 쏨땀 | SALAD | 있음 | 있음 |
 | 팟 끄라파오 무쌉 | RICE | 있음 | 있음 |
@@ -168,12 +168,12 @@ python3 scripts/build_food_catalog.py
 
 | 음식 | 카테고리 | 이미지 | AI 레시피 |
 | --- | --- | --- | --- |
-| 타코 | MEAT | 있음 | 있음 |
-| 부리토 | MEAT | 있음 | 있음 |
-| 퀘사디아 | MEAT | 있음 | 있음 |
+| 타코 | TORTILLA | 있음 | 있음 |
+| 부리토 | TORTILLA | 있음 | 있음 |
+| 퀘사디아 | TORTILLA | 있음 | 있음 |
 | 나초 | SNACK | 있음 | 있음 |
-| 엔칠라다 | MEAT | 있음 | 있음 |
-| 치미창가 | MEAT | 있음 | 있음 |
+| 엔칠라다 | TORTILLA | 있음 | 있음 |
+| 치미창가 | TORTILLA | 있음 | 있음 |
 | 파히타 | TORTILLA | 있음 | 있음 |
 | 타말레 | MEAT | 있음 | 있음 |
 | 코치니타 피빌 | MEAT | 있음 | 있음 |

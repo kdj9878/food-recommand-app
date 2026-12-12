@@ -64,7 +64,10 @@
         "HOT_SOUP",
         "NOODLES",
         "SEAFOOD",
-        "HANGOVER"
+        "HANGOVER",
+        "SQUID",
+        "SHRIMP",
+        "WOK_HEI"
       ],
       "shortDescription": "해산물과 채소를 넣어 얼큰하게 끓인 중식 국물면",
       "description": "짬뽕은 해산물, 고기, 채소를 볶은 뒤 매콤한 국물과 면을 더해 먹는 중식 면 요리입니다. 얼큰한 국물과 풍성한 재료가 특징입니다.",
@@ -172,7 +175,8 @@
         "NUMBING",
         "HOT_SOUP",
         "SPICE",
-        "CUSTOM"
+        "CUSTOM",
+        "BEEF"
       ],
       "shortDescription": "마라 향신료와 원하는 재료를 넣어 끓이는 매콤한 국물 요리",
       "description": "마라탕은 얼얼하고 매운 마라 육수에 채소, 고기, 면, 두부 등 원하는 재료를 넣어 끓이는 중국식 국물 요리입니다. 향신료의 강한 풍미와 선택의 폭이 큰 것이 특징입니다.",
@@ -226,7 +230,9 @@
         "NUMBING",
         "STIR_FRIED",
         "SPICE",
-        "RICH"
+        "RICH",
+        "BEEF",
+        "MUSHROOM"
       ],
       "shortDescription": "마라 양념에 다양한 재료를 볶아내는 강렬한 풍미의 요리",
       "description": "마라샹궈는 고기, 채소, 면, 버섯 등을 마라 양념에 볶아 먹는 중국식 볶음 요리입니다. 국물 없이 진한 향신료 맛을 즐기고 싶을 때 잘 어울립니다.",
@@ -280,7 +286,8 @@
         "GRILLED",
         "SPICY",
         "SHARE",
-        "FILLING"
+        "FILLING",
+        "BAR_FOOD"
       ],
       "shortDescription": "양고기를 꼬치에 끼워 구워낸 중국식 바비큐 요리",
       "description": "양꼬치는 양고기를 꼬치에 끼워 숯불이나 그릴에 구워 먹는 중국식 바비큐 요리입니다. 향신료와 함께 즐기면 특유의 풍미가 살아납니다.",
@@ -328,13 +335,16 @@
     {
       "name": "훠궈",
       "englishName": "hot-pot",
-      "category": "SOUP",
+      "category": "HOT_POT",
       "tags": [
         "SPICY",
         "HOT_POT",
         "SHARE",
         "CUSTOM",
-        "NUMBING"
+        "NUMBING",
+        "BEEF",
+        "MUSHROOM",
+        "TOFU"
       ],
       "shortDescription": "다양한 재료를 끓는 육수에 담가 먹는 중국식 전골 요리",
       "description": "훠궈는 매운 마라 육수와 담백한 육수를 동시에 즐기며 고기, 채소, 해산물 등을 끓여 먹는 중국식 전골 요리입니다. 각자 원하는 재료를 선택해 즐길 수 있어 다채로운 맛을 경험할 수 있습니다.",
@@ -384,11 +394,12 @@
       "englishName": "chinese-fried-rice",
       "category": "RICE",
       "tags": [
-        "FRIED",
         "RICE",
         "EGG",
         "VEGETABLE",
-        "FILLING"
+        "FILLING",
+        "STIR_FRIED",
+        "WOK_HEI"
       ],
       "shortDescription": "밥과 다양한 재료를 함께 볶아낸 중국식 요리",
       "description": "중국식 볶음밥은 밥에 달걀, 채소, 고기 등을 넣어 기름에 볶아낸 요리입니다. 간단하면서도 풍부한 맛으로 한 끼 식사로 적합합니다.",
@@ -442,7 +453,10 @@
         "SEAFOOD",
         "VEGETABLE",
         "SHARE",
-        "LIGHT"
+        "LIGHT",
+        "SHRIMP",
+        "SQUID",
+        "CRUNCHY"
       ],
       "shortDescription": "해산물과 채소를 얇게 썰어 소스와 함께 즐기는 중국식 냉채",
       "description": "양장피는 해산물, 채소, 버섯 등을 얇게 썰어 소스와 함께 차갑게 즐기는 중국식 냉채 요리입니다. 상큼하고 담백한 맛으로 입맛을 돋우는 전채 요리로 적합합니다.",
@@ -554,7 +568,9 @@
         "STIR_FRIED",
         "SOFT",
         "FILLING",
-        "SAUCE"
+        "SAUCE",
+        "PORK",
+        "RICE_BOWL"
       ],
       "aiRecipe": {
         "summary": "두부와 다진 돼지고기를 매콤한 두반장 소스에 끓여 따뜻한 밥 위에 얹는 가정용 마파두부덮밥입니다.",
@@ -617,7 +633,9 @@
         "SPICY",
         "SWEET_SOUR",
         "FRIED",
-        "SAUCE"
+        "SAUCE",
+        "SHRIMP",
+        "SWEET_SPICY"
       ],
       "aiRecipe": {
         "summary": "바삭하게 튀긴 새우에 매콤하고 새콤달콤한 소스를 버무린 가정용 칠리새우입니다.",
@@ -681,7 +699,11 @@
         "PORK",
         "HOT_SOUP",
         "SOFT",
-        "MILD"
+        "MILD",
+        "EGG",
+        "SHRIMP",
+        "UMAMI",
+        "DUMPLING"
       ],
       "aiRecipe": {
         "summary": "새우와 돼지고기로 만든 완탕을 달걀면과 맑은 육수에 곁들이는 간단한 가정식 레시피입니다.",
@@ -808,7 +830,8 @@
         "STEAMED",
         "JUICY",
         "SOFT",
-        "SHARE"
+        "SHARE",
+        "DUMPLING"
       ],
       "aiRecipe": {
         "summary": "돼지고기 소와 젤라틴으로 굳힌 육수를 직접 만든 피에 싸는 가정용 방식. 약 4시간 냉장 응고를 포함하며 전통 돼지껍질 육수 대신 젤라틴 사용",

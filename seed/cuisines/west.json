@@ -64,7 +64,8 @@
         "NOODLES",
         "CHEESE",
         "SOFT",
-        "RICH"
+        "RICH",
+        "MUSHROOM"
       ],
       "shortDescription": "부드러운 크림 소스가 면을 감싸는 고소한 파스타",
       "description": "크림 파스타는 우유나 생크림 기반 소스에 치즈, 버섯, 베이컨 등을 더해 만드는 파스타입니다. 부드럽고 진한 맛이 특징이며 든든한 식사로 좋습니다.",
@@ -280,7 +281,9 @@
         "TOMATO",
         "BREAD",
         "SHARE",
-        "FILLING"
+        "FILLING",
+        "MUSHROOM",
+        "LATE_NIGHT"
       ],
       "shortDescription": "도우 위에 토핑과 치즈를 올려 구워낸 이탈리아식 요리",
       "description": "피자는 밀가루 도우 위에 토마토 소스, 치즈, 고기, 채소 등을 올려 오븐에 구워낸 이탈리아 대표 요리입니다. 다양한 토핑과 조합으로 여러 가지 맛을 즐길 수 있습니다.",
@@ -334,7 +337,8 @@
         "RICE",
         "CHEESE",
         "LIGHT",
-        "FILLING"
+        "FILLING",
+        "MUSHROOM"
       ],
       "shortDescription": "쌀을 크리미하게 조리해 다양한 재료와 함께 즐기는 요리",
       "description": "리조또는 쌀을 육수와 함께 천천히 조리해 크리미한 질감을 내고, 버섯, 해산물, 치즈 등 다양한 재료를 더해 만드는 이탈리아식 요리입니다. 부드럽고 풍부한 맛이 특징입니다.",
@@ -443,7 +447,8 @@
         "MUSHROOM",
         "SOUP",
         "LIGHT",
-        "FILLING"
+        "FILLING",
+        "HOT_SOUP"
       ],
       "shortDescription": "부드러운 양송이와 크림이 어우러진 서양식 수프",
       "description": "양송이 수프는 양송이버섯을 갈아 크림과 함께 조리해 부드럽고 진한 맛을 내는 서양식 수프입니다. 따뜻하게 즐기 좋으며, 전채 요리나 가벼운 식사로 적합합니다.",
@@ -555,7 +560,8 @@
         "RICH",
         "SOFT",
         "FILLING",
-        "SAUCE"
+        "SAUCE",
+        "BEEF"
       ],
       "aiRecipe": {
         "summary": "라자냐 면에 소고기 토마토소스와 베샤멜소스를 겹겹이 쌓고 치즈를 올려 굽는 간단한 가정식 레시피입니다.",
@@ -619,7 +625,10 @@
         "RICH",
         "SHARE",
         "GARLIC",
-        "OLIVE_OIL"
+        "OLIVE_OIL",
+        "SHRIMP",
+        "SQUID",
+        "UMAMI"
       ],
       "aiRecipe": {
         "summary": "새우·홍합·오징어와 쌀을 넓은 팬에서 함께 익히는 해산물식 빠에야의 가정용 레시피입니다.",
@@ -683,7 +692,8 @@
         "HOT_SOUP",
         "HERB",
         "FILLING",
-        "SLOW_COOKED"
+        "SLOW_COOKED",
+        "POTATO"
       ],
       "aiRecipe": {
         "summary": "채소와 콩, 짧은 파스타를 끓인 뒤 바질 페스토를 더하는 간단한 제노바식 미네스트로네 레시피입니다.",
@@ -746,7 +756,9 @@
         "CREAMY",
         "HOT_SOUP",
         "RICH",
-        "FILLING"
+        "FILLING",
+        "POTATO",
+        "UMAMI"
       ],
       "aiRecipe": {
         "summary": "완전히 익힌 조개 통조림을 활용해 감자와 우유, 생크림으로 끓이는 간편한 뉴잉글랜드식 클램 차우더",
@@ -811,7 +823,8 @@
         "RICH",
         "SAUCE",
         "HERB",
-        "FILLING"
+        "FILLING",
+        "MUSHROOM"
       ],
       "aiRecipe": {
         "summary": "소고기를 밤새 재우지 않고 레드와인과 채소에 약불로 익히는 가정용 방식. 부위에 따라 추가 조리 필요. 와인 사용으로 무알코올 음식이 아님",
@@ -875,7 +888,8 @@
         "CREAMY",
         "PORK",
         "RICH",
-        "SHARE"
+        "SHARE",
+        "EGG"
       ],
       "aiRecipe": {
         "summary": "시판 무가당 쇼트크러스트 생지를 먼저 구운 뒤 달걀·크림·베이컨을 채우는 18cm 키슈. 치즈를 넣지 않는 구성",
