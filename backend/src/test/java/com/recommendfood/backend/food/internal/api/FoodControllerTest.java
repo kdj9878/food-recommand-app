@@ -46,6 +46,33 @@ import com.recommendfood.backend.searchhistory.FoodRecommendationEventRecorder;
 class FoodControllerTest {
 
     @Test
+    void searchReturnsMoreThanTwentyResults() throws Exception {
+        var foods = java.util.stream.LongStream.rangeClosed(1, 25)
+                .mapToObj(id -> new FoodRecommendationSummary(id, "JP", "NOODLE",
+                        "Ramen " + id, "Noodle soup", "/assets/images/foods/ramen.png"))
+                .toList();
+        given(foodService.searchFoods("", null, null, null)).willReturn(foods);
+
+        mockMvc.perform(get("/api/foods/search"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(25))
+                .andExpect(jsonPath("$[24].id").value("25"));
+    }
+
+    @Test
+    void searchCountReturnsUncappedCountAndPassesFilters() throws Exception {
+        given(foodService.countSearchFoods("ramen", Set.of("JP"), Set.of("NOODLE"),
+                Set.of("SPICY", "HOT"))).willReturn(42L);
+        mockMvc.perform(get("/api/foods/search/count")
+                        .param("query", "ramen").param("cuisineTypeCodes", "JP")
+                        .param("categoryCodes", "NOODLE").param("tagCodes", "SPICY", "HOT"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.count").value(42));
+        mockMvc.perform(get("/api/foods/search/count"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.count").value(0));
+        verify(foodService).countSearchFoods("", null, null, null);
+    }
+
+    @Test
     @DisplayName("음식 이미지 파일은 Backend에서 직접 제공하지 않는다")
     void doesNotServeLocalFoodImages() throws Exception {
         mockMvc.perform(get("/assets/images/foods/kimchi-jeon.png"))

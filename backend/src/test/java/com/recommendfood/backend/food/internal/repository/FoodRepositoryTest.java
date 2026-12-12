@@ -28,6 +28,28 @@ class FoodRepositoryTest {
     Food japaneseNoodle;
     Food japaneseRice;
 
+    @Test
+    void returnsAllMatchesBeyondTwentyAndRequiresEverySelectedTag() {
+        japaneseNoodle.getTags().add("HOT");
+        repository.save(japaneseNoodle);
+        for (int i = 0; i < 22; i++) {
+            repository.save(food("추가 국수 " + i, "extra-" + i, "JP", "NOODLE", "SPICY"));
+        }
+        repository.flush();
+        var unused = List.of("__UNUSED__");
+        assertThat(repository.countSearchFoods("", unused, 0, unused, 0, unused, 0)).isEqualTo(25);
+        assertThat(repository.searchFoods("", unused, 0, unused, 0, unused, 0,
+                org.springframework.data.domain.Pageable.unpaged())).hasSize(25);
+        assertThat(repository.countSearchFoods("", List.of("JP", "KR"), 2,
+                List.of("NOODLE"), 1, List.of("SPICY"), 1)).isEqualTo(23);
+        assertThat(repository.countSearchFoods("", List.of("JP"), 1,
+                List.of("NOODLE"), 1, List.of("SPICY", "HOT"), 2)).isEqualTo(1);
+        assertThat(repository.countSearchFoods("라멘", unused, 0, unused, 0, unused, 0)).isEqualTo(1);
+        assertThat(repository.countSearchFoods("없는음식", unused, 0, unused, 0, unused, 0)).isZero();
+        assertThat(repository.countSearchFoods("", List.of("KR"), 1,
+                List.of("NOODLE"), 1, unused, 0)).isZero();
+    }
+
     @BeforeEach
     void setUp() {
         korean = repository.save(food("비빔밥", "bibimbap", "KR", "RICE", "MILD"));

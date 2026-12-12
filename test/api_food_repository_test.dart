@@ -11,11 +11,57 @@ import 'package:recommend_food_app/models/recommendation_filter.dart';
 import 'package:recommend_food_app/services/pending_behavior_event_queue.dart';
 
 void main() {
+  test('검색 건수는 전체 건수를 파싱하고 모든 조건을 전달', () async {
+    final client = _FakeApiClient(
+      const ApiResponse(statusCode: 200, body: '{"count":42}'),
+    );
+    final repository = ApiFoodRepository(apiClient: client);
+    expect(
+      await repository.countFoods(
+        const FoodSearchFilter(
+          query: ' 라멘 ',
+          cuisineTypeCodes: ['JP', 'KR'],
+          categoryCodes: ['NOODLE'],
+          tagCodes: ['SPICY', 'HOT'],
+        ),
+      ),
+      42,
+    );
+    expect(client.lastRequest?.uri.path, '/api/foods/search/count');
+    expect(client.lastRequest?.uri.queryParametersAll, {
+      'query': ['라멘'],
+      'cuisineTypeCodes': ['JP', 'KR'],
+      'categoryCodes': ['NOODLE'],
+      'tagCodes': ['SPICY', 'HOT'],
+    });
+  });
+  for (final body in [
+    '{"count":0}',
+    '{"count":-1}',
+    '{"count":1.5}',
+    '{"count":"4"}',
+    '{}',
+  ]) {
+    test('검색 건수 응답 검증: $body', () async {
+      final repository = ApiFoodRepository(
+        apiClient: _FakeApiClient(ApiResponse(statusCode: 200, body: body)),
+      );
+      if (body == '{"count":0}') {
+        expect(await repository.countFoods(const FoodSearchFilter()), 0);
+      } else {
+        await expectLater(
+          repository.countFoods(const FoodSearchFilter()),
+          throwsA(isA<FoodApiException>()),
+        );
+      }
+    });
+  }
   test('검색 태그 분류 필드가 추가되어도 기존 코드와 이름을 파싱', () async {
     final client = _FakeApiClient(
       const ApiResponse(
         statusCode: 200,
-        body: '{"cuisineTypes":[],"categories":[],"tags":'
+        body:
+            '{"cuisineTypes":[],"categories":[],"tags":'
             '[{"code":"PORK","name":"돼지고기","groupCode":"INGREDIENT"}]}',
       ),
     );
@@ -74,6 +120,11 @@ void main() {
           '검색 조건',
           (repository) => repository.getFoodSearchOptions(),
           '검색 조건을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+        ),
+        (
+          '검색 건수',
+          (repository) => repository.countFoods(const FoodSearchFilter()),
+          '조회 대상 건수를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
         ),
         (
           '상세',

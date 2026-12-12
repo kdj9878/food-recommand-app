@@ -13,6 +13,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -327,7 +328,7 @@ public class FoodService implements FoodCatalog {
      * 주어진 검색 조건에 따라 음식 목록을 조회하고 요약 정보를 반환하는 메서드.
      *
      * <p>이 메서드는 음식 이름, 요리 유형 코드, 카테고리 코드, 태그 조건에 따라 음식을 필터링하며,
-     * 조건을 모두 충족하는 음식의 요약 정보를 최대 20개까지 반환한다. 조건이 주어지지 않을 경우
+     * 조건을 모두 충족하는 음식의 요약 정보를 개수 제한 없이 반환한다. 조건이 주어지지 않을 경우
      * 기본적으로 모든 음식 목록을 반환한다.</p>
      *
      * @param query 음식 이름으로 검색할 문자열. null이거나 공백일 경우 이름 조건을 무시한다.
@@ -363,7 +364,7 @@ public class FoodService implements FoodCatalog {
                         categoryCount,
                         queryTagCodes,
                         tagCount,
-                        PageRequest.of(0, 20)
+                        Pageable.unpaged()
                 )
                 .stream()
                 .map(foodSummaryMapper::toRecommendationSummary)
@@ -376,6 +377,29 @@ public class FoodService implements FoodCatalog {
                 foods.size()
         );
         return foods;
+    }
+
+    /**
+     * 검색 목록과 같은 이름·요리 유형·카테고리·태그 조건의 전체 일치 건수를 반환한다.
+     * 음식 목록을 로딩하지 않고 집계하며 검색 이력은 기록하지 않는다.
+     *
+     * @return 조건이 없으면 전체 음식 수, 일치하는 음식이 없으면 0
+     */
+    @Transactional(readOnly = true)
+    public long countSearchFoods(String query, Set<String> cuisineTypeCodes,
+            Set<String> categoryCodes, Set<String> tagCodes) {
+        List<String> cuisineTypes = normalizeCodes(cuisineTypeCodes);
+        List<String> categories = normalizeCodes(categoryCodes);
+        List<String> tags = normalizeCodes(tagCodes);
+        return foodRepository.countSearchFoods(
+                normalizeSearchCondition(query),
+                cuisineTypes.isEmpty() ? List.of("__NO_CUISINE_TYPE_FILTER__") : cuisineTypes,
+                cuisineTypes.size(),
+                categories.isEmpty() ? List.of("__NO_CATEGORY_FILTER__") : categories,
+                categories.size(),
+                tags.isEmpty() ? List.of("__NO_TAG_FILTER__") : tags,
+                tags.size()
+        );
     }
 
     private String normalizeSearchCondition(String value) {

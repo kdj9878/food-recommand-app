@@ -154,6 +154,25 @@ class FoodController {
     }
 
     /**
+     * 검색 조건에 맞는 전체 음식 건수를 반환한다. 인증과 이력 기록 없이 호출 가능하다.
+     *
+     * @return 검색 조건에 맞는 전체 일치 건수
+     */
+    @GetMapping("/search/count")
+    FoodSearchCountResponse searchCount(
+            @RequestParam(defaultValue = "") String query,
+            @RequestParam(required = false) Set<String> cuisineTypeCodes,
+            @RequestParam(required = false) Set<String> categoryCodes,
+            @RequestParam(required = false) Set<String> tagCodes
+    ) {
+        return new FoodSearchCountResponse(
+                foodService.countSearchFoods(query, cuisineTypeCodes, categoryCodes, tagCodes)
+        );
+    }
+
+    record FoodSearchCountResponse(long count) {}
+
+    /**
      * 사용자가 요청한 개수만큼 음식 추천 목록을 반환한다.
      *
      * <p>유효한 인증 헤더와 현재 정책의 이력 활용 동의가 있으면 회원의 검색 선호도

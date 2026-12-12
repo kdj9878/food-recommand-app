@@ -61,6 +61,10 @@ class MockFoodRepository implements FoodRepository {
         .toList();
   }
 
+  @override
+  Future<int> countFoods(FoodSearchFilter filter) async =>
+      (await searchFoods(filter)).length;
+
   String _optionName(String code) {
     const names = {'KR': '한국', 'CN': '중국', 'SOUP': '국물', 'SPICY': '매운맛'};
     return names[code] ?? code;

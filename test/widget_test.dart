@@ -1047,6 +1047,10 @@ void main() {
 }
 
 class _CountingFoodRepository implements FoodRepository {
+  @override
+  Future<int> countFoods(FoodSearchFilter filter) async =>
+      (await searchFoods(filter)).length;
+
   int callCount = 0;
   int detailCallCount = 0;
   RecommendationFilter? lastFilter;
@@ -1121,6 +1125,10 @@ class _CountingFoodRepository implements FoodRepository {
 }
 
 class _RecommendationOptionsFoodRepository implements FoodRepository {
+  @override
+  Future<int> countFoods(FoodSearchFilter filter) async =>
+      (await searchFoods(filter)).length;
+
   /// 추천 옵션 테스트 저장소를 생성.
   _RecommendationOptionsFoodRepository({List<FoodItem>? likedFoods})
     : _likedFoods = likedFoods ?? mockFoods.take(5).toList();

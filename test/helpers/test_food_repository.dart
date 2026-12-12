@@ -28,6 +28,10 @@ class TestFoodRepository implements FoodRepository {
       _delegate.searchFoods(filter);
 
   @override
+  Future<int> countFoods(FoodSearchFilter filter) =>
+      _delegate.countFoods(filter);
+
+  @override
   Future<FoodSearchOptions> getFoodSearchOptions() =>
       _delegate.getFoodSearchOptions();
 

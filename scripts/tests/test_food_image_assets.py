@@ -60,6 +60,19 @@ class FoodImageAssetsTest(unittest.TestCase):
         self.assertEqual(foods, missing_foods(foods, self.image_directory))
         self.assertIn('한국 음식 "잡채"(japchae)', build_prompt(foods[0]))
 
+    def test_japanese_prompt_uses_recipe_and_local_rules(self):
+        from dataclasses import replace
+        food = replace(load_foods(self.seed_directory)[0], cuisine_type="JP",
+                       name="치킨난반", tags=("FRIED",),
+                       recipe={"steps": ["닭가슴살에 달걀물을 입혀 튀깁니다."]})
+        prompt = build_prompt(food)
+        self.assertIn('일본 음식 "치킨난반"', prompt)
+        self.assertIn("일식 메뉴", prompt)
+        self.assertNotIn("한국 음식", prompt)
+        self.assertIn("닭가슴살", prompt)
+        self.assertIn("근섬유", prompt)
+        self.assertIn("튀김옷", prompt)
+
     def test_valid_image_satisfies_asset_contract(self):
         foods = load_foods(self.seed_directory)
         write_png(self.image_directory / "japchae.png", EXPECTED_WIDTH, EXPECTED_HEIGHT)
@@ -95,6 +108,55 @@ class FoodImageAssetsTest(unittest.TestCase):
             str(review_directory / "japchae" / "evaluation.json"),
             plan["evaluationPath"],
         )
+
+    def test_versioned_review_checks_evidence_and_fatal_defects(self):
+        food = load_foods(self.seed_directory)[0]
+        root = self.root / "reviews"
+        folder = root / food.english_name
+        folder.mkdir(parents=True)
+        rules = build_review_plan(food, self.image_directory, self.root, root)["rules"]
+        spec = dict(englishName=food.english_name, rulesVersion=rules["version"],
+                    appearance="당면", plating="접시", mustContain=["당면"],
+                    mustNotContain=["국물"], acceptanceThresholds=rules["acceptanceThresholds"].copy())
+        candidates = []
+        for index, letter in enumerate("abc"):
+            name = f"candidate-{letter}.png"
+            write_png(folder / name, EXPECTED_WIDTH, EXPECTED_HEIGHT, bytes([index, 0, 0]))
+            candidates.append(dict(file=name, foodIdentity=5, ingredientAccuracy=5,
+                                   textureRealism=5, shapeVariation=4, lightingRealism=5,
+                                   composition=5, artificiality=1, fatalDefects=[],
+                                   reasons=["당면의 반투명한 결"], decision="REJECT"))
+        (folder / "rules-snapshot.json").write_text(json.dumps(rules))
+        (folder / "prompt.json").write_text(json.dumps({c["file"]: c["file"] for c in candidates}))
+        doc = dict(referenceAvailable=False, candidates=candidates, selected=None)
+        def check():
+            (folder / "visual-spec.json").write_text(json.dumps(spec))
+            (folder / "evaluation.json").write_text(json.dumps(doc))
+            return validate_review(food, root, self.image_directory, expected_rules=rules)
+
+        self.assertIn("모든 이미지 후보", check()[0])
+        data = (folder / candidates[0]["file"]).read_bytes()
+        (self.image_directory / food.filename).write_bytes(data)
+        candidates[0]["decision"] = "APPROVE"
+        doc.update(selected=candidates[0]["file"], selectedSha256=hashlib.sha256(data).hexdigest())
+        self.assertEqual([], check())
+        candidates[0]["textureRealism"] = 3
+        self.assertIn("기준 미달", check()[0])
+        candidates[0]["textureRealism"] = 5
+        candidates[0]["artificiality"] = 3
+        self.assertIn("기준을 초과", check()[0])
+        candidates[0]["artificiality"] = 1
+        candidates[0]["fatalDefects"] = ["physics"]
+        self.assertIn("치명적", check()[0])
+        candidates[0]["fatalDefects"] = []
+        spec["acceptanceThresholds"]["foodIdentity"] = 1
+        self.assertIn("승인 기준", check()[0])
+        spec["acceptanceThresholds"]["foodIdentity"] = 4
+        other = folder / candidates[1]["file"]
+        other.write_bytes(data)
+        self.assertIn("중복", check()[0])
+        other.unlink()
+        self.assertIn("누락", check()[0])
 
     def test_valid_review_requires_selected_candidate_to_match_final_image(self):
         food = load_foods(self.seed_directory)[0]
@@ -198,10 +260,16 @@ class FoodImageAssetsTest(unittest.TestCase):
 
         request_review_directory = Path(plan["reviewDirectory"])
         request_review_directory.mkdir(parents=True)
+        self.assertEqual(request["rules"], plan["rules"])
+        Path(plan["rulesSnapshotPath"]).write_text(json.dumps(plan["rules"]))
+        Path(plan["promptPath"]).write_text(json.dumps({
+            Path(c["path"]).name: c["focus"] for c in plan["candidates"]
+        }))
         (request_review_directory / "visual-spec.json").write_text(
             json.dumps(
                 {
                     "englishName": "japchae",
+                    "rulesVersion": plan["rules"]["version"],
                     "acceptanceThresholds": {
                         "foodIdentity": 4,
                         "ingredientAccuracy": 4,
@@ -235,6 +303,7 @@ class FoodImageAssetsTest(unittest.TestCase):
                     "lightingRealism": 5,
                     "composition": 5,
                     "artificiality": 1,
+                    "fatalDefects": [],
                     "decision": "APPROVE" if candidate_id == "b" else "REJECT",
                     "reasons": ["테스트 평가"],
                 }

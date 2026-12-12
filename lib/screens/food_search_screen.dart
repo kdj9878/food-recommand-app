@@ -12,7 +12,7 @@ import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/food_repository.dart';
 import '../repositories/food_search_history_repository.dart';
-import '../widgets/search_option_dropdown.dart';
+import '../widgets/search_option_selector.dart';
 import '../utils/idempotent_event_delivery_tracker.dart';
 import 'food_detail_screen.dart';
 
@@ -50,7 +50,15 @@ class FoodSearchScreen extends StatefulWidget {
 class _FoodSearchScreenState extends State<FoodSearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
+  String _lastSearchText = '';
   int _searchRequestId = 0;
+  int _countRequestId = 0;
+  Timer? _countTimer;
+  int? _matchingCount;
+  bool _isLoadingCount = false;
+  bool _countFailed = false;
+  // 별도 모달 route에 선택·건수 상태 변경 전달
+  final ValueNotifier<int> _filterRevision = ValueNotifier(0);
 
   FoodSearchOptions? _options;
   UserProfile? _userProfile;
@@ -77,6 +85,8 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
 
   @override
   void dispose() {
+    _countTimer?.cancel();
+    _filterRevision.dispose();
     _searchController.removeListener(_scheduleSearch);
     _searchController.dispose();
     _searchFocusNode.dispose();
@@ -137,7 +147,59 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   }
 
   void _scheduleSearch() {
+    final text = _searchController.text;
+    if (text == _lastSearchText) return;
+    _lastSearchText = text;
     _resetSearchResult();
+  }
+
+  FoodSearchFilter get _currentFilter => FoodSearchFilter(
+    query: _searchController.text,
+    cuisineTypeCodes: _selectedCuisineTypeCodes.toList(),
+    categoryCodes: _selectedCategoryCodes.toList(),
+    tagCodes: _selectedTagCodes.toList(),
+  );
+
+  /// 조건 변경 즉시 이전 건수를 숨기고 연속 입력이 멈춘 뒤 건수만 조회
+  ///
+  /// 검색 이력을 기록하지 않으며 최신 조건의 응답만 반영
+  void _scheduleCount({bool immediately = false}) {
+    _countTimer?.cancel();
+    final requestId = ++_countRequestId;
+    setState(() {
+      _matchingCount = null;
+      _countFailed = false;
+      _isLoadingCount = _hasSearchCondition;
+    });
+    _filterRevision.value += 1;
+    if (!_hasSearchCondition) return;
+    final filter = _currentFilter;
+    if (immediately) {
+      unawaited(_loadCount(requestId, filter));
+    } else {
+      _countTimer = Timer(const Duration(milliseconds: 300), () {
+        unawaited(_loadCount(requestId, filter));
+      });
+    }
+  }
+
+  Future<void> _loadCount(int requestId, FoodSearchFilter filter) async {
+    try {
+      final count = await widget.foodRepository.countFoods(filter);
+      if (!mounted || requestId != _countRequestId) return;
+      setState(() {
+        _matchingCount = count;
+        _isLoadingCount = false;
+      });
+      _filterRevision.value += 1;
+    } catch (_) {
+      if (!mounted || requestId != _countRequestId) return;
+      setState(() {
+        _countFailed = true;
+        _isLoadingCount = false;
+      });
+      _filterRevision.value += 1;
+    }
   }
 
   /// 사용자가 확정하거나 재시도한 검색 조건으로 음식을 조회하고 회원 이력도 저장
@@ -164,12 +226,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     });
 
     try {
-      final filter = FoodSearchFilter(
-        query: _searchController.text,
-        cuisineTypeCodes: _selectedCuisineTypeCodes.toList(),
-        categoryCodes: _selectedCategoryCodes.toList(),
-        tagCodes: _selectedTagCodes.toList(),
-      );
+      final filter = _currentFilter;
       final foods = await widget.foodRepository.searchFoods(filter);
       if (!mounted || requestId != _searchRequestId) {
         // 화면 종료 또는 조건 변경 뒤 도착한 오래된 검색 응답은 폐기
@@ -222,6 +279,9 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
   /// 현재 검색 조건을 확정하고 키보드를 닫은 뒤 결과 조회를 시작
   void _confirmCurrentConditions() {
     _searchFocusNode.unfocus();
+    if (_countTimer?.isActive ?? false) {
+      _scheduleCount(immediately: true);
+    }
     unawaited(_searchFoods());
   }
 
@@ -259,6 +319,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       _searchSessionId = null;
       _selectionDeliveryTracker.clear();
     });
+    _scheduleCount(immediately: true);
   }
 
   /// 검색어 변경 시 기존 결과와 확정 검색 세션을 초기화
@@ -274,6 +335,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       _searchSessionId = null;
       _selectionDeliveryTracker.clear();
     });
+    _scheduleCount();
   }
 
   /// 선택된 필터 코드 집합에서 코드를 추가하거나 제거한 새 집합을 반환
@@ -344,6 +406,103 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       _selectedCategoryCodes.isNotEmpty ||
       _selectedTagCodes.isNotEmpty;
 
+  String get _countLabel => !_hasSearchCondition
+      ? '검색 조건을 선택해 주세요.'
+      : _isLoadingCount
+      ? '조회 대상 확인 중…'
+      : _countFailed
+      ? '조회 대상 건수를 불러오지 못했어요.'
+      : '조회 대상 ${_matchingCount ?? 0}개';
+
+  /// 독립 스크롤 목록에서 필터를 즉시 적용하고 최신 건수를 함께 표시
+  ///
+  /// 완료·닫기·외부 터치·뒤로가기로 닫아도 선택값 유지, 검색 실행과 이력 기록은 생략
+  Future<void> _openFilter({
+    required String label,
+    required List<RecommendationOption> options,
+    required Set<String> Function() selectedCodes,
+    required ValueChanged<String> onSelected,
+  }) async {
+    _searchFocusNode.unfocus();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => FractionallySizedBox(
+        heightFactor: 0.8,
+        child: SafeArea(
+          top: false,
+          child: ValueListenableBuilder<int>(
+            valueListenable: _filterRevision,
+            builder: (_, revision, child) => Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 12, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '$label 선택',
+                          style: Theme.of(sheetContext).textTheme.titleLarge,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: '닫기',
+                        onPressed: () => Navigator.pop(sheetContext),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Scrollbar(
+                    child: ListView.builder(
+                      key: const ValueKey('filterOptionList'),
+                      itemCount: options.length,
+                      itemBuilder: (_, index) {
+                        final option = options[index];
+                        return CheckboxListTile(
+                          key: ValueKey('filterOption-${option.code}'),
+                          title: Text(option.name),
+                          value: selectedCodes().contains(option.code),
+                          onChanged: (_) => onSelected(option.code),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Semantics(liveRegion: true, child: Text(_countLabel)),
+                      if (_countFailed)
+                        TextButton(
+                          onPressed: () => _scheduleCount(immediately: true),
+                          child: const Text('건수 다시 확인'),
+                        ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () => Navigator.pop(sheetContext),
+                          child: const Text('선택 완료'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final options = _options;
@@ -376,37 +535,89 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                 onCuisineTypeSelected: _toggleCuisineType,
                 onCategorySelected: _toggleCategory,
                 onTagSelected: _toggleTag,
-              ),
-              if (_hasSearchCondition) ...[
-                const SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    key: const ValueKey('confirmFoodSearchButton'),
-                    onPressed: _isLoadingFoods
-                        ? null
-                        : _confirmCurrentConditions,
-                    icon: const Icon(Icons.search_rounded),
-                    label: const Text('이 조건으로 검색'),
-                  ),
+                onOpenCuisineType: () => _openFilter(
+                  label: '요리 유형',
+                  options: options.cuisineTypes,
+                  selectedCodes: () => _selectedCuisineTypeCodes,
+                  onSelected: _toggleCuisineType,
                 ),
-                if (_hasExecutedSearch) ...[
-                  const SizedBox(height: 18),
-                  const Divider(height: 1, color: AppColors.divider),
-                  const SizedBox(height: 18),
-                  _FoodResultSection(
-                    isLoading: _isLoadingFoods,
-                    errorMessage: _searchErrorMessage,
-                    foods: _foods,
-                    onRetry: _confirmCurrentConditions,
-                    onFoodSelected: _openFoodDetail,
-                  ),
-                ],
+                onOpenCategory: () => _openFilter(
+                  label: '카테고리',
+                  options: options.categories,
+                  selectedCodes: () => _selectedCategoryCodes,
+                  onSelected: _toggleCategory,
+                ),
+                onOpenTag: () => _openFilter(
+                  label: '태그',
+                  options: options.tags,
+                  selectedCodes: () => _selectedTagCodes,
+                  onSelected: _toggleTag,
+                ),
+              ),
+              if (_hasSearchCondition && _hasExecutedSearch) ...[
+                const SizedBox(height: 18),
+                const Divider(height: 1, color: AppColors.divider),
+                const SizedBox(height: 18),
+                _FoodResultSection(
+                  isLoading: _isLoadingFoods,
+                  errorMessage: _searchErrorMessage,
+                  foods: _foods,
+                  onRetry: _confirmCurrentConditions,
+                  onFoodSelected: _openFoodDetail,
+                ),
               ],
             ],
           ],
         ),
       ),
+      bottomNavigationBar:
+          options != null &&
+              !_isLoadingOptions &&
+              _optionsErrorMessage == null &&
+              _hasSearchCondition
+          ? SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  8,
+                  24,
+                  12 + MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_countFailed) Text(_countLabel),
+                    if (_countFailed)
+                      TextButton(
+                        onPressed: () => _scheduleCount(immediately: true),
+                        child: const Text('건수 다시 확인'),
+                      ),
+                    Semantics(
+                      liveRegion: true,
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          key: const ValueKey('confirmFoodSearchButton'),
+                          onPressed: _isLoadingFoods
+                              ? null
+                              : _confirmCurrentConditions,
+                          icon: const Icon(Icons.search_rounded),
+                          label: Text(
+                            _isLoadingCount
+                                ? '조회 대상 확인 중…'
+                                : _countFailed
+                                ? '이 조건으로 검색'
+                                : '음식 ${_matchingCount ?? 0}개 검색',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : null,
     );
   }
 }
@@ -478,6 +689,9 @@ class _FilterSection extends StatelessWidget {
     required this.onCuisineTypeSelected,
     required this.onCategorySelected,
     required this.onTagSelected,
+    required this.onOpenCuisineType,
+    required this.onOpenCategory,
+    required this.onOpenTag,
   });
 
   final FoodSearchOptions options;
@@ -487,6 +701,9 @@ class _FilterSection extends StatelessWidget {
   final ValueChanged<String> onCuisineTypeSelected;
   final ValueChanged<String> onCategorySelected;
   final ValueChanged<String> onTagSelected;
+  final VoidCallback onOpenCuisineType;
+  final VoidCallback onOpenCategory;
+  final VoidCallback onOpenTag;
 
   @override
   Widget build(BuildContext context) {
@@ -505,12 +722,11 @@ class _FilterSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SearchOptionDropdown(
+        SearchOptionSelector(
           label: '요리 유형',
           options: options.cuisineTypes,
           selectedCodes: selectedCuisineTypeCodes,
-          closeOnSelect: false,
-          onSelected: onCuisineTypeSelected,
+          onPressed: onOpenCuisineType,
         ),
         if (selectedCuisineTypes.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -520,12 +736,11 @@ class _FilterSection extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 12),
-        SearchOptionDropdown(
+        SearchOptionSelector(
           label: '카테고리',
           options: options.categories,
           selectedCodes: selectedCategoryCodes,
-          closeOnSelect: false,
-          onSelected: onCategorySelected,
+          onPressed: onOpenCategory,
         ),
         if (selectedCategories.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -535,12 +750,11 @@ class _FilterSection extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 12),
-        SearchOptionDropdown(
+        SearchOptionSelector(
           label: '태그',
           options: options.tags,
           selectedCodes: selectedTagCodes,
-          closeOnSelect: false,
-          onSelected: onTagSelected,
+          onPressed: onOpenTag,
         ),
         if (selectedTags.isNotEmpty) ...[
           const SizedBox(height: 8),

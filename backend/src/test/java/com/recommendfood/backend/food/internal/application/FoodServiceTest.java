@@ -41,6 +41,34 @@ import com.recommendfood.common.domain.MukbangVideo;
 @ExtendWith(MockitoExtension.class)
 class FoodServiceTest {
 
+    @Test
+    void searchReturnsEveryMatchWithoutPagination() {
+        Food food = mock(Food.class);
+        FoodRecommendationSummary summary = recommendationSummary(3L);
+        var matches = java.util.Collections.nCopies(25, food);
+        given(foodRepository.searchFoods(eq("ramen"), any(), eq(0), any(), eq(0),
+                any(), eq(0), eq(Pageable.unpaged()))).willReturn(matches);
+        given(foodSummaryMapper.toRecommendationSummary(food)).willReturn(summary);
+
+        assertThat(foodService.searchFoods("ramen", Set.of(), Set.of(), Set.of()))
+                .hasSize(25).containsOnly(summary);
+    }
+
+    @Test
+    void countsNormalizedConditionsWithoutResultLimit() {
+        given(foodRepository.countSearchFoods("라멘", List.of("JP"), 1,
+                List.of("NOODLE"), 1, List.of("SPICY"), 1)).willReturn(42L);
+        assertThat(foodService.countSearchFoods(" 라멘 ", Set.of(" JP ", "JP", " "),
+                Set.of(" NOODLE "), Set.of(" SPICY "))).isEqualTo(42);
+    }
+
+    @Test
+    void countsEmptyConditionsWithSentinels() {
+        given(foodRepository.countSearchFoods("", List.of("__NO_CUISINE_TYPE_FILTER__"), 0,
+                List.of("__NO_CATEGORY_FILTER__"), 0, List.of("__NO_TAG_FILTER__"), 0)).willReturn(0L);
+        assertThat(foodService.countSearchFoods(null, null, Set.of(), Set.of(" "))).isZero();
+    }
+
     @Mock
     private FoodRepository foodRepository;
 

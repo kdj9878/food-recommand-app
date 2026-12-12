@@ -217,4 +217,30 @@ public interface FoodRepository extends JpaRepository<Food, Long> {
             Pageable pageable
     );
 
+    /**
+     * {@link #searchFoods}와 같은 조건으로 페이지 제한 없이 전체 음식 수를 조회한다.
+     * 빈 코드 조건은 해당 개수를 0으로 전달한다.
+     */
+    @Query(value = """
+            select count(*)
+            from foods food
+            where (:keyword = '' or food.name like concat('%', :keyword, '%'))
+              and (:cuisineTypeCount = 0 or food.cuisine_type in (:cuisineTypeCodes))
+              and (:categoryCount = 0 or food.category in (:categoryCodes))
+              and (:tagCount = 0 or (
+                  select count(distinct tag.tag)
+                  from food_tags tag
+                  where tag.food_id = food.id and tag.tag in (:tagCodes)
+              ) = :tagCount)
+            """, nativeQuery = true)
+    long countSearchFoods(
+            @Param("keyword") String keyword,
+            @Param("cuisineTypeCodes") Collection<String> cuisineTypeCodes,
+            @Param("cuisineTypeCount") int cuisineTypeCount,
+            @Param("categoryCodes") Collection<String> categoryCodes,
+            @Param("categoryCount") int categoryCount,
+            @Param("tagCodes") Collection<String> tagCodes,
+            @Param("tagCount") int tagCount
+    );
+
 }
