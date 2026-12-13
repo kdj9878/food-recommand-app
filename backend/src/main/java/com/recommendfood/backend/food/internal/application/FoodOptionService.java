@@ -1,6 +1,11 @@
 package com.recommendfood.backend.food.internal.application;
 
 import java.util.List;
+import java.util.Map;
+import com.recommendfood.backend.food.internal.repository.FoodTranslationRepository;
+import com.recommendfood.backend.common.localization.ContentLanguageUnavailableException;
+import com.recommendfood.backend.food.internal.records.FoodSearchOptionsResponse;
+import com.recommendfood.backend.food.internal.records.FoodRecommendationOptionsResponse;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +39,47 @@ public class FoodOptionService {
     private final FoodCuisineTypeOptionRepository cuisineTypeOptionRepository;
     private final FoodCategoryOptionRepository categoryOptionRepository;
     private final FoodTagOptionRepository tagOptionRepository;
+    private final FoodTranslationRepository translations;
+
+    /**
+     * 코드·순서·태그 그룹을 유지한 일본어 검색 옵션을 반환한다.
+     *
+     * @return 요리 유형·카테고리·태그의 일본어 옵션
+     * @throws ContentLanguageUnavailableException 필요한 옵션 검수본이 없는 경우
+     */
+    @Transactional(readOnly = true)
+    public FoodSearchOptionsResponse japaneseSearchOptions() {
+        var names = translations.options();
+        return new FoodSearchOptionsResponse(
+                cuisineTypes().stream().map(option -> translated(option, names.cuisines())).toList(),
+                categories().stream().map(option -> translated(option, names.categories())).toList(),
+                tags().stream().map(option -> new FoodTagOptionResponse(option.code(),
+                        translatedName(names.tags(), option.code()), option.groupCode())).toList());
+    }
+
+    /**
+     * 코드와 순서를 유지한 일본어 추천 옵션을 반환한다.
+     *
+     * @return 요리 유형·카테고리의 일본어 옵션
+     * @throws ContentLanguageUnavailableException 필요한 옵션 검수본이 없는 경우
+     */
+    @Transactional(readOnly = true)
+    public FoodRecommendationOptionsResponse japaneseRecommendationOptions() {
+        var names = translations.options();
+        return new FoodRecommendationOptionsResponse(
+                cuisineTypes().stream().map(option -> translated(option, names.cuisines())).toList(),
+                categories().stream().map(option -> translated(option, names.categories())).toList());
+    }
+
+    private FoodOptionResponse translated(FoodOptionResponse option, Map<String, String> names) {
+        return new FoodOptionResponse(option.code(), translatedName(names, option.code()));
+    }
+
+    private String translatedName(Map<String, String> names, String code) {
+        String value = names.get(code);
+        if (value == null) throw new ContentLanguageUnavailableException();
+        return value;
+    }
 
     /**
      * 주어진 코드에 해당하는 요리 유형 옵션 이름을 반환하는 메서드.

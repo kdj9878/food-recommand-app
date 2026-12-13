@@ -10,6 +10,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.math.BigDecimal;
 import java.util.LinkedHashSet;
@@ -37,6 +38,7 @@ import com.recommendfood.backend.searchhistory.FoodSearchPreferenceCandidate;
 import com.recommendfood.backend.searchhistory.FoodSearchPreferenceScoreProvider;
 import com.recommendfood.common.domain.Food;
 import com.recommendfood.common.domain.MukbangVideo;
+import com.recommendfood.common.localization.ContentLanguage;
 
 @ExtendWith(MockitoExtension.class)
 class FoodServiceTest {
@@ -574,7 +576,8 @@ class FoodServiceTest {
         given(foodRepository.findAllByIdIn(List.of(1L, 2L))).willReturn(List.of(food));
         given(foodSummaryMapper.toSummary(food)).willReturn(summary);
 
-        List<FoodSummary> result = foodService.findFoodsByIds(List.of(1L, 2L));
+        List<FoodSummary> result = foodService.findFoodsByIds(List.of(1L, 2L),
+                com.recommendfood.common.localization.ContentLanguage.KOREAN);
 
         assertThat(result).containsExactly(summary);
     }
@@ -600,6 +603,27 @@ class FoodServiceTest {
         assertThatThrownBy(() -> foodService.getFood(1L))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("음식 정보를 찾을 수 없습니다.");
+        assertThatThrownBy(() -> foodService.getFood(1L, com.recommendfood.common.localization.ContentLanguage.JAPANESE))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("음식 정보를 찾을 수 없습니다.");
+    }
+
+    @DisplayName("일본어 상세 조회는 언어가 없으면 DB 조회 전에 거부한다")
+    @Test
+    void japaneseDetailRejectsMissingLanguageBeforeQuerying() {
+        assertThatThrownBy(() -> foodService.getFood(1L, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("표시 언어가 지정되어있지 않습니다.");
+        verifyNoInteractions(foodRepository, foodSummaryMapper);
+    }
+
+    @DisplayName("일본어 전용 상세 조회는 한국어 요청을 DB 조회 전에 거부한다")
+    @Test
+    void japaneseDetailRejectsKoreanBeforeQuerying() {
+        assertThatThrownBy(() -> foodService.getFood(1L, ContentLanguage.KOREAN))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("지원하지 않는 언어입니다. language=KOREAN");
+        verifyNoInteractions(foodRepository, foodSummaryMapper);
     }
 
     @DisplayName("먹방 영상 정렬값이 유효하지 않으면 최신순 정렬을 사용한다")
@@ -619,7 +643,8 @@ class FoodServiceTest {
                 .willReturn(List.of(video));
         given(foodSummaryMapper.toMukbangVideoSummary(video)).willReturn(summary);
 
-        List<MukbangVideoSummary> result = foodService.getMukbangVideos(1L, "unknown", 2, 20);
+        List<MukbangVideoSummary> result = foodService.getMukbangVideos(1L, "unknown", 2, 20,
+                com.recommendfood.common.localization.ContentLanguage.KOREAN);
 
         assertThat(result).containsExactly(summary);
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);

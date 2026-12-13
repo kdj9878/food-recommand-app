@@ -116,6 +116,27 @@ class FoodSearchHistoryServiceTest {
         assertThat(sessionCaptor.getValue().getConditionFingerprint()).hasSize(64);
     }
 
+    @Test
+    void persistsJapaneseLocaleAndSeparatesDuplicateKeysFromKorean() {
+        given(duplicateCache.reserve(eq(MEMBER_ID), any(), any(), eq(NOW), eq(TTL)))
+                .willAnswer(invocation -> new FoodSearchDuplicateReservation(
+                        invocation.getArgument(2), NOW, "P|candidate|" + NOW.toEpochMilli(), true));
+        service.record(MEMBER_ID, new FoodSearchRecordCommand("ＲＡＭＥＮ", Set.of(), Set.of(), Set.of(), 1,
+                com.recommendfood.common.localization.ContentLanguage.JAPANESE));
+        service.record(MEMBER_ID, new FoodSearchRecordCommand("ＲＡＭＥＮ", Set.of(), Set.of(), Set.of(), 1));
+        var sessions = ArgumentCaptor.forClass(FoodSearchSession.class);
+        verify(repository, org.mockito.Mockito.times(2)).save(sessions.capture());
+        var ja = sessions.getAllValues().get(0);
+        var ko = sessions.getAllValues().get(1);
+        assertThat(ja.getQueryLocale()).isEqualTo("ja");
+        assertThat(ja.getNormalizedQuery()).isEqualTo("ramen");
+        assertThat(ko.getQueryLocale()).isEqualTo("ko");
+        assertThat(ja.getConditionFingerprint()).isNotEqualTo(ko.getConditionFingerprint());
+        var fingerprints = ArgumentCaptor.forClass(String.class);
+        verify(duplicateCache, org.mockito.Mockito.times(2)).reserve(eq(MEMBER_ID), fingerprints.capture(), any(), eq(NOW), eq(TTL));
+        assertThat(fingerprints.getAllValues()).containsExactly(ja.getConditionFingerprint(), ko.getConditionFingerprint());
+    }
+
     @DisplayName("DB 커밋 뒤 Redis 예약을 확정한다")
     @Test
     void commitsReservationAfterDatabaseCommit() {

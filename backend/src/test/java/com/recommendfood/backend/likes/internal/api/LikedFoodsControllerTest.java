@@ -74,6 +74,17 @@ class LikedFoodsControllerTest {
         verify(likedFoodsService).getLikedFoods(MEMBER_ID);
     }
 
+    @Test
+    void internalJapaneseRequestPassesLanguageToLikesService() {
+        var ja = com.recommendfood.common.localization.ContentLanguage.JAPANESE;
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+        given(likedFoodsService.getLikedFoods(MEMBER_ID, ja)).willReturn(List.of());
+        var controller = new LikedFoodsController(likedFoodsService,
+                org.mockito.Mockito.mock(LikedFoodResponseMapper.class), jwtTokenService);
+        org.assertj.core.api.Assertions.assertThat(controller.likedFoods(AUTHORIZATION, ja)).isEmpty();
+        verify(likedFoodsService).getLikedFoods(MEMBER_ID, ja);
+    }
+
     @DisplayName("좋아요 추가는 인증 헤더의 회원 ID와 음식 ID로 처리한다")
     @Test
     void addLikedFoodUsesMemberIdFromAuthorizationHeader() throws Exception {

@@ -14,6 +14,24 @@ import org.springframework.data.repository.query.Param;
 public interface FoodRepository extends JpaRepository<Food, Long> {
 
     /**
+     * 일본어 검수본의 정규화 이름·별칭과 정확히 일치하는 음식 후보를 조회한다.
+     *
+     * <p>한 검색어가 여러 음식을 가리키면 모든 후보를 반환한다.
+     * 유일한 음식인지 판정하고 점수에 반영하는 책임은 호출자에게 있다.</p>
+     *
+     * @param names 일본어 공통 규칙으로 정규화한 비어 있지 않은 검색어 집합
+     * @return 검색어·음식 ID별 고유 후보. 부분 일치는 제외
+     */
+    @Query(value = "select distinct normalized_term as normalizedTerm, food_id as foodId "
+            + "from food_search_terms where locale='ja' and normalized_term in (:names)", nativeQuery = true)
+    List<JapaneseNameMatch> findJapaneseNamesIn(@Param("names") Collection<String> names);
+
+    interface JapaneseNameMatch {
+        String getNormalizedTerm();
+        Long getFoodId();
+    }
+
+    /**
      * 영상 수집 대상으로 사용할 등록 음식을 안정적인 순서로 조회한다.
      *
      * @return 요리 유형과 ID 오름차순 음식 목록

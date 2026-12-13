@@ -14,6 +14,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import com.recommendfood.backend.food.FoodCatalog;
 import com.recommendfood.backend.food.FoodSummary;
+import com.recommendfood.common.localization.ContentLanguage;
 import com.recommendfood.backend.likes.internal.domain.LikedFood;
 import com.recommendfood.backend.likes.internal.repository.LikedFoodRepository;
 import com.recommendfood.backend.member.MemberDeletedEvent;
@@ -41,10 +42,26 @@ public class LikedFoodsService {
      */
     @Transactional(readOnly = true)
     public List<FoodSummary> getLikedFoods(UUID memberId) {
+        return getLikedFoods(memberId, ContentLanguage.KOREAN);
+    }
+
+    /**
+     * 최근 좋아요 순서를 유지한 요청 언어의 음식 목록을 조회한다.
+     *
+     * @param memberId 좋아요 목록의 회원 ID
+     * @param language 표시 언어. 일본어 이외의 값과 null은 기존 한국어 처리 사용
+     * @return 좋아요 순서의 음식 정보. 삭제된 음식은 제외
+     * @throws com.recommendfood.backend.common.localization.ContentLanguageUnavailableException
+     *         필요한 일본어 핵심 검수본이 없는 경우
+     */
+    @Transactional(readOnly = true)
+    public List<FoodSummary> getLikedFoods(UUID memberId, ContentLanguage language) {
         List<Long> likedFoodIds = likedFoodRepository.findByMemberIdOrderByCreatedAtDesc(memberId).stream()
                 .map(LikedFood::getFoodId)
                 .toList();
-        Map<Long, FoodSummary> foodsById = foodCatalog.findFoodsByIds(likedFoodIds).stream()
+        List<FoodSummary> summaries = language == ContentLanguage.JAPANESE
+                ? foodCatalog.findFoodsByIds(likedFoodIds, language) : foodCatalog.findFoodsByIds(likedFoodIds);
+        Map<Long, FoodSummary> foodsById = summaries.stream()
                 .collect(Collectors.toMap(FoodSummary::id, Function.identity()));
         List<FoodSummary> likedFoods = likedFoodIds.stream()
                 .map(foodsById::get)

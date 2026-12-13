@@ -340,6 +340,44 @@ class FoodSearchPreferenceAggregationServiceTest {
         return saved;
     }
 
+    @Test
+    void identicalQueriesInDifferentLanguagesResolveToTheirOwnFoodIds() {
+        var ko = session("ramen", "", "", "", CALCULATED_AT);
+        var ja = session("ramen", "", "", "", CALCULATED_AT);
+        given(ja.getQueryLocale()).willReturn("ja");
+        Food korean = mock(Food.class);
+        given(korean.getName()).willReturn("ramen");
+        given(korean.getId()).willReturn(11L);
+        given(sessionRepository.findAggregationTargets(any(), any())).willReturn(List.of(ko, ja));
+        given(foodRepository.findAllByNormalizedNameIn(any())).willReturn(List.of(korean));
+        var japanese = japaneseName("ramen", 22L);
+        given(foodRepository.findJapaneseNamesIn(any())).willReturn(List.of(japanese));
+        assertThat(service.aggregate(MEMBER_ID, CALCULATED_AT)).isEqualTo(2);
+        assertThat(savedAggregates()).extracting(FoodSearchPreferenceAggregate::getPreferenceKey).containsExactlyInAnyOrder("11", "22");
+    }
+
+    @Test
+    void ambiguousAndPartialJapaneseNamesDoNotChooseAnArbitraryFood() {
+        var ambiguous = session("すし", "", "", "", CALCULATED_AT);
+        var unique = session("すじ", "", "", "", CALCULATED_AT);
+        var partial = session("す", "", "", "", CALCULATED_AT);
+        var empty = session("", "", "", "", CALCULATED_AT);
+        for (var session : List.of(ambiguous, unique, partial, empty)) given(session.getQueryLocale()).willReturn("ja");
+        given(sessionRepository.findAggregationTargets(any(), any())).willReturn(List.of(ambiguous, unique, partial, empty));
+        var matches = List.of(japaneseName("すし", 1L), japaneseName("すし", 2L), japaneseName("すじ", 3L));
+        given(foodRepository.findJapaneseNamesIn(any())).willReturn(matches);
+        assertThat(service.aggregate(MEMBER_ID, CALCULATED_AT)).isEqualTo(1);
+        assertThat(savedAggregates()).extracting(FoodSearchPreferenceAggregate::getPreferenceKey).containsExactly("3");
+        verify(foodRepository, never()).findAllByNormalizedNameIn(any());
+    }
+
+    private FoodRepository.JapaneseNameMatch japaneseName(String term, long id) {
+        var match = mock(FoodRepository.JapaneseNameMatch.class);
+        given(match.getNormalizedTerm()).willReturn(term);
+        given(match.getFoodId()).willReturn(id);
+        return match;
+    }
+
     private FoodSearchSession session(
             String query,
             String cuisineTypeCodes,
@@ -348,6 +386,7 @@ class FoodSearchPreferenceAggregationServiceTest {
             Instant searchedAt
     ) {
         FoodSearchSession session = mock(FoodSearchSession.class);
+        given(session.getQueryLocale()).willReturn("ko");
         given(session.getNormalizedQuery()).willReturn(query);
         given(session.getCuisineTypeCodes()).willReturn(cuisineTypeCodes);
         given(session.getCategoryCodes()).willReturn(categoryCodes);

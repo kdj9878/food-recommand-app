@@ -1,5 +1,7 @@
 package com.recommendfood.common.domain.searchhistory;
 
+import com.recommendfood.common.localization.ContentLanguage;
+
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Objects;
@@ -76,6 +78,10 @@ public class FoodSearchSession implements Persistable<UUID> {
      */
     @Column(name = "normalized_query", nullable = false, length = 100)
     private String normalizedQuery;
+
+    /** 검색 결과를 조회한 언어. 기존 행과 호출은 ko로 유지. */
+    @Column(name = "query_locale", nullable = false, length = 8)
+    private String queryLocale = "ko";
 
     /**
      * 중복 제거 및 정렬 후 쉼표로 연결한 요리 유형 코드.
@@ -182,6 +188,31 @@ public class FoodSearchSession implements Persistable<UUID> {
             int resultCount,
             Instant searchedAt
     ) {
+        return create(id, memberId, query, cuisineTypeCodes, categoryCodes, tagCodes,
+                resultCount, searchedAt, ContentLanguage.KOREAN);
+    }
+
+    /**
+     * 조회 당시 언어를 보존하는 검색 세션을 생성한다.
+     *
+     * <p>기존 한국어 생성 경로의 지문·식별자 계약을 유지한다.</p>
+     *
+     * @param id 세션 식별자
+     * @param memberId 회원 식별자
+     * @param query 원본 검색어
+     * @param cuisineTypeCodes 요리 유형 코드
+     * @param categoryCodes 카테고리 코드
+     * @param tagCodes 태그 코드
+     * @param resultCount 결과 개수
+     * @param searchedAt 고정된 서버 기록 시각
+     * @param language 조회 언어. null 불가
+     * @return 저장 가능한 언어별 검색 세션
+     * @throws NullPointerException 세션 ID, 회원 ID, 검색 시각 또는 언어가 없는 경우
+     * @throws IllegalArgumentException 결과 개수가 음수이거나 검색 조건이 유효하지 않은 경우
+     */
+    public static FoodSearchSession create(UUID id, UUID memberId, String query,
+            Collection<String> cuisineTypeCodes, Collection<String> categoryCodes, Collection<String> tagCodes,
+            int resultCount, Instant searchedAt, ContentLanguage language) {
         if (resultCount < 0) {
             throw new IllegalArgumentException("검색 결과 개수는 0 이상이어야 합니다.");
         }
@@ -190,13 +221,15 @@ public class FoodSearchSession implements Persistable<UUID> {
                 query,
                 cuisineTypeCodes,
                 categoryCodes,
-                tagCodes
+                tagCodes,
+                language
         );
         FoodSearchSession session = new FoodSearchSession();
         session.id = Objects.requireNonNull(id, "검색 세션 ID가 필요합니다.");
         session.memberId = Objects.requireNonNull(memberId, "회원 ID가 필요합니다.");
         session.query = condition.query();
         session.normalizedQuery = condition.normalizedQuery();
+        session.queryLocale = language.tag();
         session.cuisineTypeCodes = condition.cuisineTypeCodes();
         session.categoryCodes = condition.categoryCodes();
         session.tagCodes = condition.tagCodes();

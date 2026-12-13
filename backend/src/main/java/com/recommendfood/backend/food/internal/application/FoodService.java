@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -27,6 +29,9 @@ import com.recommendfood.backend.food.internal.repository.MukbangVideoRepository
 import com.recommendfood.backend.searchhistory.FoodSearchPreferenceCandidate;
 import com.recommendfood.backend.searchhistory.FoodSearchPreferenceScoreProvider;
 import com.recommendfood.common.domain.Food;
+import com.recommendfood.common.localization.ContentLanguage;
+import com.recommendfood.common.localization.JapaneseSearchNormalizer;
+import com.recommendfood.backend.common.localization.ContentLanguageUnavailableException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +45,8 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 public class FoodService implements FoodCatalog {
+
+    private final JapaneseFoodQueryService japaneseFoods;
 
     private final FoodRepository foodRepository;
     private final MukbangVideoRepository mukbangVideoRepository;
@@ -325,6 +332,49 @@ public class FoodService implements FoodCatalog {
     }
 
     /**
+     * 음식 ID에 대응하는 일본어 상세 정보를 반환한다.
+     *
+     * <p>일본어 선택 콘텐츠가 없으면 영상은 빈 목록, 레시피는 null이다.</p>
+     *
+     * @param foodId 조회할 음식 ID
+     * @param language 표시 언어. {@link ContentLanguage#JAPANESE}만 허용하며 null 불가
+     * @return 일본어 검수본으로 조립한 음식 상세 정보
+     * @throws IllegalArgumentException 언어가 null 또는 일본어가 아니거나 음식이 존재하지 않는 경우
+     * @throws ContentLanguageUnavailableException 필요한 일본어 핵심 검수본이 없는 경우
+     */
+    @Transactional(readOnly = true)
+    public FoodSummary getFood(long foodId, ContentLanguage language) {
+        if (language == null) throw new IllegalArgumentException("표시 언어가 지정되어있지 않습니다.");
+        if (language != ContentLanguage.JAPANESE) throw new IllegalArgumentException("지원하지 않는 언어입니다. language=" + language);
+        Food food = foodRepository.findById(foodId)
+                .orElseThrow(() -> new IllegalArgumentException("음식 정보를 찾을 수 없습니다."));
+        return japaneseFoods.details(List.of(food)).getFirst();
+    }
+
+    /**
+     * 선택된 추천 목록을 ID와 순서를 유지한 일본어 검수본으로 변환한다.
+     *
+     * <p>제공할 수 없는 추천의 노출 이력이 남지 않도록 노출 기록 전에 완료해야 한다.</p>
+     *
+     * @param selected 최종 선택된 추천 목록
+     * @return 동일한 ID·순서의 일본어 요약. 입력이 비어 있으면 빈 목록
+     * @throws ContentLanguageUnavailableException 선택된 음식이 삭제되었거나 필요한 검수본이 없는 경우
+     */
+    @Transactional(readOnly = true)
+    public List<FoodRecommendationSummary> japaneseRecommendations(List<FoodRecommendationSummary> selected) {
+        if (selected.isEmpty()) return List.of();
+        // TODO: selected가 최종 선택된 추천 목록이라면 아래의 findAllByIdIn 호출은 불필요하게 느껴진다. 추천 목록이 이미 DB에서 조회된 상태라면, 일본어 검수본만 조회하면 된다.
+        var byId = foodRepository.findAllByIdIn(selected.stream().map(FoodRecommendationSummary::id).toList()).stream()
+                .collect(Collectors.toMap(Food::getId, Function.identity()));
+        var foods = selected.stream().map(item -> {
+            Food food = byId.get(item.id());
+            if (food == null) throw new ContentLanguageUnavailableException();
+            return food;
+        }).toList();
+        return japaneseFoods.recommendations(foods);
+    }
+
+    /**
      * 주어진 검색 조건에 따라 음식 목록을 조회하고 요약 정보를 반환하는 메서드.
      *
      * <p>이 메서드는 음식 이름, 요리 유형 코드, 카테고리 코드, 태그 조건에 따라 음식을 필터링하며,
@@ -345,7 +395,29 @@ public class FoodService implements FoodCatalog {
             Set<String> categoryCodes,
             Set<String> tagCodes
     ) {
-        String keyword = normalizeSearchCondition(query);
+        return searchFoods(query, cuisineTypeCodes, categoryCodes, tagCodes, ContentLanguage.KOREAN);
+    }
+
+    /**
+     * 요청 언어의 음식 이름과 별칭으로 음식을 검색한다.
+     *
+     * <p>한국어는 기존 이름순 전체 반환을 유지한다. 일본어는 정규화된 이름·별칭을
+     * 리터럴 부분 검색하고 읽기 정렬키·음식 ID 순으로 최대 20개를 반환한다.</p>
+     *
+     * @param query 검색어. null 또는 빈 문자열은 이름 조건 생략
+     * @param cuisineTypeCodes 하나 이상 일치할 요리 유형 코드. null 또는 빈 집합은 조건 생략
+     * @param categoryCodes 하나 이상 일치할 카테고리 코드. null 또는 빈 집합은 조건 생략
+     * @param tagCodes 모두 일치해야 하는 태그 코드. null 또는 빈 집합은 조건 생략
+     * @param language 검색 언어. 일본어 이외의 값과 null은 기존 한국어 처리 사용
+     * @return 조건에 맞는 음식 요약. 일치하는 음식이 없으면 빈 목록
+     * @throws IllegalArgumentException 일본어 검색어 또는 정규화 결과가 100자를 초과한 경우
+     * @throws ContentLanguageUnavailableException 필요한 일본어 핵심 검수본이 없는 경우
+     */
+    @Transactional(readOnly = true)
+    public List<FoodRecommendationSummary> searchFoods(String query, Set<String> cuisineTypeCodes,
+            Set<String> categoryCodes, Set<String> tagCodes, ContentLanguage language) {
+        boolean japanese = language == ContentLanguage.JAPANESE;
+        String keyword = japanese ? japaneseKeyword(query) : normalizeSearchCondition(query);
         List<String> normalizedCuisineTypeCodes = normalizeCodes(cuisineTypeCodes);
         List<String> normalizedCategoryCodes = normalizeCodes(categoryCodes);
         List<String> normalizedTagCodes = normalizeCodes(tagCodes);
@@ -356,7 +428,11 @@ public class FoodService implements FoodCatalog {
         List<String> queryCategoryCodes = categoryCount == 0 ? List.of("__NO_CATEGORY_FILTER__") : normalizedCategoryCodes;
         List<String> queryTagCodes = tagCount == 0 ? List.of("__NO_TAG_FILTER__") : normalizedTagCodes;
 
-        List<FoodRecommendationSummary> foods = foodRepository.searchFoods(
+        if (japanese) japaneseFoods.requireReadyCatalog();
+        List<Food> source = japanese
+                ? foodRepository.searchJapaneseFoods(keyword, queryCuisineTypeCodes, cuisineTypeCount,
+                        queryCategoryCodes, categoryCount, queryTagCodes, tagCount, PageRequest.of(0, 20))
+                : foodRepository.searchFoods(
                         keyword,
                         queryCuisineTypeCodes,
                         cuisineTypeCount,
@@ -365,8 +441,8 @@ public class FoodService implements FoodCatalog {
                         queryTagCodes,
                         tagCount,
                         Pageable.unpaged()
-                )
-                .stream()
+                );
+        List<FoodRecommendationSummary> foods = japanese ? japaneseFoods.recommendations(source) : source.stream()
                 .map(foodSummaryMapper::toRecommendationSummary)
                 .toList();
         log.debug("음식을 검색했습니다. keywordLength={}, cuisineTypeCount={}, categoryCount={}, tagCount={}, resultCount={}",
@@ -388,9 +464,34 @@ public class FoodService implements FoodCatalog {
     @Transactional(readOnly = true)
     public long countSearchFoods(String query, Set<String> cuisineTypeCodes,
             Set<String> categoryCodes, Set<String> tagCodes) {
+        return countSearchFoods(query, cuisineTypeCodes, categoryCodes, tagCodes, ContentLanguage.KOREAN);
+    }
+
+    /**
+     * 언어별 검색 목록과 동일한 조건에 맞는 전체 음식 수를 조회한다.
+     *
+     * @param query 검색어. null 또는 빈 문자열은 이름 조건 생략
+     * @param cuisineTypeCodes 하나 이상 일치할 요리 유형 코드. null 또는 빈 집합은 조건 생략
+     * @param categoryCodes 하나 이상 일치할 카테고리 코드. null 또는 빈 집합은 조건 생략
+     * @param tagCodes 모두 일치해야 하는 태그 코드. null 또는 빈 집합은 조건 생략
+     * @param language 검색 언어. 일본어 이외의 값과 null은 기존 한국어 처리 사용
+     * @return 목록의 반환 개수 제한을 적용하지 않은 전체 일치 수
+     * @throws IllegalArgumentException 일본어 검색어 또는 정규화 결과가 100자를 초과한 경우
+     * @throws ContentLanguageUnavailableException 일본어 음식 검수본이 없는 경우
+     */
+    @Transactional(readOnly = true)
+    public long countSearchFoods(String query, Set<String> cuisineTypeCodes,
+            Set<String> categoryCodes, Set<String> tagCodes, ContentLanguage language) {
         List<String> cuisineTypes = normalizeCodes(cuisineTypeCodes);
         List<String> categories = normalizeCodes(categoryCodes);
         List<String> tags = normalizeCodes(tagCodes);
+        if (language == ContentLanguage.JAPANESE) {
+            japaneseFoods.requireReadyCatalog();
+            return foodRepository.countJapaneseFoods(japaneseKeyword(query),
+                    cuisineTypes.isEmpty() ? List.of("__NO_CUISINE_TYPE_FILTER__") : cuisineTypes, cuisineTypes.size(),
+                    categories.isEmpty() ? List.of("__NO_CATEGORY_FILTER__") : categories, categories.size(),
+                    tags.isEmpty() ? List.of("__NO_TAG_FILTER__") : tags, tags.size());
+        }
         return foodRepository.countSearchFoods(
                 normalizeSearchCondition(query),
                 cuisineTypes.isEmpty() ? List.of("__NO_CUISINE_TYPE_FILTER__") : cuisineTypes,
@@ -404,6 +505,14 @@ public class FoodService implements FoodCatalog {
 
     private String normalizeSearchCondition(String value) {
         return value == null ? "" : value.trim();
+    }
+
+    private String japaneseKeyword(String value) {
+        String normalized = JapaneseSearchNormalizer.normalize(value);
+        if ((value != null && value.strip().length() > 100) || normalized.length() > 100) {
+            throw new IllegalArgumentException("検索語は100文字以内で入力してください。");
+        }
+        return normalized.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 
     private List<String> normalizeCodes(Set<String> codes) {
@@ -440,6 +549,31 @@ public class FoodService implements FoodCatalog {
         return foodRepository.findAllByIdIn(ids).stream()
                 .map(foodSummaryMapper::toSummary)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<FoodSummary> findFoodsByIds(List<Long> ids, ContentLanguage language) {
+        if (language != ContentLanguage.JAPANESE) return findFoodsByIds(ids);
+        if (ids.isEmpty()) return List.of();
+        return japaneseFoods.details(foodRepository.findAllByIdIn(ids));
+    }
+
+    /**
+     * 요청 언어에 맞는 음식 영상을 조회한다.
+     *
+     * @param foodId 조회할 음식 ID
+     * @param sort 한국어 영상의 정렬 기준
+     * @param page 한국어 영상의 0부터 시작하는 페이지
+     * @param size 한국어 영상의 페이지 크기
+     * @param language 표시 언어. 일본어 이외의 값과 null은 기존 한국어 처리 사용
+     * @return 일본어 검수 영상 연결 전에는 빈 목록, 한국어는 기존 조건에 따른 영상 목록
+     */
+    @Transactional(readOnly = true)
+    public List<MukbangVideoSummary> getMukbangVideos(long foodId, String sort, int page, int size,
+            ContentLanguage language) {
+        return language == ContentLanguage.JAPANESE
+                ? List.of() : getMukbangVideos(foodId, sort, page, size);
     }
 
     /**

@@ -77,7 +77,8 @@ public class FoodSearchHistoryService {
                 command.categoryCodes(),
                 command.tagCodes(),
                 command.resultCount(),
-                searchedAt
+                searchedAt,
+                command.language()
         );
         if (!consentReader.hasConsentForUpdate(memberId)) {
             consentMetrics.recordBlockedEvent(

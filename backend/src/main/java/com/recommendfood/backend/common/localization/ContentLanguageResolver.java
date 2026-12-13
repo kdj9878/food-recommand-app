@@ -8,6 +8,8 @@ import com.recommendfood.common.localization.ContentLanguage;
 
 /** HTTP 언어 협상을 순수 공통 언어 값으로 변환하는 웹 경계. */
 public final class ContentLanguageResolver {
+    /** 웹 경계에서 한 번 결정한 요청 언어를 전달하는 내부 속성 키. */
+    public static final String REQUEST_ATTRIBUTE = "com.recommendfood.contentLanguage";
     private static final List<Locale> SUPPORTED = Arrays.stream(ContentLanguage.values())
             .map(ContentLanguage::locale).toList();
 

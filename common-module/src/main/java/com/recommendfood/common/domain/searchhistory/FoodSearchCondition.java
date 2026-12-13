@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
+import com.recommendfood.common.localization.ContentLanguage;
+import com.recommendfood.common.localization.JapaneseSearchNormalizer;
 
 /**
  * 음식 검색 조건을 저장 및 중복 판정에 사용할 결정적인 형태로 정규화한다.
@@ -59,12 +61,37 @@ public record FoodSearchCondition(
             Collection<String> categoryCodes,
             Collection<String> tagCodes
     ) {
+        return create(query, cuisineTypeCodes, categoryCodes, tagCodes, ContentLanguage.KOREAN);
+    }
+
+    /**
+     * 저장 및 중복 판정에 사용할 언어별 검색 조건을 생성한다.
+     *
+     * <p>한국어 지문은 기존 바이트 계약을 유지한다. 일본어는 정규화 후 길이도 검사하며
+     * 버전·언어를 포함한 별도 지문을 사용한다.</p>
+     *
+     * @param query 원본 검색어
+     * @param cuisineTypeCodes 요리 유형 코드
+     * @param categoryCodes 카테고리 코드
+     * @param tagCodes 태그 코드
+     * @param language 검색 결과를 조회한 언어. null 불가
+     * @return 저장 및 중복 판정에 사용할 조건
+     * @throws IllegalArgumentException 검색어·정규화 결과 또는 필터가 저장 계약을 위반한 경우
+     * @throws NullPointerException 검색 언어가 없는 경우
+     */
+    public static FoodSearchCondition create(String query, Collection<String> cuisineTypeCodes,
+            Collection<String> categoryCodes, Collection<String> tagCodes, ContentLanguage language) {
+        Objects.requireNonNull(language, "검색 언어가 필요합니다.");
         String storedQuery = normalizeWhitespace(query);
         if (storedQuery.length() > QUERY_MAX_LENGTH) {
             throw new IllegalArgumentException("검색어는 100자를 초과할 수 없습니다.");
         }
 
-        String normalizedQuery = storedQuery.toLowerCase(Locale.ROOT);
+        String normalizedQuery = language == ContentLanguage.JAPANESE
+                ? JapaneseSearchNormalizer.normalize(storedQuery) : storedQuery.toLowerCase(Locale.ROOT);
+        if (language == ContentLanguage.JAPANESE && normalizedQuery.length() > QUERY_MAX_LENGTH) {
+            throw new IllegalArgumentException("정규화된 검색어는 100자를 초과할 수 없습니다.");
+        }
         String serializedCuisineTypes = serializeCodes(
                 cuisineTypeCodes,
                 "요리 유형",
@@ -88,6 +115,9 @@ public record FoodSearchCondition(
                 + lengthPrefixed(serializedCuisineTypes)
                 + lengthPrefixed(serializedCategories)
                 + lengthPrefixed(serializedTags);
+        if (language == ContentLanguage.JAPANESE) {
+            fingerprintSource = lengthPrefixed("japanese-search:v1") + lengthPrefixed(language.tag()) + fingerprintSource;
+        }
         return new FoodSearchCondition(
                 storedQuery,
                 normalizedQuery,
