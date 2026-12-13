@@ -17,6 +17,9 @@ import com.recommendfood.backend.searchhistory.internal.application.FoodSelectio
 import com.recommendfood.backend.searchhistory.internal.application.FoodSelectionRecordCommand;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchHistoryService;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchRecordCommand;
+import com.recommendfood.backend.common.localization.ContentLanguageResolver;
+import com.recommendfood.common.localization.ContentLanguage;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import com.recommendfood.backend.searchhistory.internal.application.FoodSearchRecordResult;
 import com.recommendfood.backend.searchhistory.internal.records.FoodSelectionRecordRequest;
 import com.recommendfood.backend.searchhistory.internal.records.FoodSelectionRecordResponse;
@@ -93,12 +96,14 @@ class FoodSearchHistoryController {
      *
      * @param authorization Bearer 액세스 토큰을 포함한 Authorization 헤더
      * @param request 검색 조건과 검색 결과 개수를 포함한 요청
+     * @param language 공통 웹 경계에서 결정한 검색 언어. 본문의 임의 locale 대신 저장하며 없으면 한국어
      * @return 신규 또는 중복 검색 세션 식별자와 최초 검색 시각
      */
     @PostMapping
     FoodSearchRecordResponse record(
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
-            @Valid @RequestBody FoodSearchRecordRequest request
+            @Valid @RequestBody FoodSearchRecordRequest request,
+            @RequestAttribute(name = ContentLanguageResolver.REQUEST_ATTRIBUTE, required = false) ContentLanguage language
     ) {
         UUID memberId = jwtTokenService.extractMemberId(authorization);
         FoodSearchRecordResult result = service.record(memberId, new FoodSearchRecordCommand(
@@ -106,7 +111,8 @@ class FoodSearchHistoryController {
                 request.cuisineTypeCodes(),
                 request.categoryCodes(),
                 request.tagCodes(),
-                request.resultCount()
+                request.resultCount(),
+                language
         ));
         return new FoodSearchRecordResponse(
                 result.searchSessionId(),

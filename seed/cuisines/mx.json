@@ -844,6 +844,58 @@
           "칠리 파우더와 다진 고수를 조금씩 뿌려 따뜻할 때 냅니다."
         ]
       }
+    },
+    {
+      "name": "과카몰레",
+      "englishName": "guacamole",
+      "category": "APPETIZER",
+      "shortDescription": "잘 익은 아보카도를 굵게 으깨 라임과 고수를 섞은 멕시코식 딥",
+      "description": "아보카도를 덩어리가 조금 남게 으깨고 잘게 썬 토마토와 양파를 섞습니다. 부드러운 과육 사이로 양파가 아삭하게 씹히고 라임의 산뜻한 향이 납니다.",
+      "tags": [
+        "FRESH",
+        "CITRUS",
+        "HERB",
+        "QUICK"
+      ],
+      "aiRecipe": {
+        "summary": "채소 손질을 포함하며 불을 쓰지 않고 바로 먹는 딥입니다.",
+        "serving": "2인분",
+        "cookingTimeMinutes": 10,
+        "difficulty": "EASY",
+        "sourceType": "CODEX_JSON",
+        "ingredients": [
+          {
+            "name": "아보카도",
+            "amount": "2개"
+          },
+          {
+            "name": "토마토",
+            "amount": "반 개"
+          },
+          {
+            "name": "양파",
+            "amount": "1/4개"
+          },
+          {
+            "name": "고수",
+            "amount": "3줄기"
+          },
+          {
+            "name": "라임즙",
+            "amount": "1큰술"
+          },
+          {
+            "name": "소금",
+            "amount": "1/4작은술"
+          }
+        ],
+        "steps": [
+          "토마토는 씨 주변의 물기 많은 부분을 덜고 작게 깍둑썹니다.",
+          "양파와 고수를 잘게 다집니다.",
+          "아보카도를 반으로 갈라 씨를 빼고 과육을 떠서 포크로 굵게 으깹니다.",
+          "라임즙과 소금을 섞고 토마토와 양파, 고수를 가볍게 버무려 바로 냅니다."
+        ]
+      }
     }
   ]
 }

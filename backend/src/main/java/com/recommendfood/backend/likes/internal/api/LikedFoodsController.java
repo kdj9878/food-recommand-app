@@ -11,6 +11,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestAttribute;
+import com.recommendfood.backend.common.localization.ContentLanguageResolver;
+import com.recommendfood.common.localization.ContentLanguage;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.recommendfood.backend.common.JwtTokenService;
@@ -37,13 +40,17 @@ class LikedFoodsController {
      * </p>
      *
      * @param authorizationHeader 요청 헤더에 포함된 인증 토큰 (Bearer 토큰 형식)
+     * @param language 공통 웹 경계에서 결정한 표시 언어. 없으면 한국어
      * @return 사용자가 좋아요를 누른 음식 목록의 {@link LikedFoodResponse} 리스트
      * @throws IllegalArgumentException 인증 토큰이 없거나, 유효하지 않은 경우 발생
      */
     @GetMapping
-    List<LikedFoodResponse> likedFoods(@RequestHeader(HttpHeaders.AUTHORIZATION) String authorizationHeader) {
+    List<LikedFoodResponse> likedFoods(@RequestHeader(HttpHeaders.AUTHORIZATION) String authorizationHeader,
+            @RequestAttribute(name = ContentLanguageResolver.REQUEST_ATTRIBUTE, required = false) ContentLanguage language) {
         UUID memberId = jwtTokenService.extractMemberId(authorizationHeader);
-        return likedFoodsService.getLikedFoods(memberId).stream()
+        var foods = language == ContentLanguage.JAPANESE
+                ? likedFoodsService.getLikedFoods(memberId, language) : likedFoodsService.getLikedFoods(memberId);
+        return foods.stream()
                 .map(likedFoodResponseMapper::toResponse)
                 .toList();
     }

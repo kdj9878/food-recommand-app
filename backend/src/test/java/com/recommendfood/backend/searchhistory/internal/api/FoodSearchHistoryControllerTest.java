@@ -59,6 +59,24 @@ class FoodSearchHistoryControllerTest {
     @MockitoBean
     JwtTokenService jwtTokenService;
 
+    @Test
+    void internalJapaneseRequestUsesServerLanguageInCommand() {
+        var ja = com.recommendfood.common.localization.ContentLanguage.JAPANESE;
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+        given(service.record(eq(MEMBER_ID), any()))
+                .willReturn(new FoodSearchRecordResult(SESSION_ID, false, SEARCHED_AT));
+        var controller = new FoodSearchHistoryController(service, selectionEventService,
+                recommendationEventService, jwtTokenService);
+        controller.record(AUTHORIZATION,
+                new com.recommendfood.backend.searchhistory.internal.records.FoodSearchRecordRequest(
+                        "すし", null, null, null, 1), ja);
+        var command = org.mockito.ArgumentCaptor.forClass(
+                com.recommendfood.backend.searchhistory.internal.application.FoodSearchRecordCommand.class);
+        verify(service).record(eq(MEMBER_ID), command.capture());
+        org.assertj.core.api.Assertions.assertThat(command.getValue().language()).isEqualTo(ja);
+        org.assertj.core.api.Assertions.assertThat(command.getValue().query()).isEqualTo("すし");
+    }
+
     @DisplayName("확정 검색을 저장하고 검색 세션 응답을 반환한다")
     @Test
     void recordsConfirmedSearch() throws Exception {

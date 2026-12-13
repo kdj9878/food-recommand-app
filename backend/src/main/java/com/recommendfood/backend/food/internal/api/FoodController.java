@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestAttribute;
+import com.recommendfood.backend.common.localization.ContentLanguageResolver;
+import com.recommendfood.common.localization.ContentLanguage;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -67,6 +70,7 @@ class FoodController {
      * 각각의 옵션 목록은 정렬된 {@code FoodOptionResponse} 객체로 구성된다.
      * </p>
      *
+     * @param language 공통 웹 경계에서 결정한 표시 언어. 없으면 한국어
      * @return {@code FoodRecommendationOptionsResponse} 객체.
      *         포함된 데이터:
      *         <ul>
@@ -75,7 +79,9 @@ class FoodController {
      *         </ul>
      */
     @GetMapping("/recommendation-options")
-    FoodRecommendationOptionsResponse recommendationOptions() {
+    FoodRecommendationOptionsResponse recommendationOptions(
+            @RequestAttribute(name = ContentLanguageResolver.REQUEST_ATTRIBUTE, required = false) ContentLanguage language) {
+        if (language == ContentLanguage.JAPANESE) return foodOptionService.japaneseRecommendationOptions();
         return new FoodRecommendationOptionsResponse(
                 foodOptionService.cuisineTypes(),
                 foodOptionService.categories()
@@ -90,6 +96,7 @@ class FoodController {
      * 옵션 응답으로 구성되며, 태그에는 관리용 분류 코드도 포함한다.
      * </p>
      *
+     * @param language 공통 웹 경계에서 결정한 표시 언어. 없으면 한국어
      * @return {@code FoodSearchOptionsResponse} 객체.
      *         포함된 데이터:
      *         <ul>
@@ -99,7 +106,9 @@ class FoodController {
      *         </ul>
      */
     @GetMapping("/search-options")
-    FoodSearchOptionsResponse searchOptions() {
+    FoodSearchOptionsResponse searchOptions(
+            @RequestAttribute(name = ContentLanguageResolver.REQUEST_ATTRIBUTE, required = false) ContentLanguage language) {
+        if (language == ContentLanguage.JAPANESE) return foodOptionService.japaneseSearchOptions();
         return new FoodSearchOptionsResponse(
                 foodOptionService.cuisineTypes(),
                 foodOptionService.categories(),
@@ -115,13 +124,16 @@ class FoodController {
      *
      * @param foodId 조회할 음식의 고유 ID.
      *               해당 ID에 대한 음식 정보가 존재하지 않을 경우 예외가 발생할 수 있다.
+     * @param language 공통 웹 경계에서 결정한 표시 언어. 없으면 한국어
      * @return 조회된 음식 정보를 담은 {@code FoodResponse} 객체.
      *         포함된 데이터는 음식 ID, 이름, 카테고리, 간단한 설명, 상세 설명,
      *         이미지 URL, 태그 목록, 먹방 비디오 목록, 레시피 단계 목록을 포함한다.
      */
     @GetMapping("/{foodId}")
-    FoodResponse food(@PathVariable long foodId) {
-        return foodResponseMapper.toResponse(foodService.getFood(foodId));
+    FoodResponse food(@PathVariable long foodId,
+            @RequestAttribute(name = ContentLanguageResolver.REQUEST_ATTRIBUTE, required = false) ContentLanguage language) {
+        return foodResponseMapper.toResponse(language == ContentLanguage.JAPANESE
+                ? foodService.getFood(foodId, language) : foodService.getFood(foodId));
     }
 
     /**
@@ -139,6 +151,7 @@ class FoodController {
      * @param cuisineTypeCodes 필터링할 요리 유형 코드 목록. 선택값이며, 해당 요리 유형의 음식만 검색.
      * @param categoryCodes 필터링할 카테고리 코드 목록. 선택값이며, 해당 카테고리의 음식만 검색.
      * @param tagCodes 필터링할 태그 코드 목록. 선택값이며, 태그를 모두 포함하는 음식만 검색.
+     * @param language 공통 웹 경계에서 결정한 검색 언어. 없으면 한국어
      * @return 검색 조건에 부합하는 음식 추천 목록. 각 항목은 {@code FoodRecommendationResponse} 객체로 반환.
      */
     @GetMapping("/search")
@@ -146,9 +159,13 @@ class FoodController {
             @RequestParam(defaultValue = "") String query,
             @RequestParam(required = false) Set<String> cuisineTypeCodes,
             @RequestParam(required = false) Set<String> categoryCodes,
-            @RequestParam(required = false) Set<String> tagCodes
+            @RequestParam(required = false) Set<String> tagCodes,
+            @RequestAttribute(name = ContentLanguageResolver.REQUEST_ATTRIBUTE, required = false) ContentLanguage language
     ) {
-        return foodService.searchFoods(query, cuisineTypeCodes, categoryCodes, tagCodes).stream()
+        var foods = language == ContentLanguage.JAPANESE
+                ? foodService.searchFoods(query, cuisineTypeCodes, categoryCodes, tagCodes, language)
+                : foodService.searchFoods(query, cuisineTypeCodes, categoryCodes, tagCodes);
+        return foods.stream()
                 .map(foodRecommendationResponseMapper::toResponse)
                 .toList();
     }
@@ -156,6 +173,7 @@ class FoodController {
     /**
      * 검색 조건에 맞는 전체 음식 건수를 반환한다. 인증과 이력 기록 없이 호출 가능하다.
      *
+     * @param language 공통 웹 경계에서 결정한 검색 언어. 없으면 한국어
      * @return 검색 조건에 맞는 전체 일치 건수
      */
     @GetMapping("/search/count")
@@ -163,10 +181,13 @@ class FoodController {
             @RequestParam(defaultValue = "") String query,
             @RequestParam(required = false) Set<String> cuisineTypeCodes,
             @RequestParam(required = false) Set<String> categoryCodes,
-            @RequestParam(required = false) Set<String> tagCodes
+            @RequestParam(required = false) Set<String> tagCodes,
+            @RequestAttribute(name = ContentLanguageResolver.REQUEST_ATTRIBUTE, required = false) ContentLanguage language
     ) {
         return new FoodSearchCountResponse(
-                foodService.countSearchFoods(query, cuisineTypeCodes, categoryCodes, tagCodes)
+                language == ContentLanguage.JAPANESE
+                        ? foodService.countSearchFoods(query, cuisineTypeCodes, categoryCodes, tagCodes, language)
+                        : foodService.countSearchFoods(query, cuisineTypeCodes, categoryCodes, tagCodes)
         );
     }
 
@@ -186,6 +207,7 @@ class FoodController {
      * @param categoryCodes 추천 대상 카테고리 코드
      * @param response 인증된 추천의 노출 식별자를 전달할 HTTP 응답
      * @param excludedFoodIds 최근 추천에서 제외할 음식 ID, 최대 30개
+     * @param language 공통 웹 경계에서 결정한 표시 언어. 없으면 한국어
      * @return 요청된 개수만큼의 추천 음식 목록.
      *         각 추천 항목은 음식의 카테고리, 이름, 간단한 설명을 포함한다.
      */
@@ -199,7 +221,8 @@ class FoodController {
             @RequestParam(required = false) Set<String> cuisineTypeCodes,
             @RequestParam(required = false) Set<String> categoryCodes,
             @RequestParam(required = false) @Size(max = 30) Set<@Min(1) Long> excludedFoodIds,
-            HttpServletResponse response
+            HttpServletResponse response,
+            @RequestAttribute(name = ContentLanguageResolver.REQUEST_ATTRIBUTE, required = false) ContentLanguage language
     ) {
         UUID memberId = authorizationHeader == null || authorizationHeader.isBlank()
                 ? null
@@ -210,6 +233,9 @@ class FoodController {
                         memberId, limit, cuisineTypeCodes, categoryCodes, excludedFoodIds
                 );
         List<FoodRecommendationSummary> recommendations = result.recommendations();
+        // 추천 ID·순서를 유지한 일본어 검수본 변환, 핵심 검수본 누락 시 응답 중단
+        if (language == ContentLanguage.JAPANESE) recommendations = foodService.japaneseRecommendations(recommendations);
+        // 노출 식별자 기록: 개인화 추천이면서 추천 목록이 비어있지 않은 경우에만 기록
         if (result.type() == FoodRecommendationType.PERSONALIZED
                 && !recommendations.isEmpty()) {
             recommendationEventRecorder.recordExposure(
@@ -235,6 +261,7 @@ class FoodController {
      * </p>
      *
      * @param foodId 음식의 고유 ID. 해당 ID를 기준으로 먹방 비디오를 조회한다.
+     * @param language 공통 웹 경계에서 결정한 표시 언어. 일본어 검수 영상 연결 전에는 빈 목록
      * @return 주어진 음식 ID에 대한 먹방 비디오 목록.
      *         비디오에 대한 정보는 {@code MukbangVideoResponse} 객체로 제공된다.
      */
@@ -243,9 +270,13 @@ class FoodController {
             @PathVariable long foodId,
             @RequestParam(defaultValue = "latest") String sort,
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
+            @RequestAttribute(name = ContentLanguageResolver.REQUEST_ATTRIBUTE, required = false) ContentLanguage language
     ) {
-        return foodService.getMukbangVideos(foodId, sort, page, size).stream()
+        var videos = language == ContentLanguage.JAPANESE
+                ? foodService.getMukbangVideos(foodId, sort, page, size, language)
+                : foodService.getMukbangVideos(foodId, sort, page, size);
+        return videos.stream()
                 .map(foodResponseMapper::toResponse)
                 .toList();
     }

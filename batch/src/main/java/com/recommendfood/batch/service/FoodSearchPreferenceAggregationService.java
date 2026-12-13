@@ -119,7 +119,7 @@ public class FoodSearchPreferenceAggregationService {
         Instant searchedAt = calculatedAt.minus(properties.lookbackPeriod());
         List<FoodSearchSession> sessions =
                 sessionRepository.findAggregationTargets(memberId, searchedAt);
-        Map<String, Long> foodIdsByName = findFoodIdsByName(sessions);
+        Map<SearchName, Long> foodIdsByName = findFoodIdsByName(sessions);
         Map<PreferenceKey, BigDecimal> scores = calculateScores(
                 sessions,
                 foodIdsByName,
@@ -162,34 +162,48 @@ public class FoodSearchPreferenceAggregationService {
     /**
      * 검색 세션의 고유 검색어와 정확히 일치하는 음식 ID를 조회한다.
      */
-    private Map<String, Long> findFoodIdsByName(List<FoodSearchSession> sessions) {
+    private Map<SearchName, Long> findFoodIdsByName(List<FoodSearchSession> sessions) {
         Set<String> names = sessions.stream()
+                .filter(session -> "ko".equals(session.getQueryLocale()))
                 .map(FoodSearchSession::getNormalizedQuery)
                 .filter(query -> !query.isEmpty())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        if (names.isEmpty()) {
-            return Map.of();
+        Map<SearchName, Long> matches = new LinkedHashMap<>();
+        if (!names.isEmpty()) {
+            foodRepository.findAllByNormalizedNameIn(names).forEach(food ->
+                    matches.merge(new SearchName("ko", normalizeFoodName(food.getName())), food.getId(), Math::min));
         }
-        return foodRepository.findAllByNormalizedNameIn(names).stream()
-                .collect(Collectors.toMap(
-                        food -> normalizeFoodName(food.getName()),
-                        food -> food.getId(),
-                        Math::min
-                ));
+        Set<String> japaneseNames = sessions.stream()
+                .filter(session -> "ja".equals(session.getQueryLocale()))
+                .map(FoodSearchSession::getNormalizedQuery)
+                .filter(query -> !query.isEmpty())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (!japaneseNames.isEmpty()) {
+            var candidates = foodRepository.findJapaneseNamesIn(japaneseNames).stream().collect(Collectors.groupingBy(
+                    FoodRepository.JapaneseNameMatch::getNormalizedTerm,
+                    Collectors.mapping(FoodRepository.JapaneseNameMatch::getFoodId, Collectors.toSet())));
+            candidates.forEach((name, ids) -> {
+                // 같은 별칭이 여러 음식을 가리키면 임의 음식 점수로 전환하지 않는 모호성 보존
+                if (ids.size() == 1) matches.put(new SearchName("ja", name), ids.iterator().next());
+            });
+        }
+        return matches;
     }
+
+    private record SearchName(String locale, String query) {}
 
     /**
      * 모든 검색 세션의 조건별 점수를 합산한다.
      */
     private Map<PreferenceKey, BigDecimal> calculateScores(
             List<FoodSearchSession> sessions,
-            Map<String, Long> foodIdsByName,
+            Map<SearchName, Long> foodIdsByName,
             Instant calculatedAt
     ) {
         Map<PreferenceKey, BigDecimal> scores = new LinkedHashMap<>();
         Map<PreferenceKey, RepeatState> repeatStates = new LinkedHashMap<>();
         for (FoodSearchSession session : sessions) {
-            Long foodId = foodIdsByName.get(session.getNormalizedQuery());
+            Long foodId = foodIdsByName.get(new SearchName(session.getQueryLocale(), session.getNormalizedQuery()));
             if (foodId != null) {
                 addScore(
                         scores,

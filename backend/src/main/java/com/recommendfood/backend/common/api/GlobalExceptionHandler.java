@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import com.recommendfood.backend.common.ApiAuthenticationException;
 import com.recommendfood.backend.common.ApiForbiddenException;
 import com.recommendfood.backend.common.ExternalServiceUnavailableException;
+import com.recommendfood.backend.common.localization.ContentLanguageUnavailableException;
 import com.recommendfood.backend.common.version.AppUpdateRequiredException;
 
 /**
@@ -28,6 +29,12 @@ import com.recommendfood.backend.common.version.AppUpdateRequiredException;
 @Slf4j
 @RestControllerAdvice
 class GlobalExceptionHandler {
+
+    /** 아직 제공하지 않는 언어 요청을 기존 오류 형식의 503으로 변환한다. */
+    @ExceptionHandler(ContentLanguageUnavailableException.class)
+    ResponseEntity<ApiErrorResponse> handleContentLanguageUnavailable(ContentLanguageUnavailableException exception) {
+        return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage(), List.of());
+    }
 
     /** 최소 지원 버전을 만족하지 못한 요청을 기존 오류 형식의 426으로 변환한다. */
     @ExceptionHandler(AppUpdateRequiredException.class)

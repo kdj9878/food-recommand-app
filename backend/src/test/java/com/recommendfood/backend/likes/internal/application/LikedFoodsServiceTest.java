@@ -51,6 +51,18 @@ class LikedFoodsServiceTest {
         assertThat(result).containsExactly(third, first);
     }
 
+    @Test
+    void japaneseLikesUsePublicCatalogAndPreserveLikedOrder() {
+        var ja = com.recommendfood.common.localization.ContentLanguage.JAPANESE;
+        given(likedFoodRepository.findByMemberIdOrderByCreatedAtDesc(MEMBER_ID))
+                .willReturn(List.of(LikedFood.create(MEMBER_ID, 3L), LikedFood.create(MEMBER_ID, 1L)));
+        var first = foodSummary(1L);
+        var third = foodSummary(3L);
+        given(foodCatalog.findFoodsByIds(List.of(3L, 1L), ja)).willReturn(List.of(first, third));
+        assertThat(likedFoodsService.getLikedFoods(MEMBER_ID, ja)).containsExactly(third, first);
+        verify(foodCatalog, never()).findFoodsByIds(any());
+    }
+
     @DisplayName("이미 좋아요한 음식은 다시 저장하지 않는다")
     @Test
     void addLikedFoodDoesNotSaveDuplicateLike() {

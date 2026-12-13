@@ -21,7 +21,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import com.recommendfood.backend.updates.internal.application.UpdateService;
 
-@DataJpaTest(properties = {"spring.flyway.enabled=true", "spring.jpa.hibernate.ddl-auto=validate"})
+// 카탈로그 게시 원문 없이 조회 가능한 스키마까지 초기화
+@DataJpaTest(properties = {"spring.flyway.enabled=true", "spring.flyway.target=31", "spring.jpa.hibernate.ddl-auto=validate"})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers(disabledWithoutDocker = true)
 class UpdateRepositoryMySqlIntegrationTest {

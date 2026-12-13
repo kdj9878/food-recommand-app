@@ -12,6 +12,60 @@ import com.recommendfood.common.domain.Food;
 
 public interface FoodRepository extends JpaRepository<Food, Long> {
 
+    String JAPANESE_SEARCH_CONDITION = """
+            from foods food join food_translations translated on translated.food_id=food.id and translated.locale='ja'
+            where (:keyword='' or exists (select 1 from food_search_terms term
+                where term.food_id=food.id and term.locale='ja'
+                  and term.normalized_term like concat('%',:keyword,'%') escape '!'))
+              and (:cuisineTypeCount=0 or food.cuisine_type in (:cuisineTypeCodes))
+              and (:categoryCount=0 or food.category in (:categoryCodes))
+              and (:tagCount=0 or (select count(distinct tag.tag) from food_tags tag
+                    where tag.food_id=food.id and tag.tag in (:tagCodes))=:tagCount)
+            """;
+
+    /**
+     * 일본어 검수 이름·별칭에 일치하는 음식을 중복 없이 조회한다.
+     *
+     * <p>검색어는 호출자가 일본어 정규화와 {@code !}를 사용한 LIKE 리터럴 이스케이프를 적용해야 한다.
+     * 각 필터 개수가 0이면 해당 조건을 생략하며 코드 목록에는 SQL 바인딩용 대체값을 전달한다.
+     * 요리 유형·카테고리는 그룹 내 OR, 태그는 모두 일치하는 조건이다.</p>
+     *
+     * @param keyword 정규화·이스케이프된 검색어. 빈 문자열이면 이름 조건 생략
+     * @param cuisineTypeCodes 요리 유형 코드 목록
+     * @param cuisineTypeCount 실제 요리 유형 필터 개수
+     * @param categoryCodes 카테고리 코드 목록
+     * @param categoryCount 실제 카테고리 필터 개수
+     * @param tagCodes 태그 코드 목록
+     * @param tagCount 실제 태그 필터 개수
+     * @param pageable 조회할 범위. 최대 20개 제한은 호출자가 지정
+     * @return 읽기 정렬키·음식 ID 순으로 정렬된 음식 목록
+     */
+    @Query(value = "select food.* " + JAPANESE_SEARCH_CONDITION + " order by translated.sort_key, food.id", nativeQuery = true)
+    List<Food> searchJapaneseFoods(@Param("keyword") String keyword,
+            @Param("cuisineTypeCodes") Collection<String> cuisineTypeCodes, @Param("cuisineTypeCount") int cuisineTypeCount,
+            @Param("categoryCodes") Collection<String> categoryCodes, @Param("categoryCount") int categoryCount,
+            @Param("tagCodes") Collection<String> tagCodes, @Param("tagCount") int tagCount, Pageable pageable);
+
+    /**
+     * 일본어 검색 목록과 동일한 검색어·필터 조건의 전체 일치 수를 조회한다.
+     *
+     * <p>검색어 정규화·이스케이프와 필터 개수/대체값은 목록 조회와 같은 계약을 따른다.</p>
+     *
+     * @param keyword 정규화·이스케이프된 검색어. 빈 문자열이면 이름 조건 생략
+     * @param cuisineTypeCodes 요리 유형 코드 목록
+     * @param cuisineTypeCount 실제 요리 유형 필터 개수
+     * @param categoryCodes 카테고리 코드 목록
+     * @param categoryCount 실제 카테고리 필터 개수
+     * @param tagCodes 태그 코드 목록
+     * @param tagCount 실제 태그 필터 개수
+     * @return 목록의 20개 제한을 적용하지 않은 전체 일치 수
+     */
+    @Query(value = "select count(*) " + JAPANESE_SEARCH_CONDITION, nativeQuery = true)
+    long countJapaneseFoods(@Param("keyword") String keyword,
+            @Param("cuisineTypeCodes") Collection<String> cuisineTypeCodes, @Param("cuisineTypeCount") int cuisineTypeCount,
+            @Param("categoryCodes") Collection<String> categoryCodes, @Param("categoryCount") int categoryCount,
+            @Param("tagCodes") Collection<String> tagCodes, @Param("tagCount") int tagCount);
+
     /**
      * 랜덤한 음식을 페이지 단위로 조회한다.
      * <p>
