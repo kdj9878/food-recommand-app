@@ -42,7 +42,8 @@ class SearchLoadTestFixtureMySqlIntegrationTest {
         assertThat(process.waitFor(20, TimeUnit.SECONDS)).isTrue();
         assertThat(process.exitValue()).isZero();
         var source = new DriverManagerDataSource(MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword());
-        Flyway.configure().dataSource(source).locations("classpath:db/migration").load().migrate();
+        // 운영 카탈로그 원문이 필요한 게시 SQL은 전용 게시 테스트에서 검증
+        Flyway.configure().dataSource(source).locations("classpath:db/migration").target("31").load().migrate();
         try (var connection = source.getConnection()) {
             ScriptUtils.executeSqlScript(connection, new EncodedResource(
                     new FileSystemResource(output.resolve("fixtures.sql")), StandardCharsets.UTF_8));

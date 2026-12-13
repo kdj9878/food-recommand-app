@@ -52,7 +52,8 @@ class JapaneseContentFoundationMySqlIntegrationTest {
         originalFoodRow = jdbc.queryForMap("SELECT * FROM foods WHERE id=?", originalFood);
         originalSessionRow = jdbc.queryForMap("SELECT * FROM food_search_sessions WHERE id=UNHEX(?)", SESSION_ID);
         int foodCount = jdbc.queryForObject("SELECT COUNT(*) FROM foods", Integer.class);
-        Flyway.configure().dataSource(source).locations("classpath:db/migration").load().migrate();
+        // V31의 비파괴 스키마 확장만 검증하며 검수본 게시 데이터는 별도 검증
+        Flyway.configure().dataSource(source).locations("classpath:db/migration").target("31").load().migrate();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM foods", Integer.class)).isEqualTo(foodCount);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM food_translations", Integer.class)).isZero();
     }

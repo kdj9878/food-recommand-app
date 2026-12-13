@@ -35,7 +35,8 @@ import com.recommendfood.common.domain.FoodAiRecipeIngredient;
 import com.recommendfood.common.localization.ContentLanguage;
 import com.recommendfood.common.localization.RecipeSourceFingerprint;
 
-@DataJpaTest(properties = {"spring.flyway.enabled=true", "spring.jpa.hibernate.ddl-auto=validate"})
+// 조회 fixture는 V31 스키마 기준으로 독립 구성하며 운영 검수본 게시는 전용 테스트에서 검증
+@DataJpaTest(properties = {"spring.flyway.enabled=true", "spring.flyway.target=31", "spring.jpa.hibernate.ddl-auto=validate"})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers(disabledWithoutDocker = true)
 @Import({FoodService.class, FoodSummaryMapper.class, FoodOptionService.class, JapaneseFoodQueryService.class, FoodTranslationRepository.class,
