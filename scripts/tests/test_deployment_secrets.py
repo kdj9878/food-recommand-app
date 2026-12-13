@@ -202,7 +202,7 @@ sys.exit(int(sys.argv[2]))
             self.assertEqual([], list(Path(directory).iterdir()))
 
     def test_deploy_validates_before_docker_and_retains_image_rollback(self):
-        for failure in ("validation", "pull", "health", "none"):
+        for failure in ("validation", "pull", "health", "diagnostics", "log-timeout", "none"):
             with self.subTest(failure=failure), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 (root / "nginx/certs").mkdir(parents=True)
@@ -216,15 +216,28 @@ sys.exit(int(sys.argv[2]))
                 (root / "validate-env.sh").chmod(0o700)
                 (root / "aws").write_text("#!/bin/sh\nprintf test-password\n")
                 (root / "aws").chmod(0o700)
+                (root / "timeout").write_text(
+                    '#!/bin/sh\necho "$*" >> "$DEPLOY_DIR/timeout-calls"\n'
+                    'case "$*" in\n'
+                    '  *" logs "*) if [ "$FAILURE" = log-timeout ]; then exit 124; fi ;;\n'
+                    'esac\n[ "$1" != -k ] || shift 2\nshift\nexec "$@"\n')
+                (root / "timeout").chmod(0o700)
                 (root / "docker").write_text(
                     '#!/bin/sh\necho "$*" >> "$DEPLOY_DIR/docker-calls"\n'
                     'case "$*" in\n'
                     '  "login "*) cat >/dev/null ;;\n'
                     '  *" pull") [ "$FAILURE" != pull ] ;;\n'
                     '  *" up "*)\n'
-                    '    if [ "$FAILURE" = health ] && ! test -f "$DEPLOY_DIR/failed-once"; then\n'
+                    '    if [ "$FAILURE" != none ] && ! test -f "$DEPLOY_DIR/failed-once"; then\n'
                     '      touch "$DEPLOY_DIR/failed-once"; exit 1\n'
                     '    fi ;;\n'
+                    '  *" ps --all --quiet backend")\n'
+                    '    [ "$FAILURE" != diagnostics ] || exit 1\n'
+                    '    printf failed-backend ;;\n'
+                    '  inspect*) printf \'{"status":"restarting","oomKilled":false}\' ;;\n'
+                    '  *" logs "*)\n'
+                    '    [ "$FAILURE" != diagnostics ] || exit 1\n'
+                    '    python3 -c \'print("x" * 20000); print("Caused by: migration source mismatch")\' ;;\n'
                     'esac\n')
                 (root / "docker").chmod(0o700)
                 (root / "backend.env").write_text("legacy-preserved")
@@ -240,10 +253,27 @@ sys.exit(int(sys.argv[2]))
                 self.assertEqual("legacy-preserved", (root / "backend.env").read_text())
                 if failure == "validation":
                     self.assertFalse((root / "docker-calls").exists())
-                if failure == "health":
+                if failure in ("health", "diagnostics", "log-timeout"):
                     calls = (root / "docker-calls").read_text()
                     self.assertEqual(2, calls.count(" up -d"))
                     self.assertIn("restart nginx", calls)
+                    self.assertIn("end failed backend diagnostics", result.stdout)
+                    self.assertLess(len(result.stdout.encode()), 21000)
+                    self.assertNotIn("test-password", result.stdout)
+                    self.assertNotIn("legacy-preserved", result.stdout)
+                    timeouts = (root / "timeout-calls").read_text()
+                    self.assertTrue(all(line.startswith('-k 2 ') for line in timeouts.splitlines()))
+                    self.assertIn("5 docker compose", timeouts)
+                    self.assertIn("10 docker compose", timeouts)
+                    if failure == "health":
+                        self.assertIn('"oomKilled":false', result.stdout)
+                        self.assertIn("Caused by: migration source mismatch", result.stdout)
+                        self.assertLess(calls.index("logs --no-color"), calls.rindex(" up -d"))
+                        self.assertNotIn(".Config.Env", calls)
+                    elif failure == "log-timeout":
+                        self.assertNotIn("migration source mismatch", result.stdout)
+                else:
+                    self.assertNotIn("failed backend diagnostics", result.stdout)
 
     def test_kms_policy_and_secrets_are_scoped_and_retained(self):
         template = json.loads((ROOT / "deploy/application-secrets-stack.json").read_text())
