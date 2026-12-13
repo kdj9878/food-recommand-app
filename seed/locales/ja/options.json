@@ -1,0 +1,722 @@
+[
+  {
+    "kind": "category",
+    "code": "APPETIZER",
+    "name": "前菜",
+    "sourceHash": "b621c44672d49daded04e9de4b225e3af353a05aa0505245f48770dc0656d60e"
+  },
+  {
+    "kind": "category",
+    "code": "BREAD",
+    "name": "サンドイッチ・パン",
+    "sourceHash": "9c5bd4f29eeebb02f3ae529b4744ad1c43c6b944fa0f23474eb502bbe81ac5d5"
+  },
+  {
+    "kind": "category",
+    "code": "CURRY",
+    "name": "カレー",
+    "sourceHash": "0443800bf2de7c1c751b8fd85ea7c76e22d1685750750ee46ab105fc91c37fc9"
+  },
+  {
+    "kind": "category",
+    "code": "HOT_POT",
+    "name": "鍋料理",
+    "sourceHash": "d5f61f1772867a153d3272c62b08b5a68a2de05c93b2f9ddc08ae99d65c83894"
+  },
+  {
+    "kind": "category",
+    "code": "MEAT",
+    "name": "肉料理",
+    "sourceHash": "6c02fda55d20351c51a544fa3d20b0fabdeb61f6b504e01cd25463adc8444439"
+  },
+  {
+    "kind": "category",
+    "code": "NOODLES",
+    "name": "麺類",
+    "sourceHash": "bb17d3666c7c673ccdd13f88af0bb933fa43e65b02746ae28fd419fea5f8294c"
+  },
+  {
+    "kind": "category",
+    "code": "OVEN_DISH",
+    "name": "オーブン料理",
+    "sourceHash": "fe99bef6346fe23c23581e56e367e152138d66306a51b036745bee00d878bbdf"
+  },
+  {
+    "kind": "category",
+    "code": "PANCAKE",
+    "name": "チヂミ・お焼き",
+    "sourceHash": "5e3efa9499a1e302c22b2bc4e5a8df36410a4a581ca3f97c32ffe5c10be40802"
+  },
+  {
+    "kind": "category",
+    "code": "PORRIDGE",
+    "name": "お粥",
+    "sourceHash": "d04c45a84f71df5d114acc202ee0c1505da9b1bf4d4a2803b47566dd8b259706"
+  },
+  {
+    "kind": "category",
+    "code": "RICE",
+    "name": "ご飯・丼もの",
+    "sourceHash": "8577872a07d08a5ad662fef337a528ac31afe4c6aa19a6b628fb2a80777363de"
+  },
+  {
+    "kind": "category",
+    "code": "SALAD",
+    "name": "サラダ",
+    "sourceHash": "699ece74c770a3ff504cce5b858ca766b8d910acd5a4c00f46614a1809e7466e"
+  },
+  {
+    "kind": "category",
+    "code": "SEAFOOD",
+    "name": "魚介料理",
+    "sourceHash": "1490b1c9b4aea671a49ef4623186073ed7cf5028c62c7cbcae95e74637518d9a"
+  },
+  {
+    "kind": "category",
+    "code": "SNACK",
+    "name": "おやつ・軽食",
+    "sourceHash": "6bb21b1363de6bd26d37c5a52a28bc6723f0a0ab9bcb469c7d83b73e6720c501"
+  },
+  {
+    "kind": "category",
+    "code": "SOUP",
+    "name": "汁物",
+    "sourceHash": "5b90cbe21cc3974e495ef654ef393b25f045cb439629586db585e42139a82b8c"
+  },
+  {
+    "kind": "category",
+    "code": "SSAM",
+    "name": "包み料理",
+    "sourceHash": "3787b376f2dfcab12dfcc6515226e5e0b38a9d25ef68c6b8943946edc98713b1"
+  },
+  {
+    "kind": "category",
+    "code": "STIR_FRY",
+    "name": "炒め物",
+    "sourceHash": "1243fdb41bfc5d35a6ed8fdbe8fbf538e57252809f24610203d6dd4ab75f940a"
+  },
+  {
+    "kind": "category",
+    "code": "TEPPAN",
+    "name": "鉄板料理",
+    "sourceHash": "f073ede1c55cdc4d7456f1700a6824b06e23def42378c437f2f04e7548523d9f"
+  },
+  {
+    "kind": "category",
+    "code": "TORTILLA",
+    "name": "トルティーヤ料理",
+    "sourceHash": "6736deccaddfab82a9ae7073e11580cb0f306b38d1f37df93c28bb64b4785ebc"
+  },
+  {
+    "kind": "cuisineType",
+    "code": "CN",
+    "name": "中華料理",
+    "sourceHash": "17e1c77985490da6f54a1ea0715830c4899a72c59b49dec85bb744b76e98b92b"
+  },
+  {
+    "kind": "cuisineType",
+    "code": "JP",
+    "name": "和食",
+    "sourceHash": "739ebfac04067a6e153ae2fce9765e7578cfe0f5ab421f63d73e0d398649ee68"
+  },
+  {
+    "kind": "cuisineType",
+    "code": "KR",
+    "name": "韓国料理",
+    "sourceHash": "4568955f401b56d39081930d7c2fc7530ddba513452baf5369dde4f733eda094"
+  },
+  {
+    "kind": "cuisineType",
+    "code": "MX",
+    "name": "メキシコ料理",
+    "sourceHash": "024a886c9451df03c8978d95b549c3fbe7662116ab4cdb5bec9f528440f780e3"
+  },
+  {
+    "kind": "cuisineType",
+    "code": "SEA",
+    "name": "東南アジア料理",
+    "sourceHash": "c5f15db6bc4d278da9d96dc645c28e9e204133e9e6cc18624c3d6ddadd45d2c8"
+  },
+  {
+    "kind": "cuisineType",
+    "code": "WEST",
+    "name": "洋食",
+    "sourceHash": "6d2b1c080626601f266e19ea520e511e8dee6cb354b74325481aa73f145750f2"
+  },
+  {
+    "kind": "tag",
+    "code": "BAKED",
+    "name": "オーブン焼き",
+    "sourceHash": "cf7705153349382f8c6e4196d254069588eba1152e7bc3df88488e1b107ecefd"
+  },
+  {
+    "kind": "tag",
+    "code": "BALANCED",
+    "name": "バランス重視",
+    "sourceHash": "afd4f0918e5429bbe5e4302e0569decc5f06e96a8e0895ce09a5ca270863dd63"
+  },
+  {
+    "kind": "tag",
+    "code": "BAR_FOOD",
+    "name": "おつまみ",
+    "sourceHash": "a4d556e071a855adb14e7600bff727d11268e83caff32739827921cefdc6036c"
+  },
+  {
+    "kind": "tag",
+    "code": "BEAN",
+    "name": "豆類",
+    "sourceHash": "ea3fdbe6bcf26d7b0c150f4ae03b0e60627f5b55d45963c1c3b6c526ba6cc849"
+  },
+  {
+    "kind": "tag",
+    "code": "BEEF",
+    "name": "牛肉",
+    "sourceHash": "85a4e25e0b9e0262e5e29f087a4529c2145fa17232cc48391f6588da8db037f4"
+  },
+  {
+    "kind": "tag",
+    "code": "BLOOD_SAUSAGE",
+    "name": "ソーセージ類",
+    "sourceHash": "f6b7f5e53bfc5a87d13e3941ce0d3b826c6c8ee4f758da10b19533c6f57612ab"
+  },
+  {
+    "kind": "tag",
+    "code": "BOILED",
+    "name": "ゆで料理",
+    "sourceHash": "0dbf64abacdc82459ae35851a31a4b850145ebb7932d68c4ac64bbc7d685c5b0"
+  },
+  {
+    "kind": "tag",
+    "code": "BRAISED",
+    "name": "煮付け",
+    "sourceHash": "3cf23c6f7493d2b2e696fcdede87316bc645b2d96fa8ef9cb4d37e63c00d5243"
+  },
+  {
+    "kind": "tag",
+    "code": "BREAD",
+    "name": "パン",
+    "sourceHash": "729af29a9f76db756df7c2728dfec5a931e96a58a17f16c6abf7da484c1d094a"
+  },
+  {
+    "kind": "tag",
+    "code": "BREAKFAST",
+    "name": "朝食",
+    "sourceHash": "d4fac9abb3c874e155ae07c990f30b5a8666d53a34dce57d677f1a3b3c5615cd"
+  },
+  {
+    "kind": "tag",
+    "code": "CHEESE",
+    "name": "チーズ",
+    "sourceHash": "de53a3325708e62975eebade7bb152ef5556f204c8d73b76674b3dd25e4f6720"
+  },
+  {
+    "kind": "tag",
+    "code": "CHEWY",
+    "name": "もちもち",
+    "sourceHash": "496398da651ead205868598348c5e7f4d528af6b519f6f97e2e1461dd8e3f935"
+  },
+  {
+    "kind": "tag",
+    "code": "CHICKEN",
+    "name": "鶏肉",
+    "sourceHash": "3c47b9f1b655a41572904760f73693f4f8a1373b522b05feef54cfe1a7fbca61"
+  },
+  {
+    "kind": "tag",
+    "code": "CINNAMON",
+    "name": "シナモン",
+    "sourceHash": "34e7c3d945a18e5ed6876563c37f87fd80e43e68ddb26fb444d2a0921e062e9c"
+  },
+  {
+    "kind": "tag",
+    "code": "CITRUS",
+    "name": "爽やか",
+    "sourceHash": "4a5f9e658bafeb20f7765cfb6e426ee7d15019c89d20e62765c1db5d584dfaa1"
+  },
+  {
+    "kind": "tag",
+    "code": "COCONUT",
+    "name": "ココナッツ",
+    "sourceHash": "f1bc5b833459af858038151920a3a16b3008893d73ab451ae65617f09438c414"
+  },
+  {
+    "kind": "tag",
+    "code": "COOL",
+    "name": "ひんやり",
+    "sourceHash": "ecdf1ff2fd522987c4189c381c0f03e1f3a98f81579f5627da87994790dbbfc9"
+  },
+  {
+    "kind": "tag",
+    "code": "CREAMY",
+    "name": "クリーミー",
+    "sourceHash": "2205ad68cf50f2bf2a4103c03d60fd24fb96a5c42c1130fcb30910d0d5c6d8c3"
+  },
+  {
+    "kind": "tag",
+    "code": "CRISPY",
+    "name": "サクサク",
+    "sourceHash": "8f32de29dfdb2a300601dd467aeb351347db307dd2b06f23edf3b1bb74e6b7fb"
+  },
+  {
+    "kind": "tag",
+    "code": "CRUNCHY",
+    "name": "シャキシャキ",
+    "sourceHash": "4ffe8a396120a0616e31240841bec3fd778dcd2930c1312bc352c4eee180726a"
+  },
+  {
+    "kind": "tag",
+    "code": "CURRY",
+    "name": "カレー",
+    "sourceHash": "4b24fd47ccaf100ddb3bdceb9b4e9bb483f006c5ad87b7201a60fe46033f51ad"
+  },
+  {
+    "kind": "tag",
+    "code": "CUSTOM",
+    "name": "自分好みにアレンジ",
+    "sourceHash": "5f774f3f862d748630e824638ba31916ee6ff5cf9b8430c71a5b959a00408a5f"
+  },
+  {
+    "kind": "tag",
+    "code": "DRESSING",
+    "name": "ドレッシング",
+    "sourceHash": "3aecfd40cf945552bb073c4c9ad61a13dc369b2ef598fe439f3daf7cacdd3473"
+  },
+  {
+    "kind": "tag",
+    "code": "DUMPLING",
+    "name": "餃子・点心",
+    "sourceHash": "7b3f98103e5d463e47da7907b4d1ab3e95e70cd127fd5052adc4f98f2370f7c9"
+  },
+  {
+    "kind": "tag",
+    "code": "EGG",
+    "name": "卵",
+    "sourceHash": "f12c11c410c19493e0efefaba2c215e3e56f1c9aab65e1d8a620e3fe6019bef1"
+  },
+  {
+    "kind": "tag",
+    "code": "FAST_FOOD",
+    "name": "手軽な食事",
+    "sourceHash": "df3f86395d973bb95027631adf81684c60b0b470378370cfae8302ccf560dd91"
+  },
+  {
+    "kind": "tag",
+    "code": "FILLING",
+    "name": "食べ応えあり",
+    "sourceHash": "e9cce41e5f2224f09dc489a577afa1f34da62df974f52d7afb3832cb1bb77cda"
+  },
+  {
+    "kind": "tag",
+    "code": "FISH",
+    "name": "魚",
+    "sourceHash": "5687e9a6f6f2dd96327bd707f7258ae27a35ae9e73db9df9a95e70c4bd1031be"
+  },
+  {
+    "kind": "tag",
+    "code": "FRESH",
+    "name": "新鮮",
+    "sourceHash": "08e535e4e144ee1d54c2640c1266745db65a9b2797c1ea3cd81dceb27162c611"
+  },
+  {
+    "kind": "tag",
+    "code": "FRIED",
+    "name": "揚げ物",
+    "sourceHash": "65d7663b7ffef9cbfb023d88078d4ada82287a57e4e14f1ac85238628b6d3b1c"
+  },
+  {
+    "kind": "tag",
+    "code": "GARLIC",
+    "name": "にんにく",
+    "sourceHash": "d03b2c1541fc99d88ee9c55ddb5e89d3c63eb35a1407e9fa6a9f024d250f722f"
+  },
+  {
+    "kind": "tag",
+    "code": "GRILLED",
+    "name": "焼き物",
+    "sourceHash": "a9384f5ba104a25eb3daf863458e484e26ff6c88359378ea2be4df63a6c82ee0"
+  },
+  {
+    "kind": "tag",
+    "code": "HANDHELD",
+    "name": "片手で食べられる",
+    "sourceHash": "ce08c13637213189b3558ab967a7b08fdcd8844aaddc79debf5681683194cc3f"
+  },
+  {
+    "kind": "tag",
+    "code": "HANGOVER",
+    "name": "二日酔いの朝に",
+    "sourceHash": "4813a68553d91e32a85d02c52c493f78f703990c61ce874dc3c61cef95cabbb6"
+  },
+  {
+    "kind": "tag",
+    "code": "HEALTHY",
+    "name": "ヘルシー",
+    "sourceHash": "575f0795252105aab017548ba4f3ceae4e12f44763b66f88f842b2f37a59086d"
+  },
+  {
+    "kind": "tag",
+    "code": "HERB",
+    "name": "ハーブ",
+    "sourceHash": "03c1882ee4de536d71bd8f4baba2a17e7784eb14d664d4917fb3c17d8857144f"
+  },
+  {
+    "kind": "tag",
+    "code": "HOME_MEAL",
+    "name": "家庭料理",
+    "sourceHash": "3520c637615b12eacee23bc09efd9ab9e60b07374f137f90416678020bb7cf67"
+  },
+  {
+    "kind": "tag",
+    "code": "HOT_POT",
+    "name": "鍋・しゃぶしゃぶ",
+    "sourceHash": "35df0942a4189d10a2a6f46d4084a3bf972508e321a127bdc6cf3cdda2fa8390"
+  },
+  {
+    "kind": "tag",
+    "code": "HOT_SOUP",
+    "name": "熱々のスープ",
+    "sourceHash": "5255fd95f13ecccd30dd1eb9e5beb1ef8bd8405d4586c94f4a9a28f4e2215769"
+  },
+  {
+    "kind": "tag",
+    "code": "JUICY",
+    "name": "ジューシー",
+    "sourceHash": "3d981a2d5b48cc6e370b0aea75c516707d3c76a8eab3a8ed7f53e4db3c128eee"
+  },
+  {
+    "kind": "tag",
+    "code": "KIMCHI",
+    "name": "キムチ",
+    "sourceHash": "e3ea974e2f57154a8bc4c59388acf874420c5ef07e8f5d80c57d82c065b9b725"
+  },
+  {
+    "kind": "tag",
+    "code": "LAMB",
+    "name": "羊肉",
+    "sourceHash": "1709874df538bf4ff859a2148292a3fb3e7a8dcfb137103838f4d4219202e621"
+  },
+  {
+    "kind": "tag",
+    "code": "LATE_NIGHT",
+    "name": "夜食",
+    "sourceHash": "d44742d916206662007194bcbfd681dba79448bf6988ce40e48e8534e9e53726"
+  },
+  {
+    "kind": "tag",
+    "code": "LIGHT",
+    "name": "軽め",
+    "sourceHash": "0f98aac44bebb91b29a00eec0aa47b58b9bdc96abefabcbb4221cd015303b768"
+  },
+  {
+    "kind": "tag",
+    "code": "MILD",
+    "name": "あっさり",
+    "sourceHash": "687f64f0bf21810471a1d118b2fbce107dc197953b5c877fe6e0fa137b6d808c"
+  },
+  {
+    "kind": "tag",
+    "code": "MIXED",
+    "name": "混ぜ料理",
+    "sourceHash": "8db8f37b6baab47d19330d89c67d7d50771a83a043b8a9598b684fb523db1a4e"
+  },
+  {
+    "kind": "tag",
+    "code": "MOIST",
+    "name": "しっとり",
+    "sourceHash": "3aee631ea06a81c23a29d66fa3400e2a154de296343967b67315b2a3f3e0ae35"
+  },
+  {
+    "kind": "tag",
+    "code": "MUSHROOM",
+    "name": "きのこ",
+    "sourceHash": "263e2b259476dfa1691385e7858af374ee55d42509a9e4681c4f34e585321d28"
+  },
+  {
+    "kind": "tag",
+    "code": "NOODLES",
+    "name": "麺類",
+    "sourceHash": "bb17d3666c7c673ccdd13f88af0bb933fa43e65b02746ae28fd419fea5f8294c"
+  },
+  {
+    "kind": "tag",
+    "code": "NUMBING",
+    "name": "しびれる辛さ",
+    "sourceHash": "95b6abcc3741f4db501dcccb3a0aabe0b3d0dc84bc12c741e388640ee29760bb"
+  },
+  {
+    "kind": "tag",
+    "code": "NUTTY",
+    "name": "香ばしい",
+    "sourceHash": "eb1560da739793e060bc9b51f307c7b9c9ec62a085895ffc91f44e8bc3268351"
+  },
+  {
+    "kind": "tag",
+    "code": "OLIVE_OIL",
+    "name": "オリーブオイル",
+    "sourceHash": "af328db679b3e45ae9657e766e48964daab8b01f2cc15b2c463a27b131de0fe0"
+  },
+  {
+    "kind": "tag",
+    "code": "OMAKASE",
+    "name": "おまかせ",
+    "sourceHash": "f8917363992a439501c2a451202fd63bfc62ec16aec3c7bd8132b12869151c45"
+  },
+  {
+    "kind": "tag",
+    "code": "PORK",
+    "name": "豚肉",
+    "sourceHash": "cfe611d9ba5eed5c1ec457fba50e9060af733fcef45718181e783189861cd1ee"
+  },
+  {
+    "kind": "tag",
+    "code": "PORRIDGE",
+    "name": "お粥",
+    "sourceHash": "d04c45a84f71df5d114acc202ee0c1505da9b1bf4d4a2803b47566dd8b259706"
+  },
+  {
+    "kind": "tag",
+    "code": "POTATO",
+    "name": "じゃがいも",
+    "sourceHash": "7ffc1eeaf802ed10cab51ad17a6deb459588acf836e220bbeb0854f8e327b235"
+  },
+  {
+    "kind": "tag",
+    "code": "QUICK",
+    "name": "時短料理",
+    "sourceHash": "68160621dbb758f5c545e165576020132d0251ce3cca2618d463b840f87b5408"
+  },
+  {
+    "kind": "tag",
+    "code": "RAW",
+    "name": "生もの",
+    "sourceHash": "789f7d03c827860d2262bf33278ba3b2666b4159343e8c795b571ee44bc7ec87"
+  },
+  {
+    "kind": "tag",
+    "code": "RESTORATIVE",
+    "name": "滋養料理",
+    "sourceHash": "2d828e6f8ec648b054f9011d7048ce64d36b5a9e51145d668dbda0ed8cf0b9fd"
+  },
+  {
+    "kind": "tag",
+    "code": "RICE",
+    "name": "ご飯",
+    "sourceHash": "b430b1f03f160f9b2b3ccd48e464954b6985cfb3c273c86a7997e404a0acf487"
+  },
+  {
+    "kind": "tag",
+    "code": "RICE_BOWL",
+    "name": "丼もの",
+    "sourceHash": "00a9a795e05f78144c8a2926ad34cadc529bace572659cd5ea886ab6ab6045a5"
+  },
+  {
+    "kind": "tag",
+    "code": "RICE_CAKE",
+    "name": "餅",
+    "sourceHash": "4a6100551bacdef215548e9b5ddbe237d3c4cf25c7382cbf16f3a53d5f36f391"
+  },
+  {
+    "kind": "tag",
+    "code": "RICH",
+    "name": "濃厚",
+    "sourceHash": "b824b139bbf8adad7199f6b2e0f614b5e42d2a30634fc3b63122d70f865fb8a9"
+  },
+  {
+    "kind": "tag",
+    "code": "SALSA",
+    "name": "サルサ",
+    "sourceHash": "82daa91c9469e43b8c5dc343965df4830a56d836bef59ef7af4da2a6b671b59f"
+  },
+  {
+    "kind": "tag",
+    "code": "SALTY",
+    "name": "塩気あり",
+    "sourceHash": "59c5b01978923bfd811770860b52d0d997ed12be7d7427c6812b89d2c9db0f37"
+  },
+  {
+    "kind": "tag",
+    "code": "SANDWICH",
+    "name": "サンドイッチ",
+    "sourceHash": "729715718a48e84865d73f791e2cc5dd2d0b2cba64bf6d9368bd2d6ce6fa3fbc"
+  },
+  {
+    "kind": "tag",
+    "code": "SAUCE",
+    "name": "ソース",
+    "sourceHash": "aa010027d5cbb1375bfc578bb0e1e7e046fe32c5127bf8d8c4d1399d4478327c"
+  },
+  {
+    "kind": "tag",
+    "code": "SEAFOOD",
+    "name": "魚介類",
+    "sourceHash": "1490b1c9b4aea671a49ef4623186073ed7cf5028c62c7cbcae95e74637518d9a"
+  },
+  {
+    "kind": "tag",
+    "code": "SHARE",
+    "name": "取り分けて楽しむ",
+    "sourceHash": "e27b10c169ff74f54d13e3a105558b02b524990e14b54b55655430c69532aa23"
+  },
+  {
+    "kind": "tag",
+    "code": "SHRIMP",
+    "name": "エビ",
+    "sourceHash": "d211d4b3baa026f1cf4c108d5b9ae6494cb3ccdd47b85a719fd3396b36fe18df"
+  },
+  {
+    "kind": "tag",
+    "code": "SLOW_COOKED",
+    "name": "じっくり調理",
+    "sourceHash": "a0bf2a4a3fa03c138527e1f21dd06961b6dd0225e6b5628d00d480676d86f130"
+  },
+  {
+    "kind": "tag",
+    "code": "SNACK",
+    "name": "おやつ",
+    "sourceHash": "70deed0734de335203794e87b3cc1fd8efa2363fd25d9b9d3cfa73ddedd0f467"
+  },
+  {
+    "kind": "tag",
+    "code": "SOFT",
+    "name": "やわらかい",
+    "sourceHash": "3e971700d2f4ac19b5648ee988832f72d36008f99398578f79d0ae633b203274"
+  },
+  {
+    "kind": "tag",
+    "code": "SOLO",
+    "name": "ひとりご飯",
+    "sourceHash": "5fa647650cf9915d2d81c6d33f618865a51f02cf1b01f41919ee19d962e18b8e"
+  },
+  {
+    "kind": "tag",
+    "code": "SOUP",
+    "name": "汁物",
+    "sourceHash": "5b90cbe21cc3974e495ef654ef393b25f045cb439629586db585e42139a82b8c"
+  },
+  {
+    "kind": "tag",
+    "code": "SOUR",
+    "name": "酸味あり",
+    "sourceHash": "6ca732774b9a8ac8e7747b4dcd87c3db6403faa3f8d2c0cb9f682e6528fa9a15"
+  },
+  {
+    "kind": "tag",
+    "code": "SPICE",
+    "name": "スパイス",
+    "sourceHash": "164f444710b159c6eb4d95bca55425c87f65fc331b0bb23a42af36fac482e985"
+  },
+  {
+    "kind": "tag",
+    "code": "SPICY",
+    "name": "ピリ辛",
+    "sourceHash": "9082b09ad954dde08b350d77fe3829226ce6e0129352618037e8dd70e5ef0f21"
+  },
+  {
+    "kind": "tag",
+    "code": "SQUID",
+    "name": "イカ",
+    "sourceHash": "35438b711f318276a05e4683eda8e62ddfdfbea3561a0b3275326da56f03003b"
+  },
+  {
+    "kind": "tag",
+    "code": "SSAM",
+    "name": "葉野菜で包む",
+    "sourceHash": "d820039af26c6c1c615d8a99a87f4eb8826bee7a237c84ec4ea2fe1303e8c82f"
+  },
+  {
+    "kind": "tag",
+    "code": "STEAMED",
+    "name": "蒸し料理",
+    "sourceHash": "b452db948870aec83463bbec581b6c80384fb131f6a1b1377dc4fb10b3f5c973"
+  },
+  {
+    "kind": "tag",
+    "code": "STEW",
+    "name": "シチュー",
+    "sourceHash": "0d9205709836620525f7d1c4622d01420cbfe2ff710983c87ebb40d0c28de504"
+  },
+  {
+    "kind": "tag",
+    "code": "STIR_FRIED",
+    "name": "炒め物",
+    "sourceHash": "d4dc73973e2b36c774a824aca0eb061674df0377304ae484ffe4d3c50f4af49a"
+  },
+  {
+    "kind": "tag",
+    "code": "STREET_FOOD",
+    "name": "屋台グルメ",
+    "sourceHash": "6e2097a1bf760765dd242a2bf725fa4039641ed65922745fcf388d626b7108eb"
+  },
+  {
+    "kind": "tag",
+    "code": "SWEET",
+    "name": "甘い",
+    "sourceHash": "1bc97c63aad8125173fc9074856f681553f1832cb1daa0e2364e5649c8c532a0"
+  },
+  {
+    "kind": "tag",
+    "code": "SWEET_SALTY",
+    "name": "甘じょっぱい",
+    "sourceHash": "fd11f3c0506598efc5afe78b280832636c50262b14a7a3e26511a618dbee69f8"
+  },
+  {
+    "kind": "tag",
+    "code": "SWEET_SOUR",
+    "name": "甘酸っぱい",
+    "sourceHash": "0f73037d7d486c2d275ca34161c5223d7d225a319246be0e48f28fdcc7ab3bf1"
+  },
+  {
+    "kind": "tag",
+    "code": "SWEET_SPICY",
+    "name": "甘辛い",
+    "sourceHash": "d5eb76ff3d7064a29e6eec12447fd7fa9d13f1f3eb5b4180a0e86ed880b92268"
+  },
+  {
+    "kind": "tag",
+    "code": "TOFU",
+    "name": "豆腐",
+    "sourceHash": "96c5ac944c402f63d988be5ac15a196c0d00b9ec0b42696393f7461df3de94af"
+  },
+  {
+    "kind": "tag",
+    "code": "TOMATO",
+    "name": "トマト",
+    "sourceHash": "d70c8e643fec013ae3562c018f9c1b45c9c219ebd80e9c117086953d50de8588"
+  },
+  {
+    "kind": "tag",
+    "code": "TORTILLA",
+    "name": "トルティーヤ",
+    "sourceHash": "2d22cc01f8a994906b60f1f1d7220f523c78c0e923788d7c8177a642f3e17b5b"
+  },
+  {
+    "kind": "tag",
+    "code": "TRADITIONAL",
+    "name": "伝統料理",
+    "sourceHash": "ef36aca27ca38f140c95d6b0adf2e5179e748cd8d31af01f93b037e88957f081"
+  },
+  {
+    "kind": "tag",
+    "code": "UMAMI",
+    "name": "うまみ",
+    "sourceHash": "30ab28ee2ffb5725ddf021734a53b1263a3b0a595fa69548d72aff0e6f5b0f2e"
+  },
+  {
+    "kind": "tag",
+    "code": "VEGETABLE",
+    "name": "野菜",
+    "sourceHash": "b4042959a2f2e91787e833c4c2dead4029b41eb8a368812cb04111f39d7add1a"
+  },
+  {
+    "kind": "tag",
+    "code": "WHEAT_FLOUR",
+    "name": "小麦粉",
+    "sourceHash": "41062984de8b2dff853ed511acbffff36a526e314443ed7b1cda201065624f2f"
+  },
+  {
+    "kind": "tag",
+    "code": "WOK_HEI",
+    "name": "強火で炒めた香ばしさ",
+    "sourceHash": "410c60475bb426c2ccb247f6abd61fb5c2b0dcb14820825fc61ae440efcd9619"
+  }
+]
