@@ -58,6 +58,19 @@ if docker compose --env-file "$STATE_FILE" up -d --remove-orphans --wait \
   exit 0
 fi
 
+# 롤백이 실패 컨테이너를 교체하기 전에 상태·기동 오류를 SSM stdout에 보존
+# SSM stderr의 Compose 진행 로그와 분리하고 API 출력 상한 안으로 제한
+echo "--- failed backend diagnostics ---"
+backend_id=$(timeout -k 2 5 docker compose --env-file "$STATE_FILE" ps --all --quiet backend 2>/dev/null) || backend_id=
+if [ -n "$backend_id" ]; then
+  timeout -k 2 5 docker inspect --format \
+    '{"status":{{json .State.Status}},"exitCode":{{.State.ExitCode}},"oomKilled":{{.State.OOMKilled}},"health":{{if .State.Health}}{{json .State.Health.Status}}{{else}}null{{end}}}' \
+    "$backend_id" 2>/dev/null | tail -c 4000 || true
+fi
+echo "--- failed backend startup logs (last 200 lines, at most 16000 bytes) ---"
+timeout -k 2 10 docker compose --env-file "$STATE_FILE" logs --no-color --tail=200 backend 2>/dev/null | tail -c 16000 || true
+printf '\n%s\n' "--- end failed backend diagnostics ---"
+
 echo "deployment failed; restoring previous image tag" >&2
 if [ -f "$PREVIOUS_FILE" ]; then
   cp "$PREVIOUS_FILE" "$STATE_FILE"
