@@ -83,9 +83,19 @@ void main() {
   testWidgets('배너의 늦은 응답 폐기·노출·화면 해제·실패를 구분', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: AdBannerView()));
     final oldId = adId(methods('loadBannerAd').last);
+    expect(
+      (methods('loadBannerAd').last.arguments['request'] as AdRequest)
+          .nonPersonalizedAds,
+      true,
+    );
     await consent.applyDecision(ConsentType.personalizedAds, true);
     await tester.pump();
     final newId = adId(methods('loadBannerAd').last);
+    expect(
+      (methods('loadBannerAd').last.arguments['request'] as AdRequest)
+          .nonPersonalizedAds,
+      false,
+    );
     await tester.runAsync(() => event(oldId, 'onAdLoaded'));
     expect(methods('disposeAd').map(adId), contains(oldId));
     await tester.runAsync(() => event(newId, 'onAdLoaded'));
@@ -96,6 +106,12 @@ void main() {
     );
     await consent.applyDecision(ConsentType.personalizedAds, false);
     await tester.pump();
+    expect(methods('disposeAd').map(adId), contains(newId));
+    expect(
+      (methods('loadBannerAd').last.arguments['request'] as AdRequest)
+          .nonPersonalizedAds,
+      true,
+    );
     expect(logs.any((l) => l.contains('reason=consent_changed')), true);
     final failedId = adId(methods('loadBannerAd').last);
     await tester.runAsync(

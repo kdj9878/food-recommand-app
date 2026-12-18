@@ -33,13 +33,29 @@
         "lib/firebase_options_dev.dart": {
           "projectId": "meochuri-xyz-dev",
           "configurations": {
-            "ios": "1:462352077498:ios:7de5f812dd66864ee4e883"
+            "ios": "1:462352077498:ios:7de5f812dd66864ee4e883",
+            "android": "1:462352077498:android:94c34029b6df2819e4e883"
           }
         },
         "lib/firebase_options_prod.dart": {
           "projectId": "meochuri-xyz-prod",
           "configurations": {
-            "ios": "1:370376990:ios:b5193d0a94609171b4890f"
+            "ios": "1:370376990:ios:b5193d0a94609171b4890f",
+            "android": "1:370376990:android:0cdfd52693c67aeeb4890f"
+          }
+        }
+      },
+      "android": {
+        "buildConfigurations": {
+          "src/debug": {
+            "projectId": "meochuri-xyz-dev",
+            "appId": "1:462352077498:android:94c34029b6df2819e4e883",
+            "fileOutput": "android/app/src/debug/google-services.json"
+          },
+          ".": {
+            "projectId": "meochuri-xyz-prod",
+            "appId": "1:370376990:android:0cdfd52693c67aeeb4890f",
+            "fileOutput": "android/app/google-services.json"
           }
         }
       }

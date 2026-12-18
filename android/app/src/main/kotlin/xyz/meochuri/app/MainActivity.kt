@@ -1,4 +1,4 @@
-package com.example.recommend_food_app
+package xyz.meochuri.app
 
 import io.flutter.embedding.android.FlutterActivity
 

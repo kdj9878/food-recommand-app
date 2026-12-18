@@ -24,10 +24,7 @@ class DefaultFirebaseOptions {
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for android - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return android;
       case TargetPlatform.iOS:
         return ios;
       case TargetPlatform.macOS:
@@ -59,5 +56,13 @@ class DefaultFirebaseOptions {
     projectId: 'meochuri-xyz-dev',
     storageBucket: 'meochuri-xyz-dev.firebasestorage.app',
     iosBundleId: 'xyz.meochuri.app.dev',
+  );
+
+  static const FirebaseOptions android = FirebaseOptions(
+    apiKey: 'AIzaSyBVRR7yKH5p7Y4JAhFgyT2WI55-lcXyG3Y',
+    appId: '1:462352077498:android:94c34029b6df2819e4e883',
+    messagingSenderId: '462352077498',
+    projectId: 'meochuri-xyz-dev',
+    storageBucket: 'meochuri-xyz-dev.firebasestorage.app',
   );
 }

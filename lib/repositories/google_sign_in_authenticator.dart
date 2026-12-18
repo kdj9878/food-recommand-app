@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/auth_provider.dart';
@@ -21,7 +22,7 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
 
   final GoogleSignIn _googleSignIn;
 
-  /// Google OAuth 클라이언트 ID.
+  /// iOS Google OAuth 클라이언트 ID. Android에서는 패키지·서명 인증서로 식별
   final String clientId;
 
   /// 서버 검증용 OAuth 클라이언트 ID.
@@ -153,7 +154,10 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
     }
 
     await _googleSignIn.initialize(
-      clientId: clientId.isEmpty ? null : clientId,
+      clientId:
+          defaultTargetPlatform == TargetPlatform.iOS && clientId.isNotEmpty
+          ? clientId
+          : null,
       serverClientId: serverClientId.isEmpty ? null : serverClientId,
     );
     _isInitialized = true;

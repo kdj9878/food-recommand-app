@@ -46,6 +46,7 @@ dependencies:
   shared_preferences: ^2.5.5
 
 dev_dependencies:
+  firebase_core_platform_interface: ^8.0.0
   flutter_test:
     sdk: flutter
   flutter_secure_storage_platform_interface: ^2.0.1

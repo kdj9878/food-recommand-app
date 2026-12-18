@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:recommend_food_app/models/auth_provider.dart';
@@ -5,6 +6,28 @@ import 'package:recommend_food_app/repositories/auth_repository.dart';
 import 'package:recommend_food_app/repositories/google_sign_in_authenticator.dart';
 
 void main() {
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    test('Google 초기화의 플랫폼별 OAuth client 사용: $platform', () async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final sdk = _FailingGoogleSignIn(
+        code: GoogleSignInExceptionCode.canceled,
+      );
+      final authenticator = GoogleSignInAuthenticator(
+        googleSignIn: sdk,
+        clientId: 'ios-client',
+        serverClientId: 'web-server-client',
+      );
+
+      expect(await authenticator.authenticate(AuthProvider.google), isNull);
+      expect(
+        sdk.initializedClientId,
+        platform == TargetPlatform.iOS ? 'ios-client' : isNull,
+      );
+      expect(sdk.initializedServerClientId, 'web-server-client');
+    });
+  }
+
   for (final failInitialization in [false, true]) {
     test('Google ${failInitialization ? '초기화' : '로그인'} 오류 상세 원문 미노출', () async {
       final authenticator = GoogleSignInAuthenticator(
@@ -65,6 +88,8 @@ class _FailingGoogleSignIn implements GoogleSignIn {
   final GoogleSignInExceptionCode code;
   final bool failInitialization;
   final bool supported;
+  String? initializedClientId;
+  String? initializedServerClientId;
 
   @override
   Future<void> initialize({
@@ -73,6 +98,8 @@ class _FailingGoogleSignIn implements GoogleSignIn {
     String? nonce,
     String? hostedDomain,
   }) async {
+    initializedClientId = clientId;
+    initializedServerClientId = serverClientId;
     if (failInitialization) throw _error;
   }
 

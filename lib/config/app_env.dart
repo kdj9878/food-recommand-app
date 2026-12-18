@@ -48,6 +48,16 @@ class AppEnv {
   /// 백엔드 API 기본 URL.
   String get apiBaseUrl => _values['API_BASE_URL'] ?? '';
 
+  /// 운영 Android AdMob 앱 식별자
+  String get androidAdMobAppId => _values['ADMOB_ANDROID_APP_ID'] ?? '';
+
+  /// 운영 Android 음식 상세 배너 광고 단위
+  String get androidBannerAdUnitId => _values['ADMOB_ANDROID_BANNER_ID'] ?? '';
+
+  /// 운영 Android 추천 목록 전면 광고 단위
+  String get androidInterstitialAdUnitId =>
+      _values['ADMOB_ANDROID_INTERSTITIAL_ID'] ?? '';
+
   /// 운영 iOS 음식 상세 배너 광고 단위
   String get iosBannerAdUnitId => _values['ADMOB_IOS_BANNER_ID'] ?? '';
 

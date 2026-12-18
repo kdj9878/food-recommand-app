@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
@@ -49,7 +47,11 @@ Future<void> configureGlobalErrorHandling() async {
     return true;
   };
 
-  if (!Platform.isIOS) {
+  if (kIsWeb ||
+      !const {
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }.contains(defaultTargetPlatform)) {
     return;
   }
 
@@ -57,8 +59,8 @@ Future<void> configureGlobalErrorHandling() async {
   final environment = usesDevelopmentFirebase ? 'dev' : 'prod';
   await Firebase.initializeApp(
     options: usesDevelopmentFirebase
-        ? firebase_dev.DefaultFirebaseOptions.ios
-        : firebase_prod.DefaultFirebaseOptions.ios,
+        ? firebase_dev.DefaultFirebaseOptions.currentPlatform
+        : firebase_prod.DefaultFirebaseOptions.currentPlatform,
   );
   final crashlytics = FirebaseCrashlytics.instance;
   final consentController = CrashDiagnosticsConsentController(
@@ -90,7 +92,11 @@ Future<void> recordNonFatalError(
   StackTrace stackTrace, {
   String? reason,
 }) async {
-  if (!Platform.isIOS ||
+  if (kIsWeb ||
+      !const {
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }.contains(defaultTargetPlatform) ||
       Firebase.apps.isEmpty ||
       !PersonalDataProcessingConsentService.instance.crashDiagnosticsAllowed) {
     return;
