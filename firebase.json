@@ -29,20 +29,6 @@
           }
         }
       },
-      "dart": {
-        "lib/firebase_options_dev.dart": {
-          "projectId": "meochuri-xyz-dev",
-          "configurations": {
-            "ios": "1:462352077498:ios:7de5f812dd66864ee4e883"
-          }
-        },
-        "lib/firebase_options_prod.dart": {
-          "projectId": "meochuri-xyz-prod",
-          "configurations": {
-            "ios": "1:370376990:ios:b5193d0a94609171b4890f"
-          }
-        }
-      },
       "android": {
         "buildConfigurations": {
           "src/debug": {

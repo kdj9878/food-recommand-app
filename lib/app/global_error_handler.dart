@@ -4,8 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../config/build_features.dart';
-import '../firebase_options_dev.dart' as firebase_dev;
-import '../firebase_options_prod.dart' as firebase_prod;
 import '../services/personal_data_processing_consent_service.dart';
 import '../services/crash_diagnostics_consent_controller.dart';
 
@@ -57,14 +55,8 @@ Future<void> configureGlobalErrorHandling() async {
 
   final usesDevelopmentFirebase = BuildFeatures.usesDevelopmentFirebase;
   final environment = usesDevelopmentFirebase ? 'dev' : 'prod';
-  await Firebase.initializeApp(
-    // Android는 빌드별 google-services.json의 네이티브 설정 재사용
-    options: defaultTargetPlatform == TargetPlatform.android
-        ? null
-        : usesDevelopmentFirebase
-        ? firebase_dev.DefaultFirebaseOptions.currentPlatform
-        : firebase_prod.DefaultFirebaseOptions.currentPlatform,
-  );
+  // 빌드별 Android JSON·iOS plist에서 설정한 네이티브 기본 앱 재사용
+  await Firebase.initializeApp();
   final crashlytics = FirebaseCrashlytics.instance;
   final consentController = CrashDiagnosticsConsentController(
     _FirebaseCrashDiagnosticsClient(crashlytics),

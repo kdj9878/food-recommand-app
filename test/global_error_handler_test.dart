@@ -55,60 +55,68 @@ void main() {
     await consent.reset();
   });
 
-  test('Android는 자동 수집을 먼저 끄고 동의 후에만 진단 기록, 철회 즉시 차단', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    await configureGlobalErrorHandling();
-    expect(Firebase.app().options.apiKey, 'native-test-key');
-    expect(calls.first.method, 'Crashlytics#setCrashlyticsCollectionEnabled');
-    expect(calls.first.arguments, {'enabled': false});
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    test('$platform 네이티브 설정 사용, 동의 후 진단 기록과 철회 즉시 차단', () async {
+      debugDefaultTargetPlatformOverride = platform;
+      await configureGlobalErrorHandling();
+      expect(Firebase.app().options.apiKey, 'native-test-key');
+      expect(calls.first.method, 'Crashlytics#setCrashlyticsCollectionEnabled');
+      expect(calls.first.arguments, {'enabled': false});
 
-    await recordNonFatalError(StateError('before-consent'), StackTrace.current);
-    expect(
-      PlatformDispatcher.instance.onError!(
+      await recordNonFatalError(
         StateError('before-consent'),
         StackTrace.current,
-      ),
-      true,
-    );
-    expect(calls.where((c) => c.method == 'Crashlytics#recordError'), isEmpty);
+      );
+      expect(
+        PlatformDispatcher.instance.onError!(
+          StateError('before-consent'),
+          StackTrace.current,
+        ),
+        true,
+      );
+      expect(
+        calls.where((c) => c.method == 'Crashlytics#recordError'),
+        isEmpty,
+      );
 
-    await consent.applyDecision(ConsentType.crashDiagnostics, true);
-    await recordNonFatalError(StateError('consented'), StackTrace.current);
-    expect(
-      calls.where((c) => c.method == 'Crashlytics#recordError'),
-      hasLength(1),
-    );
-    expect(calls.last.arguments['fatal'], false);
-    PlatformDispatcher.instance.onError!(
-      StateError('consented-fatal'),
-      StackTrace.current,
-    );
-    await Future<void>.delayed(Duration.zero);
-    expect(calls.last.method, 'Crashlytics#recordError');
-    expect(calls.last.arguments['fatal'], true);
-    expect(
-      calls.any((c) => c.method == 'Crashlytics#sendUnsentReports'),
-      false,
-    );
-    expect(
-      calls
-          .where(
-            (c) => c.method == 'Crashlytics#setCrashlyticsCollectionEnabled',
-          )
-          .every((c) => c.arguments['enabled'] == false),
-      true,
-    );
+      await consent.applyDecision(ConsentType.crashDiagnostics, true);
+      await recordNonFatalError(StateError('consented'), StackTrace.current);
+      expect(
+        calls.where((c) => c.method == 'Crashlytics#recordError'),
+        hasLength(1),
+      );
+      expect(calls.last.arguments['fatal'], false);
+      PlatformDispatcher.instance.onError!(
+        StateError('consented-fatal'),
+        StackTrace.current,
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(calls.last.method, 'Crashlytics#recordError');
+      expect(calls.last.arguments['fatal'], true);
+      expect(
+        calls.any((c) => c.method == 'Crashlytics#sendUnsentReports'),
+        false,
+      );
+      expect(
+        calls
+            .where(
+              (c) => c.method == 'Crashlytics#setCrashlyticsCollectionEnabled',
+            )
+            .every((c) => c.arguments['enabled'] == false),
+        true,
+      );
 
-    rejectReport = true;
-    await recordNonFatalError(
-      StateError('sdk-unavailable'),
-      StackTrace.current,
-    );
-    await consent.applyDecision(ConsentType.crashDiagnostics, false);
-    calls.clear();
-    await recordNonFatalError(StateError('revoked'), StackTrace.current);
-    expect(calls, isEmpty);
-  });
+      rejectReport = true;
+      await recordNonFatalError(
+        StateError('sdk-unavailable'),
+        StackTrace.current,
+      );
+      await consent.applyDecision(ConsentType.crashDiagnostics, false);
+      calls.clear();
+      await recordNonFatalError(StateError('revoked'), StackTrace.current);
+      expect(calls, isEmpty);
+    });
+  }
 
   for (final eligible in [false, true]) {
     test('Android 이전 보고서는 이전·현재 동의가 유지된 경우에만 전송: $eligible', () async {
