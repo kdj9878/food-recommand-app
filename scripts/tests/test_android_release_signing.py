@@ -11,6 +11,10 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 
 
+@unittest.skipUnless(
+    (ROOT / "android/local.properties").is_file(),
+    "Android SDK local configuration is required for native Gradle checks",
+)
 class AndroidReleaseSigningTest(unittest.TestCase):
     def test_release_requires_signing_and_ads_while_debug_remains_available(self):
         with tempfile.TemporaryDirectory(prefix="meochuri-signing-") as directory:

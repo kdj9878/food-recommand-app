@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -57,6 +58,7 @@ void main() {
   test('Android는 자동 수집을 먼저 끄고 동의 후에만 진단 기록, 철회 즉시 차단', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     await configureGlobalErrorHandling();
+    expect(Firebase.app().options.apiKey, 'native-test-key');
     expect(calls.first.method, 'Crashlytics#setCrashlyticsCollectionEnabled');
     expect(calls.first.arguments, {'enabled': false});
 
@@ -141,7 +143,22 @@ void main() {
 
 class _FirebaseCore extends MockFirebaseApp {
   @override
-  Future<List<CoreInitializeResponse>> initializeCore() async => [];
+  Future<List<CoreInitializeResponse>> initializeCore() async => [
+    CoreInitializeResponse(
+      name: '[DEFAULT]',
+      options: CoreFirebaseOptions(
+        apiKey: 'native-test-key',
+        appId: 'native-test-app',
+        messagingSenderId: 'test-sender',
+        projectId: 'native-test-project',
+      ),
+      pluginConstants: {
+        'plugins.flutter.io/firebase_crashlytics': {
+          'isCrashlyticsCollectionEnabled': false,
+        },
+      },
+    ),
+  ];
 
   @override
   Future<CoreInitializeResponse> initializeApp(

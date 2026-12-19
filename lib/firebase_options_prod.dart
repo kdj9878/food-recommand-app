@@ -24,7 +24,9 @@ class DefaultFirebaseOptions {
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
-        return android;
+        throw UnsupportedError(
+          'Android uses native google-services.json; initialize Firebase without Dart options.',
+        );
       case TargetPlatform.iOS:
         return ios;
       case TargetPlatform.macOS:
@@ -56,13 +58,5 @@ class DefaultFirebaseOptions {
     projectId: 'meochuri-xyz-prod',
     storageBucket: 'meochuri-xyz-prod.firebasestorage.app',
     iosBundleId: 'xyz.meochuri.app',
-  );
-
-  static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyA4htvO8-0nVThzskfsQR7yoToWLLmIbBA',
-    appId: '1:370376990:android:0cdfd52693c67aeeb4890f',
-    messagingSenderId: '370376990',
-    projectId: 'meochuri-xyz-prod',
-    storageBucket: 'meochuri-xyz-prod.firebasestorage.app',
   );
 }

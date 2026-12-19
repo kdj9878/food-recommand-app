@@ -58,7 +58,10 @@ Future<void> configureGlobalErrorHandling() async {
   final usesDevelopmentFirebase = BuildFeatures.usesDevelopmentFirebase;
   final environment = usesDevelopmentFirebase ? 'dev' : 'prod';
   await Firebase.initializeApp(
-    options: usesDevelopmentFirebase
+    // Android는 빌드별 google-services.json의 네이티브 설정 재사용
+    options: defaultTargetPlatform == TargetPlatform.android
+        ? null
+        : usesDevelopmentFirebase
         ? firebase_dev.DefaultFirebaseOptions.currentPlatform
         : firebase_prod.DefaultFirebaseOptions.currentPlatform,
   );
