@@ -12,6 +12,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
@@ -107,8 +109,9 @@ class MemberAccountDeletionIntegrationTest {
     private AppleTokenRevocationService appleTokenRevocationService;
 
     @DisplayName("회원 탈퇴는 토큰을 폐기하고 모든 회원 연관 데이터를 삭제한다")
-    @Test
-    void deleteAccountRevokesRefreshTokenAndDeletesMemberData() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void deleteAccountRevokesRefreshTokenAndDeletesMemberData(boolean externalGoogleDeletion) {
         MemberProfile member = memberProfileRepository.saveAndFlush(MemberProfile.create(
                 "google",
                 "account-deletion-integration",
@@ -124,7 +127,7 @@ class MemberAccountDeletionIntegrationTest {
         ConsentDocument document = consentDocumentRepository.saveAndFlush(
                 ConsentDocument.create(
                         ConsentType.SERVICE_TERMS,
-                        "terms-deletion-v1",
+                        "terms-deletion-" + externalGoogleDeletion,
                         "서비스 이용약관",
                         true,
                         AGREED_AT.minusSeconds(60),
@@ -141,7 +144,7 @@ class MemberAccountDeletionIntegrationTest {
         ));
         refreshTokenRepository.saveAndFlush(MemberRefreshToken.create(
                 member,
-                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                (externalGoogleDeletion ? "a" : "b").repeat(64),
                 UUID.randomUUID(),
                 "device-1",
                 "ios",
@@ -152,7 +155,11 @@ class MemberAccountDeletionIntegrationTest {
         persistSearchData(member.getId());
         entityManager.flush();
 
-        memberService.deleteAccount(member.getId());
+        if (externalGoogleDeletion) {
+            memberService.deleteGoogleAccount("account-deletion-integration");
+        } else {
+            memberService.deleteAccount(member.getId());
+        }
         TestTransaction.flagForCommit();
         TestTransaction.end();
         TestTransaction.start();

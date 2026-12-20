@@ -1,6 +1,7 @@
 package com.recommendfood.batch.client;
 
 import java.time.Instant;
+import com.recommendfood.common.domain.YoutubeAgeRestriction;
 
 /**
  * YouTube 동영상의 메타데이터를 나타내는 클래스.
@@ -23,6 +24,7 @@ import java.time.Instant;
  * @param views 동영상의 조회수.
  * @param thumbnailUrl 동영상의 썸네일 이미지 URL.
  * @param youtubeUrl 동영상의 유튜브 웹 페이지 URL.
+ * @param ageRestriction YouTube 연령 제한 표시. 제한 표시 없음은 안전 승인이 아님
  */
 public record YoutubeVideoMetadata(
         String videoId,
@@ -32,6 +34,7 @@ public record YoutubeVideoMetadata(
         Long likes,
         Long views,
         String thumbnailUrl,
-        String youtubeUrl
+        String youtubeUrl,
+        YoutubeAgeRestriction ageRestriction
 ) {
 }

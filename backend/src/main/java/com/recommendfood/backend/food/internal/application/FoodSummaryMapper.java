@@ -26,6 +26,11 @@ class FoodSummaryMapper {
     private final FoodOptionService foodOptionService;
     private final Clock clock;
 
+    /** 사용자 확정 30일 유효기간의 공통 조회 경계. */
+    Instant videoEvidenceCutoff() {
+        return clock.instant().minus(Duration.ofDays(30));
+    }
+
     /**
      * 요리 유형과 카테고리를 표시 이름으로 변환한 추천 요약.
      */
@@ -44,6 +49,7 @@ class FoodSummaryMapper {
      * 옵션 코드와 태그를 표시 이름으로 변환한 음식 상세 요약.
      */
     FoodSummary toSummary(Food food) {
+        Instant cutoff = videoEvidenceCutoff();
         return new FoodSummary(
                 food.getId(),
                 food.getName(),
@@ -56,6 +62,7 @@ class FoodSummaryMapper {
                         .map(this::displayTag)
                         .toList(),
                 food.getVideos().stream()
+                        .filter(video -> video.isPublishable(cutoff))
                         .map(this::toMukbangVideoSummary)
                         .toList(),
                 toAiRecipeSummary(food.getAiRecipe())

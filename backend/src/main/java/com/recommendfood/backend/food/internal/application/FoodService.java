@@ -591,7 +591,8 @@ public class FoodService implements FoodCatalog {
     public List<MukbangVideoSummary> getMukbangVideos(long foodId, String sort, int page, int size) {
         MukbangVideoSort videoSort = MukbangVideoSort.from(sort, foodId);
         PageRequest pageRequest = PageRequest.of(page, size, videoSort.toSort());
-        List<MukbangVideoSummary> videos = mukbangVideoRepository.findByFood_Id(foodId, pageRequest).stream()
+        List<MukbangVideoSummary> videos = mukbangVideoRepository
+                .findPublishableByFoodId(foodId, foodSummaryMapper.videoEvidenceCutoff(), pageRequest).stream()
                 .map(foodSummaryMapper::toMukbangVideoSummary)
                 .toList();
         log.debug("먹방 동영상을 조회했습니다. foodId={}, sort={}, page={}, size={}, resultCount={}",

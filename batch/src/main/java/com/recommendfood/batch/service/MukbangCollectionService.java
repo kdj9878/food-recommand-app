@@ -136,7 +136,7 @@ public class MukbangCollectionService {
             quotaTracker.spend(YoutubeQuotaTracker.SEARCH_LIST_COST);
 
             List<String> mergedVideoIds = mergeSearchResults(food, query, searchedVideoIds);
-            selections.add(new SearchSelection(food, query, mergedVideoIds));
+            selections.add(new SearchSelection(food, query, mergedVideoIds, Set.copyOf(searchedVideoIds), clock.instant()));
             processedFoods.add(food);
             cursorAdvancedFoods.add(food);
         }
@@ -147,16 +147,18 @@ public class MukbangCollectionService {
         }
 
         Map<String, YoutubeVideoMetadata> metadataById = new LinkedHashMap<>();
+        Set<String> queriedVideoIds = new LinkedHashSet<>();
         for (List<String> batch : chunk(new ArrayList<>(selectedVideoIds))) {
             if (!quotaTracker.canSpend(YoutubeQuotaTracker.VIDEOS_LIST_COST)) {
                 break;
             }
 
             metadataById.putAll(youtubeClient.fetchMetadata(properties.youtubeApiKey(), batch));
+            queriedVideoIds.addAll(batch);
             quotaTracker.spend(YoutubeQuotaTracker.VIDEOS_LIST_COST);
         }
 
-        int upsertedVideos = upsertVideos(selections, metadataById);
+        int upsertedVideos = upsertVideos(selections, metadataById, queriedVideoIds);
         moveCursors(cursorAdvancedFoods);
 
         BatchProcessingRecorder.add(Map.of("processedFoods", (long) processedFoods.size(),
@@ -276,7 +278,8 @@ public class MukbangCollectionService {
      * @param metadataById 비디오 메타데이터를 비디오 ID를 키로 사용하는 맵. 비디오의 제목, 제작자, 업로드 날짜 등 상세 정보를 포함한다.
      * @return 데이터베이스에 갱신 또는 삽입된 비디오 데이터의 총 개수.
      */
-    private int upsertVideos(List<SearchSelection> selections, Map<String, YoutubeVideoMetadata> metadataById) {
+    private int upsertVideos(List<SearchSelection> selections, Map<String, YoutubeVideoMetadata> metadataById,
+                             Set<String> queriedVideoIds) {
         int upserted = 0;
         Instant collectedAt = clock.instant();
 
@@ -286,6 +289,11 @@ public class MukbangCollectionService {
             for (String videoId : selection.videoIds()) {
                 YoutubeVideoMetadata metadata = metadataById.get(videoId);
                 if (metadata == null) {
+                    if (queriedVideoIds.contains(videoId)) {
+                        mukbangVideoRepository.findByFoodAndVideoId(food, videoId).ifPresent(video ->
+                                video.updateAgeRestriction(com.recommendfood.common.domain.YoutubeAgeRestriction.UNKNOWN,
+                                        collectedAt));
+                    }
                     continue;
                 }
 
@@ -301,6 +309,10 @@ public class MukbangCollectionService {
                         metadata.youtubeUrl(),
                         collectedAt
                 );
+                video.updateAgeRestriction(metadata.ageRestriction(), collectedAt);
+                if (selection.strictMatches().contains(videoId)) {
+                    video.recordStrictSearchMatch(selection.query(), selection.matchedAt());
+                }
                 mukbangVideoRepository.save(video);
                 upserted++;
             }
@@ -359,7 +371,10 @@ public class MukbangCollectionService {
      * @param food 검색 대상 음식
      * @param query YouTube 검색어
      * @param videoIds 새 결과와 기존 결과를 병합한 영상 ID 목록
+     * @param strictMatches 이번 strict 검색 응답에 실제 포함된 ID. 기존 병합 결과와 구분
+     * @param matchedAt strict 검색 완료 시각
      */
-    private record SearchSelection(Food food, String query, List<String> videoIds) {
+    private record SearchSelection(Food food, String query, List<String> videoIds,
+                                   Set<String> strictMatches, Instant matchedAt) {
     }
 }

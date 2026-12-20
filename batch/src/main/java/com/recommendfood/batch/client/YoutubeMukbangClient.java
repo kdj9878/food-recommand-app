@@ -3,6 +3,7 @@ package com.recommendfood.batch.client;
 import static com.recommendfood.common.utils.TextUtils.isBlank;
 
 import com.recommendfood.batch.config.MukbangCollectionProperties;
+import com.recommendfood.common.domain.YoutubeAgeRestriction;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -24,8 +25,13 @@ public class YoutubeMukbangClient {
      *
      * @param properties YouTube API 및 동영상 URL 설정
      */
+    @org.springframework.beans.factory.annotation.Autowired
     public YoutubeMukbangClient(MukbangCollectionProperties properties) {
-        this.restClient = RestClient.builder()
+        this(properties, RestClient.builder());
+    }
+
+    YoutubeMukbangClient(MukbangCollectionProperties properties, RestClient.Builder builder) {
+        this.restClient = builder
                 .baseUrl(properties.youtubeApiBaseUrl())
                 .build();
         this.youtubeWatchUrl = properties.youtubeWatchUrl();
@@ -53,7 +59,7 @@ public class YoutubeMukbangClient {
                         .queryParam("order", "relevance")
                         .queryParam("regionCode", "KR")
                         .queryParam("relevanceLanguage", "ko")
-                        .queryParam("safeSearch", "none")
+                        .queryParam("safeSearch", "strict")
                         .queryParam("fields", "items(id/videoId)")
                         .queryParam("key", apiKey)
                         .build())
@@ -95,12 +101,12 @@ public class YoutubeMukbangClient {
         VideosResponse response = restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/videos")
-                        .queryParam("part", "snippet,statistics")
+                        .queryParam("part", "snippet,statistics,contentDetails")
                         .queryParam("id", String.join(",", videoIds))
                         .queryParam("maxResults", videoIds.size())
                         .queryParam(
                                 "fields",
-                                "items(id,snippet(title,channelTitle,publishedAt,thumbnails),statistics(viewCount,likeCount))"
+                                "items(id,snippet(title,channelTitle,publishedAt,thumbnails),statistics(viewCount,likeCount),contentDetails(duration,contentRating/ytRating))"
                         )
                         .queryParam("key", apiKey)
                         .build())
@@ -124,10 +130,23 @@ public class YoutubeMukbangClient {
                     parseLong(statistics == null ? null : statistics.likeCount()),
                     parseLong(statistics == null ? null : statistics.viewCount()),
                     selectThumbnailUrl(snippet.thumbnails()),
-                    youtubeWatchUrl + videoId
+                    youtubeWatchUrl + videoId,
+                    ageRestriction(item.contentDetails())
             ));
         }
         return metadataById;
+    }
+
+    private static YoutubeAgeRestriction ageRestriction(VideoContentDetails details) {
+        if (details == null) {
+            return YoutubeAgeRestriction.UNKNOWN;
+        }
+        String rating = details.contentRating() == null ? null : details.contentRating().ytRating();
+        if (rating == null || rating.isBlank()) {
+            return YoutubeAgeRestriction.NOT_RESTRICTED;
+        }
+        return "ytAgeRestricted".equals(rating)
+                ? YoutubeAgeRestriction.RESTRICTED : YoutubeAgeRestriction.UNKNOWN;
     }
 
     /**
@@ -179,8 +198,13 @@ public class YoutubeMukbangClient {
     private record VideosResponse(List<VideoItem> items) {
     }
 
-    private record VideoItem(String id, VideoSnippet snippet, VideoStatistics statistics) {
+    private record VideoItem(String id, VideoSnippet snippet, VideoStatistics statistics,
+                             VideoContentDetails contentDetails) {
     }
+
+    private record VideoContentDetails(VideoContentRating contentRating) { }
+
+    private record VideoContentRating(String ytRating) { }
 
     private record VideoSnippet(
             String title,

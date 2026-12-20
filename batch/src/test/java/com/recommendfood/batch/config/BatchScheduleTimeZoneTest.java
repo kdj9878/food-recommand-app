@@ -25,6 +25,25 @@ import org.springframework.scheduling.support.SimpleTriggerContext;
 /** 실제 cron 설정과 Scheduler 시간대가 기본 실행 시간을 한국시간으로 해석하는지 검증한다. */
 class BatchScheduleTimeZoneTest {
 
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"false,,false", "true,,true", "true,false,false"})
+    void enablesScreeningOnlyInProductionUnlessExplicitlyDisabled(
+            boolean production, String override, boolean expected) {
+        var yaml = new YamlPropertiesFactoryBean();
+        yaml.setResources(production
+                ? new ClassPathResource[]{new ClassPathResource("application.yml"),
+                        new ClassPathResource("application-prod.yml")}
+                : new ClassPathResource[]{new ClassPathResource("application.yml")});
+        var sources = new MutablePropertySources();
+        if (override != null) {
+            sources.addFirst(new org.springframework.core.env.MapPropertySource("override",
+                    java.util.Map.of("MUKBANG_METADATA_REFRESH_ENABLED", override)));
+        }
+        sources.addLast(new PropertiesPropertySource("application", yaml.getObject()));
+        var resolver = new PropertySourcesPropertyResolver(sources);
+        assertThat(resolver.getProperty("mukbang.metadata-refresh.enabled", Boolean.class)).isEqualTo(expected);
+    }
+
     @ParameterizedTest(name = "{0}: 한국시간 {1}, 기본 시계 {2}")
     @MethodSource("schedules")
     void schedulesAtKoreanTimeRegardlessOfDefaultClockZone(
@@ -52,6 +71,7 @@ class BatchScheduleTimeZoneTest {
 
     private static Stream<Arguments> schedules() {
         Object[][] schedules = {
+                {MukbangMetadataRefreshScheduler.class, "02:00"},
                 {MukbangVideoCollectionScheduler.class, "03:00"},
                 {MukbangSearchResultRetentionScheduler.class, "04:00"},
                 {FoodSearchPreferenceAggregationScheduler.class, "05:00"},

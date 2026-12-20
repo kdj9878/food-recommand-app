@@ -23,6 +23,7 @@ import com.recommendfood.backend.updates.internal.application.UpdateService;
 
 // 카탈로그 게시 원문 없이 조회 가능한 스키마까지 초기화
 @DataJpaTest(properties = {"spring.flyway.enabled=true", "spring.flyway.target=31", "spring.jpa.hibernate.ddl-auto=validate"})
+@org.springframework.context.annotation.Import(com.recommendfood.backend.common.MukbangModerationTestSchema.class)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers(disabledWithoutDocker = true)
 class UpdateRepositoryMySqlIntegrationTest {

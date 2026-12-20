@@ -65,7 +65,7 @@ class MukbangCollectionServiceTest {
 
     private YoutubeVideoMetadata metadata(String id) {
         return new YoutubeVideoMetadata(id, "title", "creator", NOW.minusSeconds(3600),
-                10L, 100L, "thumb", "url");
+                10L, 100L, "thumb", "url", com.recommendfood.common.domain.YoutubeAgeRestriction.NOT_RESTRICTED);
     }
 
     @Test
@@ -95,6 +95,11 @@ class MukbangCollectionServiceTest {
         var saved = ArgumentCaptor.forClass(MukbangVideo.class);
         verify(videos, times(2)).save(saved.capture());
         assertThat(saved.getAllValues()).extracting(MukbangVideo::getVideoId).containsExactly("new", "old");
+        assertThat(saved.getAllValues().getFirst().getScreeningStatus())
+                .isEqualTo(com.recommendfood.common.domain.VideoScreeningStatus.PASS);
+        assertThat(saved.getAllValues().getLast().getScreeningStatus())
+                .isEqualTo(com.recommendfood.common.domain.VideoScreeningStatus.HOLD);
+        assertThat(saved.getAllValues().getLast().getStrictSearchMatchedAt()).isNull();
         assertThat(saved.getAllValues()).allSatisfy(video -> {
             assertThat(video.getFood()).isSameAs(food);
             assertThat(video.getLastCollectedAt()).isEqualTo(NOW);
@@ -168,6 +173,25 @@ class MukbangCollectionServiceTest {
         verify(youtube, never()).fetchMetadata(anyString(), anyList());
         verifyNoInteractions(videos);
         assertThat(cursor.getNextIndex()).isEqualTo(1);
+    }
+
+    @Test
+    void missingVideoResponseRevokesExistingApprovalWhileUnqueriedQuotaDoesNot() {
+        var food = food("first", "KR");
+        when(foods.findAllByOrderByCuisineTypeAscIdAsc()).thenReturn(List.of(food));
+        cursor("KR", 0);
+        when(youtube.searchVideoIds(anyString(), anyString(), anyInt())).thenReturn(List.of("missing"));
+        var row = MukbangVideo.create(food, "missing");
+        row.updateAgeRestriction(com.recommendfood.common.domain.YoutubeAgeRestriction.NOT_RESTRICTED, NOW);
+        row.review(com.recommendfood.common.domain.VideoReviewStatus.APPROVED, "verified", NOW);
+        // 검색만 가능한 할당량에서는 미조회 상태를 조회 실패로 바꾸지 않음
+        service(1, 100).collect();
+        assertThat(row.isPublishable()).isTrue();
+        when(youtube.fetchMetadata("key", List.of("missing"))).thenReturn(Map.of());
+        when(videos.findByFoodAndVideoId(food, "missing")).thenReturn(Optional.of(row));
+        service(1, 101).collect();
+        assertThat(row.getReviewStatus()).isEqualTo(com.recommendfood.common.domain.VideoReviewStatus.PENDING);
+        assertThat(row.getYoutubeAgeRestriction()).isEqualTo(com.recommendfood.common.domain.YoutubeAgeRestriction.UNKNOWN);
     }
 
     @Test

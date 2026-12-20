@@ -47,17 +47,17 @@ class DomainIndexMappingTest {
         assertIndex(
                 MukbangVideo.class,
                 "idx_mukbang_video_food_uploaded",
-                "food_id, uploaded_at, id"
+                "food_id, youtube_age_restriction, uploaded_at, id"
         );
         assertIndex(
                 MukbangVideo.class,
                 "idx_mukbang_video_food_likes",
-                "food_id, likes, id"
+                "food_id, youtube_age_restriction, likes, id"
         );
         assertIndex(
                 MukbangVideo.class,
                 "idx_mukbang_video_food_views",
-                "food_id, views, id"
+                "food_id, youtube_age_restriction, views, id"
         );
         assertUniqueConstraint(
                 MukbangVideo.class,

@@ -29,8 +29,8 @@ import com.recommendfood.backend.member.internal.domain.MemberProfile;
 /**
  * 검증된 SSO 계정 식별자를 이용한 인증 세션 API.
  *
- * <p>ID Token의 이메일과 표시 이름을 회원 정보로 수집하지 않고, 제공자의 영구 계정
- * 식별자만 로그인 및 가입에 사용한다.</p>
+ * <p>ID Token에 포함될 수 있는 이메일·표시 이름을 별도 회원 필드로 보관하지 않고,
+ * 검증한 제공자의 영구 계정 식별자만 로그인 및 가입에 사용한다.</p>
  */
 @RestController
 @RequestMapping("/api/auth/sso")
