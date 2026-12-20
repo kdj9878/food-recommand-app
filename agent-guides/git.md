@@ -16,3 +16,8 @@
 ## 병합
 
 - 전역 병합 조건을 충족한 뒤 `./scripts/merge-pr.sh <PR 번호>`로만 `main`에 병합한다.
+- `Verify server modules`와 `Validate PR body` CI가 모두 성공해야 한다. 누락·대기·실패·건너뜀 상태에서는 병합하지 않는다.
+- PR 생성·수정 전 `python3 scripts/check_pr_body.py < 본문파일`로 템플릿의 필수 섹션·순서·체크 항목·빈 설명을 검사한다. 근거 없는 항목은 미체크로 남긴다.
+- 게시 후에는 GitHub의 실제 제목·본문·base/head를 작성본과 비교하고 `python3 scripts/check_pr_body.py --pr <PR 번호>`로 최신 본문을 다시 검사한다. 불일치·조회 실패 시 완료로 처리하지 않는다.
+- 본문 수정은 커밋 SHA를 바꾸지 않는다. CI는 `edited` 이벤트에도 실행하며, 병합 스크립트는 사용자 확인 전·후 최신 본문을 별도로 검사한다.
+- `main`의 GitHub ruleset 필수 상태 검사에는 `Validate PR body`를 추가해야 한다. 새 워크플로를 원격에 반영하고 실행을 확인한 뒤 기존 필수 검사·보호 규칙을 보존하면서 추가한다. 로컬 스크립트 수정만으로 GitHub UI의 병합이 차단되지는 않는다.

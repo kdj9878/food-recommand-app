@@ -17,6 +17,7 @@ if ! gh auth status >/dev/null 2>&1; then
 fi
 
 PR_REF=$1
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 BASE_REF=$(gh pr view "$PR_REF" --json baseRefName --jq '.baseRefName')
 STATE=$(gh pr view "$PR_REF" --json state --jq '.state')
 IS_DRAFT=$(gh pr view "$PR_REF" --json isDraft --jq '.isDraft')
@@ -40,20 +41,17 @@ fi
 echo "Waiting for all PR checks to complete successfully..."
 gh pr checks "$PR_REF" --watch --fail-fast
 
-CHECK_BUCKETS=$(
-  gh pr checks "$PR_REF" --json name,bucket \
-    --jq '.[] | select(.name == "Verify server modules") | .bucket'
-)
+gh pr checks "$PR_REF" --json name,bucket | python3 -c '
+import json, sys
+checks = json.load(sys.stdin)
+for name in ("Verify server modules", "Validate PR body"):
+    found = [check for check in checks if check["name"] == name]
+    if not found or any(check["bucket"] != "pass" for check in found):
+        sys.exit("Refusing to merge: required check missing or unsuccessful: " + name)
+'
 
-if [ -z "$CHECK_BUCKETS" ]; then
-  echo "Refusing to merge: 'Verify server modules' check was not found." >&2
-  exit 1
-fi
-
-if printf '%s\n' "$CHECK_BUCKETS" | grep -qv '^pass$'; then
-  echo "Refusing to merge: 'Verify server modules' did not pass." >&2
-  exit 1
-fi
+# 본문 수정은 head SHA를 바꾸지 않으므로 이전 CI 성공과 별개로 최신 본문을 검사한다.
+python3 "$SCRIPT_DIR/check_pr_body.py" --pr "$PR_REF"
 
 VERIFIED_HEAD_SHA=$(gh pr view "$PR_REF" --json headRefOid --jq '.headRefOid')
 if [ "$HEAD_SHA" != "$VERIFIED_HEAD_SHA" ]; then
@@ -73,5 +71,7 @@ case "$ANSWER" in
     ;;
 esac
 
+# 확인 대기 중의 본문 변경도 검사하고, 커밋 변경은 GitHub의 SHA 일치 조건으로 거부한다.
+python3 "$SCRIPT_DIR/check_pr_body.py" --pr "$PR_REF"
 gh pr merge "$PR_REF" --merge --match-head-commit "$VERIFIED_HEAD_SHA"
 
