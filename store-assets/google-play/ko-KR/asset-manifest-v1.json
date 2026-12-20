@@ -1,0 +1,107 @@
+{
+  "validated_at_utc": "2026-12-20T00:25:31.220695+00:00",
+  "package": "xyz.meochuri.app",
+  "version_name": "1.0.7",
+  "version_code": 17,
+  "device": {
+    "type": "Android emulator",
+    "avd": "meochuri_android05_16kb_20261219",
+    "api": 36,
+    "page_size_bytes": 16384,
+    "capture_resolution": [
+      1080,
+      1920
+    ],
+    "density_dpi": 420
+  },
+  "installation": "release AAB-derived universal APK, locally signed for emulator; not installed through Google Play",
+  "screenshots": {
+    "capture_command": "adb -s emulator-5554 exec-out screencap -p",
+    "account": "guest; no account credentials used",
+    "processing": "Removed fully opaque alpha channel and losslessly encoded RGB PNG; RGB pixels and dimensions unchanged. No cropping, retouching, compositing or generated UI.",
+    "raw_captures": "/tmp/meochuri-store-assets-raw",
+    "excluded": "Food detail capture contains a Test Ad. Login-dependent likes and roulette not captured."
+  },
+  "icon_source": "assets/images/logo/app_icon.png; resized without redesign; opaque RGBA PNG",
+  "feature_graphic": {
+    "source": "feature-graphic-generated-source-v1.png",
+    "generator": "OpenAI imagegen",
+    "reference": "assets/images/logo/app_icon.png",
+    "processing": "ImageOps.fit LANCZOS to 1024x500 RGB PNG",
+    "text": [
+      "메추리",
+      "오늘 뭐 먹지?",
+      "사진으로 찾고, 룰렛으로 골라요"
+    ],
+    "prompt": "Use case: ads-marketing. Create a polished Google Play feature graphic for the Korean food recommendation app 메추리. Output a horizontal 1024 x 500 pixel composition, ratio 2.048:1. Reference image is the existing official quail egg app logo, NOT a request to redesign it. Keep its recognizable exact cream-and-charcoal flat quail-egg silhouette and spots, no eyes or added mascot. Warm ivory/cream backdrop, charcoal Korean typography, restrained modern friendly app branding. Spacious composition: original quail egg logo on the left third, Korean brand and message on the right with generous safe margins on every edge. Exact text only: \"메추리\" large, \"오늘 뭐 먹지?\" secondary, and \"사진으로 찾고, 룰렛으로 골라요\" small. Keep text legible, no extra copy, no app interface mockups, no phone frame, no ratings, no store badges, no promises of safety, no photos or extra food objects, no watermark. Minimal clean editorial finish consistent with the reference icon. Background must be opaque."
+  },
+  "requirements_source": "https://support.google.com/googleplay/android-developer/answer/9866151?hl=ko",
+  "files": [
+    {
+      "file": "app-icon-512-v1.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "bytes": 35903,
+      "sha256": "0a85ad8d92b816e1b3b01efc8277bef7ebcc0f4d575fa87cf21e4522d81f6c5b",
+      "alt_text": "크림색과 회색 메추리알 로고"
+    },
+    {
+      "file": "feature-graphic-1024x500-v1.png",
+      "width": 1024,
+      "height": 500,
+      "mode": "RGB",
+      "bytes": 278392,
+      "sha256": "c309bbb73b9dcd6790fdf264fd276ec7199e0ff37f4de25de0d70f5610fc1c47",
+      "alt_text": "메추리, 오늘 뭐 먹지? 사진으로 찾고 룰렛으로 골라요"
+    },
+    {
+      "file": "screenshots/01-food-recommendation.png",
+      "width": 1080,
+      "height": 1920,
+      "mode": "RGB",
+      "bytes": 978731,
+      "sha256": "9ccdd6bd02e13ee45080c181fa19ea6fd358b7b530a1e29608912ad81edef18c",
+      "alt_text": "수제비 사진과 설명을 보여주는 음식 추천 화면"
+    },
+    {
+      "file": "screenshots/02-search-filters.png",
+      "width": 1080,
+      "height": 1920,
+      "mode": "RGB",
+      "bytes": 43910,
+      "sha256": "8866fb0031b229f1049f6d84bb46063e87bc4a3627e91ce30ac179d7ab49a667",
+      "alt_text": "요리 유형, 카테고리, 태그로 음식 검색"
+    },
+    {
+      "file": "screenshots/03-cuisine-selection.png",
+      "width": 1080,
+      "height": 1920,
+      "mode": "RGB",
+      "bytes": 55470,
+      "sha256": "cd5f3dad150304e915c474cd2183304956622ae3911ee5934f959e0d2b5df25c",
+      "alt_text": "한식 선택 및 검색 대상 47개 안내"
+    },
+    {
+      "file": "screenshots/04-search-results.png",
+      "width": 1080,
+      "height": 1920,
+      "mode": "RGB",
+      "bytes": 59574,
+      "sha256": "9a83ae16755f662808f9a1935fc54a5679eb1440b24e6c1affbd1001ff37feda",
+      "alt_text": "한식 음식 검색 결과 목록"
+    }
+  ],
+  "play_uploaded": true,
+  "play_upload": {
+    "saved_at_utc": "2026-12-20T09:47:34.476543+00:00",
+    "locale": "ko-KR",
+    "state": "Draft saved; UI confirmed 변경사항이 저장되었습니다.",
+    "assets": {
+      "app_icon": 1,
+      "feature_graphic": 1,
+      "phone_screenshots": 4
+    },
+    "submitted_for_review": false
+  }
+}
