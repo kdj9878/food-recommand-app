@@ -82,6 +82,12 @@ member:
     delete-chunk-size: ${MEMBER_REFRESH_TOKEN_RETENTION_DELETE_CHUNK_SIZE:1000}
 
 mukbang:
+  metadata-refresh:
+    enabled: ${MUKBANG_METADATA_REFRESH_ENABLED:false}
+    cron: ${MUKBANG_METADATA_REFRESH_CRON:0 0 2 * * *}
+    run-on-startup: ${MUKBANG_METADATA_REFRESH_RUN_ON_STARTUP:false}
+    after-id: ${MUKBANG_METADATA_REFRESH_AFTER_ID:0}
+    max-batches: ${MUKBANG_METADATA_REFRESH_MAX_BATCHES:20}
   collection:
     enabled: ${MUKBANG_COLLECTION_ENABLED:true}
     run-on-startup: false

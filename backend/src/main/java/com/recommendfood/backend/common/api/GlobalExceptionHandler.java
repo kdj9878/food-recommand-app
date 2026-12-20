@@ -4,8 +4,10 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -29,6 +31,18 @@ import com.recommendfood.backend.common.version.AppUpdateRequiredException;
 @Slf4j
 @RestControllerAdvice
 class GlobalExceptionHandler {
+
+    /** JSON 원문과 인증 정보가 예외 로그·응답에 복사되지 않도록 400으로 변환한다. */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<ApiErrorResponse> handleUnreadableBody(HttpMessageNotReadableException exception) {
+        return errorResponse(HttpStatus.BAD_REQUEST, "Invalid request body.", List.of());
+    }
+
+    /** 지원하지 않는 요청 형식은 본문을 노출하지 않고 415로 거부한다. */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    ResponseEntity<ApiErrorResponse> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException exception) {
+        return errorResponse(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported media type.", List.of());
+    }
 
     /** 아직 제공하지 않는 언어 요청을 기존 오류 형식의 503으로 변환한다. */
     @ExceptionHandler(ContentLanguageUnavailableException.class)

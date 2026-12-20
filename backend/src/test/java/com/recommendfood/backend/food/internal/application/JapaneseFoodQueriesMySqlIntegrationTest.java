@@ -39,7 +39,8 @@ import com.recommendfood.common.localization.RecipeSourceFingerprint;
 @DataJpaTest(properties = {"spring.flyway.enabled=true", "spring.flyway.target=31", "spring.jpa.hibernate.ddl-auto=validate"})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers(disabledWithoutDocker = true)
-@Import({FoodService.class, FoodSummaryMapper.class, FoodOptionService.class, JapaneseFoodQueryService.class, FoodTranslationRepository.class,
+@Import({com.recommendfood.backend.common.MukbangModerationTestSchema.class,
+        FoodService.class, FoodSummaryMapper.class, FoodOptionService.class, JapaneseFoodQueryService.class, FoodTranslationRepository.class,
         JapaneseFoodQueriesMySqlIntegrationTest.TimeConfig.class})
 class JapaneseFoodQueriesMySqlIntegrationTest {
     @Container static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.4");

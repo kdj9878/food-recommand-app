@@ -138,6 +138,24 @@ public class MemberService {
     }
 
     /**
+     * 검증된 Google 계정의 회원 데이터를 앱 재설치 없이 삭제한다.
+     *
+     * <p>호출자는 Google ID Token을 검증한 {@code sub}만 전달해야 한다.
+     * 회원 행을 잠근 뒤 계정 연결을 다시 확인하며, 미가입·이미 탈퇴한 계정에는
+     * 회원 생성이나 세션 발급 없이 같은 완료 결과를 제공한다.</p>
+     *
+     * @param verifiedExternalId 서버가 검증한 Google 계정 식별자
+     */
+    @Transactional
+    public void deleteGoogleAccount(String verifiedExternalId) {
+        memberProfileRepository.findBySsoIdentityForUpdate("google", verifiedExternalId)
+                .filter(member -> member.isActive()
+                        && "google".equals(member.getSsoProvider())
+                        && verifiedExternalId.equals(member.getSsoExternalId()))
+                .ifPresent(this::withdraw);
+    }
+
+    /**
      * 회원 계정을 탈퇴 처리하는 메서드.
      * <p>
      * 회원 계정 탈퇴 시 다음 작업을 수행한다:

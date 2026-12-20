@@ -54,6 +54,18 @@ public interface MemberProfileRepository extends JpaRepository<MemberProfile, UU
     Optional<MemberProfile> findBySsoProviderAndSsoExternalId(String ssoProvider, String ssoExternalId);
 
     /**
+     * 외부 삭제 요청의 계정 조회와 탈퇴를 하나의 쓰기 잠금 안에서 수행한다.
+     *
+     * @param provider 서버가 검증한 SSO 제공자
+     * @param externalId 서버가 검증한 외부 계정 식별자
+     * @return 잠근 회원 또는 미가입·이미 연결이 제거된 계정의 빈 값
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select member from MemberProfile member where member.ssoProvider = :provider and member.ssoExternalId = :externalId")
+    Optional<MemberProfile> findBySsoIdentityForUpdate(@Param("provider") String provider,
+                                                     @Param("externalId") String externalId);
+
+    /**
      * 회원별 동의 상태 변경을 직렬화하기 위해 회원 행을 쓰기 잠금으로 조회한다.
      *
      * @param memberId 잠글 회원 ID

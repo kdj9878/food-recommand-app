@@ -81,7 +81,10 @@ class FoodSummaryMapperTest {
         var food = Food.create("비빔밥", "bibimbap", "KR", "RICE", "짧은 설명", "상세 설명",
                 List.of("SPICY", "KR", "RICE", "UNKNOWN"));
         ReflectionTestUtils.setField(food, "id", 1L);
-        food.getVideos().add(video(NOW.minus(Duration.ofDays(7)), 1_000L, 10_000L));
+        var approvedVideo = video(NOW.minus(Duration.ofDays(7)), 1_000L, 10_000L);
+        given(approvedVideo.isPublishable(org.mockito.ArgumentMatchers.any(Instant.class))).willReturn(true);
+        food.getVideos().add(approvedVideo);
+        food.getVideos().add(MukbangVideo.create(food, "unreviewed"));
         food.updateAiRecipe("레시피 요약", "1인분", 10, "쉬움", "AI",
                 List.of(FoodAiRecipeIngredient.create("밥", "1공기")), List.of("재료 섞기"));
 
@@ -127,6 +130,25 @@ class FoodSummaryMapperTest {
 
         assertThat(summary.aiRecipe()).isNull();
         assertThat(summary.videos()).isEmpty();
+    }
+
+    @Test
+    void detailsExposeFreshAutomaticPassAndHideExpiredOrBlockedVideos() {
+        var food = Food.create("밥", "rice", "KR", "RICE", "설명", "상세", List.of("MILD"));
+        ReflectionTestUtils.setField(food, "id", 3L);
+        given(options.tagName("MILD")).willReturn("순한맛");
+        var cutoff = NOW.minus(Duration.ofDays(30));
+        for (String title : List.of("fresh", "expired", "blocked")) {
+            var row = MukbangVideo.create(food, title);
+            row.updateMetadata(title, "creator", NOW, 1L, 1L, "thumb", "url", NOW);
+            row.updateAgeRestriction(com.recommendfood.common.domain.YoutubeAgeRestriction.NOT_RESTRICTED, NOW);
+            row.recordStrictSearchMatch("밥 먹방", title.equals("expired") ? cutoff.minusNanos(1) : cutoff);
+            if (title.equals("blocked")) {
+                row.review(com.recommendfood.common.domain.VideoReviewStatus.BLOCKED, "reported", NOW);
+            }
+            food.getVideos().add(row);
+        }
+        assertThat(mapper.toSummary(food).videos()).extracting(v -> v.title()).containsExactly("fresh");
     }
 
     private MukbangVideo video(Instant uploadedAt, Long likes, Long views) {

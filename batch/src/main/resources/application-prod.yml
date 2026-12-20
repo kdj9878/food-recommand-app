@@ -8,6 +8,10 @@ spring:
     jdbc:
       initialize-schema: never
 
+mukbang:
+  metadata-refresh:
+    enabled: ${MUKBANG_METADATA_REFRESH_ENABLED:true}
+
 logging:
   level:
     com.recommendfood.batch: INFO

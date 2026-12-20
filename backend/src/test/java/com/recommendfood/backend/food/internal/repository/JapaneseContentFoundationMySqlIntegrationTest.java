@@ -54,6 +54,12 @@ class JapaneseContentFoundationMySqlIntegrationTest {
         int foodCount = jdbc.queryForObject("SELECT COUNT(*) FROM foods", Integer.class);
         // V31의 비파괴 스키마 확장만 검증하며 검수본 게시 데이터는 별도 검증
         Flyway.configure().dataSource(source).locations("classpath:db/migration").target("31").load().migrate();
+        new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+                new org.springframework.core.io.ClassPathResource("db/migration/V38__add_mukbang_video_moderation.sql"))
+                .execute(source);
+        new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+                new org.springframework.core.io.ClassPathResource("db/migration/V39__add_mukbang_automatic_screening.sql"))
+                .execute(source);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM foods", Integer.class)).isEqualTo(foodCount);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM food_translations", Integer.class)).isZero();
     }

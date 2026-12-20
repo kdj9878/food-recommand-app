@@ -186,6 +186,59 @@ class MemberServiceTest {
         verify(eventPublisher, never()).publishEvent(any());
     }
 
+    @Test
+    void googleDeletionReusesWithdrawalAfterLockedIdentityCheck() {
+        MemberProfile member = memberProfile();
+        given(memberProfileRepository.findBySsoIdentityForUpdate("google", "external-1"))
+                .willReturn(Optional.of(member));
+        given(clock.instant()).willReturn(WITHDRAWN_AT);
+
+        memberService.deleteGoogleAccount("external-1");
+
+        assertThat(member.getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
+        assertThat(member.getSsoExternalId()).isNull();
+        verify(memberConsentRepository).deleteAllByMemberId(member.getId());
+        verify(refreshTokenService).revokeAllForMember(member.getId(), RefreshTokenRevocationReason.ACCOUNT_DELETED);
+        verify(eventPublisher).publishEvent(new MemberDeletedEvent(member.getId()));
+    }
+
+    @Test
+    void unregisteredGoogleIdentityDoesNotCreateOrDeleteAccount() {
+        given(memberProfileRepository.findBySsoIdentityForUpdate("google", "unknown"))
+                .willReturn(Optional.empty());
+
+        memberService.deleteGoogleAccount("unknown");
+
+        verify(memberProfileRepository, never()).findByIdForUpdate(any());
+        verify(memberProfileRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void alreadyWithdrawnMemberDoesNotPublishAnotherDeletion() {
+        MemberProfile member = memberProfile();
+        member.withdraw(WITHDRAWN_AT);
+        given(memberProfileRepository.findBySsoIdentityForUpdate("google", "external-1"))
+                .willReturn(Optional.of(member));
+
+        memberService.deleteGoogleAccount("external-1");
+
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void changedAccountConnectionCannotDeleteAnotherIdentity() {
+        for (MemberProfile changed : java.util.List.of(
+                MemberProfile.create("apple", "external-1", null, null),
+                MemberProfile.create("google", "different-sub", null, null))) {
+            given(memberProfileRepository.findBySsoIdentityForUpdate("google", "external-1"))
+                    .willReturn(Optional.of(changed));
+            memberService.deleteGoogleAccount("external-1");
+            assertThat(changed.isActive()).isTrue();
+        }
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
     private MemberProfile memberProfile() {
         return MemberProfile.create(
                 "google",

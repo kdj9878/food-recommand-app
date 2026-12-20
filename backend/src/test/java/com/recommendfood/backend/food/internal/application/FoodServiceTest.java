@@ -639,7 +639,7 @@ class FoodServiceTest {
                 "thumbnail",
                 "url"
         );
-        given(mukbangVideoRepository.findByFood_Id(eq(1L), any(Pageable.class)))
+        given(mukbangVideoRepository.findPublishableByFoodId(eq(1L), any(), any(Pageable.class)))
                 .willReturn(List.of(video));
         given(foodSummaryMapper.toMukbangVideoSummary(video)).willReturn(summary);
 
@@ -648,7 +648,7 @@ class FoodServiceTest {
 
         assertThat(result).containsExactly(summary);
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(mukbangVideoRepository).findByFood_Id(eq(1L), pageableCaptor.capture());
+        verify(mukbangVideoRepository).findPublishableByFoodId(eq(1L), any(), pageableCaptor.capture());
         assertThat(pageableCaptor.getValue().getPageNumber()).isEqualTo(2);
         assertThat(pageableCaptor.getValue().getPageSize()).isEqualTo(20);
         assertThat(pageableCaptor.getValue().getSort().getOrderFor("uploadedAt").isDescending()).isTrue();
@@ -657,56 +657,56 @@ class FoodServiceTest {
     @DisplayName("먹방 영상 정렬값이 비어 있으면 최신순 정렬을 사용한다")
     @Test
     void getMukbangVideosUsesLatestSortWhenSortIsBlank() {
-        given(mukbangVideoRepository.findByFood_Id(eq(1L), any(Pageable.class)))
+        given(mukbangVideoRepository.findPublishableByFoodId(eq(1L), any(), any(Pageable.class)))
                 .willReturn(List.of());
 
         List<MukbangVideoSummary> result = foodService.getMukbangVideos(1L, " ", 0, 10);
 
         assertThat(result).isEmpty();
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(mukbangVideoRepository).findByFood_Id(eq(1L), pageableCaptor.capture());
+        verify(mukbangVideoRepository).findPublishableByFoodId(eq(1L), any(), pageableCaptor.capture());
         assertThat(pageableCaptor.getValue().getSort().getOrderFor("uploadedAt").isDescending()).isTrue();
     }
 
     @DisplayName("먹방 영상 정렬값이 null이면 최신순 정렬을 사용한다")
     @Test
     void getMukbangVideosUsesLatestSortWhenSortIsNull() {
-        given(mukbangVideoRepository.findByFood_Id(eq(1L), any(Pageable.class)))
+        given(mukbangVideoRepository.findPublishableByFoodId(eq(1L), any(), any(Pageable.class)))
                 .willReturn(List.of());
 
         List<MukbangVideoSummary> result = foodService.getMukbangVideos(1L, null, 0, 10);
 
         assertThat(result).isEmpty();
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(mukbangVideoRepository).findByFood_Id(eq(1L), pageableCaptor.capture());
+        verify(mukbangVideoRepository).findPublishableByFoodId(eq(1L), any(), pageableCaptor.capture());
         assertThat(pageableCaptor.getValue().getSort().getOrderFor("uploadedAt").isDescending()).isTrue();
     }
 
     @DisplayName("먹방 영상 정렬값이 likes이면 좋아요 내림차순 정렬을 사용한다")
     @Test
     void getMukbangVideosUsesLikesSort() {
-        given(mukbangVideoRepository.findByFood_Id(eq(1L), any(Pageable.class)))
+        given(mukbangVideoRepository.findPublishableByFoodId(eq(1L), any(), any(Pageable.class)))
                 .willReturn(List.of());
 
         List<MukbangVideoSummary> result = foodService.getMukbangVideos(1L, "likes", 0, 10);
 
         assertThat(result).isEmpty();
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(mukbangVideoRepository).findByFood_Id(eq(1L), pageableCaptor.capture());
+        verify(mukbangVideoRepository).findPublishableByFoodId(eq(1L), any(), pageableCaptor.capture());
         assertThat(pageableCaptor.getValue().getSort().getOrderFor("likes").isDescending()).isTrue();
     }
 
     @DisplayName("먹방 영상 정렬값이 views이면 조회수 내림차순 정렬을 사용한다")
     @Test
     void getMukbangVideosUsesViewsSort() {
-        given(mukbangVideoRepository.findByFood_Id(eq(1L), any(Pageable.class)))
+        given(mukbangVideoRepository.findPublishableByFoodId(eq(1L), any(), any(Pageable.class)))
                 .willReturn(List.of());
 
         List<MukbangVideoSummary> result = foodService.getMukbangVideos(1L, "views", 0, 10);
 
         assertThat(result).isEmpty();
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(mukbangVideoRepository).findByFood_Id(eq(1L), pageableCaptor.capture());
+        verify(mukbangVideoRepository).findPublishableByFoodId(eq(1L), any(), pageableCaptor.capture());
         assertThat(pageableCaptor.getValue().getSort().getOrderFor("views").isDescending()).isTrue();
     }
 
