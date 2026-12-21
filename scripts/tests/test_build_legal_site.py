@@ -81,7 +81,7 @@ class BuildLegalSiteTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "legal"
             manifest = build_legal_site.build(output)
-            self.assertEqual(16, len(manifest["documents"]))
+            self.assertEqual(17, len(manifest["documents"]))
             for document in manifest["documents"]:
                 source = build_legal_site.ROOT / document["source"]
                 self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), document["sha256"])
@@ -116,7 +116,7 @@ class BuildLegalSiteTest(unittest.TestCase):
                 (output / "terms/2026-10-27/index.html").read_bytes(),
                 (output / "terms/index.html").read_bytes(),
             )
-            self.assertIn("시행일 2026년 12월 12일", (output / "privacy/index.html").read_text())
+            self.assertIn("시행일 2026년 12월 21일", (output / "privacy/index.html").read_text())
             self.assertEqual(
                 (output / "consents/history-usage/2026-09-01/index.html").read_bytes(),
                 (output / "consents/history-usage/index.html").read_bytes(),
@@ -180,12 +180,11 @@ class BuildLegalSiteTest(unittest.TestCase):
                 self.assertIn(disclosure, page)
             self.assertNotIn("확인 필요", page)
             self.assertNotIn("게시 전 확정", page)
-            current = (output / "privacy/index.html").read_text()
-            self.assertIn('href="/legal/notices/privacy/2026-12-12"', current)
+            current = (output / "privacy/2026-12-12/index.html").read_text()
             self.assertIn("120일", current)
             self.assertIn("시행일 2026년 12월 12일", current)
-            today = (output / "privacy/2026-12-12/index.html").read_text()
-            self.assertEqual(today, re.sub(r"<aside.*?</aside>", "", current, count=1))
+            self.assertEqual(current,
+                             (build_legal_site.OUTPUT / "privacy/2026-12-12/index.html").read_text())
             self.assertEqual(page, (build_legal_site.OUTPUT / "privacy/2026-12-15/index.html").read_text())
             original = (output / "privacy/2026-10-27/index.html").read_text()
             self.assertNotIn('<aside', original)
@@ -217,12 +216,33 @@ class BuildLegalSiteTest(unittest.TestCase):
             self.assertEqual(new_notice, (output / "notices/privacy/index.html").read_text())
             current_policies = [d for d in config["documents"]
                                 if d["type"] == "PRIVACY_POLICY" and d.get("current", True)]
-            self.assertEqual(["2026-12-12"], [d["version"] for d in current_policies])
+            self.assertEqual(["2026-12-21"], [d["version"] for d in current_policies])
+
+    def test_token_correction_matches_registration_and_preserves_published_policy(self):
+        """정정본 대표 전환과 기존 날짜 원문 보존·문서 API 등록값 일치 검증."""
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "legal"
+            manifest = build_legal_site.build(output)
+            document = next(d for d in manifest["documents"]
+                            if d["type"] == "PRIVACY_POLICY" and d["version"] == "2026-12-21")
+            migration = (build_legal_site.ROOT / "backend/src/main/resources/db/migration/"
+                         "V40__register_2026_12_21_privacy_policy.sql").read_text()
+            self.assertIn(document["sha256"], migration)
+            self.assertIn(document["versionUrl"], migration)
+            self.assertEqual("2026-12-21T00:20:42Z", document["effectiveAt"])
+            self.assertIn("'2026-12-21 00:20:42.000000'", migration)
+            current = (output / "privacy/index.html").read_bytes()
+            self.assertEqual(current, (output / "privacy/2026-12-21/index.html").read_bytes())
+            self.assertIn("서버 메모리에서 일시 처리", current.decode())
+            self.assertNotIn("Backend로 전송하거나", current.decode())
+            self.assertEqual((output / "privacy/2026-12-12/index.html").read_bytes(),
+                             (build_legal_site.OUTPUT / "privacy/2026-12-12/index.html").read_bytes())
 
     def test_current_notice_escapes_configured_link_and_title(self):
         """공고 설정의 HTML 문자가 대표 페이지에 실행 가능한 태그로 삽입되지 않음."""
         config = json.loads(build_legal_site.CONFIG.read_text())
-        document = next(d for d in config["documents"] if d.get("noticePath"))
+        document = next(d for d in config["documents"]
+                        if d["type"] == "PRIVACY_POLICY" and d.get("current", True))
         document["noticePath"] = 'notices/"<unsafe>'
         document["noticeTitle"] = '<script>alert("notice")</script>'
         with tempfile.TemporaryDirectory() as temp:
