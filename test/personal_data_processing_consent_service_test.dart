@@ -5,6 +5,85 @@ import 'package:recommend_food_app/models/optional_consent.dart';
 import 'package:recommend_food_app/services/personal_data_processing_consent_service.dart';
 
 void main() {
+  test('다른 계정·이전 조회·저장 이전 조회 응답은 처리하지 않음', () async {
+    final service = PersonalDataProcessingConsentService();
+    final oldSession = service.beginRequest();
+    await service.reset();
+    await service.applyConsents([
+      _consent(ConsentType.personalizedAds, agreed: true),
+    ], request: oldSession);
+    final oldQuery = service.beginRequest();
+    final latest = service.beginRequest();
+    await service.applyConsents([], request: latest);
+    await service.applyConsents([
+      _consent(ConsentType.personalizedAds, agreed: true),
+    ], request: oldQuery);
+    final beforeDecision = service.beginRequest();
+    await service.applyDecision(ConsentType.personalizedAds, false);
+    await service.applyConsents([
+      _consent(ConsentType.personalizedAds, agreed: true),
+    ], request: beforeDecision);
+    expect(service.createAdRequest().nonPersonalizedAds, isTrue);
+  });
+  test('같은 유형은 최신 저장만 반영하고 다른 유형 저장은 독립적으로 반영', () async {
+    final service = PersonalDataProcessingConsentService();
+    final old = service.beginRequest(type: ConsentType.personalizedAds);
+    final ads = service.beginRequest(type: ConsentType.personalizedAds);
+    final crash = service.beginRequest(type: ConsentType.crashDiagnostics);
+    await service.applyDecision(
+      ConsentType.personalizedAds,
+      false,
+      request: ads,
+    );
+    await service.applyDecision(
+      ConsentType.crashDiagnostics,
+      true,
+      request: crash,
+    );
+    await service.applyDecision(
+      ConsentType.personalizedAds,
+      true,
+      request: old,
+    );
+    expect(service.personalizedAdsAllowed, isFalse);
+    expect(service.crashDiagnosticsAllowed, isTrue);
+    expect(service.isCurrentRequest(crash), isTrue);
+  });
+  test('다른 유형·용도의 요청 토큰은 무시', () async {
+    final service = PersonalDataProcessingConsentService();
+    final update = service.beginRequest(type: ConsentType.personalizedAds);
+    await service.applyConsents([
+      _consent(ConsentType.personalizedAds, agreed: true),
+    ], request: update);
+    await service.applyDecision(
+      ConsentType.crashDiagnostics,
+      true,
+      request: update,
+    );
+    final query = service.beginRequest();
+    await service.applyDecision(
+      ConsentType.personalizedAds,
+      true,
+      request: query,
+    );
+    expect(service.personalizedAdsAllowed, isFalse);
+    expect(service.crashDiagnosticsAllowed, isFalse);
+  });
+  test('SDK 대기 중 요청이 무효화되면 진단 허용을 복원하지 않음', () async {
+    final service = PersonalDataProcessingConsentService();
+    final gate = Completer<void>();
+    await service.setCrashDiagnosticsHandler((enabled) async {
+      if (enabled) await gate.future;
+    });
+    final request = service.beginRequest();
+    final pending = service.applyConsents([
+      _consent(ConsentType.crashDiagnostics, agreed: true),
+    ], request: request);
+    service.beginRequest(type: ConsentType.crashDiagnostics);
+    gate.complete();
+    await pending;
+    expect(service.crashDiagnosticsAllowed, isFalse);
+  });
   test('활성화 대기 중 철회는 SDK에 전달되고 오래된 활성화 완료가 상태를 되돌리지 않음', () async {
     final service = PersonalDataProcessingConsentService();
     final grant = Completer<void>();

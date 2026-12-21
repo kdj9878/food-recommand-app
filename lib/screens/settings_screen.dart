@@ -150,16 +150,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _openPrivacyConsentSettingsScreen() async {
+    final processing = PersonalDataProcessingConsentService.instance;
+    final sessionRevision = processing.sessionRevision;
     var profileChanged = false;
     await Navigator.of(context).push<void>(
       createSlidePageRoute<void>(
         PrivacyConsentSettingsScreen(
           consentRepository: widget.authRepository,
           onConsentChanged: (type, agreed) async {
-            await PersonalDataProcessingConsentService.instance.applyDecision(
-              type,
-              agreed,
-            );
+            if (!processing.isCurrentSession(sessionRevision)) return;
+            await processing.applyDecision(type, agreed);
+            if (!processing.isCurrentSession(sessionRevision)) return;
             if (type == ConsentType.googleProfile) {
               _userProfile = await widget.authRepository
                   .applyGoogleProfileConsent(

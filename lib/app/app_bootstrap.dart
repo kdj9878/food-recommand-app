@@ -133,6 +133,8 @@ class _AppBootstrapState extends State<AppBootstrap> {
   /// 로그인 복원에 성공하면 이력 활용 동의를 확인해 미전송 이벤트를 처리함
   /// 튜토리얼 플래그는 서로 독립적이므로 병렬 조회해 시작 시간을 줄임
   Future<Widget> _createApp() async {
+    final processing = PersonalDataProcessingConsentService.instance;
+    final sessionRevision = processing.sessionRevision;
     final env = await AppEnv.load();
     AdUnitIds.configure(env);
     final apiConfig = ApiConfig(baseUrl: env.apiBaseUrl);
@@ -176,6 +178,9 @@ class _AppBootstrapState extends State<AppBootstrap> {
     );
 
     final restoredProfile = await authRepository.restoreSession();
+    if (!processing.isCurrentSession(sessionRevision)) {
+      throw const SessionRestoreException('로그인 상태가 변경되었습니다. 다시 시도해 주세요.');
+    }
     if (restoredProfile != null) {
       final pendingRequiredConsents = await authRepository
           .getPendingRequiredConsents();
@@ -190,17 +195,24 @@ class _AppBootstrapState extends State<AppBootstrap> {
             initialDocuments: pendingRequiredConsents,
             onCompleted: _start,
             onLogout: () async {
-              await authRepository.signOut();
-              await PersonalDataProcessingConsentService.instance.reset();
+              await Future.wait([
+                PersonalDataProcessingConsentService.instance.reset(),
+                authRepository.signOut(),
+              ]);
               await _start();
             },
           ),
         );
       }
+      final request = processing.beginRequest();
       final optionalConsents = await authRepository.getOptionalConsents();
-      await PersonalDataProcessingConsentService.instance.applyConsents(
-        optionalConsents,
-      );
+      if (!processing.isCurrentRequest(request)) {
+        throw const SessionRestoreException('로그인 상태가 변경되었습니다. 다시 시도해 주세요.');
+      }
+      await processing.applyConsents(optionalConsents, request: request);
+      if (!processing.isCurrentRequest(request)) {
+        throw const SessionRestoreException('로그인 상태가 변경되었습니다. 다시 시도해 주세요.');
+      }
       final consent = await (authRepository as HistoryUsageConsentRepository)
           .getHistoryUsageConsent();
       if (consent.consented) {

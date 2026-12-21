@@ -51,19 +51,28 @@ class AuthFlow {
     Future<void> Function()? onRegistrationRequired,
     Future<void> Function()? onRegistrationCompleted,
   }) async {
+    final processing = PersonalDataProcessingConsentService.instance;
+    final reset = processing.reset();
+    final sessionRevision = processing.sessionRevision;
     try {
+      await reset;
+      if (!processing.isCurrentSession(sessionRevision)) return null;
       final session = await authRepository.signInWithProvider(provider);
-      if (!context.mounted) {
+      if (!context.mounted || !processing.isCurrentSession(sessionRevision)) {
         return null;
       }
 
       if (session.isRegistered) {
         final profile = session.userProfile ?? const UserProfile.signedIn();
-        return await _completeRegisteredLogin(context, profile);
+        return await _completeRegisteredLogin(
+          context,
+          profile,
+          sessionRevision,
+        );
       }
 
       await onRegistrationRequired?.call();
-      if (!context.mounted) {
+      if (!context.mounted || !processing.isCurrentSession(sessionRevision)) {
         return null;
       }
 
@@ -74,7 +83,7 @@ class AuthFlow {
       if (!documents.any((document) => document.required)) {
         throw const AuthException('현재 필수 확인 문서를 불러올 수 없습니다.');
       }
-      if (!context.mounted) {
+      if (!context.mounted || !processing.isCurrentSession(sessionRevision)) {
         return null;
       }
 
@@ -87,6 +96,7 @@ class AuthFlow {
               ),
             ),
           );
+      if (!processing.isCurrentSession(sessionRevision)) return null;
       if (!context.mounted || consentSelection == null) {
         // 가입하지 않은 SSO 계정의 인증 상태가 다음 시도에 남지 않도록 정리
         await authRepository.signOut();
@@ -99,7 +109,7 @@ class AuthFlow {
           requiredConsentDocumentIds: consentSelection.requiredDocumentIds,
         ),
       );
-      if (!context.mounted) {
+      if (!context.mounted || !processing.isCurrentSession(sessionRevision)) {
         return null;
       }
 
@@ -108,12 +118,18 @@ class AuthFlow {
         consentSelection,
         profile,
         provider,
+        sessionRevision,
       );
+      if (updatedProfile == null ||
+          !processing.isCurrentSession(sessionRevision)) {
+        return null;
+      }
       await onRegistrationCompleted?.call();
       return updatedProfile;
     } on AuthCanceledException {
       return null;
     } on AuthException catch (error, stackTrace) {
+      if (!processing.isCurrentSession(sessionRevision)) return null;
       (logDiagnostic ?? _defaultLogDiagnostic)(
         'authentication_failed:${provider.id}',
         error,
@@ -159,10 +175,13 @@ class AuthFlow {
   Future<UserProfile?> _completeRegisteredLogin(
     BuildContext context,
     UserProfile profile,
+    int sessionRevision,
   ) async {
+    final processing = PersonalDataProcessingConsentService.instance;
     try {
       final pendingDocuments = await authRepository
           .getPendingRequiredConsents();
+      if (!processing.isCurrentSession(sessionRevision)) return null;
       if (pendingDocuments.isNotEmpty) {
         if (!context.mounted) {
           return null;
@@ -178,7 +197,11 @@ class AuthFlow {
                 }
               },
               onLogout: () async {
-                await authRepository.signOut();
+                if (!processing.isCurrentSession(sessionRevision)) return;
+                await Future.wait([
+                  processing.reset(),
+                  authRepository.signOut(),
+                ]);
                 if (context.mounted) {
                   Navigator.of(context).pop(false);
                 }
@@ -190,36 +213,47 @@ class AuthFlow {
           return null;
         }
       }
+      if (!processing.isCurrentSession(sessionRevision)) return null;
+      final request = processing.beginRequest();
       final optionalConsents = await authRepository.getOptionalConsents();
-      await PersonalDataProcessingConsentService.instance.applyConsents(
-        optionalConsents,
-      );
+      if (!processing.isCurrentRequest(request)) return null;
+      await processing.applyConsents(optionalConsents, request: request);
+      if (!processing.isCurrentRequest(request)) return null;
       return profile;
     } on AuthException {
       // SDK 처리 기준을 확인하지 못한 인증 세션의 사용 방지
-      await authRepository.signOut();
+      if (processing.isCurrentSession(sessionRevision)) {
+        await authRepository.signOut();
+      }
       rethrow;
     }
   }
 
   /// 신규 회원의 선택 동의 결정을 서버와 로컬 SDK 상태에 순차 반영
-  Future<UserProfile> _saveOptionalConsents(
+  Future<UserProfile?> _saveOptionalConsents(
     BuildContext context,
     PrivacyConsentSelection selection,
     UserProfile profile,
     AuthProvider provider,
+    int sessionRevision,
   ) async {
+    final processing = PersonalDataProcessingConsentService.instance;
     var currentProfile = profile;
     try {
       for (final document in selection.optionalDocuments) {
+        if (!processing.isCurrentSession(sessionRevision)) return null;
+        final request = processing.beginRequest(type: document.type);
         final updated = await authRepository.updateOptionalConsent(
           documentId: document.id,
           agreed: selection.isAgreed(document),
         );
-        await PersonalDataProcessingConsentService.instance.applyDecision(
+        if (!processing.isCurrentRequest(request)) return null;
+        await processing.applyDecision(
           updated.type,
           updated.agreed,
+          request: request,
         );
+        if (!processing.isCurrentRequest(request)) return null;
         if (updated.type == ConsentType.googleProfile &&
             provider.id == AuthProvider.google.id) {
           try {
@@ -227,7 +261,9 @@ class AuthFlow {
               currentProfile: currentProfile,
               agreed: updated.agreed,
             );
+            if (!processing.isCurrentRequest(request)) return null;
           } on AuthException {
+            if (!processing.isCurrentRequest(request)) return null;
             if (updated.agreed) {
               // Google 권한·동기화 실패 시 처리 근거가 남지 않도록 동의 취소
               await authRepository.updateOptionalConsent(
@@ -240,6 +276,7 @@ class AuthFlow {
         }
       }
     } on AuthException {
+      if (!processing.isCurrentSession(sessionRevision)) return null;
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

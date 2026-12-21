@@ -465,8 +465,10 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
             : null,
         onLogoutPressed: () async {
           Navigator.of(context).pop();
-          await widget.authRepository.signOut();
-          await PersonalDataProcessingConsentService.instance.reset();
+          await Future.wait([
+            PersonalDataProcessingConsentService.instance.reset(),
+            widget.authRepository.signOut(),
+          ]);
           if (!mounted) {
             return;
           }

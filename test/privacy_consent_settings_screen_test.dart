@@ -15,6 +15,68 @@ import 'package:recommend_food_app/services/personal_data_processing_consent_ser
 import 'helpers/test_food_repository.dart';
 
 void main() {
+  testWidgets('조회 중 결정이 바뀌면 오래된 결과 대신 현재 상태를 다시 조회', (tester) async {
+    final processing = PersonalDataProcessingConsentService.instance;
+    await processing.reset();
+    addTearDown(processing.reset);
+    final gate = Completer<List<OptionalConsent>>();
+    final repository = _DelayedLoadRepository(gate);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PrivacyConsentSettingsScreen(consentRepository: repository),
+      ),
+    );
+    processing.beginRequest(type: ConsentType.personalizedAds);
+    gate.complete([_adsConsent(agreed: true)]);
+    await tester.pumpAndSettle();
+    expect(repository.reads, 2);
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+  for (final (type, fails) in [
+    (ConsentType.personalizedAds, false),
+    (ConsentType.personalizedAds, true),
+    (ConsentType.crashDiagnostics, false),
+    (ConsentType.crashDiagnostics, true),
+  ]) {
+    testWidgets('$type 이전 계정 응답(오류=$fails)은 화면 종료 뒤 SDK에 적용하지 않음', (
+      tester,
+    ) async {
+      final service = PersonalDataProcessingConsentService.instance;
+      await service.setCrashDiagnosticsHandler((_) async {});
+      await service.reset();
+      addTearDown(service.reset);
+      final gate = Completer<void>();
+      final repository = _OptionalConsentRepository(
+        initialConsents: [_consent(type, agreed: false)],
+        updateGate: gate,
+        updateError: fails ? const AuthException('old request failed') : null,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsScreen(
+            foodRepository: const TestFoodRepository(),
+            authRepository: repository,
+            userProfile: const UserProfile.signedIn(),
+          ),
+        ),
+      );
+      await tester.tap(find.text('개인정보 및 동의 관리'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await service.reset();
+      await service.applyConsents([]);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(service.personalizedAdsAllowed, isFalse);
+      expect(service.crashDiagnosticsAllowed, isFalse);
+      expect(repository.agreements, [true]);
+      expect(tester.takeException(), isNull);
+    });
+  }
   testWidgets('설정에서 개인정보 및 동의 관리 화면으로 이동', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -336,6 +398,17 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  }
+}
+
+class _DelayedLoadRepository extends _OptionalConsentRepository {
+  _DelayedLoadRepository(this.first);
+  final Completer<List<OptionalConsent>> first;
+  int reads = 0;
+  @override
+  Future<List<OptionalConsent>> getOptionalConsents() {
+    reads++;
+    return reads == 1 ? first.future : super.getOptionalConsents();
   }
 }
 

@@ -7,6 +7,7 @@ import '../models/consent_type.dart';
 import '../models/optional_consent.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/privacy_consent_repository.dart';
+import '../services/personal_data_processing_consent_service.dart';
 
 /// 로그인 회원의 현재 개인정보 선택 동의를 조회·변경하는 화면.
 class PrivacyConsentSettingsScreen extends StatefulWidget {
@@ -21,7 +22,9 @@ class PrivacyConsentSettingsScreen extends StatefulWidget {
   /// 현재 선택 동의를 조회하고 변경할 저장소.
   final PrivacyConsentRepository consentRepository;
 
-  /// 서버 동의 저장 후 화면 종료 여부와 무관하게 로컬 처리 기준을 반영하는 콜백
+  /// 같은 계정의 최신 저장 응답을 화면 종료 여부와 무관하게 반영하는 콜백
+  ///
+  /// 계정 변경·더 최신 저장으로 무효화된 응답에는 호출하지 않음
   final Future<void> Function(ConsentType type, bool agreed)? onConsentChanged;
 
   /// 테스트 또는 플랫폼별 문서 전문 열기 동작.
@@ -37,10 +40,14 @@ class _PrivacyConsentSettingsScreenState
   List<OptionalConsent>? _consents;
   final Set<String> _updatingDocumentIds = {};
   String? _errorMessage;
+  late final int _sessionRevision;
+  int _loadRevision = 0;
 
   @override
   void initState() {
     super.initState();
+    _sessionRevision =
+        PersonalDataProcessingConsentService.instance.sessionRevision;
     _loadConsents();
   }
 
@@ -124,9 +131,20 @@ class _PrivacyConsentSettingsScreenState
   }
 
   Future<void> _loadConsents() async {
+    final processing = PersonalDataProcessingConsentService.instance;
+    if (!processing.isCurrentSession(_sessionRevision)) return;
+    final loadRevision = ++_loadRevision;
+    final request = processing.beginRequest();
     try {
       final consents = await widget.consentRepository.getOptionalConsents();
-      if (!mounted) {
+      if (!mounted ||
+          loadRevision != _loadRevision ||
+          !processing.isCurrentSession(_sessionRevision)) {
+        return;
+      }
+      if (!processing.isCurrentRequest(request)) {
+        // 저장 결정과 겹친 조회는 현재 상태로 재조회
+        await _loadConsents();
         return;
       }
       setState(() {
@@ -134,7 +152,9 @@ class _PrivacyConsentSettingsScreenState
         _errorMessage = null;
       });
     } on AuthException {
-      if (!mounted) {
+      if (!mounted ||
+          loadRevision != _loadRevision ||
+          !processing.isCurrentRequest(request)) {
         return;
       }
       setState(() {
@@ -182,6 +202,9 @@ class _PrivacyConsentSettingsScreenState
   }
 
   Future<void> _updateConsent(OptionalConsent consent, bool agreed) async {
+    final processing = PersonalDataProcessingConsentService.instance;
+    if (!processing.isCurrentSession(_sessionRevision)) return;
+    final request = processing.beginRequest(type: consent.type);
     setState(() {
       _updatingDocumentIds.add(consent.documentId);
       _errorMessage = null;
@@ -192,10 +215,11 @@ class _PrivacyConsentSettingsScreenState
         documentId: consent.documentId,
         agreed: agreed,
       );
+      if (!processing.isCurrentRequest(request)) return;
       serverUpdated = true;
       // 서버에 저장된 결정은 화면을 닫은 뒤에도 로컬 처리 기준에 반영
       await widget.onConsentChanged?.call(updated.type, updated.agreed);
-      if (!mounted) {
+      if (!mounted || !processing.isCurrentRequest(request)) {
         return;
       }
       setState(() {
@@ -208,6 +232,7 @@ class _PrivacyConsentSettingsScreenState
             .toList(growable: false);
       });
     } on AuthException {
+      if (!processing.isCurrentRequest(request)) return;
       if (serverUpdated) {
         try {
           await widget.consentRepository.updateOptionalConsent(
@@ -218,7 +243,7 @@ class _PrivacyConsentSettingsScreenState
           // 서버 상태는 다음 화면 조회에서 다시 동기화
         }
       }
-      if (mounted) {
+      if (mounted && processing.isCurrentRequest(request)) {
         setState(() {
           _errorMessage = '개인정보 동의 설정을 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.';
         });

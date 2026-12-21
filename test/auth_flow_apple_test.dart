@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recommend_food_app/models/auth_provider.dart';
@@ -11,11 +12,61 @@ import 'package:recommend_food_app/models/user_profile.dart';
 import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
 import 'package:recommend_food_app/repositories/auth_repository.dart';
 import 'package:recommend_food_app/services/auth_flow.dart';
+import 'package:recommend_food_app/services/personal_data_processing_consent_service.dart';
 import 'package:recommend_food_app/widgets/login_prompt_sheet.dart';
 
 import 'helpers/test_food_repository.dart';
 
 void main() {
+  for (final fails in [false, true]) {
+    testWidgets('이전 계정의 프로필 완료(오류=$fails)는 새 계정의 동의를 되돌리지 않음', (tester) async {
+      final gate = Completer<UserProfile>();
+      final repository = _FailingGoogleProfileAuthRepository(profileGate: gate);
+      final processing = PersonalDataProcessingConsentService.instance;
+      await processing.reset();
+      addTearDown(processing.reset);
+      UserProfile? result;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await AuthFlow(
+                  authRepository: repository,
+                  foodRepository: const TestFoodRepository(),
+                ).signInWithProvider(context, AuthProvider.google);
+              },
+              child: const Text('start'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('start'));
+      await tester.pumpAndSettle();
+      for (final label in [
+        '[필수 동의] 서비스 이용약관',
+        '[필수 확인] 개인정보 처리방침',
+        '[선택] Google 프로필 활용',
+      ]) {
+        await tester.tap(find.text(label));
+        await tester.pump();
+      }
+      await tester.tap(find.text('확인하고 계속하기'));
+      await tester.pumpAndSettle();
+      expect(repository.googleProfileDecisions, [true]);
+      await processing.reset();
+      if (fails) {
+        gate.completeError(const AuthException('old account profile failed'));
+      } else {
+        gate.complete(const UserProfile.signedIn());
+      }
+      await tester.pumpAndSettle();
+      expect(repository.googleProfileDecisions, [true]);
+      expect(result, isNull);
+      expect(processing.crashDiagnosticsAllowed, isFalse);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+  }
   testWidgets('Apple 신규 가입에서는 Google 프로필 동의를 제외', (tester) async {
     final repository = _AppleNewMemberAuthRepository();
     await tester.pumpWidget(
@@ -350,7 +401,10 @@ class _FailingConsentAppleAuthRepository extends MockAuthRepository {
 }
 
 class _FailingGoogleProfileAuthRepository extends MockAuthRepository {
-  _FailingGoogleProfileAuthRepository() : super(isRegistered: false);
+  _FailingGoogleProfileAuthRepository({this.profileGate})
+    : super(isRegistered: false);
+
+  final Completer<UserProfile>? profileGate;
 
   final List<bool> googleProfileDecisions = [];
 
@@ -411,6 +465,7 @@ class _FailingGoogleProfileAuthRepository extends MockAuthRepository {
     required UserProfile currentProfile,
     required bool agreed,
   }) {
+    if (profileGate != null) return profileGate!.future;
     throw const AuthException('Google 프로필을 적용하지 못했습니다.');
   }
 }
