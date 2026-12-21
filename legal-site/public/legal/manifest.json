@@ -74,6 +74,15 @@
       "versionUrl": "https://meochuri.xyz/legal/privacy/2026-12-12"
     },
     {
+      "type": "PRIVACY_POLICY",
+      "version": "2026-12-21",
+      "effectiveAt": "2026-12-21T00:20:42Z",
+      "source": "docs/privacy/versions/privacy-policy-2026-12-21.md",
+      "sha256": "aeeab577318bb3e86cafb1b749f61ce10eae26d8957313a0d939e6c2132b5ed9",
+      "url": "https://meochuri.xyz/legal/privacy",
+      "versionUrl": "https://meochuri.xyz/legal/privacy/2026-12-21"
+    },
+    {
       "type": "PRIVACY_POLICY_NOTICE",
       "version": "2026-12-15",
       "effectiveAt": "2026-12-14T15:00:00Z",
