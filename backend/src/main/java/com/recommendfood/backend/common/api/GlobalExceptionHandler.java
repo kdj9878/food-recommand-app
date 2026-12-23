@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -180,6 +181,20 @@ class GlobalExceptionHandler {
                 exception.getResourcePath()
         );
         return errorResponse(HttpStatus.NOT_FOUND, "Resource not found.", List.of());
+    }
+
+    /**
+     * 지원하지 않는 HTTP 메서드를 공통 405 응답과 Spring이 제공하는 Allow 헤더로 변환한다.
+     *
+     * <p>예상 가능한 요청 오류이므로 스택을 기록하지 않고 접근 로그의 WARN 기록만 유지한다.</p>
+     *
+     * @param exception 요청 메서드와 지원 메서드를 포함한 예외
+     * @return 내부 예외 메시지를 노출하지 않는 HTTP 405 응답
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    ResponseEntity<ApiErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException exception) {
+        var response = errorResponse(HttpStatus.METHOD_NOT_ALLOWED, "Method not allowed.", List.of());
+        return new ResponseEntity<>(response.getBody(), exception.getHeaders(), response.getStatusCode());
     }
 
     /**

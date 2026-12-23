@@ -17,6 +17,7 @@ import org.springframework.core.MethodParameter;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import com.recommendfood.backend.common.ApiAuthenticationException;
@@ -110,6 +111,28 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody().fields()).isEmpty();
     }
 
+    @DisplayName("여러 지원 메서드를 Allow 헤더에 유지한다")
+    @Test
+    void methodNotSupportedPreservesAllowedMethods() {
+        var response = exceptionHandler.handleMethodNotSupported(
+                new HttpRequestMethodNotSupportedException("DELETE", java.util.List.of("GET", "POST")));
+
+        assertThat(response.getStatusCode().value()).isEqualTo(405);
+        assertThat(response.getHeaders().getAllow()).containsExactlyInAnyOrder(HttpMethod.GET, HttpMethod.POST);
+    }
+
+    @DisplayName("지원 메서드 정보가 없어도 405 공통 응답을 반환한다")
+    @Test
+    void methodNotSupportedWithoutAllowedMethods() {
+        var response = exceptionHandler.handleMethodNotSupported(
+                new HttpRequestMethodNotSupportedException("GET"));
+
+        assertThat(response.getStatusCode().value()).isEqualTo(405);
+        assertThat(response.getHeaders().getAllow()).isEmpty();
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().message()).isEqualTo("Method not allowed.");
+    }
+
     @DisplayName("처리되지 않은 예외를 500 응답으로 변환한다")
     @Test
     void handleUnhandledExceptionReturnsInternalServerError() {
@@ -133,7 +156,7 @@ class GlobalExceptionHandlerTest {
     @ParameterizedTest
     @CsvSource({
             "400, Bad Request", "401, Unauthorized", "403, Forbidden", "404, Not Found",
-            "426, Upgrade Required", "500, Internal Server Error", "503, Service Unavailable"
+            "405, Method Not Allowed", "426, Upgrade Required", "500, Internal Server Error", "503, Service Unavailable"
     })
     void preservesCommonErrorEnvelope(int status, String reason) {
         MDC.put("requestId", "error-contract-request");
@@ -144,6 +167,7 @@ class GlobalExceptionHandlerTest {
             case 403 -> exceptionHandler.handleForbidden(new ApiForbiddenException("Forbidden."));
             case 404 -> exceptionHandler.handleNoResourceFound(
                     new NoResourceFoundException(HttpMethod.GET, "missing-resource"), request);
+            case 405 -> exceptionHandler.handleMethodNotSupported(new HttpRequestMethodNotSupportedException("GET"));
             case 426 -> exceptionHandler.handleUpdateRequired(new AppUpdateRequiredException());
             case 500 -> exceptionHandler.handleUnhandledException(new RuntimeException("Internal detail."), request);
             case 503 -> exceptionHandler.handleExternalServiceUnavailable(
