@@ -1,3 +1,6 @@
+import '../l10n/l10n.dart';
+import '../widgets/language_selector.dart';
+
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
@@ -65,16 +68,17 @@ class _ProfileMenuScreenState extends State<ProfileMenuScreen> {
       spotlightBuilder: (size) =>
           _settingsRect ??
           Rect.fromLTWH(20, size.height - 190, size.width - 40, 56),
-      message: '설정 버튼을 눌러주세요',
-      instruction: '추천 리스트 설정 메뉴로 이동합니다.',
+      message: context.l10n.menuSettingsTutorial,
+      instruction: context.l10n.menuSettingsInstruction,
       onSkip: _openSettings,
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
+          actions: const [LanguageSelector(compact: true)],
           backgroundColor: AppColors.background,
           elevation: 0,
-          title: const Text(
-            '메뉴',
+          title: Text(
+            context.l10n.menu,
             style: TextStyle(fontWeight: FontWeight.w900),
           ),
         ),
@@ -92,25 +96,25 @@ class _ProfileMenuScreenState extends State<ProfileMenuScreen> {
                       }
                     },
                     child: _ProfileMenuItem(
-                      label: '설정',
+                      label: context.l10n.settings,
                       icon: Icons.settings_rounded,
                       onPressed: _openSettings,
                     ),
                   ),
                 _ProfileMenuItem(
-                  label: '업데이트 내역',
+                  label: context.l10n.releaseNotes,
                   icon: Icons.history_rounded,
                   onPressed: widget.onReleaseNotesPressed,
                 ),
                 if (widget.onCrashlyticsTestPressed case final onPressed?)
                   _ProfileMenuItem(
-                    label: 'Crashlytics 테스트',
+                    label: context.l10n.crashTest,
                     icon: Icons.warning_amber_rounded,
                     onPressed: onPressed,
                   ),
                 if (widget.userProfile.isLoggedIn)
                   _ProfileMenuItem(
-                    label: '로그아웃',
+                    label: context.l10n.logout,
                     icon: Icons.logout_rounded,
                     onPressed: widget.onLogoutPressed,
                   ),

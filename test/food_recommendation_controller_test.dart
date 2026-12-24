@@ -14,6 +14,26 @@ import 'package:recommend_food_app/repositories/history_usage_consent_repository
 import 'helpers/test_food_repository.dart';
 
 void main() {
+  test('언어 무효화는 표현을 비우고 최근 음식 ID를 유지하며 이전 응답 무시', () async {
+    final repository = _RotatingFoodRepository(5);
+    final controller = FoodRecommendationController(
+      foodRepository: repository,
+      authRepository: const MockAuthRepository(),
+    );
+    addTearDown(controller.dispose);
+    await controller.load(isLoggedIn: false);
+    final delayed = Completer<List<FoodItem>>();
+    repository.delayed = delayed;
+    final previous = controller.load(isLoggedIn: false);
+    controller.invalidateLanguage();
+    expect(controller.foods, isEmpty);
+    await controller.load(isLoggedIn: false);
+    expect(repository.filters.last.excludedFoodIds, ['1']);
+    delayed.complete([repository.candidates.last]);
+    await previous;
+    expect(controller.currentFood.id, '2');
+  });
+
   test('최근 3개 목록은 제외하고 네 번째 초기화에서 다시 허용', () async {
     final repository = _RotatingFoodRepository(5);
     final controller = FoodRecommendationController(

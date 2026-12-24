@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import '../models/auth_provider.dart';
 import '../models/google_profile_data.dart';
 import '../models/sso_account.dart';
@@ -21,7 +23,9 @@ class ProviderSsoAuthenticator implements SsoAuthenticator {
     return switch (provider.id) {
       'google' => _googleAuthenticator.authenticate(provider),
       'apple' => _appleAuthenticator.authenticate(provider),
-      _ => throw AuthException('${provider.label} 로그인은 아직 지원하지 않습니다.'),
+      _ => throw AuthException(
+        appL10n.providerNotSupported((provider.label).toString()),
+      ),
     };
   }
 

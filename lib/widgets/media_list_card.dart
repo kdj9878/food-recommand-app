@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
@@ -90,7 +92,10 @@ class MediaListCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 7),
                       Text(
-                        '추천 $likes · 조회수 $views',
+                        context.l10n.videoStatistics(
+                          (likes).toString(),
+                          (views).toString(),
+                        ),
                         style: const TextStyle(
                           color: AppColors.muted,
                           fontSize: 12,

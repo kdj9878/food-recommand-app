@@ -1,5 +1,10 @@
 package com.recommendfood.backend.member.internal.api;
 
+import org.springframework.web.bind.annotation.RequestAttribute;
+import com.recommendfood.backend.common.localization.ContentLanguageResolver;
+import com.recommendfood.common.localization.ContentLanguage;
+import com.recommendfood.backend.member.internal.application.OptionalConsentService;
+
 import java.util.Set;
 import java.util.UUID;
 import jakarta.validation.Valid;
@@ -36,17 +41,20 @@ class MemberController {
     private final JwtTokenService jwtTokenService;
     private final HistoryUsageConsentQueryService historyUsageConsentQueryService;
     private final HistoryUsageConsentCommandService historyUsageConsentCommandService;
+    private final OptionalConsentService optionalConsentService;
 
     MemberController(
             MemberService memberService,
             JwtTokenService jwtTokenService,
             HistoryUsageConsentQueryService historyUsageConsentQueryService,
-            HistoryUsageConsentCommandService historyUsageConsentCommandService
+            HistoryUsageConsentCommandService historyUsageConsentCommandService,
+            OptionalConsentService optionalConsentService
     ) {
         this.memberService = memberService;
         this.jwtTokenService = jwtTokenService;
         this.historyUsageConsentQueryService = historyUsageConsentQueryService;
         this.historyUsageConsentCommandService = historyUsageConsentCommandService;
+        this.optionalConsentService = optionalConsentService;
     }
 
     /**
@@ -148,16 +156,23 @@ class MemberController {
      *
      * @param authorization 회원 식별에 사용할 Bearer 인증 헤더
      * @param request 변경할 동의 여부와 동의 정책 버전
+     * @param language 제시한 문서 언어
      * @return 변경 후 현재 동의 상태
      */
     @PutMapping("/privacy/history-usage-consent")
     HistoryUsageConsentResponse updateHistoryUsageConsent(
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
-            @Valid @RequestBody UpdateHistoryUsageConsentRequest request
+            @Valid @RequestBody UpdateHistoryUsageConsentRequest request,
+            @RequestAttribute(name = ContentLanguageResolver.REQUEST_ATTRIBUTE, required = false) ContentLanguage language
     ) {
+        var memberId = jwtTokenService.extractMemberId(authorization);
+        var command = new HistoryUsageConsentCommand(request.consented(), request.policyVersion());
+        if (language == ContentLanguage.JAPANESE) {
+            optionalConsentService.updateJapaneseHistoryUsage(memberId, command);
+            return toResponse(historyUsageConsentQueryService.getConsentStatus(memberId));
+        }
         return toResponse(historyUsageConsentCommandService.updateConsent(
-                jwtTokenService.extractMemberId(authorization),
-                new HistoryUsageConsentCommand(request.consented(), request.policyVersion())
+                memberId, command
         ));
     }
 

@@ -1,3 +1,6 @@
+import '../l10n/l10n.dart';
+import '../services/language_aware_state.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -41,15 +44,47 @@ class RecommendationListSettingsScreen extends StatefulWidget {
 }
 
 class _RecommendationListSettingsScreenState
-    extends State<RecommendationListSettingsScreen> {
+    extends State<RecommendationListSettingsScreen>
+    with LanguageAwareState<RecommendationListSettingsScreen> {
   RecommendationPreferences? _options;
   Set<String> _selectedCuisineTypeCodes = const {};
   Set<String> _selectedCategoryCodes = const {};
   String? _errorMessage;
   bool _isLoading = true;
   bool _isSaving = false;
+  bool _hasLoadedSelection = false;
   late bool _showTutorial;
   Rect? _settingsContentRect;
+
+  @override
+  void onLanguageChanged() {
+    setState(() {
+      _options = null;
+      _errorMessage = null;
+      _isLoading = true;
+    });
+    // 최초 회원 설정이 아직 없으면 라벨과 함께 선택 코드도 새 언어에서 조회
+    unawaited(_hasLoadedSelection ? _reloadOptionLabels() : _loadSettings());
+  }
+
+  Future<void> _reloadOptionLabels() async {
+    final generation = contentGeneration;
+    try {
+      final options = await widget.foodRepository
+          .getRecommendationPreferences();
+      if (!isCurrentContent(generation)) return;
+      setState(() {
+        _options = options;
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (isCurrentContent(generation)) {
+        _showLoadError(
+          userErrorMessage(error, fallback: appL10n.preferencesLoadFailed),
+        );
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -68,16 +103,16 @@ class _RecommendationListSettingsScreenState
       spotlightBuilder: (size) =>
           _settingsContentRect ??
           Rect.fromLTWH(18, 100, size.width - 36, size.height - 190),
-      message: '내 취향에 맞는 추천 음식 리스트를 만들어보세요',
-      instruction: '요리 유형과 카테고리를 선택한 뒤 아래 저장 버튼을 눌러주세요.',
+      message: context.l10n.preferencesTutorial,
+      instruction: context.l10n.preferencesTutorialInstruction,
       onSkip: _completeTutorial,
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
           backgroundColor: AppColors.background,
           elevation: 0,
-          title: const Text(
-            '추천 음식 리스트 설정',
+          title: Text(
+            context.l10n.recommendationSettings,
             style: TextStyle(fontWeight: FontWeight.w900),
           ),
         ),
@@ -99,7 +134,7 @@ class _RecommendationListSettingsScreenState
                 child: Column(
                   children: [
                     SectionCard(
-                      title: '추천받을 음식의 요리 유형',
+                      title: context.l10n.preferredCuisines,
                       child: _OptionWrap(
                         options: options.cuisineTypes,
                         selectedCodes: _selectedCuisineTypeCodes,
@@ -111,7 +146,7 @@ class _RecommendationListSettingsScreenState
                     ),
                     const SizedBox(height: 14),
                     SectionCard(
-                      title: '추천받을 음식의 카테고리',
+                      title: context.l10n.preferredCategories,
                       child: _OptionWrap(
                         options: options.categories,
                         selectedCodes: _selectedCategoryCodes,
@@ -146,6 +181,7 @@ class _RecommendationListSettingsScreenState
   }
 
   Future<void> _loadSettings() async {
+    final generation = contentGeneration;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -158,22 +194,26 @@ class _RecommendationListSettingsScreenState
           .getRecommendationPreferences();
       final options = await optionsFuture;
       final selected = await selectedFuture;
-      if (!mounted) {
+      if (!isCurrentContent(generation)) {
         return;
       }
       setState(() {
         _options = options;
         _selectedCuisineTypeCodes = selected.cuisineTypeCodes.toSet();
         _selectedCategoryCodes = selected.categoryCodes.toSet();
+        _hasLoadedSelection = true;
         _isLoading = false;
       });
     } on AuthException catch (error) {
+      if (!isCurrentContent(generation)) return;
       _showLoadError(error.message);
     } on FoodApiException catch (error) {
+      if (!isCurrentContent(generation)) return;
       _showLoadError(error.message);
     } catch (error) {
+      if (!isCurrentContent(generation)) return;
       _showLoadError(
-        userErrorMessage(error, fallback: '추천 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'),
+        userErrorMessage(error, fallback: appL10n.preferencesLoadFailed),
       );
     }
   }
@@ -239,7 +279,7 @@ class _RecommendationListSettingsScreenState
       _showSaveError(error.message);
     } catch (error) {
       _showSaveError(
-        userErrorMessage(error, fallback: '추천 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'),
+        userErrorMessage(error, fallback: appL10n.preferencesSaveFailed),
       );
     }
   }
@@ -285,7 +325,7 @@ class _SaveBar extends StatelessWidget {
                 child: CircularProgressIndicator.adaptive(strokeWidth: 2),
               )
             : const Icon(Icons.save_rounded),
-        label: Text(isSaving ? '저장 중' : '저장'),
+        label: Text(isSaving ? context.l10n.saving : context.l10n.save),
       ),
     );
   }
@@ -369,7 +409,7 @@ class _ErrorCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          FilledButton(onPressed: onRetry, child: const Text('다시 시도')),
+          FilledButton(onPressed: onRetry, child: Text(context.l10n.retry)),
         ],
       ),
     );

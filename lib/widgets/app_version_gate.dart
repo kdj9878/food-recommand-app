@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:developer' as developer;
@@ -9,6 +11,9 @@ import '../app/app_constants.dart';
 import '../services/app_update_service.dart';
 import '../services/app_version_signals.dart';
 import 'app_update_prompt.dart';
+import 'localized_material_app.dart';
+import 'language_selector.dart';
+import '../services/app_language_controller.dart';
 
 /// 로그인 초기화 전 정책을 확인하고 앱 전체 경로에 업데이트 제한을 적용하는 호스트
 class AppVersionGate extends StatefulWidget {
@@ -38,8 +43,8 @@ class _AppVersionGateState extends State<AppVersionGate>
   bool _canStart = false;
   bool _queued = false;
   bool _apiRejected = false;
-  static const _defaultFailureMessage =
-      '앱 버전 정보를 확인할 수 없습니다. 네트워크 연결을 확인하고 다시 시도해 주세요.';
+  static String get _defaultFailureMessage => appL10n.versionCheckFailed;
+  int _languageGeneration = AppLanguageController.instance.generation;
   String _failureMessage = _defaultFailureMessage;
 
   bool get _enabled =>
@@ -50,6 +55,7 @@ class _AppVersionGateState extends State<AppVersionGate>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     AppVersionSignals.rejectedRequests.addListener(_onApiRejected);
+    AppLanguageController.instance.addListener(_onLanguageChanged);
     if (_enabled) {
       unawaited(_check());
     } else {
@@ -60,6 +66,7 @@ class _AppVersionGateState extends State<AppVersionGate>
   @override
   void dispose() {
     AppVersionSignals.rejectedRequests.removeListener(_onApiRejected);
+    AppLanguageController.instance.removeListener(_onLanguageChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -78,6 +85,18 @@ class _AppVersionGateState extends State<AppVersionGate>
       return;
     }
     unawaited(_check());
+  }
+
+  void _onLanguageChanged() {
+    final generation = AppLanguageController.instance.generation;
+    if (generation == _languageGeneration) return;
+    _languageGeneration = generation;
+    if (!_enabled) return;
+    if (_checking) {
+      _queued = true;
+    } else {
+      unawaited(_check());
+    }
   }
 
   Future<void> _check() async {
@@ -113,8 +132,11 @@ class _AppVersionGateState extends State<AppVersionGate>
         _failed = true;
         if (status == 404) {
           _failureMessage = kDebugMode
-              ? '버전 정책 API를 찾을 수 없습니다 (HTTP 404). 새 Backend 코드를 실행하거나 배포한 뒤 다시 시도해 주세요.'
-              : '앱 버전 확인 서비스를 이용할 수 없습니다. 잠시 후 다시 시도해 주세요.';
+              ? appL10n.versionPolicyMissingDebug
+              : appL10n.versionServiceUnavailable;
+        } else if (status == 503 &&
+            AppLanguageController.instance.languageCode == 'ja') {
+          _failureMessage = appL10n.japaneseContentUnavailable;
         }
       }
     } finally {
@@ -154,7 +176,7 @@ class _AppVersionGateState extends State<AppVersionGate>
               ),
             ),
           if (blocked)
-            MaterialApp(
+            LocalizedMaterialApp(
               debugShowCheckedModeBanner: false,
               theme: ThemeData(
                 colorScheme: ColorScheme.fromSeed(seedColor: AppColors.accent),
@@ -185,10 +207,11 @@ class _AppVersionGateState extends State<AppVersionGate>
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(_failureMessage),
+                                  const LanguageSelector(),
                                   const SizedBox(height: 16),
                                   FilledButton(
                                     onPressed: _check,
-                                    child: const Text('다시 시도'),
+                                    child: Text(context.l10n.retry),
                                   ),
                                 ],
                               ),

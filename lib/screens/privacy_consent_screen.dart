@@ -1,3 +1,9 @@
+import '../l10n/l10n.dart';
+import '../services/language_aware_state.dart';
+import '../services/app_language_controller.dart';
+import '../widgets/language_selector.dart';
+import '../utils/user_error_message.dart';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -44,10 +50,14 @@ class PrivacyConsentScreen extends StatefulWidget {
   State<PrivacyConsentScreen> createState() => _PrivacyConsentScreenState();
 }
 
-class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
+class _PrivacyConsentScreenState extends State<PrivacyConsentScreen>
+    with LanguageAwareState<PrivacyConsentScreen> {
   List<ConsentDocument>? _documents;
   final Set<String> _selectedDocumentIds = {};
   String? _errorMessage;
+
+  @override
+  void onLanguageChanged() => _loadDocuments();
 
   @override
   void initState() {
@@ -86,11 +96,12 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        actions: const [LanguageSelector(compact: true)],
         backgroundColor: AppColors.background,
         title: Text(
           widget.mode == PrivacyConsentScreenMode.optional
-              ? '선택 항목 동의'
-              : '서비스 이용 문서 확인',
+              ? context.l10n.optionalConsentTitle
+              : context.l10n.serviceDocuments,
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
@@ -113,7 +124,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
               const SizedBox(height: 16),
               OutlinedButton(
                 onPressed: _loadDocuments,
-                child: const Text('다시 시도'),
+                child: Text(appL10n.retry),
               ),
             ],
           ),
@@ -129,20 +140,19 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
               children: [
-                const Text(
-                  '서비스 이용을 위해 확인해 주세요',
+                Text(
+                  appL10n.reviewDocuments,
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  '선택 항목에 동의하지 않아도 기본 서비스를 이용할 수 있으며, '
-                  '설정 > 개인정보 및 동의 관리에서 언제든 비동의로 변경할 수 있습니다.',
+                Text(
+                  appL10n.optionalConsentExplanation,
                   style: TextStyle(color: AppColors.muted, height: 1.45),
                 ),
                 const SizedBox(height: 22),
                 _ConsentCheckboxRow(
                   key: const Key('all-consents'),
-                  label: '전체 확인 및 동의',
+                  label: appL10n.agreeAll,
                   selected: _allSelected,
                   onChanged: (_) => _toggleAll(),
                 ),
@@ -171,8 +181,8 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
               ),
               child: Text(
                 widget.mode == PrivacyConsentScreenMode.optional
-                    ? '선택 완료'
-                    : '확인하고 계속하기',
+                    ? appL10n.selectionDone
+                    : appL10n.continueAfterReview,
                 style: const TextStyle(fontWeight: FontWeight.w900),
               ),
             ),
@@ -183,6 +193,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
   }
 
   Future<void> _loadDocuments() async {
+    final generation = contentGeneration;
     setState(() {
       _documents = null;
       _errorMessage = null;
@@ -190,7 +201,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
     });
     try {
       final documents = await widget.consentRepository.getConsentDocuments();
-      if (!mounted) {
+      if (!isCurrentContent(generation)) {
         return;
       }
       final visibleDocuments = documents
@@ -207,8 +218,8 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
       if (missingExpectedDocuments) {
         setState(() {
           _errorMessage = widget.mode == PrivacyConsentScreenMode.optional
-              ? '현재 선택 개인정보 동의 문서를 불러올 수 없습니다.'
-              : '현재 필수 확인 문서를 불러올 수 없습니다.';
+              ? appL10n.optionalDocumentsUnavailable
+              : appL10n.requiredDocumentsUnavailable;
         });
         return;
       }
@@ -216,22 +227,26 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
         _documents = visibleDocuments;
       });
     } on AuthException catch (error) {
-      if (mounted) {
+      if (isCurrentContent(generation)) {
         setState(() {
           _errorMessage = error.message;
         });
+      }
+    } catch (error) {
+      if (isCurrentContent(generation)) {
+        setState(() => _errorMessage = userErrorMessage(error));
       }
     }
   }
 
   String _documentLabel(ConsentDocument document) {
     if (!document.required) {
-      return '[선택] ${document.title}';
+      return appL10n.optionalDocumentLabel((document.title).toString());
     }
     if (document.type == ConsentType.privacyProcessing) {
-      return '[필수 확인] ${document.title}';
+      return appL10n.requiredReviewLabel((document.title).toString());
     }
-    return '[필수 동의] ${document.title}';
+    return appL10n.requiredConsentLabel((document.title).toString());
   }
 
   void _toggleAll() {
@@ -263,7 +278,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
     if (!opened && mounted) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('문서 전문을 열 수 없습니다.')));
+      ).showSnackBar(SnackBar(content: Text(appL10n.documentOpenFailed)));
     }
   }
 
@@ -272,6 +287,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
       PrivacyConsentSelection(
         documents: List.unmodifiable(_documents!),
         selectedDocumentIds: Set.unmodifiable(_selectedDocumentIds),
+        presentationLanguage: AppLanguageController.instance.languageCode,
       ),
     );
   }
@@ -310,7 +326,7 @@ class _ConsentCheckboxRow extends StatelessWidget {
         ),
         if (onOpen != null)
           IconButton(
-            tooltip: '전문 보기',
+            tooltip: context.l10n.readFullDocument,
             onPressed: onOpen,
             icon: const Icon(Icons.chevron_right_rounded),
           ),

@@ -1,3 +1,7 @@
+import '../l10n/l10n.dart';
+import '../services/language_aware_state.dart';
+import '../services/app_language_controller.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -33,10 +37,20 @@ class PrivacyConsentSettingsScreen extends StatefulWidget {
 }
 
 class _PrivacyConsentSettingsScreenState
-    extends State<PrivacyConsentSettingsScreen> {
+    extends State<PrivacyConsentSettingsScreen>
+    with LanguageAwareState<PrivacyConsentSettingsScreen> {
   List<OptionalConsent>? _consents;
   final Set<String> _updatingDocumentIds = {};
   String? _errorMessage;
+
+  @override
+  void onLanguageChanged() {
+    setState(() {
+      _consents = null;
+      _errorMessage = null;
+    });
+    _loadConsents();
+  }
 
   @override
   void initState() {
@@ -50,8 +64,8 @@ class _PrivacyConsentSettingsScreenState
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.background,
-        title: const Text(
-          '개인정보 및 동의 관리',
+        title: Text(
+          context.l10n.privacySettings,
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
@@ -77,13 +91,13 @@ class _PrivacyConsentSettingsScreenState
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
         children: [
-          const Text(
-            '선택 동의',
+          Text(
+            appL10n.optionalConsent,
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 8),
-          const Text(
-            '선택 항목을 거부하거나 철회해도 기본 서비스를 이용할 수 있습니다.',
+          Text(
+            appL10n.optionalConsentNotice,
             style: TextStyle(color: AppColors.muted, height: 1.45),
           ),
           if (_errorMessage != null) ...[
@@ -124,21 +138,22 @@ class _PrivacyConsentSettingsScreenState
   }
 
   Future<void> _loadConsents() async {
+    final generation = contentGeneration;
     try {
       final consents = await widget.consentRepository.getOptionalConsents();
-      if (!mounted) {
+      if (!isCurrentContent(generation)) {
         return;
       }
       setState(() {
         _consents = consents;
         _errorMessage = null;
       });
-    } on AuthException {
-      if (!mounted) {
+    } catch (_) {
+      if (!isCurrentContent(generation)) {
         return;
       }
       setState(() {
-        _errorMessage = '개인정보 동의 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+        _errorMessage = appL10n.privacySettingsFailed;
       });
     }
   }
@@ -155,26 +170,26 @@ class _PrivacyConsentSettingsScreenState
 
   Future<bool?> _confirmWithdrawal(OptionalConsent consent) {
     final isHistoryUsage = consent.type == ConsentType.historyUsage;
-    final dialogTitle = consent.title.endsWith('동의')
-        ? '${consent.title}를 철회할까요?'
-        : '${consent.title} 동의를 철회할까요?';
+    final dialogTitle = consent.title.endsWith(appL10n.agree)
+        ? appL10n.withdrawItemConfirmation((consent.title).toString())
+        : appL10n.withdrawConsentConfirmation((consent.title).toString());
     return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(dialogTitle),
         content: Text(
           isHistoryUsage
-              ? '철회하면 검색 이력과 선호도 데이터가 삭제되고 공통 추천으로 전환됩니다.'
-              : '선택 동의를 철회해도 기본 서비스는 계속 이용할 수 있습니다.',
+              ? appL10n.withdrawHistoryExplanation
+              : appL10n.withdrawOptionalExplanation,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('취소'),
+            child: Text(appL10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('동의 철회'),
+            child: Text(appL10n.withdrawConsent),
           ),
         ],
       ),
@@ -182,6 +197,8 @@ class _PrivacyConsentSettingsScreenState
   }
 
   Future<void> _updateConsent(OptionalConsent consent, bool agreed) async {
+    final generation = contentGeneration;
+    final presentationLanguage = AppLanguageController.instance.languageCode;
     setState(() {
       _updatingDocumentIds.add(consent.documentId);
       _errorMessage = null;
@@ -191,11 +208,12 @@ class _PrivacyConsentSettingsScreenState
       final updated = await widget.consentRepository.updateOptionalConsent(
         documentId: consent.documentId,
         agreed: agreed,
+        presentationLanguage: presentationLanguage,
       );
       serverUpdated = true;
       // 서버에 저장된 결정은 화면을 닫은 뒤에도 로컬 처리 기준에 반영
       await widget.onConsentChanged?.call(updated.type, updated.agreed);
-      if (!mounted) {
+      if (!isCurrentContent(generation)) {
         return;
       }
       setState(() {
@@ -213,14 +231,15 @@ class _PrivacyConsentSettingsScreenState
           await widget.consentRepository.updateOptionalConsent(
             documentId: consent.documentId,
             agreed: consent.agreed,
+            presentationLanguage: presentationLanguage,
           );
         } on AuthException {
           // 서버 상태는 다음 화면 조회에서 다시 동기화
         }
       }
-      if (mounted) {
+      if (isCurrentContent(generation)) {
         setState(() {
-          _errorMessage = '개인정보 동의 설정을 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+          _errorMessage = appL10n.privacySettingsUpdateFailed;
         });
       }
     } finally {
@@ -244,14 +263,14 @@ class _PrivacyConsentSettingsScreenState
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('문서 전문을 열 수 없습니다.')));
+        ).showSnackBar(SnackBar(content: Text(appL10n.documentOpenFailed)));
       }
       return;
     }
     if (!opened && mounted) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('문서 전문을 열 수 없습니다.')));
+      ).showSnackBar(SnackBar(content: Text(appL10n.documentOpenFailed)));
     }
   }
 }
@@ -287,7 +306,9 @@ class _OptionalConsentTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '최종 개정일 ${_formatRevisionDate(consent.effectiveAt)}',
+                    context.l10n.lastUpdated(
+                      (_formatRevisionDate(consent.effectiveAt)).toString(),
+                    ),
                     style: const TextStyle(
                       color: AppColors.muted,
                       fontSize: 13,
@@ -298,7 +319,9 @@ class _OptionalConsentTile extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: '${consent.title} 전문 보기',
+            tooltip: context.l10n.documentAccessibilityLabel(
+              (consent.title).toString(),
+            ),
             onPressed: onOpenDocument,
             icon: const Icon(Icons.description_outlined),
           ),
@@ -334,7 +357,7 @@ class _ConsentLoadFailure extends StatelessWidget {
           children: [
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            OutlinedButton(onPressed: onRetry, child: const Text('다시 시도')),
+            OutlinedButton(onPressed: onRetry, child: Text(context.l10n.retry)),
           ],
         ),
       ),
@@ -347,12 +370,12 @@ class _EmptyConsentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Card(
+    return Card(
       margin: EdgeInsets.zero,
       color: Colors.white,
       child: Padding(
         padding: EdgeInsets.all(20),
-        child: Text('현재 변경할 수 있는 선택 동의가 없습니다.'),
+        child: Text(context.l10n.noOptionalConsent),
       ),
     );
   }

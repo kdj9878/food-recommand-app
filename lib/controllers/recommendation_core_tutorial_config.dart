@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'recommendation_core_tutorial_controller.dart';
 
 /// 튜토리얼 오버레이가 강조할 화면 요소
@@ -33,17 +35,18 @@ class RecommendationCoreTutorialConfig {
 }
 
 /// 핵심 추천 기능 튜토리얼 단계별 화면 설정
-const recommendationCoreTutorialConfigs =
+Map<RecommendationCoreTutorialStep, RecommendationCoreTutorialConfig>
+get recommendationCoreTutorialConfigs =>
     <RecommendationCoreTutorialStep, RecommendationCoreTutorialConfig>{
       RecommendationCoreTutorialStep.swipe: RecommendationCoreTutorialConfig(
-        message: '카드를 좌우로 밀어보세요',
-        instruction: '실제로 스와이프하면 다음 안내로 넘어갑니다.',
+        message: appL10n.swipeTutorial,
+        instruction: appL10n.swipeTutorialInstruction,
         spotlightTarget: RecommendationCoreTutorialTarget.recommendationCard,
         spotlightPadding: 0,
       ),
       RecommendationCoreTutorialStep.cardTap: RecommendationCoreTutorialConfig(
-        message: '추천 카드를 눌러보세요',
-        instruction: '음식 정보와 레시피를 확인할 수 있어요.',
+        message: appL10n.cardTapTutorial,
+        instruction: appL10n.cardTapTutorialInstruction,
         spotlightTarget: RecommendationCoreTutorialTarget.recommendationCard,
         spotlightPadding: 0,
       ),
@@ -54,8 +57,8 @@ const recommendationCoreTutorialConfigs =
         spotlightPadding: 4,
       ),
       RecommendationCoreTutorialStep.search: RecommendationCoreTutorialConfig(
-        message: '검색 버튼을 눌러 원하는 음식을 찾아보세요',
-        instruction: '오른쪽 위 검색 아이콘을 눌러주세요.',
+        message: appL10n.searchTutorial,
+        instruction: appL10n.searchTutorialInstruction,
         spotlightTarget: RecommendationCoreTutorialTarget.searchButton,
         spotlightPadding: 4,
       ),

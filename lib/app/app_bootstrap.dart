@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -30,6 +32,7 @@ import '../services/personal_data_processing_consent_service.dart';
 import 'app_constants.dart';
 import 'global_error_handler.dart';
 import 'recommend_food_app.dart';
+import '../widgets/localized_material_app.dart';
 
 /// 앱 초기화 상태를 보여주고 준비가 끝나면 실제 앱으로 전환.
 class AppBootstrap extends StatefulWidget {
@@ -93,7 +96,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
         reason: 'Failed to persist the authentication device ID.',
       );
       await minimumLaunchTime;
-      _showFailure('기기 인증 정보를 안전하게 저장할 수 없습니다. 다시 시도해 주세요.');
+      _showFailure(appL10n.deviceStorageFailed);
     } on AppConfigurationException {
       // 잘못된 배포 설정은 재시도로 바뀌지 않으므로 별도 실패 화면 사용
       await minimumLaunchTime;
@@ -105,7 +108,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
         reason: 'Failed to initialize the application.',
       );
       await minimumLaunchTime;
-      _showFailure('앱을 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+      _showFailure(appL10n.appStartFailed);
     } finally {
       _isStarting = false;
     }
@@ -270,10 +273,10 @@ class _AppBootstrapState extends State<AppBootstrap> {
 
   void _showConfigurationFailure() {
     _show(
-      const _BootstrapMaterialApp(
+      _BootstrapMaterialApp(
         key: ValueKey('configurationFailure'),
         home: AppConfigurationFailureScreen(
-          message: '앱 설정을 확인할 수 없습니다. 관리자에게 문의해 주세요.',
+          message: appL10n.configurationFailed,
         ),
       ),
     );
@@ -309,7 +312,7 @@ class _BootstrapMaterialApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return LocalizedMaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: AppColors.accent),
@@ -328,13 +331,13 @@ class AppLaunchScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
       body: Center(
         child: Image(
           image: AssetImage(AppAssets.launchLogo),
           width: 300,
           fit: BoxFit.contain,
-          semanticLabel: '메추리, Menu Recommendation List',
+          semanticLabel: context.l10n.launchImageLabel,
         ),
       ),
     );

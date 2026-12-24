@@ -34,8 +34,55 @@ import com.recommendfood.backend.member.internal.repository.MemberConsentReposit
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
 
 @DataJpaTest
-@Import({OptionalConsentService.class, OptionalConsentServiceTest.ClockConfig.class})
+@Import({OptionalConsentService.class, ConsentDocumentPresentationService.class, OptionalConsentServiceTest.ClockConfig.class})
 class OptionalConsentServiceTest {
+    @Autowired
+    private org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager entityManager;
+
+    @Test
+    void japaneseOptionalDecisionSharesPolicyAndAvoidsReconsentOnLanguageChange() {
+        var member = memberRepository.save(member("ja-optional"));
+        var document = documentRepository.saveAndFlush(document(ConsentType.GOOGLE_PROFILE, "ja-v1", false));
+        var translation = entityManager.persistAndFlush(com.recommendfood.backend.support.ConsentTranslationFixture.japanese(document, NOW));
+        given(documentQueryService.getCurrentDocuments()).willReturn(List.of(document));
+        var result = service.update(member.getId(), document.getId(), true, com.recommendfood.common.localization.ContentLanguage.JAPANESE);
+        assertThat(result.title()).isEqualTo(translation.getTitle());
+        assertThat(result.contentUrl()).isEqualTo(translation.getContentUrl());
+        assertThat(result.agreed()).isTrue();
+        assertThat(consentRepository.findAll().getFirst().getTranslation().getId()).isEqualTo(translation.getId());
+        service.update(member.getId(), document.getId(), true);
+        assertThat(consentRepository.count()).isEqualTo(1);
+        assertThat(service.getCurrentStatuses(member.getId()).getFirst().agreed()).isTrue();
+    }
+
+    @Test
+    void missingJapaneseHistoryTextIsRejectedBeforeHistoryMutation() {
+        var member = memberRepository.save(member("ja-history-missing"));
+        var document = documentRepository.saveAndFlush(document(ConsentType.HISTORY_USAGE, "ja-v1", false));
+        given(documentQueryService.getCurrentDocuments()).willReturn(List.of(document));
+        assertThatThrownBy(() -> service.updateJapaneseHistoryUsage(member.getId(), new HistoryUsageConsentCommand(true, document.getVersion())))
+                .isInstanceOf(com.recommendfood.backend.common.localization.ContentLanguageUnavailableException.class);
+        org.mockito.Mockito.verifyNoInteractions(historyUsageCommandService);
+        assertThat(consentRepository.count()).isZero();
+    }
+
+    @Test
+    void japaneseHistoryApiChecksCurrentPolicyAndRecordsAgreementsAndWithdrawals() {
+        var member = memberRepository.save(member("ja-history"));
+        var document = documentRepository.saveAndFlush(document(ConsentType.HISTORY_USAGE, "ja-v1", false));
+        entityManager.persistAndFlush(com.recommendfood.backend.support.ConsentTranslationFixture.japanese(document, NOW));
+        given(documentQueryService.getCurrentDocuments()).willReturn(List.of(document));
+        var command = new HistoryUsageConsentCommand(true, document.getVersion());
+        given(historyUsageCommandService.updateConsent(member.getId(), command)).willReturn(
+                new HistoryUsageConsentStatus(true, document.getVersion(), document.getVersion(), NOW, null, NOW));
+        assertThat(service.updateJapaneseHistoryUsage(member.getId(), command).agreed()).isTrue();
+        assertThat(service.updateJapaneseHistoryUsage(member.getId(), new HistoryUsageConsentCommand(false, null)).agreed()).isFalse();
+        assertThat(consentRepository.count()).isEqualTo(2);
+        assertThatThrownBy(() -> service.updateJapaneseHistoryUsage(member.getId(), new HistoryUsageConsentCommand(true, "old")))
+                .isInstanceOf(IllegalArgumentException.class);
+        given(documentQueryService.getCurrentDocuments()).willReturn(List.of());
+        assertThatThrownBy(() -> service.updateJapaneseHistoryUsage(member.getId(), command)).isInstanceOf(IllegalArgumentException.class);
+    }
 
     private static final Instant NOW = Instant.parse("2026-08-10T12:00:00Z");
 

@@ -21,6 +21,8 @@ import com.recommendfood.backend.member.internal.domain.ConsentType;
 
 @WebMvcTest(ConsentDocumentController.class)
 class ConsentDocumentControllerTest {
+    @MockitoBean
+    private com.recommendfood.backend.member.internal.application.ConsentDocumentPresentationService presentations;
 
     @Autowired
     private MockMvc mockMvc;

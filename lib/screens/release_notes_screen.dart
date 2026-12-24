@@ -1,3 +1,6 @@
+import '../l10n/l10n.dart';
+import '../services/language_aware_state.dart';
+
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
@@ -21,11 +24,23 @@ class ReleaseNotesScreen extends StatefulWidget {
   State<ReleaseNotesScreen> createState() => _ReleaseNotesScreenState();
 }
 
-class _ReleaseNotesScreenState extends State<ReleaseNotesScreen> {
+class _ReleaseNotesScreenState extends State<ReleaseNotesScreen>
+    with LanguageAwareState<ReleaseNotesScreen> {
   final List<ReleaseNote> _items = [];
   String? _nextCursor;
   bool _loading = true;
   bool _failed = false;
+
+  @override
+  void onLanguageChanged() {
+    setState(() {
+      _items.clear();
+      _nextCursor = null;
+      _loading = true;
+      _failed = false;
+    });
+    _load();
+  }
 
   @override
   void initState() {
@@ -34,9 +49,10 @@ class _ReleaseNotesScreenState extends State<ReleaseNotesScreen> {
   }
 
   Future<void> _load() async {
+    final generation = contentGeneration;
     try {
       final page = await widget.repository.fetch(cursor: _nextCursor);
-      if (!mounted) return;
+      if (!isCurrentContent(generation)) return;
       setState(() {
         final existing = _items.map((item) => item.id).toSet();
         _items.addAll(page.items.where((item) => existing.add(item.id)));
@@ -45,7 +61,7 @@ class _ReleaseNotesScreenState extends State<ReleaseNotesScreen> {
         _failed = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!isCurrentContent(generation)) return;
       setState(() {
         _loading = false;
         _failed = true;
@@ -69,8 +85,8 @@ class _ReleaseNotesScreenState extends State<ReleaseNotesScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.background,
-        title: const Text(
-          '업데이트 내역',
+        title: Text(
+          context.l10n.releaseNotes,
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
@@ -80,7 +96,7 @@ class _ReleaseNotesScreenState extends State<ReleaseNotesScreen> {
           if (version != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Text('현재 앱 버전 $version'),
+              child: Text(context.l10n.currentVersion((version).toString())),
             ),
           for (final item in _items)
             Padding(
@@ -96,17 +112,23 @@ class _ReleaseNotesScreenState extends State<ReleaseNotesScreen> {
           else if (_failed)
             Column(
               children: [
-                const Text('업데이트 내역을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'),
-                TextButton(onPressed: _loadMore, child: const Text('다시 시도')),
+                Text(context.l10n.releaseNotesFailed),
+                TextButton(
+                  onPressed: _loadMore,
+                  child: Text(context.l10n.retry),
+                ),
               ],
             )
           else if (_items.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(24),
-              child: Center(child: Text('아직 등록된 업데이트 내역이 없어요.')),
+              child: Center(child: Text(context.l10n.noReleaseNotes)),
             )
           else if (_nextCursor != null)
-            TextButton(onPressed: _loadMore, child: const Text('이전 업데이트 더 보기')),
+            TextButton(
+              onPressed: _loadMore,
+              child: Text(context.l10n.moreReleaseNotes),
+            ),
         ],
       ),
     );
@@ -131,10 +153,17 @@ class _ReleaseNoteCard extends StatelessWidget {
         shape: const Border(),
         collapsedShape: const Border(),
         title: Text(
-          note.appVersion == null ? '서비스 업데이트' : 'v${note.appVersion}',
+          note.appVersion == null
+              ? context.l10n.serviceUpdate
+              : 'v${note.appVersion}',
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
-        subtitle: Text('내역 공개일 $dateLabel\n${note.title}'),
+        subtitle: Text(
+          context.l10n.releaseDate(
+            (dateLabel).toString(),
+            (note.title).toString(),
+          ),
+        ),
         children: [
           for (final change in note.changes)
             Padding(
