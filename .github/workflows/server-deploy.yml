@@ -51,6 +51,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+          check-latest: true
+      - name: Show Node.js and npm versions
+        run: |
+          node --version
+          npm --version
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
