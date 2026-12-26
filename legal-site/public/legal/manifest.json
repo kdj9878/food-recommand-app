@@ -153,6 +153,84 @@
       "sha256": "0ed269c1d924feda100435ef9af706baf33d8a77fac7aeaf99dc51edd505b1a0",
       "url": "https://meochuri.xyz/legal/consents/crash-diagnostics",
       "versionUrl": "https://meochuri.xyz/legal/consents/crash-diagnostics/2026-11-21"
+    },
+    {
+      "type": "SERVICE_TERMS",
+      "version": "2026-10-27",
+      "effectiveAt": "2026-10-26T15:00:00Z",
+      "source": "docs/privacy/ja/service-terms-2026-10-27.md",
+      "sha256": "0601fcf9c4a1a6afc5e4028a4fa306052ee63c5d6a8969616ab278dee06e4663",
+      "url": "https://meochuri.xyz/legal/ja/terms",
+      "versionUrl": "https://meochuri.xyz/legal/ja/terms/2026-10-27",
+      "locale": "ja",
+      "status": "published",
+      "originalSource": "docs/privacy/versions/service-terms-2026-10-27.md",
+      "originalSha256": "ecac3c26f48cc503ca5810a51800205621f3f66da6fd78ff3725c91f1c627ec2"
+    },
+    {
+      "type": "PRIVACY_POLICY",
+      "version": "2026-12-21",
+      "effectiveAt": "2026-12-21T00:20:42Z",
+      "source": "docs/privacy/ja/privacy-policy-2026-12-21.md",
+      "sha256": "d8639198ee10c6cd09ae7d8ab5993ca0b75a5e107efdc47b75d8e5dfcad03eb1",
+      "url": "https://meochuri.xyz/legal/ja/privacy",
+      "versionUrl": "https://meochuri.xyz/legal/ja/privacy/2026-12-21",
+      "locale": "ja",
+      "status": "published",
+      "originalSource": "docs/privacy/versions/privacy-policy-2026-12-21.md",
+      "originalSha256": "aeeab577318bb3e86cafb1b749f61ce10eae26d8957313a0d939e6c2132b5ed9"
+    },
+    {
+      "type": "HISTORY_USAGE",
+      "version": "2026-09-01",
+      "effectiveAt": "2026-08-31T15:00:00Z",
+      "source": "docs/privacy/ja/history-usage-2026-09-01.md",
+      "sha256": "477b1b35a799143f4eb8bb21e1ec3698b32c1c09ad9a27b01ca1e708e759f062",
+      "url": "https://meochuri.xyz/legal/ja/consents/history-usage",
+      "versionUrl": "https://meochuri.xyz/legal/ja/consents/history-usage/2026-09-01",
+      "locale": "ja",
+      "status": "published",
+      "originalSource": "docs/privacy/consents/history-usage.md",
+      "originalSha256": "54132b36cbbdc9a375127cde61457ab05302971ad4c2d5ed310a31c41b5dfe0d"
+    },
+    {
+      "type": "GOOGLE_PROFILE",
+      "version": "2026-09-01",
+      "effectiveAt": "2026-08-31T15:00:00Z",
+      "source": "docs/privacy/ja/google-profile-2026-09-01.md",
+      "sha256": "f086b0f8f40562bc6fc74ba47d48491b919fab6c5453979bb5441d0eac81d4ad",
+      "url": "https://meochuri.xyz/legal/ja/consents/google-profile",
+      "versionUrl": "https://meochuri.xyz/legal/ja/consents/google-profile/2026-09-01",
+      "locale": "ja",
+      "status": "published",
+      "originalSource": "docs/privacy/consents/google-profile.md",
+      "originalSha256": "8d2c285cf02f60b25e5c30d828bb6b3cd231b1372f6a3fbd8c0a2b2bbe45e0fa"
+    },
+    {
+      "type": "PERSONALIZED_ADS",
+      "version": "2026-09-01",
+      "effectiveAt": "2026-08-31T15:00:00Z",
+      "source": "docs/privacy/ja/personalized-ads-2026-09-01.md",
+      "sha256": "f082e0346e3579c7de0fb43c9aa9a3005c91f596daeab6145001fa5a8e012f6a",
+      "url": "https://meochuri.xyz/legal/ja/consents/personalized-ads",
+      "versionUrl": "https://meochuri.xyz/legal/ja/consents/personalized-ads/2026-09-01",
+      "locale": "ja",
+      "status": "published",
+      "originalSource": "docs/privacy/consents/personalized-ads.md",
+      "originalSha256": "abc9f0c875ed7366399ccdf834fee248fd5eb9a2e58a99a6aab84f4674c01ad8"
+    },
+    {
+      "type": "CRASH_DIAGNOSTICS",
+      "version": "2026-10-27",
+      "effectiveAt": "2026-10-26T15:00:00Z",
+      "source": "docs/privacy/ja/crash-diagnostics-2026-10-27.md",
+      "sha256": "1152692c29fff8e7142f912661e3c7188df6bbc0f0bc4a60aef7c827a00fd5f6",
+      "url": "https://meochuri.xyz/legal/ja/consents/crash-diagnostics",
+      "versionUrl": "https://meochuri.xyz/legal/ja/consents/crash-diagnostics/2026-10-27",
+      "locale": "ja",
+      "status": "published",
+      "originalSource": "docs/privacy/versions/crash-diagnostics-consent-2026-10-27.md",
+      "originalSha256": "a7dc6b064451bff587165fc3c29d1d7594e24a35b9d7f28dd1352c61776d7001"
     }
   ]
 }
