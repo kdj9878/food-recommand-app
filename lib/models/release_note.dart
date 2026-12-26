@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// 앱 출시 또는 독립적인 서버·음식 업데이트 내역
 class ReleaseNote {
   /// 서버가 제공한 공개 내역과 순서가 있는 변경 목록으로 생성
@@ -38,10 +40,10 @@ class ReleaseChange {
 
   /// 알 수 없는 영역은 일반 변경으로 표시하는 이름
   String get label => switch (category) {
-    'APP' => '앱',
-    'SERVER' => '서버',
-    'FOOD' => '음식',
-    _ => '변경',
+    'APP' => appL10n.releaseApp,
+    'SERVER' => appL10n.releaseServer,
+    'FOOD' => appL10n.releaseFood,
+    _ => appL10n.releaseChange,
   };
 }
 

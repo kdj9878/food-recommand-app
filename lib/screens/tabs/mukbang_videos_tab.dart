@@ -1,3 +1,6 @@
+import '../../l10n/l10n.dart';
+import '../../services/app_language_controller.dart';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -98,15 +101,17 @@ class _MukbangVideosTabState extends State<MukbangVideosTab> {
         action: FilledButton.icon(
           onPressed: widget.onRetry,
           icon: const Icon(Icons.refresh_rounded),
-          label: const Text('다시 시도'),
+          label: Text(context.l10n.retry),
         ),
       );
     }
 
     if (widget.videos.isEmpty) {
-      return const _MukbangVideosMessage(
+      return _MukbangVideosMessage(
         icon: Icons.video_library_outlined,
-        message: '등록된 먹방 영상이 없습니다.',
+        message: AppLanguageController.instance.languageCode == 'ja'
+            ? context.l10n.japaneseVideosUnavailable
+            : context.l10n.noVideos,
       );
     }
 
@@ -180,7 +185,10 @@ class _MukbangVideosTabState extends State<MukbangVideosTab> {
       return;
     }
 
-    messenger.showSnackBar(const SnackBar(content: Text('영상을 열 수 없습니다.')));
+    if (!context.mounted) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(context.l10n.videoOpenFailed)),
+    );
   }
 }
 

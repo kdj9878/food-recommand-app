@@ -1,3 +1,7 @@
+import '../l10n/l10n.dart';
+import '../services/language_aware_state.dart';
+import '../widgets/language_selector.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -38,11 +42,44 @@ class RequiredReconsentScreen extends StatefulWidget {
       _RequiredReconsentScreenState();
 }
 
-class _RequiredReconsentScreenState extends State<RequiredReconsentScreen> {
+class _RequiredReconsentScreenState extends State<RequiredReconsentScreen>
+    with LanguageAwareState<RequiredReconsentScreen> {
   late List<ConsentDocument> _documents;
   final Set<String> _selectedDocumentIds = {};
   bool _isBusy = false;
   String? _errorMessage;
+
+  @override
+  void onLanguageChanged() {
+    setState(() {
+      _documents = const [];
+      _selectedDocumentIds.clear();
+      _errorMessage = null;
+    });
+    _reloadDocuments();
+  }
+
+  Future<void> _reloadDocuments() async {
+    final generation = contentGeneration;
+    setState(() => _isBusy = true);
+    try {
+      final documents = await widget.authRepository
+          .getPendingRequiredConsents();
+      if (!isCurrentContent(generation)) return;
+      if (documents.isEmpty) {
+        // 다른 기기에서 완료한 동의를 다시 요구하지 않도록 서비스 진입 재개
+        await widget.onCompleted();
+        return;
+      }
+      setState(() => _documents = List.unmodifiable(documents));
+    } catch (_) {
+      if (isCurrentContent(generation)) {
+        setState(() => _errorMessage = appL10n.requiredDocumentsRetry);
+      }
+    } finally {
+      if (isCurrentContent(generation)) setState(() => _isBusy = false);
+    }
+  }
 
   @override
   void initState() {
@@ -63,31 +100,36 @@ class _RequiredReconsentScreenState extends State<RequiredReconsentScreen> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
+          actions: const [LanguageSelector(compact: true)],
           automaticallyImplyLeading: false,
           backgroundColor: AppColors.background,
-          title: const Text(
-            '중요 약관 변경 안내',
+          title: Text(
+            context.l10n.requiredReconsentTitle,
             style: TextStyle(fontWeight: FontWeight.w900),
           ),
         ),
         body: SafeArea(
           child: Column(
             children: [
+              if (_documents.isEmpty && !_isBusy)
+                TextButton(
+                  onPressed: _reloadDocuments,
+                  child: Text(context.l10n.retry),
+                ),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
                   children: [
-                    const Text(
-                      '계속 이용하려면 변경된 내용을 확인해 주세요',
+                    Text(
+                      context.l10n.requiredReconsentInstruction,
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      '중요한 필수 문서가 변경되었습니다. 동의하지 않으면 '
-                      '로그아웃되며, 회원 탈퇴로 처리되지는 않습니다.',
+                    Text(
+                      context.l10n.requiredReconsentExplanation,
                       style: TextStyle(color: AppColors.muted, height: 1.45),
                     ),
                     if (_errorMessage != null) ...[
@@ -103,8 +145,8 @@ class _RequiredReconsentScreenState extends State<RequiredReconsentScreen> {
                       key: const Key('required-reconsent-all'),
                       contentPadding: EdgeInsets.zero,
                       value: _allSelected,
-                      title: const Text(
-                        '전체 확인 및 동의',
+                      title: Text(
+                        context.l10n.agreeAll,
                         style: TextStyle(fontWeight: FontWeight.w800),
                       ),
                       onChanged: _isBusy ? null : (_) => _toggleAll(),
@@ -121,11 +163,13 @@ class _RequiredReconsentScreenState extends State<RequiredReconsentScreen> {
                               : (_) => _toggleDocument(document.id),
                         ),
                         title: Text(
-                          '[필수 동의] ${document.title}',
+                          context.l10n.requiredConsentLabel(
+                            (document.title).toString(),
+                          ),
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         trailing: IconButton(
-                          tooltip: '전문 보기',
+                          tooltip: context.l10n.readFullDocument,
                           onPressed: _isBusy
                               ? null
                               : () => _openDocument(document),
@@ -158,12 +202,12 @@ class _RequiredReconsentScreenState extends State<RequiredReconsentScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Text('동의하고 계속하기'),
+                          : Text(context.l10n.agreeAndContinue),
                     ),
                     TextButton(
                       key: const Key('logout-without-reconsent'),
                       onPressed: _isBusy ? null : _logout,
-                      child: const Text('로그아웃'),
+                      child: Text(context.l10n.logout),
                     ),
                   ],
                 ),
@@ -201,7 +245,9 @@ class _RequiredReconsentScreenState extends State<RequiredReconsentScreen> {
       _errorMessage = null;
     });
     try {
-      await widget.authRepository.agreeToRequiredConsents(_selectedDocumentIds);
+      await widget.authRepository.agreeToRequiredConsents(
+        Set.unmodifiable(_selectedDocumentIds),
+      );
       await widget.onCompleted();
     } on AuthException catch (error) {
       await _recoverAfterSaveFailure(error.message);
@@ -224,7 +270,7 @@ class _RequiredReconsentScreenState extends State<RequiredReconsentScreen> {
         setState(() {
           _documents = List.unmodifiable(pending);
           _selectedDocumentIds.clear();
-          _errorMessage = '$message 최신 문서를 다시 확인해 주세요.';
+          _errorMessage = appL10n.reviewLatestDocument((message).toString());
         });
       }
     } on AuthException {
@@ -267,6 +313,6 @@ class _RequiredReconsentScreenState extends State<RequiredReconsentScreen> {
   void _showOpenFailure() {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('문서 전문을 열 수 없습니다.')));
+    ).showSnackBar(SnackBar(content: Text(appL10n.documentOpenFailed)));
   }
 }

@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -63,25 +65,29 @@ class _AppUpdatePromptState extends State<AppUpdatePrompt> {
     final required = widget.update.isRequired;
     final content = Text(
       _failed
-          ? '스토어를 열 수 없습니다. 잠시 후 다시 시도해 주세요.'
+          ? context.l10n.storeOpenFailed
           : required
-          ? '안정적인 서비스 이용을 위해 최신 버전 ${widget.update.version}으로 업데이트해 주세요.'
-          : '최신 버전 ${widget.update.version}으로 업데이트하고 새로운 기능과 개선 사항을 만나보세요.',
+          ? context.l10n.requiredUpdateMessage(
+              (widget.update.version).toString(),
+            )
+          : context.l10n.optionalUpdateMessage(
+              (widget.update.version).toString(),
+            ),
     );
     final actions = <Widget>[
       if (!required)
         TextButton(
           onPressed: _opening ? null : widget.onLater,
-          child: const Text('나중에'),
+          child: Text(context.l10n.later),
         ),
       FilledButton(
         onPressed: _opening ? null : _openStore,
-        child: Text(_opening ? '스토어 여는 중…' : '업데이트'),
+        child: Text(_opening ? context.l10n.openingStore : context.l10n.update),
       ),
       if (required)
         TextButton(
           onPressed: _opening ? null : widget.onRetry,
-          child: const Text('업데이트 확인'),
+          child: Text(context.l10n.checkUpdate),
         ),
     ];
     return PopScope(
@@ -96,7 +102,7 @@ class _AppUpdatePromptState extends State<AppUpdatePrompt> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          '업데이트가 필요해요',
+                          context.l10n.updateRequired,
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
                         const SizedBox(height: 16),
@@ -113,7 +119,7 @@ class _AppUpdatePromptState extends State<AppUpdatePrompt> {
               backgroundColor: Colors.black54,
               body: Center(
                 child: AlertDialog(
-                  title: const Text('새 버전이 있어요'),
+                  title: Text(context.l10n.updateAvailable),
                   content: content,
                   actions: actions,
                 ),

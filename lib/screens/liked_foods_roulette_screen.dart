@@ -1,3 +1,6 @@
+import '../l10n/l10n.dart';
+import '../services/language_aware_state.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -48,7 +51,9 @@ class LikedFoodsRouletteScreen extends StatefulWidget {
 }
 
 class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
-    with SingleTickerProviderStateMixin {
+    with
+        SingleTickerProviderStateMixin,
+        LanguageAwareState<LikedFoodsRouletteScreen> {
   static const _spinDuration = Duration(milliseconds: 3200);
   static const _minimumTurns = 5;
 
@@ -60,13 +65,51 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
   late UserProfile _userProfile;
   late bool _showTutorial;
   Rect? _spinButtonRect;
+  late List<FoodItem> _foods;
+  bool _loadingLanguage = false;
+  String? _languageError;
 
-  bool get _canSpin =>
-      widget.likedFoods.length >= 2 && !_controller.isAnimating;
+  /// 언어 변경 시 진행 중 추첨과 이전 결과를 비우고 같은 후보 ID의 문구를 재조회
+  @override
+  void onLanguageChanged() => _reloadLanguage();
+
+  /// 회전을 중단하고 결과·표현을 지운 뒤 원래 후보 ID에 해당하는 좋아요만 복원
+  ///
+  /// 회원 상태·후보 ID는 유지하며 최신 언어 세대의 응답만 적용
+  /// 조회 실패 시 재시도 안내로 추첨 화면을 대체하며 조회 성공 후 추첨 화면 복원
+  Future<void> _reloadLanguage() async {
+    final generation = contentGeneration;
+    _controller.stop();
+    setState(() {
+      _foods = const [];
+      _selectedFood = null;
+      _loadingLanguage = true;
+      _languageError = null;
+    });
+    try {
+      final foods = await widget.foodRepository.getLikedFoods();
+      if (!isCurrentContent(generation)) return;
+      final ids = widget.likedFoods.map((food) => food.id).toSet();
+      setState(
+        () => _foods = foods.where((food) => ids.contains(food.id)).toList(),
+      );
+    } catch (_) {
+      if (isCurrentContent(generation)) {
+        setState(() => _languageError = appL10n.likedFoodsFailed);
+      }
+    } finally {
+      if (isCurrentContent(generation)) {
+        setState(() => _loadingLanguage = false);
+      }
+    }
+  }
+
+  bool get _canSpin => _foods.length >= 2 && !_controller.isAnimating;
 
   @override
   void initState() {
     super.initState();
+    _foods = widget.likedFoods;
     _userProfile = widget.userProfile;
     _showTutorial = widget.showTutorial;
     _controller = AnimationController(vsync: this, duration: _spinDuration)
@@ -83,14 +126,33 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (_loadingLanguage || _languageError != null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(context.l10n.rouletteTitle)),
+        body: Center(
+          child: _loadingLanguage
+              ? const CircularProgressIndicator()
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_languageError!),
+                    FilledButton(
+                      onPressed: _reloadLanguage,
+                      child: Text(context.l10n.retry),
+                    ),
+                  ],
+                ),
+        ),
+      );
+    }
     return FeatureCoachOverlay(
       isVisible: _showTutorial,
       spotlightPadding: 0,
       spotlightBuilder: (size) =>
           _spinButtonRect ??
           Rect.fromLTWH(20, size.height - 86, size.width - 40, 58),
-      message: '룰렛 돌리기 버튼을 눌러보세요',
-      instruction: '좋아요 한 음식 중 하나를 메추리가 골라드려요.',
+      message: context.l10n.spinTutorial,
+      instruction: context.l10n.spinTutorialInstruction,
       onSkip: _completeTutorial,
       child: Scaffold(
         backgroundColor: AppColors.background,
@@ -98,12 +160,12 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
           backgroundColor: AppColors.background,
           elevation: 0,
           leading: IconButton(
-            tooltip: '뒤로가기',
+            tooltip: context.l10n.back,
             onPressed: () => Navigator.of(context).pop(_userProfile),
             icon: const Icon(Icons.arrow_back_ios_new_rounded),
           ),
-          title: const Text(
-            '좋아요 음식 룰렛',
+          title: Text(
+            context.l10n.rouletteTitle,
             style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800),
           ),
           centerTitle: true,
@@ -124,8 +186,9 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
                 child: Column(
                   children: [
                     Semantics(
-                      label:
-                          '룰렛 후보: ${widget.likedFoods.map((food) => food.name).join(', ')}',
+                      label: context.l10n.rouletteCandidates(
+                        (_foods.map((food) => food.name).join(', ')).toString(),
+                      ),
                       child: SizedBox(
                         key: const ValueKey('likedFoodsRouletteWheel'),
                         width: wheelSize,
@@ -150,9 +213,7 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
                               },
                               child: CustomPaint(
                                 size: Size.square(wheelSize),
-                                painter: _FoodRoulettePainter(
-                                  widget.likedFoods,
-                                ),
+                                painter: _FoodRoulettePainter(_foods),
                               ),
                             ),
                             Positioned(
@@ -178,10 +239,10 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
                           );
                         },
                         child: _selectedFood == null
-                            ? const Center(
+                            ? Center(
                                 key: ValueKey('rouletteReadyMessage'),
                                 child: Text(
-                                  '룰렛을 돌려 오늘의 음식을 정해보세요',
+                                  context.l10n.spinHint,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: AppColors.ink,
@@ -208,7 +269,9 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
                                   borderRadius: BorderRadius.circular(16),
                                   child: Semantics(
                                     button: true,
-                                    label: '${_selectedFood!.name} 상세 보기',
+                                    label: context.l10n.foodDetailLabel(
+                                      (_selectedFood!.name).toString(),
+                                    ),
                                     child: Stack(
                                       fit: StackFit.expand,
                                       children: [
@@ -283,7 +346,9 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
                             ),
                           ),
                           child: Text(
-                            _selectedFood == null ? '룰렛 돌리기' : '다시 돌리기',
+                            _selectedFood == null
+                                ? context.l10n.spin
+                                : context.l10n.spinAgain,
                           ),
                         ),
                       ),
@@ -329,8 +394,8 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
     }
     _completeTutorial();
 
-    final selectedIndex = _random.nextInt(widget.likedFoods.length);
-    final segmentAngle = 2 * math.pi / widget.likedFoods.length;
+    final selectedIndex = _random.nextInt(_foods.length);
+    final segmentAngle = 2 * math.pi / _foods.length;
     final currentRotation = _targetRotation;
     // 0번 조각의 중심이 상단 포인터를 향하는 각도를 기준으로
     // 선택한 조각이 같은 위치에 멈출 음의 방향 회전량 계산
@@ -362,14 +427,13 @@ class _LikedFoodsRouletteScreenState extends State<LikedFoodsRouletteScreen>
       return;
     }
 
-    final segmentAngle = 2 * math.pi / widget.likedFoods.length;
+    final segmentAngle = 2 * math.pi / _foods.length;
     final normalizedRotation = _targetRotation % (2 * math.pi);
     // 회전에 사용한 각도 공식을 역산해 포인터가 가리키는 조각 확정
     final selectedIndex =
-        ((-normalizedRotation / segmentAngle).round() %
-        widget.likedFoods.length);
+        ((-normalizedRotation / segmentAngle).round() % _foods.length);
     setState(() {
-      _selectedFood = widget.likedFoods[selectedIndex];
+      _selectedFood = _foods[selectedIndex];
     });
   }
 }

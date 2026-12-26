@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -182,8 +184,8 @@ class _FeatureCoachOverlayState extends State<FeatureCoachOverlay> {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: const Text(
-                    '건너뛰기',
+                  child: Text(
+                    context.l10n.skip,
                     style: TextStyle(fontWeight: FontWeight.w900),
                   ),
                 ),

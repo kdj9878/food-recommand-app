@@ -68,29 +68,26 @@ class ContentLanguageApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"ja", "ja-JP", "en-US,ja;q=0.8,ko;q=0.5"})
-    void japaneseReadReturnsExistingErrorEnvelopeAndJapaneseMessage(String language) throws Exception {
+    void japaneseReadReachesControllerWithNegotiatedRepresentationHeaders(String language) throws Exception {
         mvc.perform(get("/api/localization-probe").header(HttpHeaders.ACCEPT_LANGUAGE, language)
                         .header("X-Request-Id", "language-test"))
-                .andExpect(status().isServiceUnavailable())
+                .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CONTENT_LANGUAGE, "ja"))
-                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
-                .andExpect(jsonPath("$.status").value(503))
-                .andExpect(jsonPath("$.error").value("Service Unavailable"))
-                .andExpect(jsonPath("$.message").value("日本語でのサービスは現在準備中です。しばらくしてからもう一度お試しください。"))
-                .andExpect(jsonPath("$.requestId").value("language-test"))
-                .andExpect(jsonPath("$.fields").isEmpty());
-        assertThat(controller.calls).isZero();
+                .andExpect(header().string(HttpHeaders.VARY, "Accept-Language"))
+                .andExpect(jsonPath("$.name").value("寿司"));
+        assertThat(controller.calls).isEqualTo(1);
     }
 
     @Test
-    void japaneseWriteIsStoppedBeforeVersionChecksAndSideEffects() throws Exception {
+    void japaneseWriteStillRequiresVersionChecksBeforeSideEffects() throws Exception {
         mvc.perform(post("/api/localization-probe/write").header(HttpHeaders.ACCEPT_LANGUAGE, "ja"))
-                .andExpect(status().isServiceUnavailable());
+                .andExpect(status().is(426));
         assertThat(controller.calls).isZero();
         mvc.perform(post("/api/localization-probe/write"))
                 .andExpect(status().is(426));
         assertThat(controller.calls).isZero();
         mvc.perform(post("/api/localization-probe/write")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "ja")
                         .header("X-App-Platform", "ios").header("X-App-Version", "1.2.0"))
                 .andExpect(status().isNoContent());
         assertThat(controller.calls).isEqualTo(1);
@@ -123,9 +120,11 @@ class ContentLanguageApiTest {
         int calls;
 
         @GetMapping("/api/localization-probe")
-        Map<String, String> read() {
+        Map<String, String> read(@org.springframework.web.bind.annotation.RequestAttribute(
+                name = com.recommendfood.backend.common.localization.ContentLanguageResolver.REQUEST_ATTRIBUTE)
+                com.recommendfood.common.localization.ContentLanguage language) {
             calls++;
-            return Map.of("id", "1", "name", "초밥");
+            return Map.of("id", "1", "name", language == com.recommendfood.common.localization.ContentLanguage.JAPANESE ? "寿司" : "초밥");
         }
 
         @PostMapping("/api/localization-probe/write")

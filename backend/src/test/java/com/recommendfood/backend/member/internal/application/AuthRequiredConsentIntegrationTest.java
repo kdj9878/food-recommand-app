@@ -43,10 +43,33 @@ import com.recommendfood.backend.member.internal.repository.MemberProfileReposit
         AppleCredentialService.class,
         AppleRefreshTokenCipher.class,
         ConsentDocumentQueryService.class,
+        ConsentDocumentPresentationService.class,
         RequiredConsentService.class,
         AuthRequiredConsentIntegrationTest.ClockConfig.class
 })
 class AuthRequiredConsentIntegrationTest {
+    @Test
+    void japaneseSignupWithoutPublishedLegalTextRollsBackMemberAndDoesNotIssueSession() {
+        var document = consentDocumentRepository.save(document("ja-unpublished"));
+        assertThatThrownBy(() -> authSessionService.signUp("google", account("ja-blocked"),
+                new DeviceSessionInfo("device", "ios"), Set.of(document.getId()), com.recommendfood.common.localization.ContentLanguage.JAPANESE))
+                .isInstanceOf(com.recommendfood.backend.common.localization.ContentLanguageUnavailableException.class);
+        assertThat(memberProfileRepository.count()).isZero();
+        assertThat(memberConsentRepository.count()).isZero();
+        org.mockito.Mockito.verify(refreshTokenService, org.mockito.Mockito.never()).issue(any(), any());
+    }
+
+    @Test
+    void japaneseAppleSignupWithoutLegalTextDoesNotStoreCredentialOrSession() {
+        var document = consentDocumentRepository.save(document("ja-apple-unpublished"));
+        assertThatThrownBy(() -> authSessionService.signUpWithAppleCredential(
+                new AppleAuthorizationGrant(account("ja-apple-blocked"), "test-refresh-token"),
+                new DeviceSessionInfo("device", "ios"), Set.of(document.getId()), com.recommendfood.common.localization.ContentLanguage.JAPANESE))
+                .isInstanceOf(com.recommendfood.backend.common.localization.ContentLanguageUnavailableException.class);
+        assertThat(memberProfileRepository.count()).isZero();
+        assertThat(appleCredentialRepository.count()).isZero();
+        org.mockito.Mockito.verify(refreshTokenService, org.mockito.Mockito.never()).issue(any(), any());
+    }
 
     private static final Instant NOW = Instant.parse("2026-08-06T12:00:00Z");
 

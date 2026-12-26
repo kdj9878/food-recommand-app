@@ -1,3 +1,6 @@
+import '../l10n/l10n.dart';
+import '../services/language_aware_state.dart';
+
 import 'dart:async';
 
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -113,7 +116,8 @@ class FoodRecommendationScreen extends StatefulWidget {
       _FoodRecommendationScreenState();
 }
 
-class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
+class _FoodRecommendationScreenState extends State<FoodRecommendationScreen>
+    with LanguageAwareState<FoodRecommendationScreen> {
   static const _resetLoadingDuration = Duration(milliseconds: 350);
 
   int _recommendationResetCount = 0;
@@ -133,6 +137,12 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
   final InterstitialAdService _interstitialAdService = InterstitialAdService();
 
   FoodItem get _food => _recommendationController.currentFood;
+
+  @override
+  void onLanguageChanged() {
+    _recommendationController.invalidateLanguage();
+    _loadRecommendedFoods();
+  }
 
   @override
   void initState() {
@@ -487,19 +497,16 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Crashlytics 테스트'),
-          content: const Text(
-            '새 테스트 충돌로 앱이 강제 종료됩니다. 현재 동의와 실행 적격성에 따라 '
-            '다음 실행에서 보고서를 전송하거나 폐기합니다. 계속하시겠습니까?',
-          ),
+          title: Text(appL10n.crashTest),
+          content: Text(appL10n.crashTestConfirmation),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('취소'),
+              child: Text(appL10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('강제 종료'),
+              child: Text(appL10n.forceQuit),
             ),
           ],
         );
@@ -731,16 +738,16 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
       spotlightPadding: 4,
       spotlightBuilder: (size) =>
           _likedFoodsButtonRect ?? Rect.fromLTWH(size.width - 185, 24, 48, 48),
-      message: '좋아요 한 음식은 여기에서 모아볼 수 있어요',
-      instruction: '하트 버튼을 눌러 좋아요 목록을 확인해 보세요.',
+      message: context.l10n.likedFoodsTutorial,
+      instruction: context.l10n.likedFoodsTutorialInstruction,
       onSkip: _skipLikedFoodsButtonTutorial,
       child: FeatureCoachOverlay(
         isVisible: _showPostSignupProfileTutorial && _userProfile.isLoggedIn,
         spotlightPadding: 4,
         spotlightBuilder: (size) =>
             _profileButtonRect ?? Rect.fromLTWH(size.width - 73, 24, 48, 48),
-        message: '메뉴 아이콘을 눌러주세요',
-        instruction: '추천 음식 리스트를 설정하러 갈게요.',
+        message: context.l10n.menuTutorial,
+        instruction: context.l10n.menuTutorialInstruction,
         onSkip: _openProfileMenu,
         child: FeatureCoachOverlay(
           isVisible: coreTutorialConfig != null,
@@ -853,7 +860,9 @@ class _MemberFeatureIntroductionSheet extends StatelessWidget {
             const Icon(Icons.casino_rounded, size: 54, color: AppColors.accent),
             const SizedBox(height: 12),
             Text(
-              isLoggedIn ? '좋아요 음식으로 룰렛을 돌려보세요' : '로그인하면 이런 기능을 쓸 수 있어요',
+              isLoggedIn
+                  ? context.l10n.rouletteTutorial
+                  : context.l10n.loginBenefits,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppColors.ink,
@@ -868,7 +877,7 @@ class _MemberFeatureIntroductionSheet extends StatelessWidget {
                 color: AppColors.accent.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(18),
               ),
-              child: const Row(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(Icons.favorite_rounded, color: AppColors.accent),
@@ -878,7 +887,7 @@ class _MemberFeatureIntroductionSheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '좋아요 음식 룰렛',
+                          context.l10n.rouletteTitle,
                           style: TextStyle(
                             color: AppColors.ink,
                             fontSize: 17,
@@ -887,7 +896,7 @@ class _MemberFeatureIntroductionSheet extends StatelessWidget {
                         ),
                         SizedBox(height: 5),
                         Text(
-                          '좋아요 한 음식들을 후보로 룰렛을 돌려 오늘 먹을 메뉴를 골라보세요.',
+                          context.l10n.rouletteBenefits,
                           style: TextStyle(
                             color: AppColors.muted,
                             height: 1.45,
@@ -907,13 +916,15 @@ class _MemberFeatureIntroductionSheet extends StatelessWidget {
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
               ),
-              child: Text(isLoggedIn ? '확인' : '로그인 / 회원가입'),
+              child: Text(
+                isLoggedIn ? context.l10n.confirm : context.l10n.loginSignup,
+              ),
             ),
             if (!isLoggedIn) ...[
               const SizedBox(height: 8),
               TextButton(
                 onPressed: onConfirmPressed,
-                child: const Text('나중에 할게요'),
+                child: Text(context.l10n.maybeLater),
               ),
             ],
           ],
@@ -948,7 +959,7 @@ class _RecommendationGestureHint extends StatelessWidget {
               ),
             ],
           ),
-          child: const Padding(
+          child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -958,7 +969,7 @@ class _RecommendationGestureHint extends StatelessWidget {
                 SizedBox(width: 9),
                 Flexible(
                   child: Text(
-                    '좌우로 밀어 다른 메뉴 보기',
+                    context.l10n.swipeHint,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white,
@@ -1000,7 +1011,7 @@ class _RecommendationBody extends StatelessWidget {
     }
     if (!hasFoods) {
       return _RecommendationErrorCard(
-        message: '추천 음식 정보가 없습니다.',
+        message: context.l10n.noRecommendation,
         onRetry: onRetry,
       );
     }
@@ -1031,8 +1042,8 @@ class _RecommendationErrorCard extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                '추천 음식을 불러올 수 없습니다',
+              Text(
+                context.l10n.recommendationsUnavailable,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppColors.ink,
@@ -1052,7 +1063,7 @@ class _RecommendationErrorCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              FilledButton(onPressed: onRetry, child: const Text('다시 시도')),
+              FilledButton(onPressed: onRetry, child: Text(context.l10n.retry)),
             ],
           ),
         ),
@@ -1072,13 +1083,13 @@ class _RecommendationRefreshCard extends StatelessWidget {
         border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(28),
       ),
-      child: const Center(
+      child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.refresh_rounded, size: 40, color: AppColors.accent),
             SizedBox(height: 12),
-            Text('새로운 추천 보기'),
+            Text(context.l10n.refreshRecommendations),
           ],
         ),
       ),
@@ -1097,14 +1108,14 @@ class _RecommendationResetLoadingCard extends StatelessWidget {
         border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(28),
       ),
-      child: const Center(
+      child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             CircularProgressIndicator.adaptive(),
             SizedBox(height: 16),
             Text(
-              '추천 리스트를 다시 불러오는 중',
+              context.l10n.recommendationsRefreshing,
               style: TextStyle(
                 color: AppColors.ink,
                 fontSize: 16,

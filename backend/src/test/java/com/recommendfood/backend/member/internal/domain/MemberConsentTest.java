@@ -10,6 +10,22 @@ import org.junit.jupiter.api.Test;
 
 class MemberConsentTest {
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"other-policy", "wrong-locale", "future"})
+    void rejectsPresentationThatDoesNotDescribePolicyAtDecisionTime(String mutation) {
+        var document = document(EFFECTIVE_AT);
+        org.springframework.test.util.ReflectionTestUtils.setField(document, "id", java.util.UUID.randomUUID());
+        var translation = com.recommendfood.backend.support.ConsentTranslationFixture.japanese(document, EFFECTIVE_AT);
+        switch (mutation) {
+            case "other-policy" -> org.springframework.test.util.ReflectionTestUtils.setField(translation, "documentId", java.util.UUID.randomUUID());
+            case "wrong-locale" -> org.springframework.test.util.ReflectionTestUtils.setField(translation, "locale", "ko");
+            case "future" -> org.springframework.test.util.ReflectionTestUtils.setField(translation, "publishedAt", DECIDED_AT.plusSeconds(1));
+            default -> throw new IllegalArgumentException(mutation);
+        }
+        assertThatThrownBy(() -> MemberConsent.record(member(), document, MemberConsentDecision.AGREED, DECIDED_AT, translation))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     private static final Instant EFFECTIVE_AT = Instant.parse("2026-08-06T00:00:00Z");
     private static final Instant DECIDED_AT = Instant.parse("2026-08-06T00:01:00Z");
 

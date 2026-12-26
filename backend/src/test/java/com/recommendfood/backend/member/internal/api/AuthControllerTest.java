@@ -38,6 +38,28 @@ import com.recommendfood.backend.member.internal.records.SsoAccount;
 @WebMvcTest(AuthController.class)
 class AuthControllerTest {
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"google", "apple"})
+    void japaneseSignupForwardsNegotiatedLanguageToConsentTransaction(String provider) throws Exception {
+        var language = com.recommendfood.common.localization.ContentLanguage.JAPANESE;
+        var profile = MemberProfile.create(provider, "ja-account", null, null);
+        var result = new AuthSessionResult(profile, new AuthTokenPair("access-token", "refresh-token", 1800, 2592000));
+        String appleFields = "";
+        if (provider.equals("apple")) {
+            var account = new SsoAccount("apple-subject");
+            var grant = new AppleAuthorizationGrant(account, "apple-refresh");
+            given(ssoIdentityVerifier.verify(eq("apple"), any(SsoCredentials.class))).willReturn(account);
+            given(appleAuthorizationCodeExchanger.exchange(any(), eq(account))).willReturn(grant);
+            given(authSessionService.signUpWithAppleCredential(eq(grant), any(), any(), eq(language))).willReturn(result);
+            appleFields = "\"authorizationCode\":\"code\",\"rawNonce\":\"0123456789abcdef0123456789abcdef\",";
+        } else {
+            given(authSessionService.signUp(eq("google"), any(), any(), any(), eq(language))).willReturn(result);
+        }
+        mockMvc.perform(post("/api/auth/sso/" + provider + "/signup").header("Accept-Language", "ja-JP")
+                        .contentType(MediaType.APPLICATION_JSON).content("{" + appleFields + "\"idToken\":\"id-token\",\"deviceId\":\"test-device\",\"platform\":\"ios\",\"requiredConsentDocumentIds\":[\"11111111-1111-4111-8111-111111111111\"]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.accessToken").value("access-token"));
+    }
+
     @Autowired
     private MockMvc mockMvc;
 

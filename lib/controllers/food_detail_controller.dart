@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../utils/user_error_message.dart';
@@ -35,6 +37,7 @@ class FoodDetailController extends ChangeNotifier {
   String? _mukbangVideosError;
   int _mukbangVideosRequestId = 0;
   bool _disposed = false;
+  int _detailRequestId = 0;
 
   /// 현재 상세 화면에 표시하는 음식
   FoodItem get food => _food;
@@ -69,16 +72,38 @@ class FoodDetailController extends ChangeNotifier {
   /// 먹방 영상 조회 실패 메시지
   String? get mukbangVideosError => _mukbangVideosError;
 
+  /// 새 언어로 다시 조회하기 위해 진행 중인 상세·영상 응답을 무효화하는 작업
+  void invalidateLanguage() {
+    _detailRequestId++;
+    _isLoadingDetail = false;
+    _mukbangVideosRequestId++;
+    _mukbangVideos = const [];
+    _mukbangVideoPage = 0;
+    _hasLoadedMukbangVideos = false;
+    _hasMoreMukbangVideos = true;
+    _isLoadingMukbangVideos = false;
+    _isLoadingMoreMukbangVideos = false;
+    _mukbangVideosError = null;
+    notifyListeners();
+  }
+
   /// 최신 음식 상세 정보를 조회해 현재 모델을 갱신
   Future<void> loadFoodDetail() async {
     if (_isLoadingDetail) return;
+    final requestId = ++_detailRequestId;
     _isLoadingDetail = true;
     notifyListeners();
     try {
-      _food = await _foodRepository.getFoodDetail(_food);
+      final food = await _foodRepository.getFoodDetail(_food);
+      if (_disposed || requestId != _detailRequestId) return;
+      _food = food;
+    } catch (_) {
+      if (!_disposed && requestId == _detailRequestId) rethrow;
     } finally {
-      _isLoadingDetail = false;
-      notifyListeners();
+      if (!_disposed && requestId == _detailRequestId) {
+        _isLoadingDetail = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -211,7 +236,7 @@ class FoodDetailController extends ChangeNotifier {
       if (requestId != _mukbangVideosRequestId) return;
       _mukbangVideosError = userErrorMessage(
         error,
-        fallback: '먹방 영상을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+        fallback: appL10n.videosLoadFailed,
       );
     } finally {
       // 오래된 요청이 최신 요청의 로딩 표시를 종료하지 않도록 차단

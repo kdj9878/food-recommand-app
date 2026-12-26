@@ -141,7 +141,7 @@ void main() {
       expect(find.text('로그아웃'), findsNothing);
       expect(find.text('업데이트 내역'), findsOneWidget);
       expect(find.text('로그인'), findsNothing);
-      await tester.pageBack();
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       await tester.tap(find.text('로그인'));
       await tester.pumpAndSettle();
@@ -238,7 +238,7 @@ void main() {
 
     expect(find.text('내 취향에 맞는 추천 음식 리스트를 만들어보세요'), findsNothing);
 
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
     expect(find.text('추천 음식 리스트 설정을 눌러주세요'), findsNothing);
@@ -260,7 +260,7 @@ void main() {
     expect(find.text('좋아요 한 음식이 없습니다.'), findsOneWidget);
     expect(find.text('음식 상세 화면에서 하트를 눌러 추가해 보세요.'), findsOneWidget);
     expect(find.text('좋아요 음식으로 룰렛을 돌려보세요'), findsNothing);
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('프로필 메뉴'));
@@ -503,7 +503,7 @@ void main() {
 
     expect(completionCount, 0);
 
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
     expect(completionCount, 1);
@@ -642,7 +642,7 @@ void main() {
       if (systemBack) {
         await tester.binding.handlePopRoute();
       } else {
-        await tester.pageBack();
+        await tester.tap(find.byType(BackButton));
       }
       await tester.pumpAndSettle();
 
@@ -655,7 +655,7 @@ void main() {
       await tester.tap(find.text('설정'));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsOneWidget);
-      await tester.pageBack();
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       await tester.tap(find.text('로그아웃'));
       await tester.pumpAndSettle();
@@ -1260,6 +1260,7 @@ class _CapturingAuthRepository implements AuthRepository {
   Future<OptionalConsent> updateOptionalConsent({
     required String documentId,
     required bool agreed,
+    String? presentationLanguage,
   }) {
     throw UnimplementedError();
   }

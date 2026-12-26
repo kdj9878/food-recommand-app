@@ -1,5 +1,9 @@
 package com.recommendfood.backend.member.internal.api;
 
+import org.springframework.web.bind.annotation.RequestAttribute;
+import com.recommendfood.backend.common.localization.ContentLanguageResolver;
+import com.recommendfood.common.localization.ContentLanguage;
+
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -97,27 +101,24 @@ class AuthController {
      *
      * @param provider SSO 제공자 이름
      * @param request ID Token, 디바이스 정보와 필수 문서 동의 ID
+     * @param language 제시한 필수 문서 언어
      * @return 선택 프로필 정보와 인증 토큰
      */
     @PostMapping("/{provider}/signup")
-    SsoProfileResponse signUp(@PathVariable String provider, @Valid @RequestBody SsoSignUpRequest request) {
+    SsoProfileResponse signUp(@PathVariable String provider, @Valid @RequestBody SsoSignUpRequest request,
+            @RequestAttribute(name = ContentLanguageResolver.REQUEST_ATTRIBUTE, required = false) ContentLanguage language) {
         SsoCredentials credentials = request.credentials(provider);
         var verifiedAccount = ssoIdentityVerifier.verify(provider, credentials);
         AuthSessionResult session;
         if ("apple".equals(provider)) {
             var grant = appleAuthorizationCodeExchanger.exchange(credentials, verifiedAccount);
-            session = authSessionService.signUpWithAppleCredential(
-                    grant,
-                    request.device(),
-                    request.requiredConsentDocumentIds()
-            );
+            session = language == ContentLanguage.JAPANESE
+                    ? authSessionService.signUpWithAppleCredential(grant, request.device(), request.requiredConsentDocumentIds(), language)
+                    : authSessionService.signUpWithAppleCredential(grant, request.device(), request.requiredConsentDocumentIds());
         } else {
-            session = authSessionService.signUp(
-                    provider,
-                    verifiedAccount,
-                    request.device(),
-                    request.requiredConsentDocumentIds()
-            );
+            session = language == ContentLanguage.JAPANESE
+                    ? authSessionService.signUp(provider, verifiedAccount, request.device(), request.requiredConsentDocumentIds(), language)
+                    : authSessionService.signUp(provider, verifiedAccount, request.device(), request.requiredConsentDocumentIds());
         }
         MemberProfile profile = session.member();
         AuthTokenPair tokens = session.tokens();
