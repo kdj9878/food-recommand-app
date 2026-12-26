@@ -142,6 +142,14 @@ class SsmCommandTests(unittest.TestCase):
 
     def test_all_deploy_workflow_callers_use_shared_waiter(self):
         workflow = (ROOT / '.github/workflows/server-deploy.yml').read_text()
-        self.assertEqual(workflow.count('python3 scripts/wait_ssm_command.py'), 4)
+        callers = [step for step in workflow.split('\n      - ')
+                   if 'aws ssm send-command' in step]
+        self.assertTrue(callers)
+        for step in callers:
+            with self.subTest(step=step.splitlines()[0]):
+                self.assertEqual(step.count('python3 scripts/wait_ssm_command.py'),
+                                 step.count('aws ssm send-command'))
+                self.assertIn('--command-id "$command_id"', step)
+                self.assertIn('--instance-id "$EC2_INSTANCE_ID"', step)
         self.assertNotIn('aws ssm wait command-executed', workflow)
         self.assertNotIn('ssm list-commands', workflow)

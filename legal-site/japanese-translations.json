@@ -1,0 +1,41 @@
+{
+  "supportSource": "docs/ja/support.md",
+  "documents": [
+    {
+      "source": "docs/privacy/ja/service-terms-2026-10-27.md",
+      "title": "メチュリ利用規約",
+      "originalSource": "docs/privacy/versions/service-terms-2026-10-27.md",
+      "originalSha256": "ecac3c26f48cc503ca5810a51800205621f3f66da6fd78ff3725c91f1c627ec2"
+    },
+    {
+      "source": "docs/privacy/ja/privacy-policy-2026-12-21.md",
+      "title": "プライバシーポリシー",
+      "originalSource": "docs/privacy/versions/privacy-policy-2026-12-21.md",
+      "originalSha256": "aeeab577318bb3e86cafb1b749f61ce10eae26d8957313a0d939e6c2132b5ed9"
+    },
+    {
+      "source": "docs/privacy/ja/history-usage-2026-09-01.md",
+      "title": "検索・行動履歴の利用に関する同意",
+      "originalSource": "docs/privacy/consents/history-usage.md",
+      "originalSha256": "54132b36cbbdc9a375127cde61457ab05302971ad4c2d5ed310a31c41b5dfe0d"
+    },
+    {
+      "source": "docs/privacy/ja/google-profile-2026-09-01.md",
+      "title": "Googleプロフィール情報の利用に関する同意",
+      "originalSource": "docs/privacy/consents/google-profile.md",
+      "originalSha256": "8d2c285cf02f60b25e5c30d828bb6b3cd231b1372f6a3fbd8c0a2b2bbe45e0fa"
+    },
+    {
+      "source": "docs/privacy/ja/personalized-ads-2026-09-01.md",
+      "title": "パーソナライズ広告の利用に関する同意",
+      "originalSource": "docs/privacy/consents/personalized-ads.md",
+      "originalSha256": "abc9f0c875ed7366399ccdf834fee248fd5eb9a2e58a99a6aab84f4674c01ad8"
+    },
+    {
+      "source": "docs/privacy/ja/crash-diagnostics-2026-10-27.md",
+      "title": "エラー・診断データの処理に関する同意",
+      "originalSource": "docs/privacy/versions/crash-diagnostics-consent-2026-10-27.md",
+      "originalSha256": "a7dc6b064451bff587165fc3c29d1d7594e24a35b9d7f28dd1352c61776d7001"
+    }
+  ]
+}

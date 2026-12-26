@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'package:flutter/material.dart';
 
 /// 로그인 세션 복원 실패 메시지와 재시도 동작을 제공하는 화면
@@ -47,7 +49,9 @@ class _SessionRestoreFailureScreenState
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _retrying ? null : _retry,
-              child: Text(_retrying ? '복원 중...' : '다시 시도'),
+              child: Text(
+                _retrying ? context.l10n.restoring : context.l10n.retry,
+              ),
             ),
           ],
         ),

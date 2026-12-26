@@ -6,6 +6,7 @@ class PrivacyConsentSelection {
   const PrivacyConsentSelection({
     required this.documents,
     required this.selectedDocumentIds,
+    this.presentationLanguage = 'ko',
   });
 
   /// 화면에 표시한 현재 개인정보 동의 문서 목록.
@@ -13,6 +14,9 @@ class PrivacyConsentSelection {
 
   /// 사용자가 동의한 문서 ID 집합.
   final Set<String> selectedDocumentIds;
+
+  /// 사용자가 확인을 완료한 전문 언어로 이후 비동기 저장 요청을 고정할 값
+  final String presentationLanguage;
 
   /// 가입 요청에 전달할 필수 확인·동의 문서 ID 목록.
   List<String> get requiredDocumentIds => documents

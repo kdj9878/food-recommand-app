@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import '../models/auth_provider.dart';
 import '../models/auth_session.dart';
 import '../models/consent_document.dart';
@@ -31,12 +33,12 @@ class MockAuthRepository
     policyVersion: 'privacy-v1',
     currentPolicyVersion: 'privacy-v1',
   );
-  static final List<ConsentDocument> _consentDocuments = [
+  static List<ConsentDocument> get _consentDocuments => [
     ConsentDocument(
       id: 'mock-service-terms-v1',
       type: ConsentType.serviceTerms,
       version: 'terms-v1',
-      title: '서비스 이용약관',
+      title: appL10n.serviceTerms,
       required: true,
       effectiveAt: DateTime.utc(2026),
       contentUrl: Uri.parse('https://example.com/terms'),
@@ -45,7 +47,7 @@ class MockAuthRepository
       id: 'mock-privacy-policy-v1',
       type: ConsentType.privacyProcessing,
       version: '2026-09-01',
-      title: '개인정보 처리방침',
+      title: appL10n.privacyPolicy,
       required: true,
       effectiveAt: DateTime.utc(2026, 9),
       contentUrl: Uri.parse('https://example.com/privacy'),
@@ -54,7 +56,7 @@ class MockAuthRepository
       id: 'mock-history-usage-v1',
       type: ConsentType.historyUsage,
       version: 'privacy-v1',
-      title: '검색·행동 이력 활용',
+      title: appL10n.historyUsage,
       required: false,
       effectiveAt: DateTime.utc(2026),
       contentUrl: Uri.parse('https://example.com/privacy/history'),
@@ -78,6 +80,7 @@ class MockAuthRepository
   Future<OptionalConsent> updateOptionalConsent({
     required String documentId,
     required bool agreed,
+    String? presentationLanguage,
   }) async {
     final document = _consentDocuments.singleWhere(
       (candidate) => candidate.id == documentId,

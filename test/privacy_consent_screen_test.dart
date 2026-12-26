@@ -225,6 +225,7 @@ class _ConsentRepository implements PrivacyConsentRepository {
   Future<OptionalConsent> updateOptionalConsent({
     required String documentId,
     required bool agreed,
+    String? presentationLanguage,
   }) {
     throw const AuthException('사용하지 않는 테스트 메서드');
   }

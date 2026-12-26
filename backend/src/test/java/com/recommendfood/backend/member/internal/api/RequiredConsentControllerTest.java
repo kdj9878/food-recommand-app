@@ -31,6 +31,8 @@ import com.recommendfood.backend.member.internal.domain.ConsentType;
 
 @WebMvcTest(RequiredConsentController.class)
 class RequiredConsentControllerTest {
+    @MockitoBean
+    private com.recommendfood.backend.member.internal.application.ConsentDocumentPresentationService presentations;
 
     private static final String AUTHORIZATION = "Bearer access-token";
     private static final UUID MEMBER_ID =

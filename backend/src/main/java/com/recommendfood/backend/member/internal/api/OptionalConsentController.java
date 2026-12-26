@@ -11,6 +11,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestAttribute;
+import com.recommendfood.backend.common.localization.ContentLanguageResolver;
+import com.recommendfood.common.localization.ContentLanguage;
+import com.recommendfood.backend.member.internal.application.ConsentDocumentPresentationService;
 
 import com.recommendfood.backend.common.JwtTokenService;
 import com.recommendfood.backend.member.internal.application.OptionalConsentService;
@@ -26,28 +30,35 @@ class OptionalConsentController {
 
     private final JwtTokenService jwtTokenService;
     private final OptionalConsentService optionalConsentService;
+    private final ConsentDocumentPresentationService presentations;
 
     OptionalConsentController(
             JwtTokenService jwtTokenService,
-            OptionalConsentService optionalConsentService
+            OptionalConsentService optionalConsentService,
+            ConsentDocumentPresentationService presentations
     ) {
         this.jwtTokenService = jwtTokenService;
         this.optionalConsentService = optionalConsentService;
+        this.presentations = presentations;
     }
 
     /**
      * 현재 시행 중인 선택 동의 문서와 회원의 상태를 조회한다.
      *
      * @param authorization 회원 식별에 사용할 Bearer 인증 헤더
+     * @param language 표시 언어
      * @return 현재 선택 동의 상태 목록
      */
     @GetMapping
     List<OptionalConsentStatus> currentStatuses(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @RequestAttribute(name = ContentLanguageResolver.REQUEST_ATTRIBUTE, required = false) ContentLanguage language
     ) {
-        return optionalConsentService.getCurrentStatuses(
+        var statuses = optionalConsentService.getCurrentStatuses(
                 jwtTokenService.extractMemberId(authorization)
         );
+        return language == ContentLanguage.JAPANESE
+                ? statuses.stream().map(status -> presentations.present(status, language)).toList() : statuses;
     }
 
     /**
@@ -56,19 +67,20 @@ class OptionalConsentController {
      * @param authorization 회원 식별에 사용할 Bearer 인증 헤더
      * @param documentId 현재 선택 동의 문서 ID
      * @param request 변경할 동의 여부
+     * @param language 제시한 문서 언어
      * @return 변경 후 선택 동의 상태
      */
     @PutMapping("/{documentId}")
     OptionalConsentStatus update(
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
             @PathVariable UUID documentId,
-            @Valid @RequestBody UpdateOptionalConsentRequest request
+            @Valid @RequestBody UpdateOptionalConsentRequest request,
+            @RequestAttribute(name = ContentLanguageResolver.REQUEST_ATTRIBUTE, required = false) ContentLanguage language
     ) {
-        return optionalConsentService.update(
-                jwtTokenService.extractMemberId(authorization),
-                documentId,
-                request.agreed()
-        );
+        var memberId = jwtTokenService.extractMemberId(authorization);
+        return language == ContentLanguage.JAPANESE
+                ? optionalConsentService.update(memberId, documentId, request.agreed(), language)
+                : optionalConsentService.update(memberId, documentId, request.agreed());
     }
 
     /**

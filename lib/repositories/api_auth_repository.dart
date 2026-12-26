@@ -1,3 +1,6 @@
+import '../l10n/l10n.dart';
+import '../services/app_language_controller.dart';
+
 import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:io';
@@ -89,7 +92,7 @@ class ApiAuthRepository
       // 정상적인 세션 만료는 앱 시작 실패가 아니라 게스트 전환으로 처리
       return null;
     } on AuthException {
-      throw const SessionRestoreException('로그인 상태를 복원할 수 없습니다.');
+      throw SessionRestoreException(appL10n.sessionRestoreFailed);
     }
   }
 
@@ -112,7 +115,7 @@ class ApiAuthRepository
 
     final isRegistered = response['registered'];
     if (isRegistered is! bool) {
-      throw const AuthException('로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.loginFailed);
     }
     final accessToken = isRegistered ? _accessTokenFromJson(response) : null;
     if (accessToken != null) {
@@ -133,10 +136,17 @@ class ApiAuthRepository
 
   @override
   Future<UserProfile> signUp(SignUpProfile profile) async {
+    final language =
+        profile.presentationLanguage ??
+        AppLanguageController.instance.languageCode;
     var account = profile.account;
     Map<String, Object?> response;
     try {
-      response = await _signUp(account, profile.requiredConsentDocumentIds);
+      response = await _signUp(
+        account,
+        profile.requiredConsentDocumentIds,
+        language,
+      );
     } on _ApiResponseAuthException catch (error) {
       if (account.provider.id != AuthProvider.apple.id ||
           error.statusCode != HttpStatus.unauthorized) {
@@ -150,7 +160,11 @@ class ApiAuthRepository
         throw const AuthCanceledException();
       }
       account = refreshedAccount;
-      response = await _signUp(account, profile.requiredConsentDocumentIds);
+      response = await _signUp(
+        account,
+        profile.requiredConsentDocumentIds,
+        language,
+      );
     }
     await _saveSessionTokens(
       accessToken: _accessTokenFromJson(response),
@@ -163,11 +177,16 @@ class ApiAuthRepository
   Future<Map<String, Object?>> _signUp(
     SsoAccount account,
     List<String> requiredConsentDocumentIds,
+    String presentationLanguage,
   ) {
-    return _postJson('/api/auth/sso/${account.provider.id}/signup', {
-      ..._accountJson(account),
-      'requiredConsentDocumentIds': requiredConsentDocumentIds,
-    });
+    return _postJson(
+      '/api/auth/sso/${account.provider.id}/signup',
+      {
+        ..._accountJson(account),
+        'requiredConsentDocumentIds': requiredConsentDocumentIds,
+      },
+      languageCode: presentationLanguage,
+    );
   }
 
   @override
@@ -232,8 +251,8 @@ class ApiAuthRepository
       method: ApiHttpMethod.put,
       path: '/api/me/privacy/history-usage-consent',
       body: {'consented': consented, 'policyVersion': policyVersion},
-      failureMessage: '이력 활용 동의 상태를 변경하지 못했습니다.',
-      invalidResponseMessage: '이력 활용 동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      failureMessage: appL10n.historyConsentUpdateFailed,
+      invalidResponseMessage: appL10n.historyConsentLoadFailed,
       authorized: true,
     );
     final result = _historyUsageConsentFromJson(response);
@@ -248,8 +267,8 @@ class ApiAuthRepository
     final response = await _sendJsonList(
       method: ApiHttpMethod.get,
       path: '/api/privacy/consent-documents',
-      failureMessage: '개인정보 동의 문서를 불러오지 못했습니다.',
-      invalidResponseMessage: '동의 문서를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      failureMessage: appL10n.consentDocumentsFailed,
+      invalidResponseMessage: appL10n.consentDocumentsRetry,
     );
     return response.map(_consentDocumentFromJson).toList(growable: false);
   }
@@ -259,8 +278,8 @@ class ApiAuthRepository
     final response = await _sendJsonList(
       method: ApiHttpMethod.get,
       path: '/api/me/privacy/required-consents',
-      failureMessage: '필수 동의 문서를 불러오지 못했습니다.',
-      invalidResponseMessage: '필수 동의 문서를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      failureMessage: appL10n.requiredDocumentsFailed,
+      invalidResponseMessage: appL10n.requiredDocumentsRetry,
       authorized: true,
     );
     return response.map(_consentDocumentFromJson).toList(growable: false);
@@ -272,7 +291,7 @@ class ApiAuthRepository
       method: ApiHttpMethod.put,
       path: '/api/me/privacy/required-consents',
       body: {'documentIds': documentIds.toList(growable: false)},
-      failureMessage: '필수 동의를 저장하지 못했습니다.',
+      failureMessage: appL10n.requiredConsentSaveFailed,
       authorized: true,
     );
   }
@@ -282,8 +301,8 @@ class ApiAuthRepository
     final response = await _sendJsonList(
       method: ApiHttpMethod.get,
       path: '/api/me/privacy/optional-consents',
-      failureMessage: '개인정보 선택 동의를 불러오지 못했습니다.',
-      invalidResponseMessage: '선택 동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      failureMessage: appL10n.optionalConsentsFailed,
+      invalidResponseMessage: appL10n.optionalConsentsRetry,
       authorized: true,
     );
     return response.map(_optionalConsentFromJson).toList(growable: false);
@@ -293,14 +312,16 @@ class ApiAuthRepository
   Future<OptionalConsent> updateOptionalConsent({
     required String documentId,
     required bool agreed,
+    String? presentationLanguage,
   }) async {
     final encodedDocumentId = Uri.encodeComponent(documentId);
     final response = await _sendJsonObject(
       method: ApiHttpMethod.put,
       path: '/api/me/privacy/optional-consents/$encodedDocumentId',
+      languageCode: presentationLanguage,
       body: {'agreed': agreed},
-      failureMessage: '개인정보 선택 동의를 변경하지 못했습니다.',
-      invalidResponseMessage: '선택 동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      failureMessage: appL10n.optionalConsentUpdateFailed,
+      invalidResponseMessage: appL10n.optionalConsentsRetry,
       authorized: true,
     );
     return _optionalConsentFromJson(response);
@@ -426,14 +447,16 @@ class ApiAuthRepository
 
   Future<Map<String, Object?>> _postJson(
     String path,
-    Map<String, Object?> body,
-  ) async {
+    Map<String, Object?> body, {
+    String? languageCode,
+  }) async {
     return _sendJsonObject(
       method: ApiHttpMethod.post,
       path: path,
       body: body,
-      failureMessage: '요청을 완료하지 못했어요.',
-      invalidResponseMessage: '로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      failureMessage: appL10n.requestFailedShort,
+      invalidResponseMessage: appL10n.loginFailed,
+      languageCode: languageCode,
     );
   }
 
@@ -445,8 +468,8 @@ class ApiAuthRepository
       method: ApiHttpMethod.patch,
       path: path,
       body: body,
-      failureMessage: '프로필 변경 요청에 실패했습니다.',
-      invalidResponseMessage: '프로필 변경을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      failureMessage: appL10n.profileUpdateRequestFailed,
+      invalidResponseMessage: appL10n.profileUpdateRetry,
       authorized: true,
     );
   }
@@ -455,8 +478,8 @@ class ApiAuthRepository
     return _sendJsonObject(
       method: ApiHttpMethod.get,
       path: path,
-      failureMessage: '프로필 정보를 불러오지 못했습니다.',
-      invalidResponseMessage: '프로필 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      failureMessage: appL10n.profileLoadFailed,
+      invalidResponseMessage: appL10n.profileLoadRetry,
       authorized: true,
     );
   }
@@ -465,7 +488,7 @@ class ApiAuthRepository
     await _sendJson(
       method: ApiHttpMethod.delete,
       path: path,
-      failureMessage: '회원 탈퇴 요청에 실패했습니다.',
+      failureMessage: appL10n.accountDeletionFailed,
       authorized: true,
     );
   }
@@ -477,6 +500,7 @@ class ApiAuthRepository
     required String failureMessage,
     required String invalidResponseMessage,
     bool authorized = false,
+    String? languageCode,
   }) async {
     final responseBody = await _sendJson(
       method: method,
@@ -484,6 +508,7 @@ class ApiAuthRepository
       body: body,
       failureMessage: failureMessage,
       authorized: authorized,
+      languageCode: languageCode,
     );
     try {
       final decoded = jsonDecode(responseBody);
@@ -533,7 +558,13 @@ class ApiAuthRepository
     Map<String, Object?>? body,
     required String failureMessage,
     bool authorized = false,
+    String? languageCode,
   }) async {
+    final requestLanguage =
+        languageCode ?? AppLanguageController.instance.languageCode;
+    if (!const {'ko', 'ja'}.contains(requestLanguage)) {
+      throw ArgumentError.value(requestLanguage, 'languageCode');
+    }
     if (authorized) {
       try {
         return await _authenticatedRequestExecutor.execute(
@@ -543,12 +574,13 @@ class ApiAuthRepository
             body: body,
             failureMessage: failureMessage,
             accessToken: accessToken,
+            languageCode: requestLanguage,
           ),
         );
       } on SessionExpiredException {
         throw const SessionExpiredAuthException();
       } on SessionRefreshException {
-        throw const AuthException('다시 로그인이 필요해요. 로그인 후 이용해 주세요.');
+        throw AuthException(appL10n.loginRequiredAgain);
       }
     }
     return _sendJsonAttempt(
@@ -556,6 +588,7 @@ class ApiAuthRepository
       path: path,
       body: body,
       failureMessage: failureMessage,
+      languageCode: requestLanguage,
     );
   }
 
@@ -565,7 +598,9 @@ class ApiAuthRepository
     Map<String, Object?>? body,
     required String failureMessage,
     String? accessToken,
+    String? languageCode,
   }) async {
+    final generation = AppLanguageController.instance.generation;
     try {
       final response = await _apiClient.send(
         ApiRequest(
@@ -573,6 +608,7 @@ class ApiAuthRepository
           uri: Uri.parse('${_apiConfig.baseUrl}$path'),
           accessToken: accessToken,
           jsonBody: body,
+          languageCode: languageCode,
         ),
       );
       final responseBody = response.body;
@@ -583,7 +619,11 @@ class ApiAuthRepository
       }
       if (!response.isSuccessful) {
         // 서버 응답 본문에는 내부 인증 실패 사유가 포함될 수 있어 표시 대상에서 제외
-        final message = '$failureMessage 잠시 후 다시 시도해 주세요.';
+        final message = appL10n.retryMessage(
+          generation == AppLanguageController.instance.generation
+              ? failureMessage
+              : appL10n.requestFailedShort,
+        );
         developer.log(
           'request_failed: method=${method.value}, path=$path, '
           'status=${response.statusCode}',
@@ -594,9 +634,9 @@ class ApiAuthRepository
       }
       return responseBody;
     } on ApiConnectionException {
-      throw const AuthException('요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.requestFailed);
     } on ApiTimeoutException {
-      throw const AuthException('요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.requestFailed);
     }
   }
 
@@ -623,7 +663,7 @@ class ApiAuthRepository
     final consented = json['consented'];
     final currentPolicyVersion = json['currentPolicyVersion'];
     if (consented is! bool || currentPolicyVersion is! String) {
-      throw const AuthException('이력 활용 동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.historyConsentLoadFailed);
     }
     DateTime? date(String key) {
       final value = json[key];
@@ -649,7 +689,7 @@ class ApiAuthRepository
     final effectiveAt = _dateTimeFromJson(json, 'effectiveAt');
     final contentUrl = _httpsUriFromJson(json, 'contentUrl');
     if (required is! bool) {
-      throw const AuthException('동의 문서를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.consentDocumentsRetry);
     }
     return ConsentDocument(
       id: id,
@@ -665,7 +705,7 @@ class ApiAuthRepository
   OptionalConsent _optionalConsentFromJson(Map<String, Object?> json) {
     final agreed = json['agreed'];
     if (agreed is! bool) {
-      throw const AuthException('선택 동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.optionalConsentsRetry);
     }
     return OptionalConsent(
       documentId: _requiredString(json, 'documentId'),
@@ -683,7 +723,7 @@ class ApiAuthRepository
     final value = json['type'];
     final type = value is String ? ConsentType.tryParse(value) : null;
     if (type == null) {
-      throw const AuthException('동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.consentLoadRetry);
     }
     return type;
   }
@@ -691,7 +731,7 @@ class ApiAuthRepository
   String _requiredString(Map<String, Object?> json, String key) {
     final value = json[key];
     if (value is! String || value.trim().isEmpty) {
-      throw const AuthException('동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.consentLoadRetry);
     }
     return value;
   }
@@ -699,7 +739,7 @@ class ApiAuthRepository
   DateTime _dateTimeFromJson(Map<String, Object?> json, String key) {
     final value = _nullableDateTimeFromJson(json, key);
     if (value == null) {
-      throw const AuthException('동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.consentLoadRetry);
     }
     return value;
   }
@@ -710,11 +750,11 @@ class ApiAuthRepository
       return null;
     }
     if (value is! String) {
-      throw const AuthException('동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.consentLoadRetry);
     }
     final date = DateTime.tryParse(value);
     if (date == null) {
-      throw const AuthException('동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.consentLoadRetry);
     }
     return date;
   }
@@ -723,7 +763,7 @@ class ApiAuthRepository
     final value = _requiredString(json, key);
     final uri = Uri.tryParse(value);
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
-      throw const AuthException('동의 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.consentLoadRetry);
     }
     return uri;
   }
@@ -731,11 +771,11 @@ class ApiAuthRepository
   List<String> _stringListFromJson(Map<String, Object?> json, String key) {
     final value = json[key];
     if (value is! List) {
-      throw const AuthException('추천 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.preferencesLoadFailed);
     }
     return value.map((item) {
       if (item is! String) {
-        throw const AuthException('추천 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+        throw AuthException(appL10n.preferencesLoadFailed);
       }
       return item;
     }).toList();
@@ -744,7 +784,7 @@ class ApiAuthRepository
   String _accessTokenFromJson(Map<String, Object?> json) {
     final accessToken = json['accessToken'];
     if (accessToken is! String || accessToken.trim().isEmpty) {
-      throw const AuthException('로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.loginFailed);
     }
     return accessToken;
   }
@@ -752,7 +792,7 @@ class ApiAuthRepository
   String _refreshTokenFromJson(Map<String, Object?> json) {
     final token = json['refreshToken'];
     if (token is! String || token.trim().isEmpty) {
-      throw const AuthException('로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.loginFailed);
     }
     return token;
   }
@@ -767,7 +807,7 @@ class ApiAuthRepository
         refreshToken: refreshToken,
       );
     } on SessionStorageException {
-      throw const AuthException('로그인 정보를 안전하게 저장할 수 없습니다.');
+      throw AuthException(appL10n.loginStorageFailed);
     }
   }
 }

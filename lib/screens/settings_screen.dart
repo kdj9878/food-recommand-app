@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
@@ -12,6 +14,7 @@ import '../widgets/feature_coach_overlay.dart';
 import '../services/personal_data_processing_consent_service.dart';
 import 'privacy_consent_settings_screen.dart';
 import 'recommendation_list_settings_screen.dart';
+import '../widgets/language_selector.dart';
 
 /// 사용자의 추천 선호도와 계정 메뉴를 표시하는 설정 화면.
 class SettingsScreen extends StatefulWidget {
@@ -73,22 +76,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
       spotlightBuilder: (size) =>
           _recommendationSettingsRect ??
           Rect.fromLTWH(18, 180, size.width - 36, 72),
-      message: '추천 음식 리스트 설정을 눌러주세요',
-      instruction: '요리 유형과 카테고리를 내 취향에 맞게 선택할 수 있어요.',
+      message: context.l10n.settingsTutorial,
+      instruction: context.l10n.settingsTutorialInstruction,
       onSkip: _openRecommendationListSettingsScreen,
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
           backgroundColor: AppColors.background,
           elevation: 0,
-          title: const Text(
-            '설정',
+          title: Text(
+            context.l10n.settings,
             style: TextStyle(fontWeight: FontWeight.w900),
           ),
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
           children: [
+            const SectionCard(child: LanguageSelector()),
+            const SizedBox(height: 14),
             CoachSpotlightTarget(
               onRectChanged: (rect) {
                 if (mounted && _recommendationSettingsRect != rect) {
@@ -100,8 +105,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   key: const ValueKey('recommendationListSettingsButton'),
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.tune_rounded),
-                  title: const Text(
-                    '추천 음식 리스트 설정',
+                  title: Text(
+                    context.l10n.recommendationSettings,
                     style: TextStyle(fontWeight: FontWeight.w900),
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
@@ -115,11 +120,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 key: const ValueKey('privacyConsentSettingsButton'),
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.privacy_tip_outlined),
-                title: const Text(
-                  '개인정보 및 동의 관리',
+                title: Text(
+                  context.l10n.privacySettings,
                   style: TextStyle(fontWeight: FontWeight.w900),
                 ),
-                subtitle: const Text('선택 동의 상태와 문서 전문을 확인합니다.'),
+                subtitle: Text(context.l10n.privacySettingsDescription),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: _openPrivacyConsentSettingsScreen,
               ),
@@ -132,8 +137,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Icons.no_accounts_rounded,
                   color: AppColors.accent,
                 ),
-                title: const Text(
-                  '회원 탈퇴',
+                title: Text(
+                  context.l10n.deleteAccount,
                   style: TextStyle(
                     color: AppColors.accent,
                     fontWeight: FontWeight.w900,
@@ -234,12 +239,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('회원 탈퇴'),
-          content: const Text('탈퇴하면 계정과 관련 데이터가 삭제됩니다. 계속하시겠습니까?'),
+          title: Text(appL10n.deleteAccount),
+          content: Text(appL10n.deleteAccountConfirmation),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('취소'),
+              child: Text(appL10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
@@ -247,7 +252,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 backgroundColor: AppColors.accent,
                 foregroundColor: Colors.white,
               ),
-              child: const Text('탈퇴'),
+              child: Text(appL10n.delete),
             ),
           ],
         );

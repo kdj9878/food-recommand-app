@@ -45,13 +45,27 @@ class GlobalExceptionHandler {
         return errorResponse(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported media type.", List.of());
     }
 
-    /** 아직 제공하지 않는 언어 요청을 기존 오류 형식의 503으로 변환한다. */
+    /**
+     * 필요한 일본어 검수본이 없는 요청을 캐시 불가능한 공통 오류 응답으로 변환한다.
+     *
+     * @param exception 클라이언트에 전달할 일본어 콘텐츠 미준비 안내를 포함한 예외
+     * @return HTTP 503과 {@code Cache-Control: no-store}를 적용한 공통 오류 응답.
+     *         응답 메시지는 예외의 메시지를 사용하며 필드 오류 목록은 비어 있다.
+     */
     @ExceptionHandler(ContentLanguageUnavailableException.class)
     ResponseEntity<ApiErrorResponse> handleContentLanguageUnavailable(ContentLanguageUnavailableException exception) {
-        return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage(), List.of());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(ApiErrorResponse.of(503, HttpStatus.SERVICE_UNAVAILABLE.getReasonPhrase(), exception.getMessage(), List.of()));
     }
 
-    /** 최소 지원 버전을 만족하지 못한 요청을 기존 오류 형식의 426으로 변환한다. */
+    /**
+     * 최소 지원 버전 검사를 통과하지 못한 요청을 공통 오류 응답으로 변환한다.
+     *
+     * @param exception 클라이언트에 전달할 앱 업데이트 안내를 포함한 예외
+     * @return HTTP 426과 공통 오류 응답. 응답 메시지는 예외의 메시지를 사용하며
+     *         필드 오류 목록은 비어 있다.
+     */
     @ExceptionHandler(AppUpdateRequiredException.class)
     ResponseEntity<ApiErrorResponse> handleUpdateRequired(AppUpdateRequiredException exception) {
         return errorResponse(HttpStatus.UPGRADE_REQUIRED, exception.getMessage(), List.of());

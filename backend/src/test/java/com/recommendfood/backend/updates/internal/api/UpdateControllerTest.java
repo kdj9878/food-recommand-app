@@ -27,7 +27,7 @@ class UpdateControllerTest {
 
     @Test
     void publicEndpointIncludesDetailsAndNullableVersionWithoutAuthentication() throws Exception {
-        when(service.list(null, 20)).thenReturn(new UpdateService.UpdatePage(List.of(
+        when(service.list(null, 20, com.recommendfood.common.localization.ContentLanguage.KOREAN)).thenReturn(new UpdateService.UpdatePage(List.of(
                 new UpdateService.UpdateItem(1, "음식 추가", null, Instant.parse("2026-11-12T00:00:00Z"),
                         List.of(new UpdateService.ChangeItem("FOOD", "새로운 음식 추가")))), "next"));
         mvc.perform(get("/api/updates"))
@@ -42,7 +42,7 @@ class UpdateControllerTest {
 
     @Test
     void cursorAndSizeAreForwardedAndBadCursorUsesStandardError() throws Exception {
-        when(service.list("bad", 5)).thenThrow(new IllegalArgumentException("Invalid update cursor."));
+        when(service.list("bad", 5, com.recommendfood.common.localization.ContentLanguage.KOREAN)).thenThrow(new IllegalArgumentException("Invalid update cursor."));
         mvc.perform(get("/api/updates").param("cursor", "bad").param("size", "5"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
@@ -54,5 +54,15 @@ class UpdateControllerTest {
         mvc.perform(get("/api/updates").param("size", "invalid"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400));
         verifyNoInteractions(service);
+    }
+
+    @Test
+    void japaneseRequestReachesLocalizedServiceWithoutGlobal503() throws Exception {
+        var language = com.recommendfood.common.localization.ContentLanguage.JAPANESE;
+        when(service.list(null, 20, language)).thenReturn(new UpdateService.UpdatePage(List.of(), null));
+        mvc.perform(get("/api/updates").header("Accept-Language", "ja-JP"))
+                .andExpect(status().isOk()).andExpect(header().string("Content-Language", "ja"))
+                .andExpect(jsonPath("$.items").isEmpty()).andExpect(jsonPath("$.nextCursor").isEmpty());
+        verify(service).list(null, 20, language);
     }
 }

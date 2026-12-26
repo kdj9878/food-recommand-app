@@ -1,3 +1,6 @@
+import '../l10n/l10n.dart';
+import '../services/language_aware_state.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -45,7 +48,8 @@ class LikedFoodsScreen extends StatefulWidget {
   State<LikedFoodsScreen> createState() => _LikedFoodsScreenState();
 }
 
-class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
+class _LikedFoodsScreenState extends State<LikedFoodsScreen>
+    with LanguageAwareState<LikedFoodsScreen> {
   static const _pageSize = 2;
 
   List<FoodItem> _likedFoods = const [];
@@ -58,6 +62,15 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
   late bool _showRouletteTutorial;
 
   bool get _hasMore => _visibleItemCount < _likedFoods.length;
+
+  @override
+  void onLanguageChanged() {
+    setState(() {
+      _likedFoods = const [];
+      _visibleItemCount = 0;
+    });
+    _loadLikedFoods();
+  }
 
   @override
   void initState() {
@@ -86,23 +99,23 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
       spotlightPadding: 0,
       spotlightBuilder: (size) =>
           _rouletteEntryRect ?? Rect.fromLTWH(18, 118, size.width - 36, 78),
-      message: '좋아요 음식으로 룰렛을 돌려보세요',
-      instruction: '룰렛 영역을 눌러 실제 추첨 화면으로 이동해 주세요.',
+      message: context.l10n.rouletteTutorial,
+      instruction: context.l10n.rouletteTutorialInstruction,
       onSkip: _completeRouletteTutorial,
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
           backgroundColor: AppColors.background,
           elevation: 0,
-          title: const Text(
-            '좋아요 한 음식',
+          title: Text(
+            context.l10n.likedFoods,
             style: TextStyle(fontWeight: FontWeight.w900),
           ),
           actions: [
             TextButton(
               onPressed: _likedFoods.isEmpty ? null : _confirmClearLikedFoods,
-              child: const Text(
-                '전체 삭제',
+              child: Text(
+                context.l10n.removeAll,
                 style: TextStyle(fontWeight: FontWeight.w900),
               ),
             ),
@@ -207,12 +220,12 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('좋아요 한 음식을 더 추가해 주세요'),
-          content: const Text('룰렛을 돌리려면 좋아요 한 음식이 2개 이상 필요해요.'),
+          title: Text(appL10n.addMoreLikedFoods),
+          content: Text(appL10n.rouletteMinimumDescription),
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('확인'),
+              child: Text(appL10n.confirm),
             ),
           ],
         );
@@ -244,12 +257,13 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
     required FoodItem food,
     required int removedIndex,
   }) async {
+    final generation = contentGeneration;
     try {
       await removeFuture;
     } catch (error) {
       // 즉시 실패해도 닫힌 Dismissible이 트리에서 제거된 뒤 목록 복원
       await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) {
+      if (!mounted || !isCurrentContent(generation)) {
         return;
       }
       setState(() {
@@ -264,10 +278,7 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            userErrorMessage(
-              error,
-              fallback: '좋아요를 해제하지 못했어요. 잠시 후 다시 시도해 주세요.',
-            ),
+            userErrorMessage(error, fallback: appL10n.likeRemoveFailed),
           ),
         ),
       );
@@ -276,6 +287,7 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
 
   /// 좋아요 음식 목록 전체를 제거.
   Future<void> _clearLikedFoods() async {
+    final generation = contentGeneration;
     final previousFoods = List<FoodItem>.of(_likedFoods);
     setState(() {
       _likedFoods.clear();
@@ -289,7 +301,7 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
         ),
       );
     } catch (error) {
-      if (!mounted) {
+      if (!mounted || !isCurrentContent(generation)) {
         return;
       }
       setState(() {
@@ -299,10 +311,7 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            userErrorMessage(
-              error,
-              fallback: '좋아요를 해제하지 못했어요. 잠시 후 다시 시도해 주세요.',
-            ),
+            userErrorMessage(error, fallback: appL10n.likeRemoveFailed),
           ),
         ),
       );
@@ -315,11 +324,11 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('정말로 삭제하시겠습니까?'),
+          title: Text(appL10n.removeConfirmation),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('취소'),
+              child: Text(appL10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
@@ -327,7 +336,7 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
                 backgroundColor: AppColors.ink,
                 foregroundColor: Colors.white,
               ),
-              child: const Text('전체 삭제'),
+              child: Text(appL10n.removeAll),
             ),
           ],
         );
@@ -348,21 +357,22 @@ class _LikedFoodsScreenState extends State<LikedFoodsScreen> {
   }
 
   Future<void> _applyLikedFoods(Future<List<FoodItem>> foodsFuture) async {
+    final generation = contentGeneration;
     try {
       final foods = await foodsFuture;
-      if (!mounted) {
+      if (!mounted || !isCurrentContent(generation)) {
         return;
       }
       _setLikedFoods(foods);
     } catch (error) {
-      if (!mounted) {
+      if (!isCurrentContent(generation)) {
         return;
       }
       setState(() {
         _isLoading = false;
         _loadError = userErrorMessage(
           error,
-          fallback: '좋아요 한 음식을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+          fallback: appL10n.likedFoodsFailed,
         );
       });
     }
@@ -453,7 +463,7 @@ class _RouletteEntryButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: '좋아요 음식 룰렛',
+      label: context.l10n.rouletteTitle,
       child: Material(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(12),
@@ -472,7 +482,7 @@ class _RouletteEntryButton extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '좋아요 음식 룰렛',
+                        context.l10n.rouletteTitle,
                         style: TextStyle(
                           color: foregroundColor,
                           fontSize: 16,
@@ -482,8 +492,10 @@ class _RouletteEntryButton extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         enabled
-                            ? '$likedFoodCount개의 음식 중 하나를 골라드려요'
-                            : '좋아요 한 음식이 2개 이상 필요해요',
+                            ? context.l10n.rouletteCandidateCount(
+                                (likedFoodCount).toString(),
+                              )
+                            : context.l10n.rouletteMinimum,
                         style: TextStyle(
                           color: foregroundColor,
                           fontSize: 12,
@@ -577,14 +589,14 @@ class _EmptyLikedFoods extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.favorite_border_rounded, color: AppColors.muted, size: 42),
           SizedBox(height: 12),
           Text(
-            '좋아요 한 음식이 없습니다.',
+            context.l10n.noLikedFoods,
             style: TextStyle(
               color: AppColors.muted,
               fontSize: 16,
@@ -593,7 +605,7 @@ class _EmptyLikedFoods extends StatelessWidget {
           ),
           SizedBox(height: 6),
           Text(
-            '음식 상세 화면에서 하트를 눌러 추가해 보세요.',
+            context.l10n.addLikedFoodsHint,
             style: TextStyle(color: AppColors.muted, fontSize: 13),
           ),
         ],
@@ -616,8 +628,8 @@ class _LikedFoodsError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              '좋아요 한 음식을 불러올 수 없습니다.',
+            Text(
+              context.l10n.likedFoodsUnavailable,
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: AppColors.ink,
@@ -637,7 +649,7 @@ class _LikedFoodsError extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            FilledButton(onPressed: onRetry, child: const Text('다시 시도')),
+            FilledButton(onPressed: onRetry, child: Text(context.l10n.retry)),
           ],
         ),
       ),

@@ -12,6 +12,7 @@ on:
       - deploy/**
       - legal-site/public/legal/**
       - legal-site/documents.json
+      - legal-site/japanese-translations.json
       - website-draft/**
       - scripts/**
       - Dockerfile.backend
@@ -177,15 +178,10 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
-      - name: Sync deployment files and deploy through Systems Manager
+      - name: Sync deployment files through Systems Manager
         env:
-          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
-          BACKEND_SECRET_ID: ${{ vars.BACKEND_SECRET_ID }}
-          BATCH_SECRET_ID: ${{ vars.BATCH_SECRET_ID }}
         run: |
-          test -n "$BACKEND_SECRET_ID"
-          test -n "$BATCH_SECRET_ID"
           compose_base64=$(base64 --wrap=0 deploy/compose.yml)
           deploy_base64=$(base64 --wrap=0 deploy/deploy.sh)
           secrets_base64=$(base64 --wrap=0 deploy/run-with-secrets.py)
@@ -197,15 +193,9 @@ jobs:
             --arg compose "$compose_base64" \
             --arg deploy "$deploy_base64" \
             --arg secrets "$secrets_base64" \
-            --arg backend_secret "$BACKEND_SECRET_ID" \
-            --arg batch_secret "$BATCH_SECRET_ID" \
             --arg validate_env "$validate_env_base64" \
             --arg tls "$tls_base64" \
             --arg nginx "$nginx_base64" \
-            --arg tls_email "${{ vars.TLS_EMAIL }}" \
-            --arg region "$AWS_REGION" \
-            --arg registry "$ECR_REGISTRY" \
-            --arg image_tag "$GITHUB_SHA" \
             '{commands: [
               "set -eu",
               "umask 077",
@@ -225,10 +215,7 @@ jobs:
               "install -m 700 /opt/recommend-food/app/tls.sh.tmp /opt/recommend-food/app/tls.sh",
               "install -m 600 /opt/recommend-food/app/nginx/conf.d/default.conf.tmp /opt/recommend-food/app/nginx/conf.d/default.conf",
               "rm -f /opt/recommend-food/app/compose.yml.tmp /opt/recommend-food/app/deploy.sh.tmp /opt/recommend-food/app/validate-env.sh.tmp /opt/recommend-food/app/tls.sh.tmp /opt/recommend-food/app/nginx/conf.d/default.conf.tmp",
-              ("AWS_REGION=" + ($region | @sh) + " BACKEND_SECRET_ID=" + ($backend_secret | @sh) + " BATCH_SECRET_ID=" + ($batch_secret | @sh) + " python3 /opt/recommend-food/app/run-with-secrets.py /opt/recommend-food/app/deploy.sh " + ($registry | @sh) + " " + ($image_tag | @sh)),
-              "test -n " + ($tls_email | @sh),
-              ("/opt/recommend-food/app/tls.sh issue " + ($tls_email | @sh)),
-              "/opt/recommend-food/app/tls.sh install-timer"
+              "test -s /opt/recommend-food/app/compose.yml"
             ]}')
 
           command_id=$(aws ssm send-command \
@@ -365,3 +352,40 @@ jobs:
               "rm -rf /opt/recommend-food/app/legal.next /opt/recommend-food/app/legal-site.tar.gz"
             ]}')
           run_ssm "$parameters"
+
+      - name: Verify legal publication before database migration
+        run: python3 scripts/verify_legal_publication.py
+
+      - name: Deploy server after legal publication
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+          BACKEND_SECRET_ID: ${{ vars.BACKEND_SECRET_ID }}
+          BATCH_SECRET_ID: ${{ vars.BATCH_SECRET_ID }}
+          TLS_EMAIL: ${{ vars.TLS_EMAIL }}
+        run: |
+          test -n "$BACKEND_SECRET_ID"
+          test -n "$BATCH_SECRET_ID"
+          parameters=$(jq -n \
+            --arg region "$AWS_REGION" \
+            --arg backend_secret "$BACKEND_SECRET_ID" \
+            --arg batch_secret "$BATCH_SECRET_ID" \
+            --arg registry "$ECR_REGISTRY" \
+            --arg image_tag "$GITHUB_SHA" \
+            --arg tls_email "$TLS_EMAIL" \
+            '{commands: [
+              "set -eu",
+              ("AWS_REGION=" + ($region | @sh) + " BACKEND_SECRET_ID=" + ($backend_secret | @sh) + " BATCH_SECRET_ID=" + ($batch_secret | @sh) + " python3 /opt/recommend-food/app/run-with-secrets.py /opt/recommend-food/app/deploy.sh " + ($registry | @sh) + " " + ($image_tag | @sh)),
+              "test -n " + ($tls_email | @sh),
+              ("/opt/recommend-food/app/tls.sh issue " + ($tls_email | @sh)),
+              "/opt/recommend-food/app/tls.sh install-timer"
+            ]}')
+          command_id=$(aws ssm send-command \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --parameters "$parameters" \
+            --query 'Command.CommandId' --output text)
+          python3 scripts/wait_ssm_command.py --command-id "$command_id" --instance-id "$EC2_INSTANCE_ID"
+
+      - name: Verify published Japanese documents and API integration
+        run: python3 scripts/verify_legal_publication.py --check-api

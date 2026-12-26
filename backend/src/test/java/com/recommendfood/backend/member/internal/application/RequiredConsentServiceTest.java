@@ -32,8 +32,46 @@ import com.recommendfood.backend.member.internal.repository.MemberConsentReposit
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
 
 @DataJpaTest
-@Import({RequiredConsentService.class, RequiredConsentServiceTest.ClockConfig.class})
+@Import({RequiredConsentService.class, ConsentDocumentPresentationService.class, RequiredConsentServiceTest.ClockConfig.class})
 class RequiredConsentServiceTest {
+    @Autowired
+    private org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager entityManager;
+
+    @Test
+    void japaneseAgreementPreservesPolicyAndRecordsImmutablePresentation() {
+        var member = memberProfileRepository.save(member("ja-agreement"));
+        var document = consentDocumentRepository.saveAndFlush(document(ConsentType.SERVICE_TERMS, "ja-v1", true));
+        var translation = entityManager.persistAndFlush(com.recommendfood.backend.support.ConsentTranslationFixture.japanese(document, NOW));
+        given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(document));
+        requiredConsentService.recordRequiredDecisions(member, Set.of(document.getId()), com.recommendfood.common.localization.ContentLanguage.JAPANESE);
+        var stored = memberConsentRepository.findAll().getFirst();
+        assertThat(stored.getDocument().getId()).isEqualTo(document.getId());
+        assertThat(stored.getPresentationLocale()).isEqualTo("ja");
+        assertThat(stored.getTranslation().getId()).isEqualTo(translation.getId());
+        assertThat(requiredConsentService.getPendingRequiredDocuments(member.getId())).isEmpty();
+    }
+
+    @Test
+    void japaneseReconsentRecordsPresentationOnlyForPendingPolicies() {
+        var member = memberProfileRepository.save(member("ja-reconsent"));
+        var document = consentDocumentRepository.saveAndFlush(document(ConsentType.SERVICE_TERMS, "ja-reconsent-v1", true));
+        var translation = entityManager.persistAndFlush(com.recommendfood.backend.support.ConsentTranslationFixture.japanese(document, NOW));
+        given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(document));
+        requiredConsentService.recordPendingRequiredDecisions(member.getId(), Set.of(document.getId()), com.recommendfood.common.localization.ContentLanguage.JAPANESE);
+        assertThat(memberConsentRepository.findAll().getFirst().getTranslation().getId()).isEqualTo(translation.getId());
+        assertThat(requiredConsentService.getPendingRequiredDocuments(member.getId())).isEmpty();
+    }
+
+    @Test
+    void missingJapanesePresentationBlocksRequiredConsentWithoutRecordingDecision() {
+        var member = memberProfileRepository.save(member("ja-missing"));
+        var document = consentDocumentRepository.saveAndFlush(document(ConsentType.SERVICE_TERMS, "ja-missing-v1", true));
+        given(consentDocumentQueryService.getCurrentDocuments()).willReturn(List.of(document));
+        assertThatThrownBy(() -> requiredConsentService.recordPendingRequiredDecisions(member.getId(), Set.of(document.getId()),
+                com.recommendfood.common.localization.ContentLanguage.JAPANESE))
+                .isInstanceOf(com.recommendfood.backend.common.localization.ContentLanguageUnavailableException.class);
+        assertThat(memberConsentRepository.count()).isZero();
+    }
 
     private static final Instant NOW = Instant.parse("2026-08-06T12:00:00Z");
 

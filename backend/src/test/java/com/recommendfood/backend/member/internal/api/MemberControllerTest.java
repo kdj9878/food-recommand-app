@@ -33,6 +33,35 @@ import com.recommendfood.backend.member.internal.records.MemberRecommendationPre
 
 @WebMvcTest(MemberController.class)
 class MemberControllerTest {
+
+    @Test
+    void japaneseLegacyHistoryWriteCannotBypassPublishedPresentationCheck() throws Exception {
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+        var command = new com.recommendfood.backend.member.internal.records.HistoryUsageConsentCommand(true, "v1");
+        given(optionalConsentService.updateJapaneseHistoryUsage(MEMBER_ID, command))
+                .willThrow(new com.recommendfood.backend.common.localization.ContentLanguageUnavailableException());
+        mockMvc.perform(put("/api/me/privacy/history-usage-consent").header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
+                        .header("Accept-Language", "ja").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"consented\":true,\"policyVersion\":\"v1\"}"))
+                .andExpect(status().isServiceUnavailable());
+        org.mockito.Mockito.verifyNoInteractions(historyUsageConsentCommandService);
+    }
+
+    @Test
+    void japaneseLegacyHistoryWriteReturnsExistingResponseContract() throws Exception {
+        given(jwtTokenService.extractMemberId(AUTHORIZATION)).willReturn(MEMBER_ID);
+        given(historyUsageConsentQueryService.getConsentStatus(MEMBER_ID))
+                .willReturn(new HistoryUsageConsentStatus(true, "v1", "v1", Instant.parse("2026-12-13T00:00:00Z"), null, null));
+        mockMvc.perform(put("/api/me/privacy/history-usage-consent").header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
+                        .header("Accept-Language", "ja").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"consented\":true,\"policyVersion\":\"v1\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.consented").value(true));
+        verify(optionalConsentService).updateJapaneseHistoryUsage(MEMBER_ID,
+                new com.recommendfood.backend.member.internal.records.HistoryUsageConsentCommand(true, "v1"));
+        org.mockito.Mockito.verifyNoInteractions(historyUsageConsentCommandService);
+    }
+    @MockitoBean
+    private com.recommendfood.backend.member.internal.application.OptionalConsentService optionalConsentService;
     private static final String AUTHORIZATION = "Bearer access-token";
     private static final UUID MEMBER_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
 

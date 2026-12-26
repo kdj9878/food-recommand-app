@@ -23,6 +23,7 @@ import com.recommendfood.backend.member.internal.records.HistoryUsageConsentComm
 import com.recommendfood.backend.member.internal.records.OptionalConsentStatus;
 import com.recommendfood.backend.member.internal.repository.MemberConsentRepository;
 import com.recommendfood.backend.member.internal.repository.MemberProfileRepository;
+import com.recommendfood.common.localization.ContentLanguage;
 
 /**
  * 현재 개인정보 선택 동의 상태 조회와 append-only 결정 이력 기록
@@ -39,6 +40,7 @@ public class OptionalConsentService {
     private final HistoryUsageConsentQueryService historyUsageQueryService;
     private final HistoryUsageConsentCommandService historyUsageCommandService;
     private final Clock clock;
+    private final ConsentDocumentPresentationService presentations;
 
     /**
      * 선택 동의 처리에 필요한 저장소와 서비스 초기화
@@ -49,6 +51,7 @@ public class OptionalConsentService {
      * @param historyUsageQueryService 이력 활용 동의 조회 서비스
      * @param historyUsageCommandService 이력 활용 동의 변경 서비스
      * @param clock 결정 시각을 제공하는 서버 시계
+     * @param presentations 제시 언어의 불변 전문 조회
      */
     public OptionalConsentService(
             ConsentDocumentQueryService documentQueryService,
@@ -56,7 +59,8 @@ public class OptionalConsentService {
             MemberProfileRepository memberRepository,
             HistoryUsageConsentQueryService historyUsageQueryService,
             HistoryUsageConsentCommandService historyUsageCommandService,
-            Clock clock
+            Clock clock,
+            ConsentDocumentPresentationService presentations
     ) {
         this.documentQueryService = documentQueryService;
         this.consentRepository = consentRepository;
@@ -64,6 +68,7 @@ public class OptionalConsentService {
         this.historyUsageQueryService = historyUsageQueryService;
         this.historyUsageCommandService = historyUsageCommandService;
         this.clock = clock;
+        this.presentations = presentations;
     }
 
     /**
@@ -108,6 +113,21 @@ public class OptionalConsentService {
             UUID documentId,
             boolean agreed
     ) {
+        return update(memberId, documentId, agreed, ContentLanguage.KOREAN);
+    }
+
+    /**
+     * 전문 존재를 먼저 확인하고 같은 정책의 동의·거부를 제시 언어와 함께 기록한다.
+     * @param memberId 활성 회원 ID
+     * @param documentId 현재 선택 정책 ID
+     * @param agreed 동의 여부
+     * @param language 제시한 문서 언어
+     * @return 선택 언어의 문서와 변경 후 동의 상태
+     * @throws com.recommendfood.backend.common.localization.ContentLanguageUnavailableException 일본어 전문이 없는 경우
+     * @throws IllegalArgumentException 회원 또는 현재 정책 ID가 유효하지 않은 경우
+     */
+    @Transactional
+    public OptionalConsentStatus update(UUID memberId, UUID documentId, boolean agreed, ContentLanguage language) {
         MemberProfile member = validateActiveMember(memberId, true);
         ConsentDocument document = currentOptionalDocuments().stream()
                 .filter(candidate -> candidate.getId().equals(documentId))
@@ -115,6 +135,7 @@ public class OptionalConsentService {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "현재 변경 가능한 개인정보 선택 동의 문서가 아닙니다."
                 ));
+        var translation = language == ContentLanguage.JAPANESE ? presentations.require(document, language) : null;
         MemberConsentDecision decision = agreed
                 ? MemberConsentDecision.AGREED
                 : MemberConsentDecision.DECLINED;
@@ -144,10 +165,32 @@ public class OptionalConsentService {
                     member,
                     document,
                     decision,
-                    decidedAt
+                    decidedAt,
+                    translation
             ));
         }
-        return toStatus(document, decision, decidedAt, historyUsageStatus);
+        var result = toStatus(document, decision, decidedAt, historyUsageStatus);
+        return translation == null ? result : new OptionalConsentStatus(result.documentId(), result.type(), result.version(),
+                translation.getTitle(), translation.getContentUrl(), result.effectiveAt(), result.agreed(), result.decidedAt());
+    }
+
+    /**
+     * 기존 이력 활용 전용 API의 일본어 결정을 불변 전문과 통합 감사 이력에 연결한다.
+     * @param memberId 활성 회원 ID
+     * @param command 동의 여부와 현재 정책 버전
+     * @return 변경 후 이력 활용 선택 동의 상태
+     * @throws IllegalArgumentException 현재 이력 활용 정책이 없거나 버전이 다른 경우
+     * @throws com.recommendfood.backend.common.localization.ContentLanguageUnavailableException 일본어 전문이 없는 경우
+     */
+    @Transactional
+    public OptionalConsentStatus updateJapaneseHistoryUsage(UUID memberId, HistoryUsageConsentCommand command) {
+        var document = currentOptionalDocuments().stream()
+                .filter(candidate -> candidate.getType() == ConsentType.HISTORY_USAGE).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("현재 이력 활용 동의 문서가 없습니다."));
+        if (command.consented() && !document.getVersion().equals(command.policyVersion())) {
+            throw new IllegalArgumentException("현재 이력 활용 정책 버전과 일치하지 않습니다.");
+        }
+        return update(memberId, document.getId(), command.consented(), ContentLanguage.JAPANESE);
     }
 
     /**

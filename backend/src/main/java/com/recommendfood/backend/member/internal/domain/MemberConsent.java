@@ -71,6 +71,45 @@ public class MemberConsent {
     @Column(name = "decided_at", nullable = false, updatable = false)
     private Instant decidedAt;
 
+    /** 제시한 문서의 언어. 기존 이력과 한국어 요청은 ko */
+    @Column(name = "presentation_locale", nullable = false, updatable = false, length = 8)
+    private String presentationLocale = "ko";
+
+    /** 일본어 동의 시 URL·해시를 재현할 불변 게시본. 한국어는 원본 문서 참조 */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "document_translation_id", updatable = false)
+    private ConsentDocumentTranslation translation;
+
+    /**
+     * 같은 정책의 일본어 전문을 제시한 결정 이력을 생성한다.
+     *
+     * <p>번역본이 null이면 한국어 원문을 제시한 이력이다. 번역본은 같은 정책의 일본어 게시본이며
+     * 결정 시각까지 공개되어 있어야 한다. 원본 문서의 시행 시각 검증도 동일하게 적용한다.</p>
+     *
+     * @param member 결정을 내린 회원
+     * @param document 기존 정책 버전
+     * @param decision 동의 또는 거부 결정
+     * @param decidedAt 서버 결정 시각
+     * @param translation 공개 일본어 게시본. 한국어는 null
+     * @return 정책 동의와 제시 언어를 함께 보존할 이력
+     * @throws NullPointerException 회원, 문서, 결정 또는 결정 시각이 null인 경우
+     * @throws IllegalArgumentException 문서 시행 전의 결정이거나 다른 정책·일본어가 아닌 언어·미래 공개 번역본을 연결한 경우
+     * @see #record(MemberProfile, ConsentDocument, MemberConsentDecision, Instant)
+     */
+    public static MemberConsent record(MemberProfile member, ConsentDocument document, MemberConsentDecision decision,
+                                       Instant decidedAt, ConsentDocumentTranslation translation) {
+        var consent = record(member, document, decision, decidedAt);
+        if (translation != null) {
+            if (!document.getId().equals(translation.getDocumentId()) || !"ja".equals(translation.getLocale())
+                    || translation.getPublishedAt().isAfter(decidedAt)) {
+                throw new IllegalArgumentException("동의 문서와 일본어 게시본이 일치하지 않습니다.");
+            }
+            consent.presentationLocale = "ja";
+            consent.translation = translation;
+        }
+        return consent;
+    }
+
     /**
      * 회원의 문서 확인·동의 결정을 append-only 이력으로 생성한다.
      *

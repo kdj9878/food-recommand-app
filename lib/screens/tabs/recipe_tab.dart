@@ -1,3 +1,6 @@
+import '../../l10n/l10n.dart';
+import '../../services/app_language_controller.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../models/ai_recipe.dart';
@@ -16,9 +19,11 @@ class RecipeTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final recipe = food.aiRecipe;
     if (recipe == null) {
-      return const Center(
+      return Center(
         child: Text(
-          '레시피를 준비 중입니다.',
+          AppLanguageController.instance.languageCode == 'ja'
+              ? context.l10n.japaneseRecipeUnavailable
+              : context.l10n.recipePreparing,
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
       );
@@ -28,7 +33,7 @@ class RecipeTab extends StatelessWidget {
       padding: const EdgeInsets.only(top: 4, bottom: 28),
       children: [
         Text(
-          '${food.name} AI 간단 레시피',
+          context.l10n.foodRecipeTitle((food.name).toString()),
           style: const TextStyle(
             fontSize: 26,
             height: 1.12,
@@ -51,17 +56,21 @@ class RecipeTab extends StatelessWidget {
           runSpacing: 8,
           children: [
             _RecipeMetaChip(label: recipe.serving),
-            _RecipeMetaChip(label: '${recipe.cookingTimeMinutes}분'),
+            _RecipeMetaChip(
+              label: context.l10n.minutes(
+                (recipe.cookingTimeMinutes).toString(),
+              ),
+            ),
             _RecipeMetaChip(label: _difficultyLabel(recipe.difficulty)),
           ],
         ),
         const SizedBox(height: 24),
-        const _SectionTitle('필요한 재료'),
+        _SectionTitle(context.l10n.ingredients),
         const SizedBox(height: 10),
         for (final ingredient in recipe.ingredients)
           _IngredientRow(ingredient: ingredient),
         const SizedBox(height: 24),
-        const _SectionTitle('간단한 레시피'),
+        _SectionTitle(context.l10n.recipeSteps),
         const SizedBox(height: 10),
         for (var index = 0; index < recipe.steps.length; index++)
           RecipeStepTile(number: index + 1, text: recipe.steps[index]),
@@ -71,9 +80,9 @@ class RecipeTab extends StatelessWidget {
 
   String _difficultyLabel(String difficulty) {
     return switch (difficulty) {
-      'EASY' => '쉬움',
-      'NORMAL' => '보통',
-      'HARD' => '어려움',
+      'EASY' => appL10n.difficultyEasy,
+      'NORMAL' => appL10n.difficultyMedium,
+      'HARD' => appL10n.difficultyHard,
       _ => difficulty,
     };
   }

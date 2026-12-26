@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
@@ -33,10 +35,10 @@ class SearchOptionSelector extends StatelessWidget {
         .where((option) => selectedCodes.contains(option.code))
         .toList();
     final text = selected.isEmpty
-        ? '$label 선택'
+        ? context.l10n.selectLabel((label).toString())
         : selected.length == 1
         ? selected.single.name
-        : '${selected.length}개 선택됨';
+        : context.l10n.selectedCount((selected.length).toString());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -50,7 +52,7 @@ class SearchOptionSelector extends StatelessWidget {
         const SizedBox(height: 8),
         Semantics(
           button: true,
-          label: '$label 선택',
+          label: context.l10n.selectLabel((label).toString()),
           child: InkWell(
             key: ValueKey('searchOption-$label'),
             onTap: onPressed,

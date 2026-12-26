@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import 'app/app_bootstrap.dart';
+import 'app/app_language_bootstrap.dart';
 import 'app/app_constants.dart';
 import 'widgets/app_version_gate.dart';
 
@@ -14,7 +15,11 @@ Future<void> main() async {
   try {
     await _cacheLaunchImage();
   } finally {
-    runApp(AppVersionGate(builder: (_) => const AppBootstrap()));
+    runApp(
+      AppLanguageBootstrap(
+        child: AppVersionGate(builder: (_) => const AppBootstrap()),
+      ),
+    );
     binding.allowFirstFrame();
   }
 }

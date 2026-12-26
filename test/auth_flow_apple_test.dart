@@ -391,6 +391,7 @@ class _FailingGoogleProfileAuthRepository extends MockAuthRepository {
   Future<OptionalConsent> updateOptionalConsent({
     required String documentId,
     required bool agreed,
+    String? presentationLanguage,
   }) async {
     googleProfileDecisions.add(agreed);
     final document = _googleProfileDocument;

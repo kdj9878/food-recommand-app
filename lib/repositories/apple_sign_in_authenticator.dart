@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'dart:convert';
 import 'dart:developer' as developer;
 
@@ -47,15 +49,17 @@ class AppleSignInAuthenticator implements SsoAuthenticator {
   @override
   Future<SsoAccount?> authenticate(AuthProvider provider) async {
     if (provider.id != AuthProvider.apple.id) {
-      throw AuthException('${provider.label} 로그인은 아직 지원하지 않습니다.');
+      throw AuthException(
+        appL10n.providerNotSupported((provider.label).toString()),
+      );
     }
     if (!await _checkAvailability()) {
-      throw const AuthException('이 기기에서는 Apple 로그인을 사용할 수 없습니다.');
+      throw AuthException(appL10n.appleUnavailable);
     }
 
     final rawNonce = _generateRawNonce();
     if (rawNonce.length < 32 || rawNonce.length > 128) {
-      throw const AuthException('Apple 로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.appleLoginRetry);
     }
 
     try {
@@ -65,7 +69,7 @@ class AppleSignInAuthenticator implements SsoAuthenticator {
       if (identityToken == null ||
           identityToken.isEmpty ||
           authorizationCode.isEmpty) {
-        throw const AuthException('Apple 로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
+        throw AuthException(appL10n.appleLoginRetry);
       }
       return SsoAccount(
         provider: provider,
@@ -82,13 +86,13 @@ class AppleSignInAuthenticator implements SsoAuthenticator {
       throw AuthException(_messageForAuthorizationError(error.code));
     } on SignInWithAppleException catch (error) {
       _logDiagnostic('sdk_failed:${error.runtimeType}');
-      throw const AuthException('Apple 로그인에 실패했습니다. 다시 시도해 주세요.');
+      throw AuthException(appL10n.appleLoginFailed);
     }
   }
 
   @override
   Future<GoogleProfileData> requestGoogleProfileData() {
-    throw const AuthException('Apple 계정에는 Google 프로필 동의를 적용할 수 없습니다.');
+    throw AuthException(appL10n.appleGoogleConsentUnsupported);
   }
 
   @override
@@ -112,14 +116,11 @@ class AppleSignInAuthenticator implements SsoAuthenticator {
 
   static String _messageForAuthorizationError(AuthorizationErrorCode code) {
     return switch (code) {
-      AuthorizationErrorCode.failed =>
-        'Apple 계정 인증에 실패했습니다. 계정 상태를 확인하고 다시 시도해 주세요.',
-      AuthorizationErrorCode.invalidResponse =>
-        'Apple 로그인 응답을 확인하지 못했습니다. 다시 시도해 주세요.',
+      AuthorizationErrorCode.failed => appL10n.appleAuthenticationFailed,
+      AuthorizationErrorCode.invalidResponse => appL10n.appleResponseFailed,
       AuthorizationErrorCode.notHandled ||
-      AuthorizationErrorCode.notInteractive =>
-        'Apple 로그인 요청을 처리하지 못했습니다. 앱을 다시 연 뒤 시도해 주세요.',
-      _ => 'Apple 로그인에 실패했습니다. 다시 시도해 주세요.',
+      AuthorizationErrorCode.notInteractive => appL10n.appleRequestFailed,
+      _ => appL10n.appleLoginFailed,
     };
   }
 

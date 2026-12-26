@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
@@ -40,8 +42,8 @@ class AuthActionButton extends StatelessWidget {
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 18),
               ),
-              child: const Text(
-                '로그인',
+              child: Text(
+                context.l10n.login,
                 style: TextStyle(fontWeight: FontWeight.w900),
               ),
             ),
@@ -53,7 +55,9 @@ class AuthActionButton extends StatelessWidget {
           height: 48,
           child: IconButton(
             onPressed: onProfilePressed,
-            tooltip: userProfile.isLoggedIn ? '프로필 메뉴' : '메뉴',
+            tooltip: userProfile.isLoggedIn
+                ? context.l10n.profileMenu
+                : context.l10n.menu,
             icon: const Icon(Icons.menu_rounded, color: AppColors.ink),
           ),
         ),

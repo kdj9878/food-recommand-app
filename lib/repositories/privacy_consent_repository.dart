@@ -20,8 +20,10 @@ abstract interface class PrivacyConsentRepository {
   /// [documentId]는 [getOptionalConsents]에서 반환한 현재 문서 식별자만 허용.
   /// [agreed]가 `true`이면 동의, `false`이면 거부 또는 기존 동의 철회.
   /// 서버 저장 완료 후 변경된 상태 반환.
+  /// [presentationLanguage] 지정 시 화면 확인 때의 ko·ja로 요청 언어 고정
   Future<OptionalConsent> updateOptionalConsent({
     required String documentId,
     required bool agreed,
+    String? presentationLanguage,
   });
 }

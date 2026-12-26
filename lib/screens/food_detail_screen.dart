@@ -1,3 +1,6 @@
+import '../l10n/l10n.dart';
+import '../services/language_aware_state.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -70,7 +73,7 @@ class FoodDetailScreen extends StatefulWidget {
 }
 
 class _FoodDetailScreenState extends State<FoodDetailScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, LanguageAwareState<FoodDetailScreen> {
   late final TabController _tabController;
   late UserProfile _userProfile;
   late final FoodDetailController _detailController;
@@ -78,6 +81,19 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   late bool _showLikeTutorial;
   Rect? _detailTabBarRect;
   Rect? _likeButtonRect;
+  bool _contentReady = true;
+  String? _languageLoadError;
+
+  @override
+  void onLanguageChanged() {
+    setState(() {
+      _contentReady = false;
+      _languageLoadError = null;
+    });
+    _detailController.invalidateLanguage();
+    unawaited(_loadFoodDetail());
+    if (_tabController.index == 1) _detailController.loadMukbangVideos();
+  }
 
   @override
   void initState() {
@@ -115,6 +131,25 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (!_contentReady) {
+      return Scaffold(
+        appBar: AppBar(title: Text(context.l10n.description)),
+        body: Center(
+          child: _detailController.isLoadingDetail
+              ? const CircularProgressIndicator()
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_languageLoadError ?? context.l10n.foodDetailFailed),
+                    FilledButton(
+                      onPressed: _loadFoodDetail,
+                      child: Text(context.l10n.retry),
+                    ),
+                  ],
+                ),
+        ),
+      );
+    }
     final food = _detailController.food;
     return FeatureCoachOverlay(
       isVisible: _showCoreTabTutorial || _showLikeTutorial,
@@ -128,11 +163,11 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
             Rect.fromLTWH(size.width - 86, size.height / 3 + 12, 56, 56);
       },
       message: _showCoreTabTutorial
-          ? '상세 탭을 직접 눌러보세요'
-          : '하트를 눌러 마음에 드는 음식을 저장해보세요',
+          ? context.l10n.detailTabTutorial
+          : context.l10n.likeTutorial,
       instruction: _showCoreTabTutorial
-          ? '먹방 영상이나 AI 간단 레시피 탭을 선택해 주세요.'
-          : '로그인이 필요하면 기존 로그인 안내가 이어집니다.',
+          ? context.l10n.detailTabInstruction
+          : context.l10n.loginTutorialInstruction,
       onSkip: () {
         if (_showCoreTabTutorial) {
           setState(() {
@@ -158,7 +193,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
                     padding: const EdgeInsets.only(left: 8),
                     child: IconButton(
                       onPressed: _closeDetail,
-                      tooltip: '뒤로가기',
+                      tooltip: context.l10n.back,
                       icon: const Icon(Icons.arrow_back_rounded),
                     ),
                   ),
@@ -249,19 +284,28 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
   }
 
   Future<void> _loadFoodDetail() async {
+    final generation = contentGeneration;
     try {
       await _detailController.loadFoodDetail();
+      if (isCurrentContent(generation)) setState(() => _contentReady = true);
     } catch (error) {
-      if (!mounted) {
+      if (!isCurrentContent(generation)) {
         return;
       }
+      if (!_contentReady) {
+        setState(
+          () => _languageLoadError = userErrorMessage(
+            error,
+            fallback: appL10n.foodDetailFailed,
+          ),
+        );
+        return;
+      }
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            userErrorMessage(
-              error,
-              fallback: '음식 상세 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-            ),
+            userErrorMessage(error, fallback: appL10n.foodDetailFailed),
           ),
         ),
       );
@@ -313,10 +357,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            userErrorMessage(
-              error,
-              fallback: '좋아요를 변경하지 못했어요. 잠시 후 다시 시도해 주세요.',
-            ),
+            userErrorMessage(error, fallback: appL10n.likeUpdateFailed),
           ),
         ),
       );
@@ -399,7 +440,7 @@ class _FoodLikeButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       onPressed: isBusy ? null : onPressed,
-      tooltip: '음식 좋아요',
+      tooltip: context.l10n.foodLike,
       icon: DecoratedBox(
         decoration: const BoxDecoration(
           boxShadow: [
@@ -423,12 +464,15 @@ class _FoodLikeButton extends StatelessWidget {
 class _FoodDetailTabBar extends StatelessWidget {
   const _FoodDetailTabBar({required this.controller});
 
-  static const _tabs = ['설명', '먹방 영상', 'AI 간단 레시피'];
-
   final TabController controller;
 
   @override
   Widget build(BuildContext context) {
+    final tabs = [
+      context.l10n.description,
+      context.l10n.videos,
+      context.l10n.aiRecipe,
+    ];
     return DecoratedBox(
       decoration: BoxDecoration(
         color: const Color(0xFFF0E8DC),
@@ -439,10 +483,10 @@ class _FoodDetailTabBar extends StatelessWidget {
         builder: (context, _) {
           return Row(
             children: [
-              for (var index = 0; index < _tabs.length; index++)
+              for (var index = 0; index < tabs.length; index++)
                 Expanded(
                   child: _FoodDetailTabButton(
-                    label: _tabs[index],
+                    label: tabs[index],
                     isSelected: controller.index == index,
                     onPressed: () => controller.animateTo(index),
                   ),

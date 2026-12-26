@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import '../l10n/l10n.dart';
 
 /// 앱 전역에서 공유하는 표시 문자열.
 abstract final class AppStrings {
   /// 앱 이름과 메인 화면 제목.
-  static const title = '메추리';
+  static String get title => appL10n.appTitle;
 
   /// 메인 화면의 추천 영역 라벨.
-  static const recommendationLabel = '추천 음식';
+  static String get recommendationLabel => appL10n.recommendationLabel;
 }
 
 /// 앱 전역에서 공유하는 asset 경로.

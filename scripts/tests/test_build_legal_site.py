@@ -1,10 +1,12 @@
 """법적 문서 정적 사이트 생성 회귀 테스트."""
 
 import hashlib
+import io
 import json
 import re
 import tempfile
 import unittest
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,6 +15,113 @@ from scripts import build_legal_site
 
 class BuildLegalSiteTest(unittest.TestCase):
     """문서 경로, 원문 해시와 출력 안전성 검증."""
+
+    def test_japanese_preview_keeps_policy_versions_hashes_and_korean_pages(self):
+        """같은 정책의 일본어 미리보기 6종 생성과 기존 한국어 게시 바이트 보존."""
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "legal"
+            baseline_output = Path(temp) / "published"
+            baseline = build_legal_site.build(baseline_output)
+            original_pages = {p.relative_to(baseline_output): p.read_bytes() for p in baseline_output.rglob("*.html")
+                              if "ja" not in p.relative_to(baseline_output).parts}
+            manifest = build_legal_site.build(output, preview_japanese=True)
+            japanese = [item for item in manifest["documents"] if item.get("locale") == "ja"]
+            self.assertEqual(6, len(japanese))
+            self.assertEqual(23, len(manifest["documents"]))
+            for relative, expected in original_pages.items():
+                self.assertEqual(expected, (output / relative).read_bytes())
+            for document in japanese:
+                original = next(item for item in baseline["documents"] if item["source"] == document["originalSource"])
+                self.assertEqual(original["type"], document["type"])
+                self.assertEqual(original["version"], document["version"])
+                self.assertEqual(original["effectiveAt"], document["effectiveAt"])
+                self.assertEqual(original["sha256"], document["originalSha256"])
+                self.assertEqual("preview", document["status"])
+                self.assertEqual(hashlib.sha256((build_legal_site.ROOT / document["source"]).read_bytes()).hexdigest(), document["sha256"])
+                path = document["versionUrl"].split("/legal/", 1)[1]
+                page = (output / path / "index.html").read_text()
+                self.assertIn('<html lang="ja">', page)
+                self.assertIn('name="robots" content="noindex,nofollow"', page)
+                self.assertIn("公開・同意取得には使用しないでください", page)
+                self.assertIn(document["version"], page)
+            index = (output / "ja/index.html").read_text()
+            self.assertIn('/legal/ja/terms', index)
+            self.assertNotIn('class="effective"', index)
+            consents = (output / "ja/consents/index.html").read_text()
+            self.assertIn('/legal/ja/consents/history-usage', consents)
+            self.assertNotIn('/legal/ja/terms', consents.split('<footer>')[0])
+            support = (output / "ja/support/index.html").read_text()
+            self.assertIn('href="https://meochuri.xyz/legal/ja/support"', support)
+            self.assertIn('営業日で3～5日', support)
+            self.assertIn('kdj9878+meochuri@gmail.com', support)
+            self.assertIn('https://api.meochuri.xyz/account-deletion', support)
+            self.assertIn('（韓国語）', support)
+            self.assertNotIn('class="effective"', support)
+
+    def test_published_japanese_documents_match_registration_and_have_no_draft_notice(self):
+        """검수한 번역의 게시 산출물·등록 SQL 일치와 한국어 목록 분리."""
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "legal"
+            manifest = build_legal_site.build(output)
+            japanese = [item for item in manifest["documents"] if item.get("locale") == "ja"]
+            self.assertEqual(6, len(japanese))
+            migration = (build_legal_site.ROOT / "backend/src/main/resources/db/migration/"
+                         "V43__register_japanese_consent_translations.sql").read_text()
+            for item in japanese:
+                relative = item["versionUrl"].split("/legal/", 1)[1]
+                page = (output / relative / "index.html").read_text()
+                source = (build_legal_site.ROOT / item["source"]).read_text()
+                self.assertEqual("published", item["status"])
+                self.assertNotIn("noindex", page)
+                self.assertNotIn("公開・同意取得には使用しないでください", page)
+                self.assertNotIn("草案", source)
+                self.assertNotIn("公開予定", source)
+                for value in (item["versionUrl"], item["sha256"], item["originalSha256"]):
+                    self.assertIn(value, migration)
+            self.assertNotIn("/legal/ja/", (output / "index.html").read_text())
+            self.assertNotIn("/legal/ja/", (output / "consents/index.html").read_text())
+            self.assertNotIn("noindex", (output / "ja/support/index.html").read_text())
+
+    def test_japanese_preview_rejects_changed_original_and_noncurrent_version(self):
+        """한국어 원문 해시·현재 버전이 달라진 번역의 재검수 강제."""
+        config = json.loads(build_legal_site.JAPANESE_TRANSLATIONS.read_text())
+        with tempfile.TemporaryDirectory() as temp:
+            config_path = Path(temp) / "translations.json"
+            config["documents"][0]["originalSha256"] = "0" * 64
+            config_path.write_text(json.dumps(config))
+            with patch.object(build_legal_site, "JAPANESE_TRANSLATIONS", config_path):
+                with self.assertRaisesRegex(ValueError, "원문 재검수 필요"):
+                    build_legal_site.build(Path(temp) / "hash", preview_japanese=True)
+                config["documents"][0]["originalSource"] = "docs/privacy/service-terms.md"
+                config_path.write_text(json.dumps(config))
+                with self.assertRaisesRegex(ValueError, "현재 한국어 게시본"):
+                    build_legal_site.build(Path(temp) / "version", preview_japanese=True)
+
+    def test_japanese_preview_rejects_published_tree_and_version_overwrite(self):
+        """미리보기의 운영 경로 사용·날짜별 원문 덮어쓰기 차단."""
+        for destination in (build_legal_site.OUTPUT, build_legal_site.OUTPUT / "ja", build_legal_site.OUTPUT.parent):
+            with self.subTest(destination=destination), self.assertRaisesRegex(ValueError, "미리보기 경로"):
+                build_legal_site.build(destination, preview_japanese=True)
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "legal"
+            build_legal_site.build(output, preview_japanese=True)
+            (output / "ja/terms/2026-10-27/index.html").write_text("changed")
+            with self.assertRaisesRegex(ValueError, "게시된 버전 원문 변경 금지"):
+                build_legal_site.build(output, preview_japanese=True)
+
+    def test_japanese_preview_cli_and_mutually_exclusive_check(self):
+        """명시한 별도 경로로만 미리보기 생성, 운영 검사 모드와 동시 사용 거부."""
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "legal"
+            with patch.object(sys, "argv", ["build_legal_site.py", "--preview-japanese", str(output)]):
+                self.assertEqual(0, build_legal_site.main())
+            self.assertTrue((output / "ja/privacy/2026-12-21/index.html").is_file())
+            with patch.object(sys, "argv", ["build_legal_site.py", "--check"]):
+                self.assertEqual(0, build_legal_site.main())
+            with patch.object(sys, "argv", ["build_legal_site.py", "--check", "--preview-japanese", str(output)]), patch.object(sys, "stderr", io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    build_legal_site.main()
+            self.assertEqual(2, error.exception.code)
 
     def test_developer_site_includes_current_page_and_only_displayed_assets(self):
         """승인한 소개 페이지와 광고 제거 이미지를 기존 배포물에 포함."""
@@ -81,7 +190,7 @@ class BuildLegalSiteTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "legal"
             manifest = build_legal_site.build(output)
-            self.assertEqual(17, len(manifest["documents"]))
+            self.assertEqual(23, len(manifest["documents"]))
             for document in manifest["documents"]:
                 source = build_legal_site.ROOT / document["source"]
                 self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), document["sha256"])
@@ -261,7 +370,7 @@ class BuildLegalSiteTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "legal"
             manifest = build_legal_site.build(output)
-            revised = [d for d in manifest["documents"] if d["version"] == "2026-10-27"]
+            revised = [d for d in manifest["documents"] if d["version"] == "2026-10-27" and d.get("locale", "ko") == "ko"]
             migration = (build_legal_site.ROOT / "backend/src/main/resources/db/migration/"
                          "V9__reschedule_unaccepted_legal_documents_to_2026_10_27.sql").read_text()
             self.assertEqual(3, len(revised))

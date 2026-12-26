@@ -1,5 +1,7 @@
 package com.recommendfood.backend.member.internal.application;
 
+import com.recommendfood.common.localization.ContentLanguage;
+
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -104,6 +106,24 @@ public class AuthSessionService {
     }
 
     /**
+     * 선택 언어의 필수 전문을 확인하고 회원·동의·세션을 같은 트랜잭션으로 생성한다.
+     * @param provider SSO 제공자
+     * @param account 검증한 SSO 계정
+     * @param device 설치 기기 정보
+     * @param requiredConsentDocumentIds 확인한 현재 필수 정책 ID
+     * @param language 제시한 문서 언어
+     * @return 생성한 회원과 세션
+     * @throws com.recommendfood.backend.common.localization.ContentLanguageUnavailableException 일본어 전문이 없는 경우
+     */
+    @Transactional
+    public AuthSessionResult signUp(String provider, SsoAccount account, DeviceSessionInfo device,
+                                   Set<UUID> requiredConsentDocumentIds, ContentLanguage language) {
+        var member = authService.signUp(provider, account);
+        requiredConsentService.recordRequiredDecisions(member, requiredConsentDocumentIds, language);
+        return new AuthSessionResult(member, refreshTokenService.issue(member, device));
+    }
+
+    /**
      * Apple 회원 생성, 필수 동의, credential 저장과 자체 세션 발급을 함께 처리한다.
      *
      * @param grant 검증된 Apple 계정과 refresh token
@@ -119,6 +139,24 @@ public class AuthSessionService {
     ) {
         var member = authService.signUp("apple", grant.account());
         requiredConsentService.recordRequiredDecisions(member, requiredConsentDocumentIds);
+        appleCredentialService.store(member, grant.refreshToken());
+        return new AuthSessionResult(member, refreshTokenService.issue(member, device));
+    }
+
+    /**
+     * Apple 회원 생성과 제시 언어의 필수 동의·credential·세션을 원자적으로 저장한다.
+     * @param grant 검증한 Apple 계정과 refresh token
+     * @param device 설치 기기 정보
+     * @param requiredConsentDocumentIds 확인한 현재 필수 정책 ID
+     * @param language 제시한 문서 언어
+     * @return 생성한 Apple 회원과 세션
+     * @throws com.recommendfood.backend.common.localization.ContentLanguageUnavailableException 일본어 전문이 없는 경우
+     */
+    @Transactional
+    public AuthSessionResult signUpWithAppleCredential(AppleAuthorizationGrant grant, DeviceSessionInfo device,
+                                                      Set<UUID> requiredConsentDocumentIds, ContentLanguage language) {
+        var member = authService.signUp("apple", grant.account());
+        requiredConsentService.recordRequiredDecisions(member, requiredConsentDocumentIds, language);
         appleCredentialService.store(member, grant.refreshToken());
         return new AuthSessionResult(member, refreshTokenService.issue(member, device));
     }

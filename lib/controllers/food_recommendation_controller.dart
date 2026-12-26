@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../utils/user_error_message.dart';
@@ -62,6 +64,19 @@ class FoodRecommendationController extends ChangeNotifier {
   /// 현재 정책에 대한 이력 활용 동의 여부
   bool get historyUsageConsented => _historyUsageConsented;
 
+  /// 언어 변경 전의 음식 표현·노출 문맥과 진행 중인 조회를 무효화하는 작업
+  ///
+  /// 최근 추천 ID와 계정·필터 상태는 보존하며 호출자가 새 언어로 다시 조회
+  void invalidateLanguage() {
+    _requestId++;
+    _foods = const [];
+    _currentIndex = 0;
+    _recommendationExposureId = null;
+    _errorMessage = null;
+    _selectionDeliveryTracker.clear();
+    notifyListeners();
+  }
+
   /// [isLoggedIn] 상태에 맞는 추천 목록을 조회하고 첫 음식으로 이동
   ///
   /// 로그인 회원은 서버 추천 조건과 개인화 API를 사용하고 게스트는 일반 추천을
@@ -114,7 +129,7 @@ class FoodRecommendationController extends ChangeNotifier {
       }
       _errorMessage = userErrorMessage(
         error,
-        fallback: '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+        fallback: appL10n.recommendationsLoadFailed,
       );
       _isLoading = false;
       notifyListeners();

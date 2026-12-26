@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
@@ -56,7 +58,7 @@ class RecommendationHeader extends StatelessWidget {
               width: 48,
               height: 48,
               child: IconButton(
-                tooltip: '좋아요 한 음식',
+                tooltip: context.l10n.likedFoods,
                 onPressed: onLikedFoodsPressed,
                 icon: const Icon(Icons.favorite_rounded),
               ),
@@ -70,7 +72,7 @@ class RecommendationHeader extends StatelessWidget {
             width: 48,
             height: 48,
             child: IconButton(
-              tooltip: '음식 검색',
+              tooltip: context.l10n.foodSearch,
               onPressed: onSearchPressed,
               icon: const Icon(Icons.search_rounded),
             ),
@@ -101,7 +103,7 @@ class _HeaderTitle extends StatelessWidget {
         AppAssets.logo,
         height: 46,
         fit: BoxFit.contain,
-        semanticLabel: '앱 로고',
+        semanticLabel: context.l10n.appLogo,
       ),
     );
   }

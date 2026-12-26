@@ -14,11 +14,13 @@ import org.springframework.data.domain.PageRequest;
 
 import com.recommendfood.backend.updates.internal.domain.UpdateEntry;
 import com.recommendfood.backend.updates.internal.repository.UpdateRepository;
+import com.recommendfood.backend.updates.internal.repository.JapaneseUpdateRepository;
 
 class UpdateServiceTest {
     private static final Instant NOW = Instant.parse("2026-11-12T00:00:00Z");
     private final UpdateRepository repository = mock(UpdateRepository.class);
-    private final UpdateService service = new UpdateService(repository, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final JapaneseUpdateRepository japaneseRepository = mock(JapaneseUpdateRepository.class);
+    private final UpdateService service = new UpdateService(repository, Clock.fixed(NOW, ZoneOffset.UTC), japaneseRepository);
 
     @Test
     void returnsDetailsAndContinuesWithOriginalSnapshotAndTieBreaker() {
@@ -36,7 +38,7 @@ class UpdateServiceTest {
         assertThat(page.items().getFirst().appVersion()).isEqualTo("1.0.3");
         assertThat(page.items().get(1).appVersion()).isNull();
         when(repository.findBefore(NOW, NOW, 2, PageRequest.of(0, 3))).thenReturn(List.of(third));
-        var later = new UpdateService(repository, Clock.fixed(NOW.plusSeconds(60), ZoneOffset.UTC));
+        var later = new UpdateService(repository, Clock.fixed(NOW.plusSeconds(60), ZoneOffset.UTC), japaneseRepository);
         var last = later.list(page.nextCursor(), 2);
         assertThat(last.items()).extracting(UpdateService.UpdateItem::id).containsExactly(1L);
         assertThat(last.nextCursor()).isNull();
@@ -75,6 +77,14 @@ class UpdateServiceTest {
                     .isInstanceOf(IllegalArgumentException.class).hasMessage("Invalid update cursor.");
         }
         verifyNoInteractions(repository);
+    }
+
+    @Test
+    void rejectsForeignLanguagePrefixInJapaneseCursorBeforeQuery() {
+        var cursor = Base64.getUrlEncoder().encodeToString(("ko|" + NOW + "|" + NOW + "|1").getBytes(StandardCharsets.UTF_8));
+        assertThatThrownBy(() -> service.list(cursor, 20, com.recommendfood.common.localization.ContentLanguage.JAPANESE))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(japaneseRepository);
     }
 
     private UpdateEntry entry(long id, Instant publishedAt, String version) {

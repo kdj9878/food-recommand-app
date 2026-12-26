@@ -1,3 +1,6 @@
+import '../l10n/l10n.dart';
+import '../services/app_language_controller.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -65,11 +68,10 @@ class ApiFoodRepository
     ).replace(queryParameters: _recommendationQueryParameters(filter));
     final decoded = await _getJsonList(
       uri,
-      requestFailureMessage: '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      connectionFailureMessage:
-          '음식 추천을 불러오지 못했어요. 인터넷 연결을 확인하거나 잠시 후 다시 시도해 주세요.',
-      timeoutMessage: '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      formatFailureMessage: '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      requestFailureMessage: appL10n.recommendationsLoadFailed,
+      connectionFailureMessage: appL10n.recommendationsConnectionFailed,
+      timeoutMessage: appL10n.recommendationsLoadFailed,
+      formatFailureMessage: appL10n.recommendationsLoadFailed,
     );
 
     return decoded
@@ -118,24 +120,22 @@ class ApiFoodRepository
         throw const UnauthorizedRequestException();
       }
       if (!response.isSuccessful) {
-        throw const FoodApiException('음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+        throw FoodApiException(appL10n.recommendationsLoadFailed);
       }
       final decoded = jsonDecode(response.body);
       if (decoded is! List) {
-        throw const FoodApiException('음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+        throw FoodApiException(appL10n.recommendationsLoadFailed);
       }
       return _PersonalizedRecommendationResponse(
         values: decoded,
         exposureId: response.header('x-recommendation-exposure-id'),
       );
     } on ApiConnectionException {
-      throw const FoodApiException(
-        '음식 추천을 불러오지 못했어요. 인터넷 연결을 확인하거나 잠시 후 다시 시도해 주세요.',
-      );
+      throw FoodApiException(appL10n.recommendationsConnectionFailed);
     } on ApiTimeoutException {
-      throw const FoodApiException('음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw FoodApiException(appL10n.recommendationsLoadFailed);
     } on FormatException {
-      throw const FoodApiException('음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw FoodApiException(appL10n.recommendationsLoadFailed);
     }
   }
 
@@ -172,10 +172,10 @@ class ApiFoodRepository
             'foodId': int.parse(event.foodId),
             'position': event.position,
           },
-          requestFailureMessage: '추천 선택 이력을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-          connectionFailureMessage: '추천 선택 이력을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-          timeoutMessage: '추천 선택 이력을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-          formatFailureMessage: '추천 선택 이력을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+          requestFailureMessage: appL10n.recommendationSelectionFailed,
+          connectionFailureMessage: appL10n.recommendationSelectionFailed,
+          timeoutMessage: appL10n.recommendationSelectionFailed,
+          formatFailureMessage: appL10n.recommendationSelectionFailed,
         ),
       ),
     );
@@ -204,10 +204,10 @@ class ApiFoodRepository
     );
     final decoded = await _getJsonMap(
       uri,
-      requestFailureMessage: '추천 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      connectionFailureMessage: '추천 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      timeoutMessage: '추천 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      formatFailureMessage: '추천 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      requestFailureMessage: appL10n.preferencesLoadFailed,
+      connectionFailureMessage: appL10n.preferencesLoadFailed,
+      timeoutMessage: appL10n.preferencesLoadFailed,
+      formatFailureMessage: appL10n.preferencesLoadFailed,
     );
 
     return RecommendationPreferences(
@@ -223,10 +223,10 @@ class ApiFoodRepository
     ).replace(queryParameters: _searchQueryParameters(filter));
     final decoded = await _getJsonList(
       uri,
-      requestFailureMessage: '검색 결과를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      connectionFailureMessage: '검색 결과를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      timeoutMessage: '검색 결과를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      formatFailureMessage: '검색 결과를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      requestFailureMessage: appL10n.searchResultsFailed,
+      connectionFailureMessage: appL10n.searchResultsFailed,
+      timeoutMessage: appL10n.searchResultsFailed,
+      formatFailureMessage: appL10n.searchResultsFailed,
     );
 
     return decoded
@@ -237,7 +237,7 @@ class ApiFoodRepository
 
   @override
   Future<int> countFoods(FoodSearchFilter filter) async {
-    const message = '조회 대상 건수를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
+    final message = appL10n.searchCountFailed;
     final uri = Uri.parse(
       '${_apiConfig.baseUrl}/api/foods/search/count',
     ).replace(queryParameters: _searchQueryParameters(filter));
@@ -250,7 +250,7 @@ class ApiFoodRepository
     );
     final count = decoded['count'];
     if (count is! int || count < 0) {
-      throw const FoodApiException(message);
+      throw FoodApiException(message);
     }
     return count;
   }
@@ -274,20 +274,20 @@ class ApiFoodRepository
             'tagCodes': filter.tagCodes,
             'resultCount': resultCount,
           },
-          requestFailureMessage: '검색 이력을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-          connectionFailureMessage: '검색 이력을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-          timeoutMessage: '검색 이력을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-          formatFailureMessage: '검색 이력을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+          requestFailureMessage: appL10n.searchHistoryFailed,
+          connectionFailureMessage: appL10n.searchHistoryFailed,
+          timeoutMessage: appL10n.searchHistoryFailed,
+          formatFailureMessage: appL10n.searchHistoryFailed,
         );
         final searchSessionId = decoded['searchSessionId'];
         final duplicate = decoded['duplicate'];
         final searchedAt = decoded['searchedAt'];
         final recorded = decoded['recorded'] ?? true;
         if (duplicate is! bool || recorded is! bool) {
-          throw const FoodApiException('검색 이력을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+          throw FoodApiException(appL10n.searchHistoryFailed);
         }
         if (recorded && (searchSessionId is! String || searchedAt is! String)) {
-          throw const FoodApiException('검색 이력을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+          throw FoodApiException(appL10n.searchHistoryFailed);
         }
         return FoodSearchRecord(
           searchSessionId: searchSessionId is String ? searchSessionId : null,
@@ -332,10 +332,10 @@ class ApiFoodRepository
             'foodId': int.parse(event.foodId),
             'position': event.position,
           },
-          requestFailureMessage: '검색 선택 이력을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-          connectionFailureMessage: '검색 이력을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-          timeoutMessage: '검색 이력을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-          formatFailureMessage: '검색 선택 이력을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+          requestFailureMessage: appL10n.searchSelectionFailed,
+          connectionFailureMessage: appL10n.searchHistoryFailed,
+          timeoutMessage: appL10n.searchHistoryFailed,
+          formatFailureMessage: appL10n.searchSelectionFailed,
         ),
       ),
     );
@@ -409,10 +409,10 @@ class ApiFoodRepository
     final uri = Uri.parse('${_apiConfig.baseUrl}/api/foods/search-options');
     final decoded = await _getJsonMap(
       uri,
-      requestFailureMessage: '검색 조건을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      connectionFailureMessage: '검색 조건을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      timeoutMessage: '검색 조건을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      formatFailureMessage: '검색 조건을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      requestFailureMessage: appL10n.searchOptionsFailed,
+      connectionFailureMessage: appL10n.searchOptionsFailed,
+      timeoutMessage: appL10n.searchOptionsFailed,
+      formatFailureMessage: appL10n.searchOptionsFailed,
     );
 
     return FoodSearchOptions(
@@ -429,10 +429,10 @@ class ApiFoodRepository
     );
     final decoded = await _getJsonMap(
       uri,
-      requestFailureMessage: '음식 상세 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      connectionFailureMessage: '음식 상세 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      timeoutMessage: '음식 상세 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      formatFailureMessage: '음식 상세 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      requestFailureMessage: appL10n.foodDetailFailed,
+      connectionFailureMessage: appL10n.foodDetailFailed,
+      timeoutMessage: appL10n.foodDetailFailed,
+      formatFailureMessage: appL10n.foodDetailFailed,
     );
 
     return _foodFromJson(decoded);
@@ -446,10 +446,10 @@ class ApiFoodRepository
         (accessToken) => _getJsonList(
           uri,
           accessToken: accessToken,
-          requestFailureMessage: '좋아요 한 음식을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-          connectionFailureMessage: '좋아요 한 음식을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-          timeoutMessage: '좋아요 한 음식을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-          formatFailureMessage: '좋아요 한 음식을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+          requestFailureMessage: appL10n.likedFoodsFailed,
+          connectionFailureMessage: appL10n.likedFoodsFailed,
+          timeoutMessage: appL10n.likedFoodsFailed,
+          formatFailureMessage: appL10n.likedFoodsFailed,
         ),
       ),
     );
@@ -468,9 +468,9 @@ class ApiFoodRepository
           ApiHttpMethod.post,
           _likedFoodUri(food),
           accessToken: accessToken,
-          requestFailureMessage: '좋아요를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-          connectionFailureMessage: '좋아요를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-          timeoutMessage: '좋아요를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+          requestFailureMessage: appL10n.likeSaveFailed,
+          connectionFailureMessage: appL10n.likeSaveFailed,
+          timeoutMessage: appL10n.likeSaveFailed,
         ),
       ),
     );
@@ -484,9 +484,9 @@ class ApiFoodRepository
           ApiHttpMethod.delete,
           _likedFoodUri(food),
           accessToken: accessToken,
-          requestFailureMessage: '좋아요를 해제하지 못했어요. 잠시 후 다시 시도해 주세요.',
-          connectionFailureMessage: '좋아요를 해제하지 못했어요. 잠시 후 다시 시도해 주세요.',
-          timeoutMessage: '좋아요를 해제하지 못했어요. 잠시 후 다시 시도해 주세요.',
+          requestFailureMessage: appL10n.likeRemoveFailed,
+          connectionFailureMessage: appL10n.likeRemoveFailed,
+          timeoutMessage: appL10n.likeRemoveFailed,
         ),
       ),
     );
@@ -511,10 +511,10 @@ class ApiFoodRepository
         );
     final decoded = await _getJsonList(
       uri,
-      requestFailureMessage: '먹방 영상을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      connectionFailureMessage: '먹방 영상을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      timeoutMessage: '먹방 영상을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      formatFailureMessage: '먹방 영상을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      requestFailureMessage: appL10n.videosLoadFailed,
+      connectionFailureMessage: appL10n.videosLoadFailed,
+      timeoutMessage: appL10n.videosLoadFailed,
+      formatFailureMessage: appL10n.videosLoadFailed,
     );
 
     return decoded
@@ -612,6 +612,11 @@ class ApiFoodRepository
     required String connectionFailureMessage,
     required String timeoutMessage,
   }) async {
+    final generation = AppLanguageController.instance.generation;
+    String currentMessage(String message) =>
+        generation == AppLanguageController.instance.generation
+        ? message
+        : appL10n.requestFailed;
     try {
       final response = await _apiClient.send(
         ApiRequest(method: method, uri: uri, accessToken: accessToken),
@@ -620,12 +625,12 @@ class ApiFoodRepository
         throw const UnauthorizedRequestException();
       }
       if (!response.isSuccessful) {
-        throw FoodApiException(requestFailureMessage);
+        throw FoodApiException(currentMessage(requestFailureMessage));
       }
     } on ApiConnectionException {
-      throw FoodApiException(connectionFailureMessage);
+      throw FoodApiException(currentMessage(connectionFailureMessage));
     } on ApiTimeoutException {
-      throw FoodApiException(timeoutMessage);
+      throw FoodApiException(currentMessage(timeoutMessage));
     }
   }
 
@@ -737,15 +742,11 @@ class ApiFoodRepository
       return const [];
     }
     if (value is! List) {
-      throw const ApiResponseFormatException(
-        '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      );
+      throw ApiResponseFormatException(appL10n.recommendationsLoadFailed);
     }
     return value.map((item) {
       if (item is! String) {
-        throw const ApiResponseFormatException(
-          '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-        );
+        throw ApiResponseFormatException(appL10n.recommendationsLoadFailed);
       }
       return item;
     }).toList();
@@ -757,15 +758,11 @@ class ApiFoodRepository
       return const [];
     }
     if (value is! List) {
-      throw const ApiResponseFormatException(
-        '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-      );
+      throw ApiResponseFormatException(appL10n.recommendationsLoadFailed);
     }
     return value.map((item) {
       if (item is! Map<String, Object?>) {
-        throw const ApiResponseFormatException(
-          '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-        );
+        throw ApiResponseFormatException(appL10n.recommendationsLoadFailed);
       }
       return _mukbangVideoFromJson(item);
     }).toList();
@@ -789,16 +786,16 @@ class ApiFoodRepository
   ) {
     final value = json[key];
     if (value is! List) {
-      throw const FoodApiException('추천 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw FoodApiException(appL10n.preferencesLoadFailed);
     }
     return value.map((item) {
       if (item is! Map<String, Object?>) {
-        throw const FoodApiException('추천 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+        throw FoodApiException(appL10n.preferencesLoadFailed);
       }
       final code = item['code'];
       final name = item['name'];
       if (code is! String || name is! String) {
-        throw const FoodApiException('추천 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+        throw FoodApiException(appL10n.preferencesLoadFailed);
       }
       return RecommendationOption(code: code, name: name);
     }).toList();
@@ -808,7 +805,7 @@ class ApiFoodRepository
     return ApiResponseParser.requiredString(
       json,
       key,
-      errorMessage: '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      errorMessage: appL10n.recommendationsLoadFailed,
     );
   }
 
@@ -820,9 +817,7 @@ class ApiFoodRepository
     if (value is num) {
       return value.toString();
     }
-    throw const ApiResponseFormatException(
-      '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-    );
+    throw ApiResponseFormatException(appL10n.recommendationsLoadFailed);
   }
 
   int _requiredInt(Map<String, Object?> json, String key) {
@@ -833,16 +828,14 @@ class ApiFoodRepository
     if (value is num) {
       return value.toInt();
     }
-    throw const ApiResponseFormatException(
-      '음식 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-    );
+    throw ApiResponseFormatException(appL10n.recommendationsLoadFailed);
   }
 
   String _requiredMukbangVideoString(Map<String, Object?> json, String key) {
     return ApiResponseParser.requiredString(
       json,
       key,
-      errorMessage: '먹방 영상을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+      errorMessage: appL10n.videosLoadFailed,
     );
   }
 
@@ -869,7 +862,7 @@ class ApiFoodRepository
     try {
       return await request();
     } on SessionRefreshException {
-      throw const FoodApiException('다시 로그인이 필요해요. 로그인 후 이용해 주세요.');
+      throw FoodApiException(appL10n.loginRequiredAgain);
     }
   }
 }

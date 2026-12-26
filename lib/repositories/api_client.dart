@@ -8,6 +8,7 @@ import '../config/api_constants.dart';
 import '../config/development_api_proxy.dart';
 import '../models/app_client_metadata.dart';
 import '../services/app_version_signals.dart';
+import '../services/app_language_controller.dart';
 
 /// 공통 HTTP 클라이언트에 전달하는 API 요청
 class ApiRequest {
@@ -17,6 +18,7 @@ class ApiRequest {
     required this.uri,
     this.accessToken,
     this.jsonBody,
+    this.languageCode,
   });
 
   /// HTTP 요청 메서드
@@ -30,6 +32,9 @@ class ApiRequest {
 
   /// JSON으로 인코딩할 요청 본문
   final Map<String, Object?>? jsonBody;
+
+  /// 호출 흐름에서 고정할 콘텐츠 언어. 미지정 시 전송 시작 시점의 선택값 사용
+  final String? languageCode;
 }
 
 /// 공통 HTTP 클라이언트가 반환하는 API 응답
@@ -82,6 +87,7 @@ class IoApiClient implements ApiClient {
     this.timeout = defaultTimeout,
     this.proxy = const DevelopmentApiProxy(),
     this.appMetadata,
+    this.languageController,
   });
 
   /// 개발·프로파일에서만 적용할 Backend 프록시, 릴리스에서는 무시
@@ -93,8 +99,23 @@ class IoApiClient implements ApiClient {
   /// 테스트 또는 별도 세션의 앱 정보, 미지정 시 시작 시 초기화된 공통 정보 사용
   final AppClientMetadata? appMetadata;
 
+  /// 테스트에서 언어 저장 상태를 분리하기 위한 선택적 컨트롤러
+  final AppLanguageController? languageController;
+
+  /// 전송 시작 시점의 언어·요청 세대로 HTTP 요청을 보내고 본문·헤더를 반환
+  ///
+  /// [apiRequest]의 languageCode 지정 시 해당 언어로 고정하며 미지정 시 현재 언어 사용
+  /// 응답의 Content-Language가 요청과 다르면 [ApiContentLanguageException] 발생
+  /// 응답 언어 헤더가 없으면 기존 서버 호환을 위해 응답 허용
+  /// 전송 중 실제 언어가 바뀐 GET은 [ApiLanguageChangedException]으로 응답 폐기
+  /// 이미 수행된 쓰기 응답은 언어 변경만으로 폐기하거나 재전송하지 않음
+  /// 연결·HTTP 통신 실패는 [ApiConnectionException], 제한 시간 초과는
+  /// [ApiTimeoutException]으로 전달하며 완료·실패 시 연결 자원 해제
   @override
   Future<ApiResponse> send(ApiRequest apiRequest) async {
+    final language = languageController ?? AppLanguageController.instance;
+    final requestLanguage = apiRequest.languageCode ?? language.languageCode;
+    final generation = language.generation;
     final proxyDirective = proxy.resolve();
     final client = HttpClient()..connectionTimeout = timeout;
     if (proxyDirective != null) {
@@ -106,6 +127,7 @@ class IoApiClient implements ApiClient {
           .openUrl(apiRequest.method.value, apiRequest.uri)
           .timeout(timeout);
       final accessToken = apiRequest.accessToken;
+      request.headers.set(HttpHeaders.acceptLanguageHeader, requestLanguage);
       final metadata = appMetadata ?? AppClientMetadata.current;
       if (metadata != null) {
         request.headers.set('X-App-Platform', metadata.platform);
@@ -136,6 +158,14 @@ class IoApiClient implements ApiClient {
       response.headers.forEach((name, values) {
         headers[name.toLowerCase()] = values.join(',');
       });
+      final contentLanguage = headers[HttpHeaders.contentLanguageHeader];
+      if (contentLanguage != null && contentLanguage != requestLanguage) {
+        throw const ApiContentLanguageException();
+      }
+      if (apiRequest.method == ApiHttpMethod.get &&
+          generation != language.generation) {
+        throw const ApiLanguageChangedException();
+      }
       return ApiResponse(
         statusCode: response.statusCode,
         body: body,
@@ -151,6 +181,18 @@ class IoApiClient implements ApiClient {
       client.close(force: true);
     }
   }
+}
+
+/// 선택 언어와 다른 표현을 캐시하거나 표시하지 않도록 전달하는 응답 오류
+class ApiContentLanguageException implements Exception {
+  /// 기대한 콘텐츠 언어와 응답 언어가 다른 오류 생성
+  const ApiContentLanguageException();
+}
+
+/// 언어 전환 전에 시작한 조회 결과를 폐기하기 위한 내부 요청 만료 신호
+class ApiLanguageChangedException implements Exception {
+  /// 조회 중 콘텐츠 언어가 바뀌어 응답을 사용할 수 없는 신호 생성
+  const ApiLanguageChangedException();
 }
 
 /// 서버 연결 또는 HTTP 연결 계층에서 발생한 오류

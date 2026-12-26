@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'dart:async';
 import 'dart:developer' as developer;
 
@@ -72,7 +74,7 @@ class AuthFlow {
         provider,
       );
       if (!documents.any((document) => document.required)) {
-        throw const AuthException('현재 필수 확인 문서를 불러올 수 없습니다.');
+        throw AuthException(appL10n.requiredDocumentsUnavailable);
       }
       if (!context.mounted) {
         return null;
@@ -97,6 +99,7 @@ class AuthFlow {
         SignUpProfile(
           account: session.account,
           requiredConsentDocumentIds: consentSelection.requiredDocumentIds,
+          presentationLanguage: consentSelection.presentationLanguage,
         ),
       );
       if (!context.mounted) {
@@ -125,12 +128,12 @@ class AuthFlow {
           showDialog<void>(
             context: context,
             builder: (dialogContext) => AlertDialog(
-              title: const Text('로그인을 완료하지 못했습니다'),
+              title: Text(context.l10n.loginFailedShort),
               content: Text(error.message),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('확인'),
+                  child: Text(context.l10n.confirm),
                 ),
               ],
             ),
@@ -215,6 +218,7 @@ class AuthFlow {
         final updated = await authRepository.updateOptionalConsent(
           documentId: document.id,
           agreed: selection.isAgreed(document),
+          presentationLanguage: selection.presentationLanguage,
         );
         await PersonalDataProcessingConsentService.instance.applyDecision(
           updated.type,
@@ -233,6 +237,7 @@ class AuthFlow {
               await authRepository.updateOptionalConsent(
                 documentId: updated.documentId,
                 agreed: false,
+                presentationLanguage: selection.presentationLanguage,
               );
             }
             rethrow;
@@ -242,9 +247,7 @@ class AuthFlow {
     } on AuthException {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('선택 동의 상태를 저장하지 못했습니다. 설정에서 다시 시도해 주세요.'),
-          ),
+          SnackBar(content: Text(context.l10n.optionalConsentSaveFailed)),
         );
       }
     }

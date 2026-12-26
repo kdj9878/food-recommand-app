@@ -381,6 +381,7 @@ class _OptionalConsentRepository extends MockAuthRepository {
   Future<OptionalConsent> updateOptionalConsent({
     required String documentId,
     required bool agreed,
+    String? presentationLanguage,
   }) async {
     lastDocumentId = documentId;
     lastAgreement = agreed;

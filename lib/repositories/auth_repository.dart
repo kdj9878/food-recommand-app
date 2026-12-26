@@ -6,6 +6,7 @@ import '../models/sign_up_profile.dart';
 import '../models/update_user_profile.dart';
 import '../models/user_profile.dart';
 import 'privacy_consent_repository.dart';
+import '../l10n/l10n.dart';
 
 /// SSO 로그인과 회원가입을 처리하는 저장소.
 abstract interface class AuthRepository implements PrivacyConsentRepository {
@@ -80,13 +81,19 @@ class AuthException implements Exception {
 /// 사용자가 SSO 인증 화면을 직접 닫아 흐름이 종료된 예외.
 class AuthCanceledException extends AuthException {
   /// 사용자 안내 없이 인증 화면으로 돌아가기 위한 취소 예외 생성
-  const AuthCanceledException() : super('로그인이 취소되었습니다.');
+  const AuthCanceledException() : super('');
+
+  @override
+  String get message => appL10n.loginCancelled;
 }
 
 /// 인증 세션 만료를 사용자 흐름에 전달하는 예외
 class SessionExpiredAuthException extends AuthException {
   /// 고정된 세션 만료 메시지를 사용하는 인증 예외 생성
-  const SessionExpiredAuthException() : super('다시 로그인이 필요해요. 로그인 후 이용해 주세요.');
+  const SessionExpiredAuthException() : super('');
+
+  @override
+  String get message => appL10n.loginRequiredAgain;
 }
 
 /// 앱 시작 중 기존 로그인 상태를 복원하지 못한 예외

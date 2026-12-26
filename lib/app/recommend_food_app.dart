@@ -10,6 +10,7 @@ import '../repositories/mock_auth_repository.dart';
 import '../repositories/mock_food_repository.dart';
 import '../screens/food_recommendation_screen.dart';
 import '../services/onboarding_progress_store.dart';
+import '../widgets/localized_material_app.dart';
 
 /// 앱 전체 테마와 첫 화면을 설정하는 루트 위젯.
 class RecommendFoodApp extends StatefulWidget {
@@ -169,7 +170,7 @@ class _RecommendFoodAppState extends State<RecommendFoodApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return LocalizedMaterialApp(
       title: AppStrings.title,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(

@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// API 응답 JSON 객체에서 값을 안전하게 꺼내는 공통 파서.
 class ApiResponseParser {
   /// [json]에서 [key]에 해당하는 비어 있지 않은 문자열을 반환.
@@ -7,13 +9,13 @@ class ApiResponseParser {
   static String requiredString(
     Map<String, Object?> json,
     String key, {
-    String errorMessage = '요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.',
+    String? errorMessage,
   }) {
     final value = optionalString(json, key);
     if (value != null) {
       return value;
     }
-    throw ApiResponseFormatException(errorMessage);
+    throw ApiResponseFormatException(errorMessage ?? appL10n.requestFailed);
   }
 
   /// [json]에서 [key]에 해당하는 비어 있지 않은 문자열을 반환.

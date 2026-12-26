@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'package:flutter/material.dart';
 
 import '../app/app_constants.dart';
@@ -66,8 +68,8 @@ class FoodHeroCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Text(
-                  '사진을 누르면 상세 정보를 볼 수 있어요',
+                Text(
+                  context.l10n.tapImageHint,
                   style: TextStyle(
                     color: Color(0xFFD9D3C9),
                     fontSize: 13,

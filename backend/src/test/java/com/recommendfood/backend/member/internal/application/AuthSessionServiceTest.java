@@ -20,6 +20,29 @@ import com.recommendfood.backend.member.internal.records.SsoAccount;
 @ExtendWith(MockitoExtension.class)
 class AuthSessionServiceTest {
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"google", "apple"})
+    void japaneseSignupRecordsPresentationBeforeCredentialsAndSession(String provider) {
+        var service = new AuthSessionService(authService, refreshTokenService, requiredConsentService, appleCredentialService);
+        var member = member();
+        var account = new SsoAccount("ja-member");
+        var device = new DeviceSessionInfo("device", "ios");
+        var ids = Set.of(UUID.randomUUID());
+        var language = com.recommendfood.common.localization.ContentLanguage.JAPANESE;
+        var tokens = new AuthTokenPair("access", "refresh", 1800, 2592000);
+        given(authService.signUp(provider, account)).willReturn(member);
+        given(refreshTokenService.issue(member, device)).willReturn(tokens);
+        var result = provider.equals("apple")
+                ? service.signUpWithAppleCredential(new AppleAuthorizationGrant(account, "apple-refresh"), device, ids, language)
+                : service.signUp(provider, account, device, ids, language);
+        assertThat(result.member()).isSameAs(member);
+        assertThat(result.tokens()).isSameAs(tokens);
+        var order = org.mockito.Mockito.inOrder(requiredConsentService, appleCredentialService, refreshTokenService);
+        order.verify(requiredConsentService).recordRequiredDecisions(member, ids, language);
+        if (provider.equals("apple")) order.verify(appleCredentialService).store(member, "apple-refresh");
+        order.verify(refreshTokenService).issue(member, device);
+    }
+
     @Mock AuthService authService;
     @Mock RefreshTokenService refreshTokenService;
     @Mock RequiredConsentService requiredConsentService;

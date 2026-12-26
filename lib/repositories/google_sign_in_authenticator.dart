@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -37,13 +39,15 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
   @override
   Future<SsoAccount?> authenticate(AuthProvider provider) async {
     if (provider.id != AuthProvider.google.id) {
-      throw AuthException('${provider.label} 로그인은 아직 지원하지 않습니다.');
+      throw AuthException(
+        appL10n.providerNotSupported((provider.label).toString()),
+      );
     }
 
     try {
       await _initialize();
       if (!_googleSignIn.supportsAuthenticate()) {
-        throw const AuthException('이 기기에서는 Google 로그인을 사용할 수 없어요.');
+        throw AuthException(appL10n.googleUnavailable);
       }
       final account = await _googleSignIn.authenticate();
       _account = account;
@@ -58,7 +62,7 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
       if (error.code == GoogleSignInExceptionCode.canceled) {
         return null;
       }
-      throw const AuthException('Google 로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.googleLoginRetry);
     }
   }
 
@@ -68,7 +72,7 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
     await _initialize();
     final account = _account ?? await _restoreGoogleAccount();
     if (account == null) {
-      throw const AuthException('Google 계정 확인이 필요합니다. 다시 로그인한 뒤 시도해 주세요.');
+      throw AuthException(appL10n.googleAccountCheckRequired);
     }
     _account = account;
 
@@ -83,17 +87,17 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
       return await _getGoogleProfileData(authorization.accessToken);
     } on GoogleSignInException catch (error) {
       if (error.code == GoogleSignInExceptionCode.canceled) {
-        throw const AuthException('Google 프로필 정보 제공이 취소되었습니다.');
+        throw AuthException(appL10n.googleProfileCancelled);
       }
-      throw const AuthException('Google 프로필 정보 권한을 확인하지 못했습니다.');
+      throw AuthException(appL10n.googleProfilePermissionFailed);
     } on SocketException {
-      throw const AuthException('Google 프로필 정보를 불러오지 못했습니다.');
+      throw AuthException(appL10n.googleProfileFailed);
     } on HttpException {
-      throw const AuthException('Google 프로필 정보를 불러오지 못했습니다.');
+      throw AuthException(appL10n.googleProfileFailed);
     } on TimeoutException {
-      throw const AuthException('Google 프로필 정보를 불러오지 못했습니다.');
+      throw AuthException(appL10n.googleProfileFailed);
     } on FormatException {
-      throw const AuthException('Google 프로필 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      throw AuthException(appL10n.googleProfileRetry);
     }
   }
 
@@ -134,7 +138,7 @@ class GoogleSignInAuthenticator implements SsoAuthenticator {
           .join()
           .timeout(const Duration(seconds: 5));
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw const AuthException('Google 프로필 정보를 불러오지 못했습니다.');
+        throw AuthException(appL10n.googleProfileFailed);
       }
       final json = jsonDecode(body);
       if (json is! Map<String, Object?>) {
