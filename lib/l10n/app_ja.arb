@@ -82,6 +82,7 @@
   "save": "保存",
   "retry": "再試行",
   "noVideos": "登録されている動画がありません。",
+  "videoOriginalLanguageNotice": "動画のタイトル・音声は元の言語のままです。",
   "videoOpenFailed": "動画を開けません。",
   "recipePreparing": "レシピを準備中です。",
   "foodRecipeTitle": "{value1}のAIかんたんレシピ",

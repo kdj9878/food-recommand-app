@@ -6,6 +6,9 @@ import static org.mockito.Mockito.*;
 
 import java.util.List;
 import java.util.Map;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,8 +25,33 @@ import com.recommendfood.common.localization.RecipeSourceFingerprint;
 
 class JapaneseFoodQueryServiceTest {
     final FoodTranslationRepository repository = mock(FoodTranslationRepository.class);
-    final JapaneseFoodQueryService service = new JapaneseFoodQueryService(repository);
+    final FoodSummaryMapper mapper = new FoodSummaryMapper(mock(FoodOptionService.class),
+            Clock.fixed(Instant.parse("2026-12-27T00:00:00Z"), ZoneOffset.UTC));
+    final JapaneseFoodQueryService service = new JapaneseFoodQueryService(repository, mapper);
     final Food food = food(1L);
+
+    @Test
+    void detailsPublishApprovedOriginalVideosWithJapaneseMetadataOnly() {
+        ready(List.of(food));
+        when(repository.recipes(List.of(1L))).thenReturn(Map.of());
+        var published = mock(com.recommendfood.common.domain.MukbangVideo.class);
+        var blocked = mock(com.recommendfood.common.domain.MukbangVideo.class);
+        when(published.isPublishable(any())).thenReturn(true);
+        when(published.getTitle()).thenReturn("한국 영상 제목");
+        when(published.getCreator()).thenReturn("한국 채널");
+        when(published.getUploadedAt()).thenReturn(Instant.parse("2026-12-26T00:00:00Z"));
+        food.getVideos().addAll(List.of(published, blocked));
+
+        var detail = service.details(List.of(food)).getFirst();
+
+        assertThat(detail.name()).isEqualTo("最後の検修本");
+        assertThat(detail.videos()).singleElement().satisfies(video -> {
+            assertThat(video.title()).isEqualTo("한국 영상 제목");
+            assertThat(video.creator()).isEqualTo("한국 채널");
+            assertThat(video.uploadedAgo()).isEqualTo("1日前");
+        });
+        verify(published).isPublishable(Instant.parse("2026-11-27T00:00:00Z"));
+    }
 
     @Test
     void keepsSelectedOrderAndLastReviewedCoreText() {

@@ -15,6 +15,8 @@ import 'package:recommend_food_app/models/food_search_record.dart';
 import 'package:recommend_food_app/models/user_profile.dart';
 import 'package:recommend_food_app/models/app_client_metadata.dart';
 import 'package:recommend_food_app/models/sort_option.dart';
+import 'package:recommend_food_app/models/mukbang_video.dart';
+import 'package:recommend_food_app/models/ai_recipe.dart';
 import 'package:recommend_food_app/repositories/food_search_history_repository.dart';
 import 'package:recommend_food_app/repositories/mock_auth_repository.dart';
 import 'package:recommend_food_app/screens/food_search_screen.dart';
@@ -363,7 +365,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('일본어 레시피·영상 부재는 한국어 대체 없이 일본어 안내', (tester) async {
+  testWidgets('일본어 모드에서 원본 영상·일본어 레시피가 없으면 준비·빈 목록 안내', (tester) async {
     await AppLanguageController.instance.select('ja');
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
@@ -384,7 +386,7 @@ void main() {
         home: Scaffold(body: RecipeTab(food: food)),
       ),
     );
-    expect(find.text('日本語のレシピはまだ提供されていません。'), findsOneWidget);
+    expect(find.text('レシピを準備中です。'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(
       LocalizedMaterialApp(
@@ -402,7 +404,72 @@ void main() {
         ),
       ),
     );
-    expect(find.text('日本語の動画はまだ提供されていません。'), findsOneWidget);
+    expect(find.text('登録されている動画がありません。'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('일본어 화면에서 일본어 레시피와 한국 영상 원문을 표시', (tester) async {
+    await AppLanguageController.instance.select('ja');
+    const food = FoodItem(
+      id: '1',
+      name: '料理',
+      cuisineType: '',
+      shortDescription: '',
+      description: '',
+      imageUrl: '',
+      tags: [],
+      videos: [],
+      aiRecipe: AiRecipe(
+        summary: 'ご飯を混ぜるレシピ',
+        serving: '1人分',
+        cookingTimeMinutes: 5,
+        difficulty: 'EASY',
+        sourceType: 'CODEX_JSON',
+        ingredients: [AiRecipeIngredient(name: 'ご飯', amount: '200g')],
+        steps: ['ご飯を混ぜます。'],
+      ),
+    );
+    await tester.pumpWidget(
+      const LocalizedMaterialApp(
+        home: Scaffold(body: RecipeTab(food: food)),
+      ),
+    );
+    expect(find.text('ご飯を混ぜるレシピ'), findsOneWidget);
+    expect(find.text('1人分'), findsOneWidget);
+    expect(find.text('ご飯'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(
+      LocalizedMaterialApp(
+        home: Scaffold(
+          body: MukbangVideosTab(
+            videos: const [
+              MukbangVideo(
+                title: '한국 먹방 제목',
+                creator: '한국 채널',
+                uploadedAgo: '1日前',
+                likes: '1万',
+                views: '2万',
+                thumbnailUrl: '',
+                videoUrl: 'https://www.youtube.com/watch?v=example',
+              ),
+            ],
+            selectedSortOption: SortOption.latest,
+            isLoading: false,
+            isLoadingMore: false,
+            hasMore: false,
+            onSortChanged: (_) {},
+            onLoadMore: () {},
+            onRetry: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('한국 먹방 제목'), findsOneWidget);
+    expect(find.textContaining('한국 채널'), findsOneWidget);
+    expect(find.text('動画のタイトル・音声は元の言語のままです。'), findsOneWidget);
+    expect(find.text('日本語の動画はまだ提供されていません。'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

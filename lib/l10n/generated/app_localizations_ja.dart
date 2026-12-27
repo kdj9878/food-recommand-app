@@ -269,6 +269,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noVideos => '登録されている動画がありません。';
 
   @override
+  String get videoOriginalLanguageNotice => '動画のタイトル・音声は元の言語のままです。';
+
+  @override
   String get videoOpenFailed => '動画を開けません。';
 
   @override

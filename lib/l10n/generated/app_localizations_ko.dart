@@ -267,6 +267,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get noVideos => '등록된 먹방 영상이 없습니다.';
 
   @override
+  String get videoOriginalLanguageNotice => '영상 제목과 음성은 원문 언어로 제공됩니다.';
+
+  @override
   String get videoOpenFailed => '영상을 열 수 없습니다.';
 
   @override

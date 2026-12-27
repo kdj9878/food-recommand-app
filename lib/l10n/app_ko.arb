@@ -96,6 +96,7 @@
   "save": "저장",
   "retry": "다시 시도",
   "noVideos": "등록된 먹방 영상이 없습니다.",
+  "videoOriginalLanguageNotice": "영상 제목과 음성은 원문 언어로 제공됩니다.",
   "videoOpenFailed": "영상을 열 수 없습니다.",
   "recipePreparing": "레시피를 준비 중입니다.",
   "foodRecipeTitle": "{value1} AI 간단 레시피",

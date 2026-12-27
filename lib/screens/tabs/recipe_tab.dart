@@ -1,5 +1,4 @@
 import '../../l10n/l10n.dart';
-import '../../services/app_language_controller.dart';
 
 import 'package:flutter/material.dart';
 
@@ -21,9 +20,7 @@ class RecipeTab extends StatelessWidget {
     if (recipe == null) {
       return Center(
         child: Text(
-          AppLanguageController.instance.languageCode == 'ja'
-              ? context.l10n.japaneseRecipeUnavailable
-              : context.l10n.recipePreparing,
+          context.l10n.recipePreparing,
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
       );

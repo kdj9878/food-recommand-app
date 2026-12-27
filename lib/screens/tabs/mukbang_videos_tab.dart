@@ -83,6 +83,12 @@ class _MukbangVideosTabState extends State<MukbangVideosTab> {
           selectedOption: widget.selectedSortOption,
           onChanged: widget.onSortChanged,
         ),
+        if (AppLanguageController.instance.languageCode == 'ja' &&
+            widget.videos.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(context.l10n.videoOriginalLanguageNotice),
+          ),
         const SizedBox(height: 12),
         Expanded(child: _buildContent(context)),
       ],
@@ -109,9 +115,7 @@ class _MukbangVideosTabState extends State<MukbangVideosTab> {
     if (widget.videos.isEmpty) {
       return _MukbangVideosMessage(
         icon: Icons.video_library_outlined,
-        message: AppLanguageController.instance.languageCode == 'ja'
-            ? context.l10n.japaneseVideosUnavailable
-            : context.l10n.noVideos,
+        message: context.l10n.noVideos,
       );
     }
 

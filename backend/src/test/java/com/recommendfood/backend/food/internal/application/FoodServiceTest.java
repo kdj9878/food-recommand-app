@@ -654,6 +654,24 @@ class FoodServiceTest {
         assertThat(pageableCaptor.getValue().getSort().getOrderFor("uploadedAt").isDescending()).isTrue();
     }
 
+    @Test
+    void japaneseVideoPageKeepsPublicationQuerySortAndPagination() {
+        var video = mock(MukbangVideo.class);
+        var summary = new MukbangVideoSummary("한국 제목", "채널", "1日前", "1万", "2万", "thumb", "url");
+        given(mukbangVideoRepository.findPublishableByFoodId(eq(1L), any(), any(Pageable.class)))
+                .willReturn(List.of(video));
+        given(foodSummaryMapper.toMukbangVideoSummary(video, ContentLanguage.JAPANESE)).willReturn(summary);
+
+        assertThat(foodService.getMukbangVideos(1L, "views", 2, 20, ContentLanguage.JAPANESE))
+                .containsExactly(summary);
+
+        ArgumentCaptor<Pageable> page = ArgumentCaptor.forClass(Pageable.class);
+        verify(mukbangVideoRepository).findPublishableByFoodId(eq(1L), any(), page.capture());
+        assertThat(page.getValue().getPageNumber()).isEqualTo(2);
+        assertThat(page.getValue().getPageSize()).isEqualTo(20);
+        assertThat(page.getValue().getSort().getOrderFor("views").isDescending()).isTrue();
+    }
+
     @DisplayName("먹방 영상 정렬값이 비어 있으면 최신순 정렬을 사용한다")
     @Test
     void getMukbangVideosUsesLatestSortWhenSortIsBlank() {

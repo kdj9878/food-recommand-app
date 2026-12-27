@@ -17,19 +17,22 @@ import com.recommendfood.backend.food.internal.repository.FoodTranslationReposit
 import com.recommendfood.common.domain.Food;
 import com.recommendfood.common.domain.FoodAiRecipe;
 import com.recommendfood.common.localization.RecipeSourceFingerprint;
+import com.recommendfood.common.localization.ContentLanguage;
 
 import lombok.RequiredArgsConstructor;
 
 /**
  * 음식 ID와 추천 순서를 유지하며 마지막 일본어 검수본을 조립한다.
  *
- * <p>핵심 원문의 변경만으로 기존 검수본을 제외하지 않으며 한국어로 대체하지 않는다.</p>
+ * <p>핵심 원문의 변경만으로 기존 검수본을 제외하지 않으며 음식 표시값·레시피를 한국어로 대체하지 않는다.
+ * 영상은 한국 서비스의 공개 가능한 원본을 공유하고 경과 시간·횟수만 일본어로 변환한다.</p>
  */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class JapaneseFoodQueryService {
     private final FoodTranslationRepository translations;
+    private final FoodSummaryMapper foodSummaryMapper;
 
     /**
      * 전체 카탈로그에 일본어 음식 검수본이 존재하는지 검사한다.
@@ -63,7 +66,7 @@ public class JapaneseFoodQueryService {
      * 상세·좋아요에 사용할 일본어 음식 정보를 조립한다.
      *
      * <p>레시피 검수본이 없거나 원문 해시·재료/단계 개수가 다르면 레시피는 null이다.
-     * 영상은 일본어 검수 연결을 제공하기 전까지 빈 목록으로 반환한다.</p>
+     * 영상은 기존 공개 조건을 통과한 한국 서비스의 원본을 제공하고 표시 메타데이터만 일본어로 변환한다.</p>
      *
      * @param foods 조회할 음식 목록
      * @return 입력의 ID와 순서를 유지한 상세 정보. 입력이 비어 있으면 빈 목록
@@ -79,7 +82,8 @@ public class JapaneseFoodQueryService {
             var text = require(texts, food.getId());
             return new FoodSummary(food.getId(), text.name(), require(options.cuisines(), food.getCuisineType()),
                     require(options.categories(), food.getCategory()), text.shortDescription(), text.description(), food.getImageUrl(),
-                    food.getTags().stream().map(tag -> displayTag(options, tag)).toList(), List.of(),
+                    food.getTags().stream().map(tag -> displayTag(options, tag)).toList(),
+                    foodSummaryMapper.toMukbangVideoSummaries(food, ContentLanguage.JAPANESE),
                     recipe(food.getAiRecipe(), recipes.get(food.getId())));
         }).toList();
     }
