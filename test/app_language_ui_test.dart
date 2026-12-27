@@ -117,7 +117,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('설정 언어 변경 후 Navigator·입력·회원 문맥 보존, 일본어 줄바꿈 정상', (tester) async {
+  testWidgets('메뉴 언어 변경 후 Navigator·입력·회원 문맥 보존, 일본어 줄바꿈 정상', (tester) async {
     final input = TextEditingController();
     addTearDown(input.dispose);
     tester.view.physicalSize = const Size(320, 640);
@@ -132,10 +132,12 @@ void main() {
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (context) => Scaffold(
-                    appBar: AppBar(title: Text(context.l10n.settings)),
+                    appBar: AppBar(
+                      title: Text(context.l10n.menu),
+                      actions: const [LanguageSelector(compact: true)],
+                    ),
                     body: Column(
                       children: [
-                        const LanguageSelector(),
                         const Text('member-id-preserved'),
                         TextField(controller: input),
                       ],
@@ -158,14 +160,14 @@ void main() {
     expect(find.text('日本語'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('language-ja')));
     await tester.pumpAndSettle();
-    expect(find.text('設定'), findsOneWidget);
+    expect(find.text('メニュー'), findsOneWidget);
     expect(
       Theme.of(
-        tester.element(find.text('設定')),
+        tester.element(find.text('メニュー')),
       ).textTheme.bodyMedium!.fontFamilyFallback!.first,
       'Hiragino Sans',
     );
-    expect(find.text('言語'), findsOneWidget);
+    expect(find.byTooltip('言語'), findsOneWidget);
     expect(find.text('member-id-preserved'), findsOneWidget);
     expect(input.text, 'ramen');
     expect(find.byType(BackButton), findsOneWidget);
