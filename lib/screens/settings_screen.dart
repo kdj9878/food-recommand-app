@@ -14,7 +14,6 @@ import '../widgets/feature_coach_overlay.dart';
 import '../services/personal_data_processing_consent_service.dart';
 import 'privacy_consent_settings_screen.dart';
 import 'recommendation_list_settings_screen.dart';
-import '../widgets/language_selector.dart';
 
 /// 사용자의 추천 선호도와 계정 메뉴를 표시하는 설정 화면.
 class SettingsScreen extends StatefulWidget {
@@ -92,8 +91,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
           children: [
-            const SectionCard(child: LanguageSelector()),
-            const SizedBox(height: 14),
             CoachSpotlightTarget(
               onRectChanged: (rect) {
                 if (mounted && _recommendationSettingsRect != rect) {

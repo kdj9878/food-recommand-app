@@ -13,7 +13,6 @@ import '../models/consent_type.dart';
 import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/privacy_consent_repository.dart';
-import 'language_selector.dart';
 
 /// 로그인이 필요한 기능을 눌렀을 때 표시하는 로그인 안내 모달.
 class LoginPromptSheet extends StatefulWidget {
@@ -80,10 +79,6 @@ class _LoginPromptSheetState extends State<LoginPromptSheet>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Align(
-                  alignment: Alignment.centerRight,
-                  child: LanguageSelector(compact: true),
-                ),
                 Text(
                   context.l10n.loginRequired,
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
