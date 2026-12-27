@@ -590,6 +590,12 @@ abstract class AppLocalizations {
   /// **'등록된 먹방 영상이 없습니다.'**
   String get noVideos;
 
+  /// No description provided for @videoOriginalLanguageNotice.
+  ///
+  /// In ko, this message translates to:
+  /// **'영상 제목과 음성은 원문 언어로 제공됩니다.'**
+  String get videoOriginalLanguageNotice;
+
   /// No description provided for @videoOpenFailed.
   ///
   /// In ko, this message translates to:

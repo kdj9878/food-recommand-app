@@ -261,9 +261,13 @@ class FoodController {
      * </p>
      *
      * @param foodId 음식의 고유 ID. 해당 ID를 기준으로 먹방 비디오를 조회한다.
-     * @param language 공통 웹 경계에서 결정한 표시 언어. 일본어 검수 영상 연결 전에는 빈 목록
+     * @param sort 대소문자 구분 없는 latest·likes·views 정렬 기준. 누락·공백·미지원 값은 latest
+     * @param page 0부터 시작하는 페이지 번호. 기본값은 0
+     * @param size 1~50 범위의 페이지 크기. 기본값은 10
+     * @param language 공통 웹 경계에서 결정한 경과 시간·횟수의 표시 언어. null은 한국어
      * @return 주어진 음식 ID에 대한 먹방 비디오 목록.
-     *         비디오에 대한 정보는 {@code MukbangVideoResponse} 객체로 제공된다.
+     *         공개 조건을 정렬·페이징 전에 적용하며 제목·제작자·URL은 원문 유지.
+     *         공개 가능한 영상이 없거나 음식 ID가 존재하지 않으면 빈 목록
      */
     @GetMapping("/{foodId}/mukbang-videos")
     List<MukbangVideoResponse> mukbangVideos(

@@ -27,6 +27,30 @@ class FoodSummaryMapperTest {
     private final FoodOptionService options = mock(FoodOptionService.class);
     private final FoodSummaryMapper mapper = new FoodSummaryMapper(options, Clock.fixed(NOW, ZoneOffset.UTC));
 
+    @ParameterizedTest
+    @CsvSource({"-1,今日", "0,今日", "1,1日前", "6,6日前", "7,1週間前", "29,4週間前",
+            "30,1か月前", "364,12か月前", "365,1年前", "730,2年前"})
+    void formatsOriginalVideoAgeInJapanese(long days, String expected) {
+        var result = mapper.toMukbangVideoSummary(video(NOW.minus(Duration.ofDays(days)), 15000L, 1000L),
+                com.recommendfood.common.localization.ContentLanguage.JAPANESE);
+        assertThat(result.uploadedAgo()).isEqualTo(expected);
+        assertThat(result.likes()).isEqualTo("1.5万");
+        assertThat(result.views()).isEqualTo("1千");
+        assertThat(result.title()).isEqualTo("영상 제목");
+        assertThat(result.creator()).isEqualTo("제작자");
+        assertThat(result.videoUrl()).isEqualTo("https://example.com/video");
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {"NULL,0", "0,0", "999,999", "1000,1千", "9999,9千", "10000,1万",
+            "15000,1.5万", "100000,10万"}, nullValues = "NULL")
+    void formatsJapaneseCountBoundaries(Long count, String expected) {
+        var result = mapper.toMukbangVideoSummary(video(NOW, count, count),
+                com.recommendfood.common.localization.ContentLanguage.JAPANESE);
+        assertThat(result.likes()).isEqualTo(expected);
+        assertThat(result.views()).isEqualTo(expected);
+    }
+
     @DisplayName("고정된 현재 시각을 기준으로 업로드 경과 일수의 경계를 표시한다")
     @ParameterizedTest
     @CsvSource({
@@ -149,6 +173,8 @@ class FoodSummaryMapperTest {
             food.getVideos().add(row);
         }
         assertThat(mapper.toSummary(food).videos()).extracting(v -> v.title()).containsExactly("fresh");
+        assertThat(mapper.toMukbangVideoSummaries(food, com.recommendfood.common.localization.ContentLanguage.JAPANESE))
+                .extracting(v -> v.title()).containsExactly("fresh");
     }
 
     private MukbangVideo video(Instant uploadedAt, Long likes, Long views) {

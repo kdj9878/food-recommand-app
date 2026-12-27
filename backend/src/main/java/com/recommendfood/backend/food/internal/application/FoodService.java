@@ -563,17 +563,18 @@ public class FoodService implements FoodCatalog {
      * 요청 언어에 맞는 음식 영상을 조회한다.
      *
      * @param foodId 조회할 음식 ID
-     * @param sort 한국어 영상의 정렬 기준
-     * @param page 한국어 영상의 0부터 시작하는 페이지
-     * @param size 한국어 영상의 페이지 크기
+     * @param sort 대소문자 구분 없는 latest·likes·views 정렬 기준. null·공백·미지원 값은 latest
+     * @param page 원본 영상의 0부터 시작하는 페이지 번호
+     * @param size 원본 영상의 양수 페이지 크기. HTTP 경계의 최대 50건 제한은 호출자가 적용
      * @param language 표시 언어. 일본어 이외의 값과 null은 기존 한국어 처리 사용
-     * @return 일본어 검수 영상 연결 전에는 빈 목록, 한국어는 기존 조건에 따른 영상 목록
+     * @return 기존 공개 조건의 원본 영상과 표시 언어별 경과 시간·횟수. 제목·제작자·URL은 원문 유지하며,
+     *         공개 가능한 영상이 없거나 음식 ID가 존재하지 않으면 빈 목록
+     * @throws IllegalArgumentException page가 음수이거나 size가 1 미만인 경우
      */
     @Transactional(readOnly = true)
     public List<MukbangVideoSummary> getMukbangVideos(long foodId, String sort, int page, int size,
             ContentLanguage language) {
-        return language == ContentLanguage.JAPANESE
-                ? List.of() : getMukbangVideos(foodId, sort, page, size);
+        return findMukbangVideos(foodId, sort, page, size, language);
     }
 
     /**
@@ -584,16 +585,41 @@ public class FoodService implements FoodCatalog {
      * </p>
      *
      * @param foodId 조회할 음식의 고유 ID. 해당 ID를 기반으로 먹방 비디오 목록을 검색한다.
+     * @param sort 대소문자 구분 없는 latest·likes·views 정렬 기준. null·공백·미지원 값은 latest
+     * @param page 0부터 시작하는 페이지 번호
+     * @param size 양수 페이지 크기. HTTP 경계의 최대 50건 제한은 호출자가 적용
      * @return {@code MukbangVideoSummary} 객체 리스트로 구성된 먹방 비디오 목록.
-     *         관련된 비디오를 찾지 못한 경우 빈 리스트를 반환한다.
+     *         경과 시간·횟수는 한국어이며 공개 가능한 영상이 없거나 음식 ID가 존재하지 않으면 빈 목록
+     * @throws IllegalArgumentException page가 음수이거나 size가 1 미만인 경우
      */
     @Transactional(readOnly = true)
     public List<MukbangVideoSummary> getMukbangVideos(long foodId, String sort, int page, int size) {
+        return findMukbangVideos(foodId, sort, page, size, ContentLanguage.KOREAN);
+    }
+
+    /**
+     * 공개 심사·증거 유효기간 조건을 정렬·페이징 전에 적용하는 공통 영상 조회.
+     *
+     * <p>일본어 요청도 한국 서비스의 원본 영상을 공유하며 경과 시간·횟수만 현지화한다.
+     * 음식 존재 여부를 별도로 검사하지 않아 존재하지 않는 ID도 빈 목록이 된다.</p>
+     *
+     * @param foodId 영상이 연결된 음식 ID
+     * @param sort 정렬 기준. null·공백·미지원 값은 최신순
+     * @param page 0부터 시작하는 페이지 번호
+     * @param size 양수 페이지 크기. 웹 계층의 상한 검증은 이 메서드에서 수행하지 않음
+     * @param language 표시 언어. 일본어 이외의 값과 null은 한국어
+     * @return 공개 조건을 통과한 해당 페이지의 원본 영상 요약
+     * @throws IllegalArgumentException page가 음수이거나 size가 1 미만인 경우
+     */
+    private List<MukbangVideoSummary> findMukbangVideos(long foodId, String sort, int page, int size,
+            ContentLanguage language) {
         MukbangVideoSort videoSort = MukbangVideoSort.from(sort, foodId);
         PageRequest pageRequest = PageRequest.of(page, size, videoSort.toSort());
         List<MukbangVideoSummary> videos = mukbangVideoRepository
                 .findPublishableByFoodId(foodId, foodSummaryMapper.videoEvidenceCutoff(), pageRequest).stream()
-                .map(foodSummaryMapper::toMukbangVideoSummary)
+                .map(video -> language == ContentLanguage.JAPANESE
+                        ? foodSummaryMapper.toMukbangVideoSummary(video, language)
+                        : foodSummaryMapper.toMukbangVideoSummary(video))
                 .toList();
         log.debug("먹방 동영상을 조회했습니다. foodId={}, sort={}, page={}, size={}, resultCount={}",
                 foodId,
