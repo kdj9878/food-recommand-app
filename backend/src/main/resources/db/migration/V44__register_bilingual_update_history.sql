@@ -110,4 +110,3 @@ UNION ALL
 SELECT id, 'ja', 1, 'APP', 'ログイン案内と設定画面の重複した言語選択を整理しました。言語を変更しても、同意状態は引き継がれます。' FROM service_updates WHERE app_version = '1.0.8'
 UNION ALL
 SELECT id, 'ja', 2, 'SERVER', '利用規約、個人情報の取扱いに関する同意文書、サポート案内、更新履歴を日本語で提供します。' FROM service_updates WHERE app_version = '1.0.8';
-
